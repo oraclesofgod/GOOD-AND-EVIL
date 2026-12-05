@@ -11,6 +11,8 @@ on:
 
 permissions:
   contents: read
+  pages: write
+  id-token: write
 
 concurrency:
   group: engine-feasibility-${{ github.ref }}
@@ -64,3 +66,27 @@ jobs:
           path: prototypes/threejs/dist
           if-no-files-found: error
           retention-days: 7
+
+  publish-phone-preview:
+    name: Publish browser preview to GitHub Pages
+    if: github.ref == 'refs/heads/main'
+    needs: threejs-browser
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+      - name: Download browser preview
+        uses: actions/download-artifact@v4
+        with:
+          name: good-and-evil-threejs-preview
+          path: ./site
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: ./site
+      - name: Deploy preview
+        id: deployment
+        uses: actions/deploy-pages@v4
