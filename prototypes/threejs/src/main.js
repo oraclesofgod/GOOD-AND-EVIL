@@ -244,7 +244,7 @@ function animate() {
   const input = new THREE.Vector2(sideways, forward);
   if (input.lengthSq() > 1) input.normalize();
   const moving = input.lengthSq() > .012;
-  const direction = new THREE.Vector3(input.x, 0, input.y).applyAxisAngle(up, yaw);
+  // Positive input.y means joystick pushed upward; the camera faces +Z at yaw 0, so forward is -Z.\n  const direction = new THREE.Vector3(input.x, 0, -input.y).applyAxisAngle(up, yaw);
   const speed = running ? 8.1 : 4.7;
   player.position.addScaledVector(direction, dt * speed);
   player.position.x = THREE.MathUtils.clamp(player.position.x, -49, 49);
