@@ -21,6 +21,13 @@ func _run_scene_test() -> void:
     valid = valid and district != null
     valid = valid and player.get_node_or_null("CameraPivot/Camera3D") != null
     valid = valid and game.get_node_or_null("MobileHUD") != null
+    var solid_world_objects := 0
+    if district != null:
+        for child in district.get_children():
+            if child is StaticBody3D:
+                solid_world_objects += 1
+    print("TEST solid_world_objects=", solid_world_objects)
+    valid = valid and solid_world_objects >= 30
     if not valid:
         push_error("Native scene is missing a required player, camera, district or HUD node")
         quit(1)
