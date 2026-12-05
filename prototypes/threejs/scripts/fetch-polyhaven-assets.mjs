@@ -51,6 +51,7 @@ async function model(id, resolution = '2k') {
     resolution, rootFile: mainName, triangleCount: info.polycount || null
   }, null, 2));
   console.log(`Downloaded model ${id}: root ${total} bytes, ${dependencies.length} dependencies`);
+  return { url: `${id}/${mainName}`, source: `https://polyhaven.com/a/${id}` };
 }
 async function texture(id, resolution = '2k') {
   const files = await json(`https://api.polyhaven.com/files/${id}`);
@@ -78,6 +79,7 @@ async function texture(id, resolution = '2k') {
     resolution, maps: selected
   }, null, 2));
   console.log(`Downloaded PBR texture ${id}: ${Object.keys(selected).join(', ')}`);
+  return { folder: id, maps: selected, source: `https://polyhaven.com/a/${id}` };
 }
 async function hdri(id, resolution = '1k') {
   const files = await json(`https://api.polyhaven.com/files/${id}`);
@@ -90,14 +92,19 @@ async function hdri(id, resolution = '1k') {
     license: 'CC0 1.0', source: `https://polyhaven.com/a/${id}`, resolution
   }, null, 2));
   console.log(`Downloaded HDRI ${id} ${resolution}`);
+  return `${id}_${resolution}.hdr`;
 }
 
 await mkdir(root, { recursive: true });
-await Promise.all([
-  model('street_lamp_01', '2k'),
-  model('modular_urban_apartments_facade', '2k'),
-  texture('asphalt_02', '2k'),
-  texture('concrete_floor_01', '2k'),
-  texture('plastered_wall_03', '2k'),
-  hdri('sunset_jhbcentral', '1k')
-]);
+const models = {};
+const textures = {};
+for (const id of ['street_lamp_01', 'modular_urban_apartments_facade']) {
+  models[id] = await model(id, '2k');
+}
+for (const id of ['asphalt_02', 'concrete_floor_01', 'plastered_wall_03']) {
+  textures[id] = await texture(id, '2k');
+}
+const environment = await hdri('sunset_jhbcentral', '1k');
+await writeFile(path.join(root, 'manifest.json'), JSON.stringify({
+  provider: 'Poly Haven', license: 'CC0 1.0', models, textures, environment
+}, null, 2));
