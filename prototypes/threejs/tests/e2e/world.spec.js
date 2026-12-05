@@ -12,6 +12,7 @@ test('landscape world starts, renders, and keeps the render loop alive', async (
   await expect(canvas).toBeVisible();
   await expect(page.locator('.orientation-prompt')).toBeHidden();
   await expect(page.locator('html')).toHaveAttribute('data-character-state', 'ready', { timeout: 15_000 });
+  await expect(page.locator('html')).toHaveAttribute('data-city-assets-state', 'ready', { timeout: 15_000 });
   await expect(page.locator('#status')).toContainText('LIVE', { timeout: 12_000 });
   await mkdir('test-results', { recursive: true });
   await page.screenshot({ path: 'test-results/first-living-district.png' });
