@@ -14,7 +14,10 @@ test('rebuilt tropical district starts, renders, and preserves gameplay foundati
   await expect(canvas).toBeVisible();
   await expect(page.locator('.orientation-prompt')).toBeHidden();
   await expect(page.locator('html')).toHaveAttribute('data-character-state', 'ready', { timeout: 15_000 });
-  await expect(page.locator('html')).toHaveAttribute('data-city-assets-state', 'ready', { timeout: 15_000 });
+  await expect(page.locator('html')).toHaveAttribute('data-city-assets-state', 'ready', { timeout: 90_000 });
+  await expect(page.locator('html')).toHaveAttribute('data-hdri-state', 'ready');
+  await expect(page.locator('html')).toHaveAttribute('data-street-lamp-state', 'ready');
+  await expect(page.locator('html')).toHaveAttribute('data-facade-state', 'ready');
   await expect(page.locator('#status'), `Browser page errors: ${JSON.stringify(pageErrors)}; console errors: ${JSON.stringify(consoleErrors)}`).toContainText('LIVE', { timeout: 12_000 });
   await mkdir('test-results', { recursive: true });
   await page.screenshot({ path: 'test-results/first-living-district.png' });
@@ -39,7 +42,10 @@ test('rebuilt tropical district starts, renders, and preserves gameplay foundati
     terrainSegments: 1,
     grassTufts: 0,
     surfaceMaps: 3,
-    sceneVersion: 'realistic-tropical-district-01'
+    sceneVersion: 'realistic-tropical-district-02',
+    licensedModels: 2,
+    pbrMaterials: 6,
+    hdri: true
   });
   const dimensions = await canvas.evaluate(node => ({
     width: node.width,
