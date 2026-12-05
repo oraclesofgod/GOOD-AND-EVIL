@@ -14,6 +14,7 @@ test('rebuilt tropical district starts, renders, and preserves gameplay foundati
   await expect(canvas).toBeVisible();
   await expect(page.locator('.orientation-prompt')).toBeHidden();
   await expect(page.locator('html')).toHaveAttribute('data-character-state', 'ready', { timeout: 15_000 });
+  await expect(page.locator('html')).toHaveAttribute('data-character-asset', 'casual-man');
   await expect(page.locator('html')).toHaveAttribute('data-city-assets-state', 'ready', { timeout: 90_000 });
   await expect(page.locator('html')).toHaveAttribute('data-hdri-state', 'ready');
   await expect(page.locator('html')).toHaveAttribute('data-street-lamp-state', 'ready');
@@ -44,7 +45,7 @@ test('rebuilt tropical district starts, renders, and preserves gameplay foundati
     terrainSegments: 1,
     grassTufts: 0,
     surfaceMaps: 3,
-    sceneVersion: 'living-district-detailed-vegetation-07',
+    sceneVersion: 'living-district-rigged-character-08',
     licensedModels: 2,
     pbrMaterials: 7,
     hdri: true,
