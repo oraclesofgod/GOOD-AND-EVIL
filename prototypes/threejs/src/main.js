@@ -9,7 +9,7 @@ const scene = new THREE.Scene();
 scene.background = null;
 scene.fog = new THREE.Fog(0xaab8ad, 92, 230);
 
-const camera = new THREE.PerspectiveCamera(51, innerWidth / innerHeight, 0.1, 320);
+const camera = new THREE.PerspectiveCamera(56, innerWidth / innerHeight, 0.1, 320);
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.35));
 renderer.setSize(innerWidth, innerHeight);
@@ -17,7 +17,7 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.0;
+renderer.toneMappingExposure = 1.08;
 mount.appendChild(renderer.domElement);
 
 // A procedural sky gives the scene a readable horizon and soft daylight gradient
@@ -121,9 +121,13 @@ function makeSurfaceMap(base, repeatX, repeatY, seed = 1, speckles = 5200) {
   texture.anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 4);
   return texture;
 }
-roadMat.map = makeSurfaceMap('#3d4546', 7, 42, 711, 6800);
+roadMat.map = makeSurfaceMap('#626a68', 7, 42, 711, 6800);
 pathMat.map = makeSurfaceMap('#c2bba9', 5, 34, 419, 4200);
 curbMat.map = makeSurfaceMap('#b8b3a5', 3, 28, 223, 2600);
+// A map is multiplied by the material colour; white preserves the authored surface tones.
+roadMat.color.setHex(0xffffff);
+pathMat.color.setHex(0xffffff);
+curbMat.color.setHex(0xffffff);
 roadMat.needsUpdate = true;
 pathMat.needsUpdate = true;
 curbMat.needsUpdate = true;
@@ -171,14 +175,14 @@ terrain.frustumCulled = false;
 scene.add(terrain);
 
 // A proper crossroad, broad pedestrian pavements, raised kerbs and road markings.
-box(13.2, .10, 112, roadMat, 0, .025, 0, false);
-box(112, .10, 13.2, roadMat, 0, .025, 0, false);
-box(3.8, .14, 112, pathMat, -8.65, .015, 0, false);
-box(3.8, .14, 112, pathMat, 8.65, .015, 0, false);
-box(112, .14, 3.8, pathMat, 0, .015, -8.65, false);
-box(112, .14, 3.8, pathMat, 0, .015, 8.65, false);
-for (const x of [-6.72, 6.72]) box(.22, .16, 112, curbMat, x, .12, 0, false);
-for (const z of [-6.72, 6.72]) box(112, .16, .22, curbMat, 0, .12, z, false);
+box(8.6, .10, 112, roadMat, 0, .025, 0, false);
+box(112, .10, 8.6, roadMat, 0, .025, 0, false);
+box(2.8, .14, 112, pathMat, -5.7, .015, 0, false);
+box(2.8, .14, 112, pathMat, 5.7, .015, 0, false);
+box(112, .14, 2.8, pathMat, 0, .015, -5.7, false);
+box(112, .14, 2.8, pathMat, 0, .015, 5.7, false);
+for (const x of [-4.42, 4.42]) box(.22, .16, 112, curbMat, x, .12, 0, false);
+for (const z of [-4.42, 4.42]) box(112, .16, .22, curbMat, 0, .12, z, false);
 
 // Broken centre lines and pedestrian crossing bars make the street scale legible.
 const roadMark = mat(0xd6d1bd, .92);
@@ -188,8 +192,8 @@ for (let i = -5; i <= 5; i++) {
 }
 for (const side of [-1, 1]) {
   for (let i = 0; i < 6; i++) {
-    box(.82, .014, .18, roadMark, -4.9 + i * 1.75, .09, side * 8.15, false);
-    box(.18, .014, .82, roadMark, side * 8.15, .09, -4.9 + i * 1.75, false);
+    box(.62, .014, .16, roadMark, -3.3 + i * 1.32, .09, side * 3.15, false);
+    box(.16, .014, .62, roadMark, side * 3.15, .09, -3.3 + i * 1.32, false);
   }
 }
 
@@ -213,7 +217,7 @@ const randomGrass = () => {
 while (grassIndex < 1050) {
   const x = (randomGrass() - .5) * 104;
   const z = (randomGrass() - .5) * 104;
-  const inRoadOrPavement = (Math.abs(x) < 10.8 || Math.abs(z) < 10.8);
+  const inRoadOrPavement = (Math.abs(x) < 7.2 || Math.abs(z) < 7.2);
   const nearHouse = Math.abs(x) > 13 && Math.abs(x) < 29 && Math.abs(z) > 14 && Math.abs(z) < 50;
   if (inRoadOrPavement || nearHouse) continue;
   grassDummy.position.set(x, .02, z);
@@ -341,7 +345,7 @@ for (const sideX of [-1, 1]) {
     const hx = sideX * 20;
     const hz = sideZ * 22;
     // A short driveway, front walk and planting beds are placed outside each home footprint.
-    box(3.2, .055, 6.4, drivewayMat, hx - sideX * 9.0, .025, hz, false);
+    box(6.0, .055, 3.4, drivewayMat, hx - sideX * 9.5, .025, hz, false);
     box(1.15, .045, 5.4, pathMat, hx - sideX * 4.8, .025, hz + sideZ * 3.2, false);
     box(5.2, .16, .72, flowerBedMat, hx, .03, hz + sideZ * 8.3, false);
     box(4.8, .48, .48, hedgeMat, hx - sideX * 5.4, .02, hz + sideZ * 5.7);
@@ -446,7 +450,7 @@ player.position.set(0, 0, 4);
 scene.add(player);
 
 // Input: left virtual stick moves, dragging the world looks around, run button toggles speed.
-let yaw = 0, pitch = .18, dragging = false, lastX = 0, lastY = 0;
+let yaw = 0, pitch = .24, dragging = false, lastX = 0, lastY = 0;
 let moveX = 0, moveZ = 0, running = false;
 const keys = new Set();
 const stick = document.querySelector('#stick');
@@ -525,10 +529,10 @@ function animate() {
   player.position.y = moving ? Math.abs(Math.sin(walkTime * 2)) * .012 : 0;
 
   cameraTarget.set(player.position.x, player.position.y + 1.42, player.position.z);
-  const distance = 6.0;
+  const distance = 7.0;
   desiredCamera.set(
     cameraTarget.x + Math.sin(yaw) * Math.cos(pitch) * distance,
-    cameraTarget.y + (Math.sin(pitch) + .26) * distance,
+    cameraTarget.y + (Math.sin(pitch) + .32) * distance,
     cameraTarget.z + Math.cos(yaw) * Math.cos(pitch) * distance
   );
   camera.position.lerp(desiredCamera, 1 - Math.exp(-dt * 6.5));
