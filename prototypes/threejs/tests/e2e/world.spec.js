@@ -44,7 +44,7 @@ test('rebuilt tropical district starts, renders, and preserves gameplay foundati
     terrainSegments: 1,
     grassTufts: 0,
     surfaceMaps: 3,
-    sceneVersion: 'living-district-animated-crowd-06',
+    sceneVersion: 'living-district-detailed-vegetation-07',
     licensedModels: 2,
     pbrMaterials: 7,
     hdri: true,
