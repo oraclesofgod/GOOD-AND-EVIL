@@ -527,10 +527,10 @@ function spawnAmbientNpc(source,clips,config){
 }
 const characterLoader = new GLTFLoader();
 characterLoader.load(
-  `${import.meta.env.BASE_URL}assets/player-man.glb`,
+  `${import.meta.env.BASE_URL}assets/player-casual-man.glb`,
   gltf => {
     const model = gltf.scene;
-    model.scale.setScalar(1.78 / 4.84);
+    model.scale.setScalar(1.0);
     model.traverse(object => {
       if (!object.isMesh) return;
       object.castShadow = true;
