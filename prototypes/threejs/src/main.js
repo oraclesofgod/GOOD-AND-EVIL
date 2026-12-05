@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 import { PMREMGenerator } from 'three';
 import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -323,25 +324,7 @@ parkedVehicle(5.1,-52,0x6b7880,1.02,0);
 parkedVehicle(-5.1,12,0x9b6b48,.92,Math.PI);
 parkedVehicle(5.1,-88,0x303a42,1.04,0);
 
-// Pedestrian silhouettes provide scale and a first inhabited-street cue.
-// These are static ambient figures until the NPC locomotion system is added.
-function ambientPedestrian(x,z,shirt,pants,turn=0){
-  const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=turn;scene.add(g);
-  const skin=mat(0x9b7056,.92),top=mat(shirt,.86),trousers=mat(pants,.92),shoe=darkRubber;
-  const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.23,.62,4,7),top);torso.position.y=1.18;torso.castShadow=true;g.add(torso);
-  const head=new THREE.Mesh(new THREE.SphereGeometry(.19,12,10),skin);head.position.y=1.78;head.castShadow=true;g.add(head);
-  const hair=new THREE.Mesh(new THREE.SphereGeometry(.195,12,8,0,Math.PI*2,0,Math.PI*.52),mat(0x24201d,.96));hair.position.y=1.84;g.add(hair);
-  for(const sx of [-.105,.105]){
-    const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.09,.55,3,6),trousers);leg.position.set(sx,.48,0);g.add(leg);
-    const foot=new THREE.Mesh(new THREE.BoxGeometry(.16,.1,.29),shoe);foot.position.set(sx,.09,.07);g.add(foot);
-  }
-  for(const sx of [-.29,.29]){const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.075,.5,3,6),top);arm.position.set(sx,1.18,0);arm.rotation.z=sx<0?-.12:.12;g.add(arm);}
-}
-ambientPedestrian(-10.55,-24,0x435b55,0x252b2b,.15);
-ambientPedestrian(10.55,-72,0x9b6848,0x333638,Math.PI);
-ambientPedestrian(-10.6,28,0x566b85,0x272b32,-.2);
-ambientPedestrian(10.55,-2,0x7c514b,0x35312c,Math.PI);
-
+// Ambient pedestrians are instantiated from the rigged character asset after it loads.
 // Street trees add canopy variation beyond the palm-lined outer verge.
 function shadeTree(x,z,scale=1){
   const g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(scale);scene.add(g);
@@ -353,7 +336,7 @@ function shadeTree(x,z,scale=1){
   }
 }
 shadeTree(-15.8,-34,1.05);shadeTree(15.8,-16,.92);shadeTree(-15.8,18,.96);shadeTree(15.8,-62,1.08);
-const worldDiagnostics={terrainSegments:1,grassTufts:0,roadMarkings:84,surfaceMaps:3,sceneVersion:'living-district-third-person-spawn-05',cameraZoom:'pinch-and-wheel',licensedModels:0,pbrMaterials:0,hdri:false,streetLights:14,transitStops:2,benches:2,parkedVehicles:6,ambientPedestrians:4,shadeTrees:4,drainGrates:18,serviceCabinets:10,bollards:36};
+const worldDiagnostics={terrainSegments:1,grassTufts:0,roadMarkings:84,surfaceMaps:3,sceneVersion:'living-district-animated-crowd-06',cameraZoom:'pinch-and-wheel',licensedModels:0,pbrMaterials:0,hdri:false,streetLights:14,transitStops:2,benches:2,parkedVehicles:6,ambientPedestrians:4,shadeTrees:4,drainGrates:18,serviceCabinets:10,bollards:36};
 window.__worldDiagnostics=worldDiagnostics;
 document.documentElement.dataset.cityAssetsState='loading';
 document.documentElement.dataset.hdriState='loading';
@@ -457,6 +440,35 @@ function playCharacterClip(name) {
   activeCharacterClip = name;
 }
 
+const ambientNpcs=[];
+function spawnAmbientNpc(source,clips,config){
+ const root=new THREE.Group();
+ const model=cloneSkeleton(source);
+ const palette={Shirt:config.shirt,Pants:config.pants};
+ model.traverse(object=>{
+  if(!object.isMesh)return;
+  object.castShadow=true;object.receiveShadow=true;object.frustumCulled=false;
+  const cloneMaterial=material=>{
+   const copy=material.clone();
+   if(copy.color&&palette[copy.name]!==undefined)copy.color.setHex(palette[copy.name]);
+   copy.roughness=.84;copy.metalness=0;
+   return copy;
+  };
+  object.material=Array.isArray(object.material)?object.material.map(cloneMaterial):cloneMaterial(object.material);
+ });
+ model.updateMatrixWorld(true);
+ const bounds=new THREE.Box3().setFromObject(model);
+ model.position.y-=bounds.min.y;
+ root.add(model);root.position.set(config.x,0,config.z);
+ root.rotation.y=config.speed>0?0:Math.PI;
+ scene.add(root);
+ const mixer=new THREE.AnimationMixer(model);
+ const walk=clips.find(clip=>/walk/i.test(clip.name));
+ const idle=clips.find(clip=>/idle/i.test(clip.name));
+ const action=mixer.clipAction(walk||idle||clips[0]);
+ if(action)action.play();
+ ambientNpcs.push({root,mixer,speed:config.speed,minZ:config.z-config.range,maxZ:config.z+config.range});
+}
 const characterLoader = new GLTFLoader();
 characterLoader.load(
   `${import.meta.env.BASE_URL}assets/player-man.glb`,
@@ -483,6 +495,13 @@ characterLoader.load(
     const characterBounds = new THREE.Box3().setFromObject(model);
     model.position.y -= characterBounds.min.y;
     player.add(model);
+    [
+      {x:-10.55,z:-24,range:5,speed:.62,shirt:0x435b55,pants:0x252b2b},
+      {x:10.55,z:-72,range:5,speed:-.54,shirt:0x9b6848,pants:0x333638},
+      {x:-10.6,z:28,range:4,speed:-.48,shirt:0x566b85,pants:0x272b32},
+      {x:10.55,z:-2,range:4,speed:.58,shirt:0x7c514b,pants:0x35312c}
+    ].forEach(config=>spawnAmbientNpc(model,gltf.animations,config));
+    worldDiagnostics.ambientPedestrians=ambientNpcs.length;
     characterMixer = new THREE.AnimationMixer(model);
     characterActions = Object.fromEntries(
       gltf.animations.map(clip => [clip.name, characterMixer.clipAction(clip)])
@@ -653,6 +672,13 @@ function animate() {
   }
   playCharacterClip(moving ? (running ? 'Run' : 'Walk') : 'Idle');
   if (characterMixer) characterMixer.update(dt);
+  for(const npc of ambientNpcs){
+    npc.root.position.z+=npc.speed*dt;
+    if(npc.root.position.z>npc.maxZ||npc.root.position.z<npc.minZ){
+      npc.speed*=-1;npc.root.rotation.y=npc.speed>0?0:Math.PI;
+    }
+    npc.mixer.update(dt);
+  }
   player.position.y = moving ? Math.abs(Math.sin(walkTime * 2)) * .012 : 0;
 
   cameraTarget.set(player.position.x, player.position.y + 1.28, player.position.z);
