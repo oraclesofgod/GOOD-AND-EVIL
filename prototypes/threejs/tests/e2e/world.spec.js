@@ -34,10 +34,10 @@ test('landscape world starts, renders, and keeps the render loop alive', async (
   expect(blockedPosition.z).toBeLessThan(-14.2);
   const worldDiagnostics = await page.evaluate(() => window.__worldDiagnostics);
   expect(worldDiagnostics).toMatchObject({
-    terrainSegments: 100,
-    grassTufts: 1050,
+    terrainSegments: 1,
+    grassTufts: 0,
     surfaceMaps: 3,
-    sceneVersion: 'district-art-direction-02'
+    sceneVersion: 'realistic-tropical-district-01'
   });
   await mkdir('test-results', { recursive: true });
 
