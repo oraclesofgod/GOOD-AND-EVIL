@@ -14,6 +14,9 @@ func _run_scene_test() -> void:
     await process_frame
     var player := game.get_node_or_null("Player")
     var district := game.get_node_or_null("LivingDistrict")
+    print("TEST player=", player, " district=", district, " hud=", game.get_node_or_null("MobileHUD"))
+    if player != null:
+        print("TEST camera=", player.get_node_or_null("CameraPivot/Camera3D"), " children=", player.get_children())
     var valid := player is CharacterBody3D
     valid = valid and district != null
     valid = valid and player.get_node_or_null("CameraPivot/Camera3D") != null
