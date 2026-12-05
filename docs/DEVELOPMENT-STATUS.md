@@ -23,28 +23,29 @@ The First Living District prototype currently includes:
 
 - A responsive Three.js scene with a third-person follow camera.
 - A rigged and animated player character with idle, walk, and run animations.
-- Eight suburban house placements using licensed GLB assets.
-- Twenty-two tree placements using licensed GLB assets.
-- A small street layout with sidewalks, curbs, road markings, and streetlights.
+- Eight procedurally assembled contemporary house placements; the architecture is not yet a photorealistic licensed asset set.
+- Twenty-two procedural tropical palm placements; vegetation fidelity remains below the approved target.
+- A small street layout with sidewalks, curbs, road markings, two vehicle placements, and imported Poly Haven street-lamp and apartment-facade GLBs.
 - Touch movement pad, drag-to-look camera, pinch-to-zoom, and run control.
 - Desktop keyboard movement, mouse camera control, and mouse-wheel zoom.
 - Ground-aligned imported character and loaded-house/tree collision boundaries with wall-sliding movement.
 - Landscape-first mobile presentation with a portrait rotation prompt.
 - Live FPS sampling.
 
-The city asset loader expects 30 placements. The browser test waits for both the character and all city assets to report ready before accepting the scene as loaded.
+The collision registry currently contains 30 blockers (8 houses and 22 palms). The Poly Haven pipeline currently imports two model assets (street lamp and modular apartment facade), three PBR texture sets (asphalt, concrete, plaster), and one HDR environment. These improve material response and add a small amount of licensed geometry; they do not make the district photorealistic. The browser test waits for the character and all required city assets before accepting startup.
 
-## Latest verified run
+## Latest verification state
 
-- Latest district composition workflow #42 passed on commit `b498d2573a01bbf6198db03c12eb3a6600cdc663`.
-- Godot 4.4.1 headless validation, Three.js production build, browser tests, and GitHub Pages publishing passed for that commit.
-- The camera/collision milestone is now being verified in its own follow-up workflow; do not treat it as accepted until that run passes.
-- Previous verified workflow: https://github.com/oraclesofgod/GOOD-AND-EVIL/actions/runs/47542742254
-- Live preview: https://oraclesofgod.github.io/GOOD-AND-EVIL/
+- Current `main` head: `c8ea6d44d41f2706cbd922fdabf2a147c80f3396`.
+- Workflow #72 is running: https://github.com/oraclesofgod/GOOD-AND-EVIL/actions/runs/47549348324.
+- Godot 4 headless validation has passed in that run.
+- Poly Haven asset acquisition and the Three.js production build have passed in that run.
+- The Three.js browser runtime/mobile-orientation job is still running; its result and screenshot have not yet been accepted.
+- Do not treat this commit as a finished visual milestone or release candidate.
 
 ## What this proves — and does not prove
 
-The latest cloud run proves that both candidate projects pass their current automated checks and that the browser prototype can be published. The browser test confirms that the character and city assets load in headless Chromium and that the render loop remains live.
+The current cloud run has not completed. Its completed steps prove that Godot headless validation, Poly Haven asset acquisition, and the Three.js production build passed. Browser runtime, collision, orientation, and screenshot checks remain unverified until the workflow completes.
 
 It does **not** prove:
 - Visual quality or comfortable controls on a physical phone.
@@ -72,13 +73,13 @@ This is a composition and readability improvement, **not a photorealism mileston
 
 ## Next acceptance gates
 
-1. Review the district art-direction 02 build on the target Pixel 6a in landscape.
-2. Replace the visibly stylised placeholder-grade neighbourhood asset set with a coherent, higher-fidelity licensed asset family; avoid mixing incompatible art styles.
-3. Establish material, lighting, vegetation, road, architecture and terrain standards before expanding the map.
-4. Inspect the published preview on the target Pixel 6a in landscape.
-5. Verify that the actual character, houses, and trees are visible—not only the ground—and that touch movement, camera drag, and running behave correctly.
-6. Record device-specific visual, control, and performance problems before changing the scene again.
-7. Compare a native Godot Android build against the browser prototype on representative hardware; separately assess the iOS toolchain.
+1. Complete and inspect workflow #72, including its visual-verification screenshot; repair runtime failures before adding features.
+2. Replace the procedural house and palm geometry with a coherent, higher-fidelity licensed asset family. The two current imported models and three PBR sets are only an initial asset pipeline proof.
+3. Expand the street block as a cohesive composition: architecture, road surfaces, vegetation, street furniture, vehicles, and people must share one visual quality level.
+4. Add asset provenance, scale/origin checks, mobile texture budgets, LODs, and collision proxies to the asset-ingestion gate.
+5. Verify character grounding, collision coverage, camera, touch controls, and orientation in browser automation and on a physical phone.
+6. Measure frame pacing, memory, and thermal behaviour on representative Android and iPhone hardware before selecting the production engine.
+7. Keep the engine decision open until the same gameplay/visual acceptance criteria are tested on both candidates.are; separately assess the iOS toolchain.
 8. Select the production engine only after evidence supports the decision.
 9. Then build the First Living District vertical slice: polished movement and camera, coherent neighbourhood art direction, purposeful interactions, a small number of believable NPCs, an introductory narrative encounter, local save/load, and target-device performance.
 
