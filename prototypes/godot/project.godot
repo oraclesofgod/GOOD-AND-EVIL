@@ -1,0 +1,12 @@
+; GOOD AND EVIL — engine feasibility project
+; Godot 4.4.1 baseline for cloud headless validation.
+
+config_version=5
+
+[application]
+config/name="GOOD AND EVIL — Feasibility"
+config/description="A small technical validation project for the First Living District."
+
+[rendering]
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
