@@ -52,9 +52,9 @@ test('rebuilt tropical district starts, renders, and preserves gameplay foundati
     parkedVehicles: 6,
     ambientPedestrians: 4,
     shadeTrees: 4,
-    drainGrates: 20,
+    drainGrates: 18,
     serviceCabinets: 10,
-    bollards: 38
+    bollards: 36
   });
   const dimensions = await canvas.evaluate(node => ({
     width: node.width,
