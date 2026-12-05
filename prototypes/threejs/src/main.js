@@ -90,6 +90,44 @@ const leafMat = [0x496a4d, 0x58764e, 0x667b50].map(c => mat(c));
 const trunkMat = mat(0x69513b);
 const metalMat = mat(0x424b4b, 0.5, { metalness: 0.42 });
 
+// Lightweight procedural surface maps add scale and material variation without
+// shipping large texture packs or increasing network requests.
+function makeSurfaceMap(base, repeatX, repeatY, seed = 1, speckles = 5200) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 256;
+  const context = canvas.getContext('2d');
+  context.fillStyle = base;
+  context.fillRect(0, 0, 256, 256);
+  let state = seed >>> 0;
+  const random = () => {
+    state = (state * 1664525 + 1013904223) >>> 0;
+    return state / 4294967296;
+  };
+  for (let i = 0; i < speckles; i++) {
+    const light = random() > .52;
+    const alpha = .035 + random() * .12;
+    context.fillStyle = light
+      ? `rgba(255,255,255,${alpha})`
+      : `rgba(12,15,14,${alpha})`;
+    const size = random() > .94 ? 2 : 1;
+    context.fillRect(random() * 256, random() * 256, size, size);
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.wrapT = THREE.RepeatWrapping;
+  texture.repeat.set(repeatX, repeatY);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 4);
+  return texture;
+}
+roadMat.map = makeSurfaceMap('#3d4546', 7, 42, 711, 6800);
+pathMat.map = makeSurfaceMap('#c2bba9', 5, 34, 419, 4200);
+curbMat.map = makeSurfaceMap('#b8b3a5', 3, 28, 223, 2600);
+roadMat.needsUpdate = true;
+pathMat.needsUpdate = true;
+curbMat.needsUpdate = true;
+
 function box(w, h, d, material, x, y, z, shadow = true) {
   const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
   mesh.position.set(x, y + h / 2, z);
@@ -193,7 +231,8 @@ window.__worldDiagnostics = {
   terrainSegments: 100,
   grassTufts: grassIndex,
   roadMarkings: 34,
-  sceneVersion: 'district-art-direction-01'
+  surfaceMaps: 3,
+  sceneVersion: 'district-art-direction-02'
 };
 
 // Real, licensed Kenney neighbourhood assets replace the earlier primitive houses and trees.
