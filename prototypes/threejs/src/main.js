@@ -3,97 +3,192 @@ import './style.css';
 
 const mount = document.querySelector('#world');
 const status = document.querySelector('#status');
+const hint = document.querySelector('#hint');
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x9bb4b4);
-scene.fog = new THREE.Fog(0x9bb4b4, 34, 105);
+scene.background = new THREE.Color(0x9eb9b8);
+scene.fog = new THREE.Fog(0x9eb9b8, 58, 150);
 
-const camera = new THREE.PerspectiveCamera(58, innerWidth / innerHeight, 0.1, 180);
+const camera = new THREE.PerspectiveCamera(56, innerWidth / innerHeight, 0.1, 220);
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.6));
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.05;
+renderer.toneMappingExposure = 1.08;
 mount.appendChild(renderer.domElement);
 
-scene.add(new THREE.HemisphereLight(0xe3eff0, 0x65705c, 2.0));
-const sun = new THREE.DirectionalLight(0xffe5bd, 2.6);
-sun.position.set(-18, 30, 12);
+scene.add(new THREE.HemisphereLight(0xe7f2ed, 0x596451, 2.05));
+const sun = new THREE.DirectionalLight(0xffe3bb, 2.45);
+sun.position.set(-32, 48, 22);
 sun.castShadow = true;
-sun.shadow.mapSize.set(1024, 1024);
-sun.shadow.camera.left = -35; sun.shadow.camera.right = 35;
-sun.shadow.camera.top = 35; sun.shadow.camera.bottom = -35;
+sun.shadow.mapSize.set(1536, 1536);
+sun.shadow.camera.left = -52; sun.shadow.camera.right = 52;
+sun.shadow.camera.top = 52; sun.shadow.camera.bottom = -52;
+sun.shadow.normalBias = 0.035;
 scene.add(sun);
 
-const mat = (color, roughness = 0.9) => new THREE.MeshStandardMaterial({ color, roughness });
-const groundMat = mat(0x75816d);
-const roadMat = mat(0x3d4545);
-const pavementMat = mat(0xb5ae9b);
-const wallMats = [0xc9b99c, 0xb7c0b4, 0xc6a995, 0xd0c9b8].map(c => mat(c));
-const roofMat = mat(0x55524a);
-const darkMat = mat(0x35464a, 0.45);
-const leafMat = mat(0x536d50);
-const trunkMat = mat(0x66513d);
+const mat = (color, roughness = 0.88, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness, ...extra });
+const groundMat = mat(0x71866b);
+const grassMat = [0x71866b, 0x7d906f, 0x687e65].map(c => mat(c));
+const roadMat = mat(0x3c4648);
+const curbMat = mat(0xc2bda9);
+const pathMat = mat(0xc9c1ad);
+const wallMats = [0xc9b99f, 0xb9c4bb, 0xc8ad99, 0xd4cbbb].map(c => mat(c));
+const roofMat = mat(0x514f4a);
+const trimMat = mat(0xe1d9c8);
+const glassMat = mat(0x344e55, 0.28, { metalness: 0.12 });
+const doorMat = mat(0x654e3e);
+const leafMat = [0x496a4d, 0x58764e, 0x667b50].map(c => mat(c));
+const trunkMat = mat(0x69513b);
+const metalMat = mat(0x424b4b, 0.5, { metalness: 0.42 });
 
-function block(w, h, d, material, x, y, z, shadow = true) {
+function box(w, h, d, material, x, y, z, shadow = true) {
   const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
   mesh.position.set(x, y + h / 2, z);
-  mesh.castShadow = shadow; mesh.receiveShadow = true; scene.add(mesh);
+  mesh.castShadow = shadow;
+  mesh.receiveShadow = true;
+  scene.add(mesh);
+  return mesh;
+}
+function sphere(radius, material, x, y, z, scale = 1, segments = 12) {
+  const mesh = new THREE.Mesh(new THREE.SphereGeometry(radius, segments, Math.max(8, segments - 2)), material);
+  mesh.position.set(x, y, z); mesh.scale.setScalar(scale);
+  mesh.castShadow = true; mesh.receiveShadow = true; scene.add(mesh);
   return mesh;
 }
 
-block(180, 0.3, 180, groundMat, 0, -0.3, 0, false);
-block(9, 0.08, 92, roadMat, 0, 0, 0, false);
-block(92, 0.08, 8, roadMat, 0, 0.01, 0, false);
-block(12, 0.18, 92, pavementMat, -10.5, 0, 0, false);
-block(12, 0.18, 92, pavementMat, 10.5, 0, 0, false);
-block(92, 0.18, 11, pavementMat, 0, 0, -9.5, false);
-block(92, 0.18, 11, pavementMat, 0, 0, 9.5, false);
+// A small, legible neighbourhood block with streets, planted verges and four distinct homes.
+box(190, .35, 190, groundMat, 0, -.36, 0, false);
+box(13, .12, 112, roadMat, 0, 0, 0, false);
+box(112, .12, 13, roadMat, 0, .01, 0, false);
+box(15, .18, 112, pathMat, -14, 0, 0, false);
+box(15, .18, 112, pathMat, 14, 0, 0, false);
+box(112, .18, 14, pathMat, 0, 0, -14, false);
+box(112, .18, 14, pathMat, 0, 0, 14, false);
+for (const x of [-6.65, 6.65]) box(.18, .12, 112, curbMat, x, .12, 0, false);
+for (const z of [-6.65, 6.65]) box(112, .12, .18, curbMat, 0, .12, z, false);
+for (let i = -5; i <= 5; i++) {
+  box(.12, .012, 2.4, mat(0xb6b6a6), 0, .125, i * 9, false);
+  box(2.4, .012, .12, mat(0xb6b6a6), i * 9, .125, 0, false);
+}
 
 function house(x, z, w, d, h, index) {
   const wall = wallMats[index % wallMats.length];
-  block(w, h, d, wall, x, 0.16, z);
-  const roof = new THREE.Mesh(new THREE.ConeGeometry(Math.max(w, d) * 0.76, 2.1, 4), roofMat);
-  roof.position.set(x, h + 1.2, z); roof.rotation.y = Math.PI / 4;
-  roof.castShadow = true; scene.add(roof);
-  const frontZ = z + d / 2 + 0.035;
-  for (const wx of [-w * 0.27, w * 0.27]) {
-    block(w * 0.19, 1.15, 0.09, darkMat, x + wx, 1.25, frontZ, false);
+  box(w, h, d, wall, x, .18, z);
+  // Clean roofline and a shallow parapet give each home a deliberate silhouette.
+  box(w + .35, .22, d + .35, roofMat, x, h + .18, z);
+  box(w + .12, .12, .16, trimMat, x, h - .08, z + d / 2 + .02);
+  const frontZ = z + d / 2 + .035;
+  const windowY = 2.55;
+  for (const wx of [-w * .29, w * .29]) {
+    box(w * .23, 1.55, .12, trimMat, x + wx, windowY - .12, frontZ, false);
+    box(w * .19, 1.28, .06, glassMat, x + wx, windowY, frontZ + .07, false);
+    box(.055, 1.28, .035, metalMat, x + wx, windowY, frontZ + .11, false);
+    box(w * .19, .045, .04, metalMat, x + wx, windowY, frontZ + .12, false);
   }
-  block(0.9, 2.0, 0.1, mat(0x594b3d), x, 0.16, frontZ + 0.01, false);
+  box(1.05, 2.25, .12, doorMat, x, .18, frontZ + .04, false);
+  sphere(.055, mat(0xd4b16e, .35, { metalness: .4 }), x + .34, 1.25, frontZ + .12, 1, 10);
+  box(w * .7, .18, 1.15, trimMat, x, .18, frontZ + .42, false);
+  // A modest porch canopy.
+  box(w * .52, .14, 1.15, roofMat, x, 2.65, frontZ + .55, true);
+  for (const px of [-w * .22, w * .22]) box(.12, 2.35, .12, trimMat, x + px, .18, frontZ + .96, false);
+  // Side windows add depth when the player walks past the building.
+  for (const sz of [-d * .25, d * .25]) {
+    box(.08, 1.2, 1.55, trimMat, x + w / 2 + .03, 2.7, z + sz, false);
+    box(.05, .98, 1.3, glassMat, x + w / 2 + .08, 2.7, z + sz, false);
+  }
+}
+house(-25, -25, 16, 15, 8, 0);
+house(25, -25, 17, 14, 9, 1);
+house(-25, 25, 15, 17, 7, 2);
+house(25, 25, 18, 16, 8, 3);
+
+function tree(x, z, scale = 1, variant = 0) {
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(.2 * scale, .32 * scale, 2.7 * scale, 8), trunkMat);
+  trunk.position.set(x, 1.35 * scale, z); trunk.castShadow = true; scene.add(trunk);
+  const crown = new THREE.Mesh(new THREE.IcosahedronGeometry(1.55 * scale, 1), leafMat[variant % leafMat.length]);
+  crown.position.set(x, 3.35 * scale, z); crown.scale.set(1, 1.12, 1);
+  crown.castShadow = true; crown.receiveShadow = true; scene.add(crown);
+}
+[[-15,-18], [15,-18], [-15,18], [15,18], [-36,0], [36,0], [0,-37], [0,37], [-38,-30], [38,30]].forEach(([x,z],i) => tree(x,z, i % 3 === 0 ? 1.12 : .92, i % 3));
+
+// Streetlights and low garden walls help the district read as a lived-in place.
+function streetlight(x, z) {
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(.07, .1, 4.6, 8), metalMat);
+  pole.position.set(x, 2.3, z); pole.castShadow = true; scene.add(pole);
+  box(.75, .1, .22, metalMat, x + .25, 4.5, z, false);
+  sphere(.16, mat(0xffe3a1, .25, { emissive: 0x6b4b20, emissiveIntensity: .3 }), x + .58, 4.48, z, 1, 10);
+}
+[[-8,-8], [8,-8], [-8,8], [8,8]].forEach(([x,z]) => streetlight(x,z));
+for (const side of [-1,1]) {
+  for (let i = 0; i < 7; i++) {
+    const x = side * (19 + (i % 2) * 2);
+    const z = -9 + i * 3;
+    box(.32, .65, .32, curbMat, x, .18, z, false);
+  }
 }
 
-house(-19, -18, 12, 12, 7, 0);
-house(20, -20, 13, 11, 8, 1);
-house(-21, 20, 11, 13, 6, 2);
-house(20, 20, 14, 12, 7, 3);
-
-function tree(x, z, scale = 1) {
-  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(.22 * scale, .34 * scale, 2.1 * scale, 7), trunkMat);
-  trunk.position.set(x, 1.05 * scale, z); trunk.castShadow = true; scene.add(trunk);
-  const crown = new THREE.Mesh(new THREE.IcosahedronGeometry(1.35 * scale, 1), leafMat);
-  crown.position.set(x, 2.55 * scale, z); crown.castShadow = true; crown.receiveShadow = true; scene.add(crown);
-}
-[[-13,-15], [13,-14], [-14,14], [14,15], [-29,0], [29,0], [0,-29], [0,29]].forEach(([x,z],i) => tree(x,z, i % 3 === 0 ? 1.15 : .9));
-
-// Player proxy: intentionally a controller/scale test, not final character art.
+// Procedural articulated character: readable human proportions and a simple walk cycle.
+// This is still a prototype rig; final character art and authored animation come later.
 const player = new THREE.Group();
-const body = new THREE.Mesh(new THREE.CapsuleGeometry(.42, .85, 4, 8), mat(0x283d43, .72));
-body.position.y = 1.05; body.castShadow = true; player.add(body);
-const head = new THREE.Mesh(new THREE.SphereGeometry(.27, 12, 10), mat(0xb78e70));
-head.position.y = 1.9; head.castShadow = true; player.add(head);
-player.position.set(0, 0, 4); scene.add(player);
+const skin = mat(0x9a6245, .72);
+const skinLight = mat(0xb47b58, .72);
+const shirt = mat(0x263d3c, .82);
+const trousers = mat(0x303c3a, .9);
+const shoes = mat(0x242a29, .85);
+const jointMat = skin;
+function capsuleBetween(parent, radius, length, material, y) {
+  const mesh = new THREE.Mesh(new THREE.CapsuleGeometry(radius, length, 4, 8), material);
+  mesh.position.y = y; mesh.castShadow = true; mesh.receiveShadow = true; parent.add(mesh); return mesh;
+}
+const pelvis = new THREE.Mesh(new THREE.SphereGeometry(.28, 14, 12), trousers);
+pelvis.position.y = .91; pelvis.scale.set(1.15, .72, .78); pelvis.castShadow = true; player.add(pelvis);
+capsuleBetween(player, .31, .58, shirt, 1.36);
+const chest = sphere(.31, shirt, 0, 1.72, 0, 1, 14); player.remove(chest); chest.position.set(0,1.72,0); player.add(chest);
+const neck = new THREE.Mesh(new THREE.CylinderGeometry(.105,.12,.2,10), skin);
+neck.position.y = 2.02; player.add(neck);
+const head = new THREE.Mesh(new THREE.SphereGeometry(.205, 18, 16), skinLight);
+head.position.y = 2.25; head.scale.set(.92,1.18,.94); head.castShadow = true; player.add(head);
+const hair = new THREE.Mesh(new THREE.SphereGeometry(.207, 16, 10, 0, Math.PI * 2, 0, Math.PI * .52), mat(0x211f1d));
+hair.position.y = 2.32; hair.castShadow = true; player.add(hair);
+const legs = [], arms = [];
+function limb(parent, x, y, z, upperLen, lowerLen, radius, material, isArm = false) {
+  const pivot = new THREE.Group(); pivot.position.set(x,y,z); parent.add(pivot);
+  const upper = new THREE.Mesh(new THREE.CapsuleGeometry(radius, upperLen, 4, 8), material);
+  upper.position.y = -upperLen * .5 - radius * .65; upper.castShadow = true; pivot.add(upper);
+  const joint = new THREE.Mesh(new THREE.SphereGeometry(radius * .86, 10, 8), isArm ? skin : material);
+  joint.position.y = -upperLen - radius * 1.2; pivot.add(joint);
+  const lowerPivot = new THREE.Group(); lowerPivot.position.y = -upperLen - radius * 1.2; pivot.add(lowerPivot);
+  const lower = new THREE.Mesh(new THREE.CapsuleGeometry(radius * .78, lowerLen, 4, 8), material);
+  lower.position.y = -lowerLen * .5 - radius * .55; lower.castShadow = true; lowerPivot.add(lower);
+  if (isArm) {
+    const hand = new THREE.Mesh(new THREE.SphereGeometry(radius * .72, 10, 8), skinLight);
+    hand.position.set(0, -lowerLen - radius * .9, 0); lowerPivot.add(hand);
+  } else {
+    const foot = new THREE.Mesh(new THREE.BoxGeometry(.23,.12,.42), shoes);
+    foot.position.set(0, -lowerLen - radius * 1.0, .11); foot.castShadow = true; lowerPivot.add(foot);
+  }
+  return { pivot, lowerPivot };
+}
+for (const side of [-1,1]) {
+  legs.push(limb(player, side * .16, .86, 0, .48, .48, .115, trousers));
+  arms.push(limb(player, side * .39, 1.78, 0, .42, .4, .095, shirt, true));
+}
+player.position.set(0, 0, 4);
+scene.add(player);
 
-let yaw = 0, pitch = 0.22, dragging = false, lastX = 0, lastY = 0;
-let moveX = 0, moveZ = 0;
+// Input: left virtual stick moves, dragging the world looks around, run button toggles speed.
+let yaw = 0, pitch = .18, dragging = false, lastX = 0, lastY = 0;
+let moveX = 0, moveZ = 0, running = false;
 const keys = new Set();
 const stick = document.querySelector('#stick');
 const knob = document.querySelector('#knob');
+const runButton = document.querySelector('#run');
+const actionButton = document.querySelector('#action');
 let stickPointer = null;
-const maxStick = 34;
-
+const maxStick = 36;
 stick.addEventListener('pointerdown', e => {
   stickPointer = e.pointerId; stick.setPointerCapture(e.pointerId); updateStick(e);
 });
@@ -112,28 +207,35 @@ function releaseStick(e) {
 }
 stick.addEventListener('pointerup', releaseStick);
 stick.addEventListener('pointercancel', releaseStick);
-
+runButton.addEventListener('pointerdown', e => { e.preventDefault(); running = true; runButton.classList.add('active'); });
+for (const type of ['pointerup','pointercancel','pointerleave']) runButton.addEventListener(type, () => { running = false; runButton.classList.remove('active'); });
+actionButton.addEventListener('click', () => {
+  hint.textContent = 'Explore the district · A first encounter is coming soon';
+  actionButton.classList.add('active');
+  setTimeout(() => actionButton.classList.remove('active'), 220);
+});
 renderer.domElement.addEventListener('pointerdown', e => {
-  if (e.pointerType === 'mouse' || e.clientX > innerWidth * .35) {
+  if (e.pointerType === 'mouse' || e.clientX > innerWidth * .32) {
     dragging = true; lastX = e.clientX; lastY = e.clientY;
     renderer.domElement.setPointerCapture(e.pointerId);
   }
 });
 renderer.domElement.addEventListener('pointermove', e => {
   if (!dragging) return;
-  yaw -= (e.clientX - lastX) * .005;
-  pitch = THREE.MathUtils.clamp(pitch + (e.clientY - lastY) * .003, -.05, .72);
+  yaw -= (e.clientX - lastX) * .0045;
+  pitch = THREE.MathUtils.clamp(pitch + (e.clientY - lastY) * .0028, -.12, .62);
   lastX = e.clientX; lastY = e.clientY;
 });
 renderer.domElement.addEventListener('pointerup', () => dragging = false);
 renderer.domElement.addEventListener('pointercancel', () => dragging = false);
-addEventListener('keydown', e => keys.add(e.key.toLowerCase()));
-addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
+addEventListener('keydown', e => { keys.add(e.key.toLowerCase()); if (e.key === 'Shift') running = true; });
+addEventListener('keyup', e => { keys.delete(e.key.toLowerCase()); if (e.key === 'Shift') running = false; });
 
 const clock = new THREE.Clock();
 const cameraTarget = new THREE.Vector3();
 const desiredCamera = new THREE.Vector3();
-let frames = 0, sampleTime = 0;
+const up = new THREE.Vector3(0,1,0);
+let frames = 0, sampleTime = 0, walkTime = 0;
 function animate() {
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), .04);
@@ -141,26 +243,40 @@ function animate() {
   const sideways = (keys.has('d') || keys.has('arrowright') ? 1 : 0) - (keys.has('a') || keys.has('arrowleft') ? 1 : 0) + moveX;
   const input = new THREE.Vector2(sideways, forward);
   if (input.lengthSq() > 1) input.normalize();
-  const direction = new THREE.Vector3(input.x, 0, input.y).applyAxisAngle(new THREE.Vector3(0,1,0), yaw);
-  player.position.addScaledVector(direction, dt * 5.0);
-  player.position.x = THREE.MathUtils.clamp(player.position.x, -43, 43);
-  player.position.z = THREE.MathUtils.clamp(player.position.z, -43, 43);
-  if (input.lengthSq() > .01) player.rotation.y = Math.atan2(direction.x, direction.z);
+  const moving = input.lengthSq() > .012;
+  const direction = new THREE.Vector3(input.x, 0, input.y).applyAxisAngle(up, yaw);
+  const speed = running ? 8.1 : 4.7;
+  player.position.addScaledVector(direction, dt * speed);
+  player.position.x = THREE.MathUtils.clamp(player.position.x, -49, 49);
+  player.position.z = THREE.MathUtils.clamp(player.position.z, -49, 49);
+  if (moving) {
+    player.rotation.y = Math.atan2(direction.x, direction.z);
+    walkTime += dt * (running ? 11 : 7);
+  }
+  const swing = moving ? Math.sin(walkTime) * (running ? .72 : .48) : 0;
+  legs[0].pivot.rotation.x = swing;
+  legs[1].pivot.rotation.x = -swing;
+  legs[0].lowerPivot.rotation.x = Math.max(0, -swing) * .8;
+  legs[1].lowerPivot.rotation.x = Math.max(0, swing) * .8;
+  arms[0].pivot.rotation.x = -swing * .72;
+  arms[1].pivot.rotation.x = swing * .72;
+  arms[0].pivot.rotation.z = -.08;
+  arms[1].pivot.rotation.z = .08;
+  player.position.y = moving ? Math.abs(Math.sin(walkTime * 2)) * (running ? .055 : .025) : 0;
 
-  cameraTarget.set(player.position.x, player.position.y + 1.25, player.position.z);
-  const distance = 7.2;
+  cameraTarget.set(player.position.x, player.position.y + 1.42, player.position.z);
+  const distance = 7.8;
   desiredCamera.set(
     cameraTarget.x + Math.sin(yaw) * Math.cos(pitch) * distance,
-    cameraTarget.y + (Math.sin(pitch) + .28) * distance,
+    cameraTarget.y + (Math.sin(pitch) + .22) * distance,
     cameraTarget.z + Math.cos(yaw) * Math.cos(pitch) * distance
   );
-  camera.position.lerp(desiredCamera, 1 - Math.exp(-dt * 7));
+  camera.position.lerp(desiredCamera, 1 - Math.exp(-dt * 6.5));
   camera.lookAt(cameraTarget);
   renderer.render(scene, camera);
-
   frames++; sampleTime += dt;
   if (sampleTime > 1.2) {
-    status.textContent = `LIVE · ${Math.round(frames / sampleTime)} FPS SAMPLE`;
+    status.textContent = `LIVE · ${Math.round(frames / sampleTime)} FPS`;
     frames = 0; sampleTime = 0;
   }
 }
@@ -169,6 +285,6 @@ animate();
 addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.6));
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
   renderer.setSize(innerWidth, innerHeight);
 });
