@@ -78,7 +78,7 @@ for (let i = -5; i <= 5; i++) {
 // Real, licensed Kenney neighbourhood assets replace the earlier primitive houses and trees.
 const cityAssetLoader = new GLTFLoader();
 const cityAssetCache = new Map();
-const cityAssetState = { loaded: 0, failed: 0, expected: 14 };
+const cityAssetState = { loaded: 0, failed: 0, expected: 18 };
 document.documentElement.dataset.cityAssetsState = 'loading';
 
 function getCityAsset(name) {
@@ -95,7 +95,7 @@ function getCityAsset(name) {
   return cityAssetCache.get(name).then(gltf => gltf.scene.clone(true));
 }
 
-async function addCityAsset(name, x, z, targetWidth, rotation = 0, palette = {}) {
+async function addCityAsset(name, x, z, targetSize, rotation = 0, palette = {}, fitAxis = 'width') {
   try {
     const model = await getCityAsset(name);
     model.updateMatrixWorld(true);
@@ -118,7 +118,8 @@ async function addCityAsset(name, x, z, targetWidth, rotation = 0, palette = {})
         if ('metalness' in material) material.metalness = 0;
       }
     });
-    const scale = targetWidth / Math.max(size.x, size.z, 0.001);
+    const fitDimension = fitAxis === 'height' ? size.y : Math.max(size.x, size.z);
+    const scale = targetSize / Math.max(fitDimension, 0.001);
     const root = new THREE.Group();
     root.position.set(x, 0, z);
     root.rotation.y = rotation;
@@ -143,18 +144,22 @@ const housePalettes = [
   { _defaultMat: 0xcbd1d0, roof: 0x40515b, border: 0x7f888b, door: 0x4b4038, window: 0x8eafbd },
   { _defaultMat: 0xe0d7c9, roof: 0x56515a, border: 0x8a8d8b, door: 0x5b4434, window: 0x93b7c5 }
 ];
-addCityAsset('house_type01', -25, -25, 14, 0, housePalettes[0]);
-addCityAsset('house_type04', 25, -25, 14, 0, housePalettes[1]);
-addCityAsset('house_type08', -25, 25, 14, Math.PI, housePalettes[2]);
-addCityAsset('house_type12', 25, 25, 14, Math.PI, housePalettes[3]);
+addCityAsset('house_type01', -20, -22, 14, 0, housePalettes[0]);
+addCityAsset('house_type04', 20, -22, 14, 0, housePalettes[1]);
+addCityAsset('house_type08', -20, 22, 14, Math.PI, housePalettes[2]);
+addCityAsset('house_type12', 20, 22, 14, Math.PI, housePalettes[3]);
+addCityAsset('house_type08', -20, -45, 14, 0, housePalettes[2]);
+addCityAsset('house_type12', 20, -45, 14, 0, housePalettes[3]);
+addCityAsset('house_type01', -20, 45, 14, Math.PI, housePalettes[0]);
+addCityAsset('house_type04', 20, 45, 14, Math.PI, housePalettes[1]);
 
 const treeLargePalette = { roof: 0x638b63, wood: 0x72543b };
 const treeSmallPalette = { roof: 0x78966b, wood: 0x72543b };
-[[-16,-18], [16,-18], [-16,18], [16,18], [-37,0], [37,0]].forEach(([x,z]) =>
-  addCityAsset('tree_large', x, z, 4.8, 0, treeLargePalette)
+[[-14,-16], [14,-16], [-14,16], [14,16], [-37,0], [37,0]].forEach(([x,z]) =>
+  addCityAsset('tree_large', x, z, 5.2, 0, treeLargePalette, 'height')
 );
-[[0,-38], [0,38], [-39,-30], [39,30]].forEach(([x,z]) =>
-  addCityAsset('tree_small', x, z, 3.5, 0, treeSmallPalette)
+[[-38,-40], [38,-40], [-38,40], [38,40]].forEach(([x,z]) =>
+  addCityAsset('tree_small', x, z, 3.6, 0, treeSmallPalette, 'height')
 );
 
 // Streetlights and low garden walls help the district read as a lived-in place.
@@ -310,7 +315,7 @@ function animate() {
   player.position.y = moving ? Math.abs(Math.sin(walkTime * 2)) * .012 : 0;
 
   cameraTarget.set(player.position.x, player.position.y + 1.42, player.position.z);
-  const distance = 5.8;
+  const distance = 5.2;
   desiredCamera.set(
     cameraTarget.x + Math.sin(yaw) * Math.cos(pitch) * distance,
     cameraTarget.y + (Math.sin(pitch) + .22) * distance,
