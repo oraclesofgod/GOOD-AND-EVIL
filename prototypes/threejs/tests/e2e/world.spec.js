@@ -3,7 +3,9 @@ import { mkdir } from 'node:fs/promises';
 
 test('landscape world starts, renders, and keeps the render loop alive', async ({ page }) => {
   const pageErrors = [];
+  const consoleErrors = [];
   page.on('pageerror', error => pageErrors.push(error.message));
+  page.on('console', message => { if (message.type() === 'error') consoleErrors.push(message.text()); });
 
   await page.setViewportSize({ width: 844, height: 390 });
   await page.goto('http://127.0.0.1:5173/GOOD-AND-EVIL/');
@@ -13,7 +15,7 @@ test('landscape world starts, renders, and keeps the render loop alive', async (
   await expect(page.locator('.orientation-prompt')).toBeHidden();
   await expect(page.locator('html')).toHaveAttribute('data-character-state', 'ready', { timeout: 15_000 });
   await expect(page.locator('html')).toHaveAttribute('data-city-assets-state', 'ready', { timeout: 15_000 });
-  await expect(page.locator('#status')).toContainText('LIVE', { timeout: 12_000 });
+  await expect(page.locator('#status'), `Browser page errors: ${JSON.stringify(pageErrors)}; console errors: ${JSON.stringify(consoleErrors)}`).toContainText('LIVE', { timeout: 12_000 });
   const initialCamera = await page.evaluate(() => window.__cameraDiagnostics());
   expect(initialCamera.distance).toBeGreaterThanOrEqual(4.1);
   expect(initialCamera.distance).toBeLessThanOrEqual(4.4);
