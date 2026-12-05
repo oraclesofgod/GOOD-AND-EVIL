@@ -79,6 +79,29 @@ func _tree(x: float, z: float) -> void:
     crown.material_override = foliage
     add_child(crown)
 
+    # Keep the trunk and canopy physically solid so the player cannot walk
+    # through planted street trees.
+    var trunk_body := StaticBody3D.new()
+    trunk_body.name = "Tree trunk collision"
+    trunk_body.position = Vector3(x, 1.25, z)
+    var trunk_collision := CollisionShape3D.new()
+    var trunk_shape := CylinderShape3D.new()
+    trunk_shape.radius = 0.28
+    trunk_shape.height = 2.5
+    trunk_collision.shape = trunk_shape
+    trunk_body.add_child(trunk_collision)
+    add_child(trunk_body)
+
+    var crown_body := StaticBody3D.new()
+    crown_body.name = "Tree canopy collision"
+    crown_body.position = Vector3(x, 3.6, z)
+    var crown_collision := CollisionShape3D.new()
+    var crown_shape := SphereShape3D.new()
+    crown_shape.radius = 1.3
+    crown_collision.shape = crown_shape
+    crown_body.add_child(crown_collision)
+    add_child(crown_body)
+
 func _make_street_lights() -> void:
     for side in [-1.0, 1.0]:
         for z in range(-100, 25, 28):
