@@ -18,7 +18,8 @@ test('landscape world starts, renders, and keeps the render loop alive', async (
   expect(worldDiagnostics).toMatchObject({
     terrainSegments: 100,
     grassTufts: 1050,
-    sceneVersion: 'district-art-direction-01'
+    surfaceMaps: 3,
+    sceneVersion: 'district-art-direction-02'
   });
   await mkdir('test-results', { recursive: true });
   await page.screenshot({ path: 'test-results/first-living-district.png' });
