@@ -112,5 +112,18 @@ func zoom_camera(amount: float) -> void:
 
 func _update_camera() -> void:
     camera_pivot.rotation = Vector3(camera_pitch, camera_yaw, 0.0)
-    camera.position = Vector3(0.0, 0.7, camera_distance)
-    camera.look_at(Vector3(0.0, 0.0, -camera_distance), Vector3.UP)
+    var desired_local := Vector3(0.0, 0.7, camera_distance)
+    var desired_world := camera_pivot.global_transform * desired_local
+    var ray_start := camera_pivot.global_position
+    var ray_end := desired_world
+    var query := PhysicsRayQueryParameters3D.create(ray_start, ray_end)
+    query.exclude = [get_rid()]
+    query.collision_mask = 1
+    var hit := get_world_3d().direct_space_state.intersect_ray(query)
+    if not hit.is_empty():
+        var safe_world_position: Vector3 = hit.position + hit.normal * 0.18
+        camera.position = camera_pivot.to_local(safe_world_position)
+    else:
+        camera.position = desired_local
+    var look_target := camera_pivot.global_position - camera_pivot.global_transform.basis.z * camera_distance * 1.4
+    camera.look_at(look_target, Vector3.UP)
