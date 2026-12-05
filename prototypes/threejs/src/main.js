@@ -6,7 +6,7 @@ const status = document.querySelector('#status');
 const hint = document.querySelector('#hint');
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x9eb9b8);
-scene.fog = new THREE.Fog(0x9eb9b8, 58, 150);
+scene.fog = new THREE.Fog(0x9eb9b8, 68, 175);
 
 const camera = new THREE.PerspectiveCamera(56, innerWidth / innerHeight, 0.1, 220);
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -23,7 +23,7 @@ scene.add(new THREE.HemisphereLight(0xe7f2ed, 0x596451, 2.05));
 const sun = new THREE.DirectionalLight(0xffe3bb, 2.45);
 sun.position.set(-32, 48, 22);
 sun.castShadow = true;
-sun.shadow.mapSize.set(1536, 1536);
+sun.shadow.mapSize.set(2048, 2048);
 sun.shadow.camera.left = -52; sun.shadow.camera.right = 52;
 sun.shadow.camera.top = 52; sun.shadow.camera.bottom = -52;
 sun.shadow.normalBias = 0.035;
@@ -130,6 +130,52 @@ for (const side of [-1,1]) {
   }
 }
 
+
+/* Authored street dressing: the district gets human-scale details and visual landmarks. */
+const woodMat = mat(0x765b43), warmMetal = mat(0x827b68, .55, {metalness:.32});
+const planterMat = mat(0x9a8d75), flowerMats = [mat(0xd18d75),mat(0xe1c99a),mat(0xb77c91)];
+function bench(x,z,rot=0) {
+  const g=new THREE.Group(); g.position.set(x,.18,z); g.rotation.y=rot; scene.add(g);
+  for(const y of [.48,.83]) {
+    const seat=new THREE.Mesh(new THREE.BoxGeometry(1.75,.12,.42),woodMat); seat.position.y=y; seat.castShadow=true; g.add(seat);
+  }
+  for(const px of [-.68,.68]) {
+    const leg=new THREE.Mesh(new THREE.BoxGeometry(.12,.58,.34),warmMetal); leg.position.set(px,.29,0); leg.castShadow=true; g.add(leg);
+    const back=new THREE.Mesh(new THREE.BoxGeometry(.12,.68,.12),warmMetal); back.position.set(px,1.08,.14); g.add(back);
+  }
+  const backrest=new THREE.Mesh(new THREE.BoxGeometry(1.75,.12,.13),woodMat); backrest.position.set(0,1.25,.14); g.add(backrest);
+}
+function planter(x,z) {
+  box(1.45,.48,1.05,planterMat,x,.18,z,false);
+  for(let i=0;i<5;i++) {
+    const px=x+(i-2)*.22, pz=z+((i%2)*.22-.11);
+    const stem=new THREE.Mesh(new THREE.CylinderGeometry(.025,.035,.48,5),leafMat[1]); stem.position.set(px,.9,pz); scene.add(stem);
+    const bloom=new THREE.Mesh(new THREE.SphereGeometry(.13,8,7),flowerMats[i%flowerMats.length]); bloom.position.set(px,1.17,pz); scene.add(bloom);
+  }
+}
+function car(x,z,color,rot=0) {
+  const g=new THREE.Group(); g.position.set(x,.18,z); g.rotation.y=rot; scene.add(g);
+  const bodyMat=mat(color,.48,{metalness:.18});
+  const body=new THREE.Mesh(new THREE.BoxGeometry(2.05,.62,4.05),bodyMat); body.position.y=.62; body.castShadow=true; g.add(body);
+  const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.72,.72,2.12),glassMat); cabin.position.set(0,1.25,-.12); cabin.castShadow=true; g.add(cabin);
+  const roof=new THREE.Mesh(new THREE.BoxGeometry(1.78,.12,2.18),bodyMat); roof.position.set(0,1.64,-.12); g.add(roof);
+  for(const side of [-1,1]) for(const zz of [-1.32,1.32]) {
+    const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.34,.34,.18,12),mat(0x202526,.85)); wheel.rotation.z=Math.PI/2; wheel.position.set(side*1.02,.38,zz); g.add(wheel);
+  }
+  for(const side of [-1,1]) {
+    const lamp=new THREE.Mesh(new THREE.BoxGeometry(.28,.16,.06),mat(0xf2dca9,.3,{emissive:0x5b4820,emissiveIntensity:.18}));
+    lamp.position.set(side*.68,.7,2.05); g.add(lamp);
+  }
+}
+bench(-18,-8,.18); bench(18,8,Math.PI+.18);
+planter(-18,-10); planter(18,10);
+car(-25,-11,0x596b70,.12); car(25,11,0x8d6650,Math.PI+.12);
+for (const x of [-33,33]) {
+  // Low boundary walls and repeated posts create a more believable property edge.
+  box(7,.65,.28,curbMat,x,.18,-30,false);
+  for(let i=-3;i<=3;i++) box(.16,1.35,.16,trimMat,x+i*1.05,.18,-30,false);
+}
+
 // Procedural articulated character: readable human proportions and a simple walk cycle.
 // This is still a prototype rig; final character art and authored animation come later.
 const player = new THREE.Group();
@@ -176,6 +222,33 @@ for (const side of [-1,1]) {
   legs.push(limb(player, side * .16, .86, 0, .48, .48, .115, trousers));
   arms.push(limb(player, side * .39, 1.78, 0, .42, .4, .095, shirt, true));
 }
+
+/* Character finishing pass: layered clothing, facial features and footwear detail. */
+const jacketTrim=mat(0x47615b), seamMat=mat(0x182b2a), eyeMat=mat(0x241e1b), soleMat=mat(0x111819);
+function detailBox(parent,w,h,d,material,x,y,z) {
+  const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material); m.position.set(x,y,z); m.castShadow=true; parent.add(m); return m;
+}
+// Jacket panels and collar create a clearer upper-body silhouette.
+detailBox(player,.57,.62,.075,jacketTrim,0,1.42,-.285);
+for(const side of [-1,1]) {
+  detailBox(player,.13,.55,.09,seamMat,side*.235,1.42,-.31);
+  const eye=new THREE.Mesh(new THREE.SphereGeometry(.027,8,8),eyeMat);
+  eye.position.set(side*.075,2.29,-.184); player.add(eye);
+  const brow=detailBox(player,.07,.018,.025,mat(0x34251f),side*.075,2.34,-.19);
+  brow.rotation.z=side*.08;
+  const ear=new THREE.Mesh(new THREE.SphereGeometry(.045,8,8),skinLight);
+  ear.position.set(side*.19,2.25,-.005); ear.scale.set(.55,1,.7); player.add(ear);
+  const cuff=detailBox(player,.19,.12,.14,skinLight,side*.39,1.18,0);
+  cuff.rotation.z=side*.08;
+  // A subtle shoulder seam and shoe sole give the clothing more definition.
+  detailBox(player,.18,.045,.34,soleMat,side*.16,.14,.1);
+}
+const nose=new THREE.Mesh(new THREE.SphereGeometry(.04,8,8),skinLight); nose.position.set(0,2.24,-.225); nose.scale.set(.7,.75,1.2); player.add(nose);
+const mouth=detailBox(player,.075,.018,.018,mat(0x6f3f36),0,2.17,-.2);
+mouth.rotation.z=0;
+const collar=detailBox(player,.28,.09,.22,trimMat,0,1.91,-.03);
+collar.rotation.x=-.22;
+
 player.position.set(0, 0, 4);
 scene.add(player);
 
