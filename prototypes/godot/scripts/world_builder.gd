@@ -53,12 +53,12 @@ func _make_blocks() -> void:
             var z := -94.0 + float(i) * 23.0
             var width := 11.0 + float(i % 3)
             var height := 5.5 + float(i % 3) * 1.3
-            var x := side * (17.0 + width * 0.5)
+            var x: float = float(side) * (17.0 + width * 0.5)
             _box("Residence %02d" % i, Vector3(x, height * 0.5, z), Vector3(width, height, 15.0), palette[i % palette.size()], true)
             _box("Roof coping", Vector3(x, height + 0.12, z), Vector3(width + 0.35, 0.24, 15.35), Color(0.22, 0.24, 0.23))
             for floor in range(2):
                 for window in range(3):
-                    var wx := x - width * 0.32 + float(window) * width * 0.32
+                    var wx: float = x - width * 0.32 + float(window) * width * 0.32
                     var wy := 1.8 + float(floor) * 2.25
                     _box("Window recess", Vector3(wx, wy, z - 7.58), Vector3(1.45, 1.15, 0.08), Color(0.055, 0.09, 0.12))
                     _box("Window glass", Vector3(wx, wy, z - 7.66), Vector3(1.22, 0.91, 0.035), Color(0.19, 0.31, 0.38))
