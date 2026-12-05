@@ -1,0 +1,111 @@
+extends Node3D
+class_name WorldBuilder
+
+const ROAD_LENGTH := 150.0
+const ROAD_WIDTH := 15.0
+
+func build() -> void:
+    _make_environment()
+    _make_ground()
+    _make_road()
+    _make_blocks()
+    _make_street_lights()
+
+func _make_environment() -> void:
+    var environment := WorldEnvironment.new()
+    var resource := Environment.new()
+    resource.background_mode = Environment.BG_SKY
+    var sky := Sky.new()
+    var sky_material := ProceduralSkyMaterial.new()
+    sky_material.sky_top_color = Color(0.22, 0.42, 0.65)
+    sky_material.sky_horizon_color = Color(0.78, 0.72, 0.61)
+    sky_material.ground_bottom_color = Color(0.12, 0.16, 0.14)
+    sky_material.ground_horizon_color = Color(0.48, 0.46, 0.39)
+    sky.sky_material = sky_material
+    resource.sky = sky
+    resource.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+    resource.ambient_light_energy = 0.65
+    resource.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+    environment.environment = resource
+    add_child(environment)
+
+    var sun := DirectionalLight3D.new()
+    sun.rotation_degrees = Vector3(-42.0, -28.0, 0.0)
+    sun.light_energy = 1.35
+    sun.shadow_enabled = true
+    add_child(sun)
+
+func _make_ground() -> void:
+    _box("District ground", Vector3(0, -0.35, -38), Vector3(100, 0.7, 180), Color(0.23, 0.29, 0.22), true)
+
+func _make_road() -> void:
+    _box("Asphalt avenue", Vector3(0, 0.01, -38), Vector3(ROAD_WIDTH, 0.12, ROAD_LENGTH), Color(0.075, 0.085, 0.095))
+    for side in [-1.0, 1.0]:
+        _box("Stone kerb", Vector3(side * 7.8, 0.14, -38), Vector3(0.38, 0.28, ROAD_LENGTH), Color(0.62, 0.59, 0.51))
+        _box("Concrete pavement", Vector3(side * 10.0, 0.08, -38), Vector3(4.0, 0.16, ROAD_LENGTH), Color(0.48, 0.47, 0.42))
+    for z in range(-108, 35, 12):
+        _box("Lane dash", Vector3(0, 0.085, z), Vector3(0.12, 0.025, 5.2), Color(0.88, 0.83, 0.67))
+
+func _make_blocks() -> void:
+    var palette := [Color(0.72, 0.66, 0.54), Color(0.61, 0.59, 0.51), Color(0.78, 0.73, 0.64)]
+    for side in [-1.0, 1.0]:
+        for i in range(6):
+            var z := -94.0 + float(i) * 23.0
+            var width := 11.0 + float(i % 3)
+            var height := 5.5 + float(i % 3) * 1.3
+            var x := side * (17.0 + width * 0.5)
+            _box("Residence %02d" % i, Vector3(x, height * 0.5, z), Vector3(width, height, 15.0), palette[i % palette.size()], true)
+            _box("Roof coping", Vector3(x, height + 0.12, z), Vector3(width + 0.35, 0.24, 15.35), Color(0.22, 0.24, 0.23))
+            for floor in range(2):
+                for window in range(3):
+                    var wx := x - width * 0.32 + float(window) * width * 0.32
+                    var wy := 1.8 + float(floor) * 2.25
+                    _box("Window recess", Vector3(wx, wy, z - 7.58), Vector3(1.45, 1.15, 0.08), Color(0.055, 0.09, 0.12))
+                    _box("Window glass", Vector3(wx, wy, z - 7.66), Vector3(1.22, 0.91, 0.035), Color(0.19, 0.31, 0.38))
+            _tree(side * 11.8, z - 5.0)
+            _tree(side * 11.8, z + 5.5)
+
+func _tree(x: float, z: float) -> void:
+    _box("Tree trunk", Vector3(x, 1.25, z), Vector3(0.38, 2.5, 0.38), Color(0.27, 0.18, 0.11))
+    var crown := MeshInstance3D.new()
+    var mesh := SphereMesh.new()
+    mesh.radius = 1.65
+    mesh.height = 3.3
+    crown.mesh = mesh
+    crown.position = Vector3(x, 3.6, z)
+    var foliage := StandardMaterial3D.new()
+    foliage.albedo_color = Color(0.12, 0.27, 0.16)
+    foliage.roughness = 0.95
+    crown.material_override = foliage
+    add_child(crown)
+
+func _make_street_lights() -> void:
+    for side in [-1.0, 1.0]:
+        for z in range(-100, 25, 28):
+            _box("Streetlight pole", Vector3(side * 8.8, 3.0, z), Vector3(0.12, 6.0, 0.12), Color(0.13, 0.15, 0.16))
+            _box("Streetlight arm", Vector3(side * 8.25, 5.85, z), Vector3(1.15, 0.12, 0.12), Color(0.13, 0.15, 0.16))
+            _box("Lamp", Vector3(side * 7.7, 5.75, z), Vector3(0.42, 0.13, 0.35), Color(0.94, 0.78, 0.47))
+
+func _box(label: String, position: Vector3, size: Vector3, color: Color, solid: bool = false) -> MeshInstance3D:
+    var node := MeshInstance3D.new()
+    node.name = label
+    var mesh := BoxMesh.new()
+    mesh.size = size
+    node.mesh = mesh
+    node.position = position
+    var material := StandardMaterial3D.new()
+    material.albedo_color = color
+    material.roughness = 0.82
+    node.material_override = material
+    add_child(node)
+    if solid:
+        var body := StaticBody3D.new()
+        body.name = label + " collision"
+        var collision := CollisionShape3D.new()
+        var shape := BoxShape3D.new()
+        shape.size = size
+        collision.shape = shape
+        body.position = position
+        body.add_child(collision)
+        add_child(body)
+    return node
