@@ -15,7 +15,8 @@ test('landscape world starts, renders, and keeps the render loop alive', async (
   await expect(page.locator('html')).toHaveAttribute('data-city-assets-state', 'ready', { timeout: 15_000 });
   await expect(page.locator('#status')).toContainText('LIVE', { timeout: 12_000 });
   const initialCamera = await page.evaluate(() => window.__cameraDiagnostics());
-  expect(initialCamera.distance).toBeGreaterThanOrEqual(5.2);
+  expect(initialCamera.distance).toBeGreaterThanOrEqual(4.1);
+  expect(initialCamera.distance).toBeLessThanOrEqual(4.4);
   await page.locator('#world canvas').hover();
   await page.mouse.wheel(0, 240);
   await expect.poll(async () => page.evaluate(() => window.__cameraDiagnostics().target)).toBeGreaterThan(initialCamera.target);
@@ -37,6 +38,7 @@ test('landscape world starts, renders, and keeps the render loop alive', async (
     sceneVersion: 'district-art-direction-02'
   });
   await mkdir('test-results', { recursive: true });
+
   await page.screenshot({ path: 'test-results/first-living-district.png' });
 
   const dimensions = await canvas.evaluate(node => ({
