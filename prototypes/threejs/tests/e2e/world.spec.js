@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { mkdir } from 'node:fs/promises';
 
-test('landscape world starts, renders, and keeps the render loop alive', async ({ page }) => {
+test('rebuilt tropical district starts, renders, and preserves gameplay foundations', async ({ page }) => {
   const pageErrors = [];
   const consoleErrors = [];
   page.on('pageerror', error => pageErrors.push(error.message));
