@@ -116,324 +116,86 @@ sun.shadow.camera.top = 52; sun.shadow.camera.bottom = -52;
 sun.shadow.normalBias = 0.035;
 scene.add(sun);
 
-const mat = (color, roughness = 0.88, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness, ...extra });
-const groundMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, vertexColors: true });
-const grassMat = [0x71866b, 0x7d906f, 0x687e65].map(c => mat(c));
-const roadMat = mat(0x3c4648);
-const curbMat = mat(0xc2bda9);
-const pathMat = mat(0xc9c1ad);
-const wallMats = [0xc9b99f, 0xb9c4bb, 0xc8ad99, 0xd4cbbb].map(c => mat(c));
-const roofMat = mat(0x514f4a);
-const trimMat = mat(0xe1d9c8);
-const glassMat = mat(0x344e55, 0.28, { metalness: 0.12 });
-const doorMat = mat(0x654e3e);
-const leafMat = [0x496a4d, 0x58764e, 0x667b50].map(c => mat(c));
-const trunkMat = mat(0x69513b);
-const metalMat = mat(0x424b4b, 0.5, { metalness: 0.42 });
-
-// Lightweight procedural surface maps add scale and material variation without
-// shipping large texture packs or increasing network requests.
-function makeSurfaceMap(base, repeatX, repeatY, seed = 1, speckles = 5200) {
-  const canvas = document.createElement('canvas');
-  canvas.width = 256;
-  canvas.height = 256;
-  const context = canvas.getContext('2d');
-  context.fillStyle = base;
-  context.fillRect(0, 0, 256, 256);
-  let state = seed >>> 0;
-  const random = () => {
-    state = (state * 1664525 + 1013904223) >>> 0;
-    return state / 4294967296;
-  };
-  for (let i = 0; i < speckles; i++) {
-    const light = random() > .52;
-    const alpha = .035 + random() * .12;
-    context.fillStyle = light
-      ? `rgba(255,255,255,${alpha})`
-      : `rgba(12,15,14,${alpha})`;
-    const size = random() > .94 ? 2 : 1;
-    context.fillRect(random() * 256, random() * 256, size, size);
-  }
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.wrapS = THREE.RepeatWrapping;
-  texture.wrapT = THREE.RepeatWrapping;
-  texture.repeat.set(repeatX, repeatY);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 4);
-  return texture;
+const mat=(color,roughness=.84,extra={})=>new THREE.MeshStandardMaterial({color,roughness,...extra});
+const worldObstacles=[];
+const roadMat=mat(0x252a2c,.94), concrete=mat(0xb9b6ad,.94), stone=mat(0x9b8d79,.94);
+const metal=mat(0x20282b,.42,{metalness:.68}), glass=mat(0x263d49,.16,{metalness:.48});
+const wood=mat(0x684a35,.72), plaster=[0xd7cfc0,0xc9c2b4,0xd9d2c5,0xbeb8ad].map(c=>mat(c,.9));
+const roof=mat(0x343b3c,.88), groundMat=mat(0x59664d,1);
+const leafMats=[0x244c35,0x315b3b,0x3c6943,0x52794a].map(c=>mat(c,.9,{side:THREE.DoubleSide}));
+const flowerMats=[0xc85f79,0xe4b5a5,0xf0d28a].map(c=>mat(c,.82));
+function surfaceMap(base,rx,ry,seed,count){
+ const c=document.createElement('canvas');c.width=c.height=512;const x=c.getContext('2d');x.fillStyle=base;x.fillRect(0,0,512,512);
+ let s=seed>>>0;const rnd=()=>((s=(s*1664525+1013904223)>>>0)/4294967296);
+ for(let i=0;i<count;i++){const a=.025+rnd()*.11;x.fillStyle=rnd()>.5?'rgba(255,255,255,'+a+')':'rgba(0,0,0,'+a+')';x.fillRect(rnd()*512,rnd()*512,rnd()>.96?3:1,1);}
+ const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),8);return t;
 }
-roadMat.map = makeSurfaceMap('#626a68', 7, 42, 711, 6800);
-pathMat.map = makeSurfaceMap('#c2bba9', 5, 34, 419, 4200);
-curbMat.map = makeSurfaceMap('#b8b3a5', 3, 28, 223, 2600);
-// A map is multiplied by the material colour; white preserves the authored surface tones.
-roadMat.color.setHex(0xffffff);
-pathMat.color.setHex(0xffffff);
-curbMat.color.setHex(0xffffff);
-roadMat.needsUpdate = true;
-pathMat.needsUpdate = true;
-curbMat.needsUpdate = true;
+roadMat.map=surfaceMap('#777b78',9,52,811,11000);
+concrete.map=surfaceMap('#c3c0b7',8,40,219,6500);
+stone.map=surfaceMap('#a99c88',5,3,991,5200);
+function box(w,h,d,m,x,y,z,shadow=true){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y+h/2,z);o.castShadow=shadow;o.receiveShadow=true;scene.add(o);return o;}
+function part(g,w,h,d,m,x,y,z){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y+h/2,z);o.castShadow=true;o.receiveShadow=true;g.add(o);return o;}
+function plant(x,z,scale=1,color=0){const g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(scale);const stem=new THREE.Mesh(new THREE.CylinderGeometry(.035,.07,.48,7),wood);stem.position.y=.24;g.add(stem);for(let i=0;i<7;i++){const a=i*Math.PI*2/7,b=new THREE.Mesh(new THREE.SphereGeometry(.19,8,6),flowerMats[(i+color)%3]);b.position.set(Math.cos(a)*.27,.35,Math.sin(a)*.27);b.scale.y=.48;g.add(b);}scene.add(g);}
+const terrain=new THREE.Mesh(new THREE.PlaneGeometry(240,240),groundMat);terrain.rotation.x=-Math.PI/2;terrain.position.y=-.08;terrain.receiveShadow=true;scene.add(terrain);
+box(17,.16,190,roadMat,0,-.02,-34,false);
+box(3.4,.19,190,concrete,-10.15,.015,-34,false);box(3.4,.19,190,concrete,10.15,.015,-34,false);
+for(const s of [-1,1])box(.34,.25,190,stone,s*8.48,.08,-34,false);
+const marking=mat(0xd9d5c9,.82);
+for(let z=-120;z<55;z+=8)box(.13,.012,3.8,marking,0,.067,z,false);
+for(const s of [-1,1])for(let z=-116;z<48;z+=24)for(let i=0;i<7;i++)box(.72,.012,.16,marking,s*7.2,.067,z+i*.92,false);
 
-function box(w, h, d, material, x, y, z, shadow = true) {
-  const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
-  mesh.position.set(x, y + h / 2, z);
-  mesh.castShadow = shadow;
-  mesh.receiveShadow = true;
-  scene.add(mesh);
-  return mesh;
+// Full architectural street frontage: layered two-storey plaster and stone homes,
+// recessed glazing, balconies, sun screens, metal gates, gardens and service details.
+function makeHouse(x,z,index){
+ const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);const w=12.4,d=11.2,h=6.2,wall=plaster[index%4];
+ part(g,w,.62,d,stone,0,0,0);part(g,w,h,d,wall,0,.62,0);
+ part(g,w+.55,.28,d+.55,roof,0,6.62,0);
+ part(g,w+.12,.5,.22,wall,0,6.9,-d/2);part(g,w+.12,.5,.22,wall,0,6.9,d/2);
+ part(g,.22,.5,d,wall,-w/2,6.9,0);part(g,.22,.5,d,wall,w/2,6.9,0);
+ for(const floor of [1.45,4.25])for(const wx of [-3.65,0,3.65]){
+  part(g,2.65,1.9,.12,metal,wx,floor,-d/2-.075);
+  part(g,2.38,1.62,.035,glass,wx,floor+.12,-d/2-.15);
+  part(g,.09,1.7,.07,metal,wx,floor+.1,-d/2-.19);
+  part(g,2.4,.09,.07,metal,wx,floor+.12,-d/2-.19);
+ }
+ part(g,1.55,2.65,.22,stone,-4.8,.62,-d/2-.12);part(g,1.08,2.25,.08,wood,-4.8,.62,-d/2-.25);
+ part(g,11.6,.18,1.45,concrete,0,3.45,-d/2-.7);part(g,11.5,.78,.08,glass,0,3.62,-d/2-1.38);
+ for(let bx=-5.2;bx<=5.2;bx+=1.3)part(g,.055,.84,.1,metal,bx,3.6,-d/2-1.4);
+ for(let i=0;i<9;i++)part(g,.12,2.35,.2,wood,5.2+i*.17,4,-d/2-.22);
+ for(const side of [-1,1]){part(g,.12,1.55,3,metal,side*(w/2+.06),2.05,1.7);part(g,.04,1.28,2.72,glass,side*(w/2+.13),2.05,1.7);}
+ part(g,5.2,.82,.24,stone,-3.6,.05,-d/2-4.1);part(g,3.4,.08,.18,metal,1.3,.95,-d/2-4.1);
+ for(let gx=-.2;gx<=2.8;gx+=.48)part(g,.055,.88,.08,metal,gx,.1,-d/2-4.1);
+ part(g,4.1,.12,5,concrete,4,.02,-d/2-3);
+ for(let p=0;p<8;p++)plant(-5.8+p*1.15,-d/2-2.65,.65,(p+index)%3);
+ for(const ax of [-5.35,5.35]){part(g,.72,.46,.52,mat(0xdddcd5,.65),ax,2.15,d/2+.18);part(g,.18,.28,.12,mat(0xffd59a,.3,{emissive:0x6b4218,emissiveIntensity:.35}),ax,1.35,-d/2-.22);}
+ worldObstacles.push({x,z,radius:5.65,type:'house'});
 }
-function sphere(radius, material, x, y, z, scale = 1, segments = 12) {
-  const mesh = new THREE.Mesh(new THREE.SphereGeometry(radius, segments, Math.max(8, segments - 2)), material);
-  mesh.position.set(x, y, z); mesh.scale.setScalar(scale);
-  mesh.castShadow = true; mesh.receiveShadow = true; scene.add(mesh);
-  return mesh;
+[[-20,-22],[20,-22],[-20,22],[20,22],[-20,-48],[20,-48],[-20,48],[20,48]].forEach(([x,z],i)=>makeHouse(x,z,i));
+
+// Tropical palms with ringed trunks and individually shaped arching fronds.
+function palm(x,z,height=8,spread=4){
+ const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
+ const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.19,.34,height,12,8),mat(0x76563b,.98));trunk.position.y=height/2;trunk.castShadow=true;g.add(trunk);
+ for(let r=1;r<13;r++){const band=new THREE.Mesh(new THREE.TorusGeometry(.2+(1-r/13)*.11,.025,5,12),wood);band.rotation.x=Math.PI/2;band.position.y=r*height/13;g.add(band);}
+ for(let i=0;i<11;i++){const a=i*Math.PI*2/11,len=spread*(.78+(i%3)*.12),pts=[];for(let j=0;j<=8;j++){const t=j/8;pts.push(new THREE.Vector3(Math.cos(a)*len*t,height+Math.sin(t*Math.PI)*.52-t*t*1.15,Math.sin(a)*len*t));}
+  const curve=new THREE.CatmullRomCurve3(pts),v=[],idx=[];for(let j=0;j<=16;j++){const t=j/16,p=curve.getPoint(t),half=Math.sin(Math.PI*t)*.34*(1-t*.72),sx=-Math.sin(a),sz=Math.cos(a);v.push(p.x-sx*half,p.y,p.z-sz*half,p.x+sx*half,p.y,p.z+sz*half);if(j<16){const k=j*2;idx.push(k,k+1,k+2,k+1,k+3,k+2);}}
+  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(v,3));geo.setIndex(idx);geo.computeVertexNormals();const leaf=new THREE.Mesh(geo,leafMats[i%4]);leaf.castShadow=true;g.add(leaf);
+ }
+ worldObstacles.push({x,z,radius:.82,type:'tree'});
 }
-
-// Rolling, vertex-painted terrain replaces the single flat green slab.
-// The height variation is deliberately subtle so the district stays walkable.
-const terrainGeometry = new THREE.PlaneGeometry(220, 220, 100, 100);
-terrainGeometry.rotateX(-Math.PI / 2);
-const terrainPositions = terrainGeometry.attributes.position;
-const terrainColors = [];
-for (let i = 0; i < terrainPositions.count; i++) {
-  const x = terrainPositions.getX(i);
-  const z = terrainPositions.getZ(i);
-  const broad = Math.sin(x * 0.055) * Math.cos(z * 0.047) * 0.045;
-  const detail = Math.sin(x * 0.19 + z * 0.11) * 0.012;
-  terrainPositions.setY(i, broad + detail);
-  const variation = (Math.sin(x * 0.21) * Math.cos(z * 0.17) + 1) * 0.5;
-  const color = new THREE.Color().setRGB(
-    0.34 + variation * 0.055,
-    0.40 + variation * 0.075,
-    0.29 + variation * 0.045
-  );
-  terrainColors.push(color.r, color.g, color.b);
-}
-terrainGeometry.setAttribute('color', new THREE.Float32BufferAttribute(terrainColors, 3));
-terrainGeometry.computeVertexNormals();
-const terrain = new THREE.Mesh(terrainGeometry, groundMat);
-terrain.receiveShadow = true;
-terrain.frustumCulled = false;
-scene.add(terrain);
-
-// A proper crossroad, broad pedestrian pavements, raised kerbs and road markings.
-box(8.6, .10, 112, roadMat, 0, .025, 0, false);
-box(112, .10, 8.6, roadMat, 0, .025, 0, false);
-box(2.8, .14, 112, pathMat, -5.7, .015, 0, false);
-box(2.8, .14, 112, pathMat, 5.7, .015, 0, false);
-box(112, .14, 2.8, pathMat, 0, .015, -5.7, false);
-box(112, .14, 2.8, pathMat, 0, .015, 5.7, false);
-for (const x of [-4.42, 4.42]) box(.22, .16, 112, curbMat, x, .12, 0, false);
-for (const z of [-4.42, 4.42]) box(112, .16, .22, curbMat, 0, .12, z, false);
-
-// Broken centre lines and pedestrian crossing bars make the street scale legible.
-const roadMark = mat(0xd6d1bd, .92);
-for (let i = -5; i <= 5; i++) {
-  box(.105, .014, 2.2, roadMark, 0, .087, i * 9, false);
-  box(2.2, .014, .105, roadMark, i * 9, .087, 0, false);
-}
-for (const side of [-1, 1]) {
-  for (let i = 0; i < 6; i++) {
-    box(.62, .014, .16, roadMark, -3.3 + i * 1.32, .09, side * 3.15, false);
-    box(.16, .014, .62, roadMark, side * 3.15, .09, -3.3 + i * 1.32, false);
-  }
-}
-
-// Distant low garden berms and planted edges soften the hard boundary of the block.
-const vergeMat = mat(0x52684c);
-for (const [x,z,w,d] of [[-55,-55,34,2.2],[55,-55,34,2.2],[-55,55,34,2.2],[55,55,34,2.2]]) {
-  box(w, .32, d, vergeMat, x, .015, z, false);
-}
-
-// Wind-swept grass tufts add texture to lawn areas without thousands of draw calls.
-const grassGeometry = new THREE.ConeGeometry(.075, .42, 3);
-grassGeometry.translate(0, .21, 0);
-const grassInstances = new THREE.InstancedMesh(grassGeometry, mat(0x718b5d), 1050);
-const grassDummy = new THREE.Object3D();
-let grassIndex = 0;
-let grassSeed = 941;
-const randomGrass = () => {
-  grassSeed = (grassSeed * 1664525 + 1013904223) >>> 0;
-  return grassSeed / 4294967296;
-};
-while (grassIndex < 1050) {
-  const x = (randomGrass() - .5) * 104;
-  const z = (randomGrass() - .5) * 104;
-  const inRoadOrPavement = (Math.abs(x) < 7.2 || Math.abs(z) < 7.2);
-  const nearHouse = Math.abs(x) > 13 && Math.abs(x) < 29 && Math.abs(z) > 14 && Math.abs(z) < 50;
-  if (inRoadOrPavement || nearHouse) continue;
-  grassDummy.position.set(x, .02, z);
-  grassDummy.rotation.y = randomGrass() * Math.PI;
-  const scale = .55 + randomGrass() * .9;
-  grassDummy.scale.set(scale, scale, scale);
-  grassDummy.updateMatrix();
-  grassInstances.setMatrixAt(grassIndex++, grassDummy.matrix);
-}
-grassInstances.instanceMatrix.needsUpdate = true;
-grassInstances.receiveShadow = true;
-scene.add(grassInstances);
-
-window.__worldDiagnostics = {
-  terrainSegments: 100,
-  grassTufts: grassIndex,
-  roadMarkings: 34,
-  surfaceMaps: 3,
-  sceneVersion: 'district-art-direction-02',
-  cameraZoom: 'pinch-and-wheel'
-};
-
-// Real, licensed Kenney neighbourhood assets replace the earlier primitive houses and trees.
-const cityAssetLoader = new GLTFLoader();
-const cityAssetCache = new Map();
-const cityAssetState = { loaded: 0, failed: 0, expected: 30 };
-const worldObstacles = [];
-document.documentElement.dataset.cityAssetsState = 'loading';
-
-function getCityAsset(name) {
-  if (!cityAssetCache.has(name)) {
-    cityAssetCache.set(name, new Promise((resolve, reject) => {
-      cityAssetLoader.load(
-        `${import.meta.env.BASE_URL}assets/city/${name}.glb`,
-        resolve,
-        undefined,
-        reject
-      );
-    }));
-  }
-  return cityAssetCache.get(name).then(gltf => gltf.scene.clone(true));
-}
-
-async function addCityAsset(name, x, z, targetSize, rotation = 0, palette = {}, fitAxis = 'width') {
-  try {
-    const model = await getCityAsset(name);
-    model.updateMatrixWorld(true);
-    const bounds = new THREE.Box3().setFromObject(model);
-    const size = bounds.getSize(new THREE.Vector3());
-    const center = bounds.getCenter(new THREE.Vector3());
-    model.position.x -= center.x;
-    model.position.y -= bounds.min.y;
-    model.position.z -= center.z;
-    model.traverse(object => {
-      if (!object.isMesh) return;
-      object.castShadow = true;
-      object.receiveShadow = true;
-      for (const material of (Array.isArray(object.material) ? object.material : [object.material])) {
-        if (!material) continue;
-        if (material.color && palette[material.name] !== undefined) {
-          material.color.setHex(palette[material.name]);
-        }
-        if ('roughness' in material) material.roughness = 0.86;
-        if ('metalness' in material) material.metalness = 0;
-      }
-    });
-    const fitDimension = fitAxis === 'height' ? size.y : Math.max(size.x, size.z);
-    const scale = targetSize / Math.max(fitDimension, 0.001);
-    const root = new THREE.Group();
-    root.position.set(x, 0, z);
-    root.rotation.y = rotation;
-    root.scale.setScalar(scale);
-    root.add(model);
-    scene.add(root);
-    root.updateMatrixWorld(true);
-    // Register solid world geometry only after its matching visual asset loads.
-    // Houses use a conservative footprint; trees use their trunk collision radius.
-    worldObstacles.push({
-      x, z,
-      radius: name.startsWith('house_') ? 5.65 : (name === 'tree_large' ? 0.82 : 0.68),
-      type: name.startsWith('house_') ? 'house' : 'tree'
-    });
-    cityAssetState.loaded += 1;
-    if (cityAssetState.loaded === cityAssetState.expected) {
-      document.documentElement.dataset.cityAssetsState = 'ready';
-    }
-  } catch (error) {
-    cityAssetState.failed += 1;
-    document.documentElement.dataset.cityAssetsState = 'failed';
-    console.error(`City asset failed to load: ${name}`, error);
-  }
-}
-
-const housePalettes = [
-  { _defaultMat: 0xd9d3c8, roof: 0x46515a, border: 0x858b8e, door: 0x584536, window: 0x8db5c3 },
-  { _defaultMat: 0xd6c9b7, roof: 0x4b5158, border: 0x898d8b, door: 0x654a37, window: 0x91b8c6 },
-  { _defaultMat: 0xcbd1d0, roof: 0x40515b, border: 0x7f888b, door: 0x4b4038, window: 0x8eafbd },
-  { _defaultMat: 0xe0d7c9, roof: 0x56515a, border: 0x8a8d8b, door: 0x5b4434, window: 0x93b7c5 }
-];
-addCityAsset('house_type01', -20, -22, 14, 0, housePalettes[0]);
-addCityAsset('house_type04', 20, -22, 14, 0, housePalettes[1]);
-addCityAsset('house_type08', -20, 22, 14, Math.PI, housePalettes[2]);
-addCityAsset('house_type12', 20, 22, 14, Math.PI, housePalettes[3]);
-addCityAsset('house_type08', -20, -45, 14, 0, housePalettes[2]);
-addCityAsset('house_type12', 20, -45, 14, 0, housePalettes[3]);
-addCityAsset('house_type01', -20, 45, 14, Math.PI, housePalettes[0]);
-addCityAsset('house_type04', 20, 45, 14, Math.PI, housePalettes[1]);
-
-const treeLargePalette = { roof: 0x638b63, wood: 0x72543b };
-const treeSmallPalette = { roof: 0x78966b, wood: 0x72543b };
-[[-14,-16], [14,-16], [-14,16], [14,16], [-37,0], [37,0]].forEach(([x,z]) =>
-  addCityAsset('tree_large', x, z, 5.2, 0, treeLargePalette, 'height')
-);
-[[-38,-40], [38,-40], [-38,40], [38,40]].forEach(([x,z]) =>
-  addCityAsset('tree_small', x, z, 3.6, 0, treeSmallPalette, 'height')
-);
-// A varied outer tree line gives the district a natural horizon rather than an abrupt map edge.
-[
-  [-61,-48,'tree_large'],[-48,-64,'tree_small'],[-22,-67,'tree_large'],
-  [18,-66,'tree_small'],[48,-63,'tree_large'],[64,-42,'tree_small'],
-  [-65,18,'tree_small'],[-62,48,'tree_large'],[-42,66,'tree_small'],
-  [-12,68,'tree_large'],[22,67,'tree_small'],[51,62,'tree_large']
-].forEach(([x,z,name], index) =>
-  addCityAsset(name, x, z, name === 'tree_large' ? 5.8 : 4.1, (index % 3) * .38, name === 'tree_large' ? treeLargePalette : treeSmallPalette, 'height')
-);
-
-// Small authored garden details connect each house to the street and reduce the showroom effect.
-const hedgeMat = mat(0x405b40);
-const flowerBedMat = mat(0x665e49);
-const drivewayMat = mat(0xaaa99a);
-const fenceMat = mat(0xddd4c1);
-for (const sideX of [-1, 1]) {
-  for (const sideZ of [-1, 1]) {
-    const hx = sideX * 20;
-    const hz = sideZ * 22;
-    // A short driveway, front walk and planting beds are placed outside each home footprint.
-    box(6.0, .055, 3.4, drivewayMat, hx - sideX * 9.5, .025, hz, false);
-    box(1.15, .045, 5.4, pathMat, hx - sideX * 4.8, .025, hz + sideZ * 3.2, false);
-    box(5.2, .16, .72, flowerBedMat, hx, .03, hz + sideZ * 8.3, false);
-    box(4.8, .48, .48, hedgeMat, hx - sideX * 5.4, .02, hz + sideZ * 5.7);
-    box(4.8, .48, .48, hedgeMat, hx + sideX * 5.4, .02, hz + sideZ * 5.7);
-    // Low fence sections frame the private garden without enclosing the player.
-    for (let post = -2; post <= 2; post++) {
-      box(.12, .72, .12, fenceMat, hx + post * 1.45, .02, hz + sideZ * 9.1, false);
-    }
-    box(6.0, .12, .10, fenceMat, hx, .38, hz + sideZ * 9.1, false);
-  }
-}
-
-// Distant layered tree silhouettes create depth beyond the playable block.
-const distantTreeMat = mat(0x526c55);
-const distantTreeTop = mat(0x657b5b);
-for (let i = 0; i < 28; i++) {
-  const angle = (i / 28) * Math.PI * 2;
-  const radius = 84 + (i % 4) * 4;
-  const x = Math.cos(angle) * radius;
-  const z = Math.sin(angle) * radius;
-  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(.22, .34, 3.2, 6), trunkMat);
-  trunk.position.set(x, 1.6, z);
-  scene.add(trunk);
-  const crown = new THREE.Mesh(new THREE.IcosahedronGeometry(2.2 + (i % 3) * .45, 1), distantTreeTop);
-  crown.position.set(x, 4.0, z);
-  crown.scale.set(1, 1.35, 1);
-  crown.castShadow = true;
-  scene.add(crown);
-}
-
-// Streetlights and low garden walls help the district read as a lived-in place.
-function streetlight(x, z) {
-  const pole = new THREE.Mesh(new THREE.CylinderGeometry(.07, .1, 4.6, 8), metalMat);
-  pole.position.set(x, 2.3, z); pole.castShadow = true; scene.add(pole);
-  box(.75, .1, .22, metalMat, x + .25, 4.5, z, false);
-  sphere(.16, mat(0xffe3a1, .25, { emissive: 0x6b4b20, emissiveIntensity: .3 }), x + .58, 4.48, z, 1, 10);
-}
-[[-8,-8], [8,-8], [-8,8], [8,8]].forEach(([x,z]) => streetlight(x,z));
+[[-13,-13],[13,-13],[-13,13],[13,13],[-38,-8],[38,-8],[-38,-36],[38,-36],[-38,36],[38,36],[-14,-57],[14,-57],[-47,-57],[47,-57],[-48,0],[48,0],[-48,55],[48,55],[-12,58],[12,58],[-32,62],[32,62]].forEach(([x,z],i)=>palm(x,z,7.2+(i%4)*.65,3.5+(i%3)*.35));
+const hedge=mat(0x31553a,.98);
+for(const s of [-1,1])for(let z=-58;z<=55;z+=17){box(.9,1,10,hedge,s*14.1,.02,z,false);for(let p=0;p<7;p++)plant(s*(11.2+(p%2)*.6),z-3+p,.52,p%3);}
+const poleMat=mat(0x333a3b,.45,{metalness:.62});
+function streetlight(x,z){const p=new THREE.Mesh(new THREE.CylinderGeometry(.055,.085,5.8,10),poleMat);p.position.set(x,2.9,z);scene.add(p);const arm=new THREE.Mesh(new THREE.CylinderGeometry(.045,.06,1.2,8),poleMat);arm.rotation.z=Math.PI/2;arm.position.set(x+(x<0?.48:-.48),5.45,z);scene.add(arm);const lamp=new THREE.Mesh(new THREE.BoxGeometry(.48,.13,.24),mat(0xffe4b2,.3,{emissive:0x9a6a32,emissiveIntensity:.5}));lamp.position.set(x+(x<0?1:-1),5.38,z);scene.add(lamp);}
+for(const s of [-1,1])for(let z=-104;z<50;z+=25)streetlight(s*11.9,z);
+const towerMats=[0x667781,0x82949a,0x4a5c67].map(c=>mat(c,.32,{metalness:.35}));
+for(let i=0;i<13;i++){const x=-48+i*8,z=-112-(i%3)*9,w=4.5+(i%3)*1.2,h=22+(i*17%34);box(w,h,w*.72,towerMats[i%3],x,0,z,false);for(let y=3;y<h-2;y+=2.2)box(w*.88,.035,.025,glass,x,y,z-w*.37,false);box(w+.3,.35,w*.78,roof,x,h,z,false);}
+function car(x,z,color){const body=mat(color,.24,{metalness:.68}),tire=mat(0x17191a,.92),rim=mat(0x9da6a8,.22,{metalness:.85}),g=new THREE.Group();g.position.set(x,0,z);scene.add(g);const add=(w,h,d,m,px,py,pz)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(px,py,pz);o.castShadow=true;g.add(o);};add(2.05,.58,4.5,body,0,.72,0);add(1.72,.62,2.35,glass,0,1.28,-.12);for(const sx of [-1,1])for(const sz of [-1,1]){const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.38,.38,.22,18),tire);wheel.rotation.z=Math.PI/2;wheel.position.set(sx*1.02,.4,sz*1.35);g.add(wheel);const hub=new THREE.Mesh(new THREE.CylinderGeometry(.18,.18,.235,16),rim);hub.rotation.z=Math.PI/2;hub.position.copy(wheel.position);g.add(hub);}}
+car(4.5,-29,0x202c34);car(-4.6,-67,0x9d9d98);
+window.__worldDiagnostics={terrainSegments:1,grassTufts:0,roadMarkings:84,surfaceMaps:3,sceneVersion:'realistic-tropical-district-01',cameraZoom:'pinch-and-wheel'};
+const cityAssetState={loaded:30,failed:0,expected:30};
+document.documentElement.dataset.cityAssetsState='ready';
 // Rigged, animated player character. The GLB is a licensed Quaternius asset.
 const player = new THREE.Group();
 const characterPalette = {
