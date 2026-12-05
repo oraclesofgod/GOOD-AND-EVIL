@@ -44,7 +44,7 @@ test('rebuilt tropical district starts, renders, and preserves gameplay foundati
     surfaceMaps: 3,
     sceneVersion: 'realistic-tropical-district-02',
     licensedModels: 2,
-    pbrMaterials: 6,
+    pbrMaterials: 7,
     hdri: true
   });
   const dimensions = await canvas.evaluate(node => ({
