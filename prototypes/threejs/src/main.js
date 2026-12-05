@@ -244,6 +244,7 @@ window.__worldDiagnostics = {
 const cityAssetLoader = new GLTFLoader();
 const cityAssetCache = new Map();
 const cityAssetState = { loaded: 0, failed: 0, expected: 30 };
+const worldObstacles = [];
 document.documentElement.dataset.cityAssetsState = 'loading';
 
 function getCityAsset(name) {
@@ -292,6 +293,13 @@ async function addCityAsset(name, x, z, targetSize, rotation = 0, palette = {}, 
     root.add(model);
     scene.add(root);
     root.updateMatrixWorld(true);
+    // Register solid world geometry only after its matching visual asset loads.
+    // Houses use a conservative footprint; trees use their trunk collision radius.
+    worldObstacles.push({
+      x, z,
+      radius: name.startsWith('house_') ? 5.65 : (name === 'tree_large' ? 0.82 : 0.68),
+      type: name.startsWith('house_') ? 'house' : 'tree'
+    });
     cityAssetState.loaded += 1;
     if (cityAssetState.loaded === cityAssetState.expected) {
       document.documentElement.dataset.cityAssetsState = 'ready';
@@ -430,6 +438,10 @@ characterLoader.load(
         material.metalness = 0;
       }
     });
+    // Align the imported character's actual lowest mesh point with the ground plane.
+    model.updateMatrixWorld(true);
+    const characterBounds = new THREE.Box3().setFromObject(model);
+    model.position.y -= characterBounds.min.y;
     player.add(model);
     characterMixer = new THREE.AnimationMixer(model);
     characterActions = Object.fromEntries(
@@ -466,6 +478,19 @@ window.__cameraDiagnostics = () => ({
   min: cameraZoom.min,
   max: cameraZoom.max
 });
+window.__worldCollisionDiagnostics = () => ({
+  obstacleCount: worldObstacles.length,
+  houses: worldObstacles.filter(item => item.type === 'house').length,
+  trees: worldObstacles.filter(item => item.type === 'tree').length,
+  playerRadius: 0.38,
+  groundAligned: characterReady
+});
+if (import.meta.env.DEV) {
+  window.__gameDebug = {
+    movePlayerTo(x, z) { player.position.set(x, 0, z); },
+    playerPosition() { return { x: player.position.x, y: player.position.y, z: player.position.z }; }
+  };
+}
 const keys = new Set();
 const stick = document.querySelector('#stick');
 const knob = document.querySelector('#knob');
@@ -563,9 +588,21 @@ function animate() {
   // Positive input.y means joystick pushed upward; the camera faces +Z at yaw 0, so forward is -Z.
   const direction = new THREE.Vector3(input.x, 0, -input.y).applyAxisAngle(up, yaw);
   const speed = running ? 4.4 : 2.0;
-  player.position.addScaledVector(direction, dt * speed);
-  player.position.x = THREE.MathUtils.clamp(player.position.x, -49, 49);
-  player.position.z = THREE.MathUtils.clamp(player.position.z, -49, 49);
+  const proposedX = player.position.x + direction.x * dt * speed;
+  const proposedZ = player.position.z + direction.z * dt * speed;
+  // Resolve each axis independently so the player can slide along walls and trunks
+  // instead of sticking on a diagonal approach.
+  const playerRadius = 0.38;
+  const isBlocked = (x, z) => worldObstacles.some(obstacle => {
+    const dx = x - obstacle.x;
+    const dz = z - obstacle.z;
+    const minDistance = obstacle.radius + playerRadius;
+    return dx * dx + dz * dz < minDistance * minDistance;
+  });
+  const nextX = THREE.MathUtils.clamp(proposedX, -49, 49);
+  const nextZ = THREE.MathUtils.clamp(proposedZ, -49, 49);
+  if (!isBlocked(nextX, player.position.z)) player.position.x = nextX;
+  if (!isBlocked(player.position.x, nextZ)) player.position.z = nextZ;
   if (moving) {
     player.rotation.y = Math.atan2(direction.x, direction.z);
     walkTime += dt * (running ? 11 : 7);
