@@ -51,11 +51,9 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: prototypes/threejs/package-lock.json
       - name: Install dependencies
         working-directory: prototypes/threejs
-        run: npm ci
+        run: npm install --no-audit --no-fund
       - name: Build production preview
         working-directory: prototypes/threejs
         run: npm run build
