@@ -42,7 +42,7 @@ test('rebuilt tropical district starts, renders, and preserves gameplay foundati
     terrainSegments: 1,
     grassTufts: 0,
     surfaceMaps: 3,
-    sceneVersion: 'living-district-architectural-frontage-04',
+    sceneVersion: 'living-district-third-person-spawn-05',
     licensedModels: 2,
     pbrMaterials: 7,
     hdri: true,
