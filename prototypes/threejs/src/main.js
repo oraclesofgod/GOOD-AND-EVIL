@@ -357,28 +357,38 @@ parkedVehicle(5.1,-88,0x303a42,1.04,0);
 
 // Ambient pedestrians are instantiated from the rigged character asset after it loads.
 // Street trees add canopy variation beyond the palm-lined outer verge.
+const shadeBarkMat=mat(0x604632,.98),shadeBranchMat=mat(0x72523a,.96);
+const shadeCanopyMats=[0x365b3b,0x416b43,0x527a4a,0x607f4c].map(color=>mat(color,.96));
+const shadeCrownGeometry=new THREE.SphereGeometry(1,14,11);
 function shadeTree(x,z,scale=1){
  const g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(scale);scene.add(g);
- const bark=mat(0x604632,.98),branchMat=mat(0x72523a,.96);
- const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.18,.34,3.9,12,5),bark);
+ const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.18,.34,3.9,12,5),shadeBarkMat);
  trunk.position.y=1.95;trunk.castShadow=true;g.add(trunk);
+ const branchGeometries=[];
  const addBranch=(from,to,radius)=>{
   const delta=new THREE.Vector3().subVectors(to,from),length=delta.length();
-  const mesh=new THREE.Mesh(new THREE.CylinderGeometry(radius*.55,radius,length,7),branchMat);
+  const mesh=new THREE.Mesh(new THREE.CylinderGeometry(radius*.55,radius,length,7),shadeBranchMat);
   mesh.position.copy(from).add(to).multiplyScalar(.5);
   mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),delta.normalize());
   mesh.castShadow=true;g.add(mesh);
  };
- const greens=[0x365b3b,0x416b43,0x527a4a,0x607f4c].map(color=>mat(color,.96));
- const crownGeo=new THREE.SphereGeometry(1,14,11);
+ const clusters=[[],[],[],[]];
  for(let i=0;i<18;i++){
   const angle=i*2.399,ring=i%3,radius=.62+(ring*.22);
   const center=new THREE.Vector3(Math.cos(angle)*radius,3.75+(i%4)*.43,Math.sin(angle)*radius);
   if(i%3===0)addBranch(new THREE.Vector3(0,2.2,0),center,.09);
-  const crown=new THREE.Mesh(crownGeo,greens[i%greens.length]);
-  crown.position.copy(center);
-  crown.scale.set(.92+(i%4)*.12,1.08+(i%3)*.12,.88+(i%5)*.08);
-  crown.castShadow=true;crown.receiveShadow=true;g.add(crown);
+  clusters[i%4].push({center,scale:new THREE.Vector3(.92+(i%4)*.12,1.08+(i%3)*.12,.88+(i%5)*.08)});
+ }
+ // Cluster instances preserve varied canopy colour while keeping draw calls low on phones.
+ for(let colorIndex=0;colorIndex<clusters.length;colorIndex++){
+  const instances=clusters[colorIndex];
+  const canopy=new THREE.InstancedMesh(shadeCrownGeometry,shadeCanopyMats[colorIndex],instances.length);
+  const matrix=new THREE.Matrix4(),rotation=new THREE.Quaternion();
+  for(let i=0;i<instances.length;i++){
+   matrix.compose(instances[i].center,rotation,instances[i].scale);
+   canopy.setMatrixAt(i,matrix);
+  }
+  canopy.instanceMatrix.needsUpdate=true;canopy.castShadow=true;canopy.receiveShadow=true;g.add(canopy);
  }
 }
 shadeTree(-15.8,-34,1.05);shadeTree(15.8,-16,.92);shadeTree(-15.8,18,.96);shadeTree(15.8,-62,1.08);
