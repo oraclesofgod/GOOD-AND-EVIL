@@ -136,7 +136,16 @@ concrete.map=surfaceMap('#c3c0b7',8,40,219,6500);
 stone.map=surfaceMap('#a99c88',5,3,991,5200);
 function box(w,h,d,m,x,y,z,shadow=true){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y+h/2,z);o.castShadow=shadow;o.receiveShadow=true;scene.add(o);return o;}
 function part(g,w,h,d,m,x,y,z){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y+h/2,z);o.castShadow=true;o.receiveShadow=true;g.add(o);return o;}
-const plantInstances=[];\nfunction plant(x,z,scale=1,color=0){plantInstances.push({x,z,scale,color});}\nfunction flushPlantInstances(){\n const stemGeo=new THREE.CylinderGeometry(.035,.07,.48,7), stemMesh=new THREE.InstancedMesh(stemGeo,wood,plantInstances.length);\n const flowerGeo=new THREE.SphereGeometry(.19,7,5), flowerMeshes=flowerMats.map(m=>new THREE.InstancedMesh(flowerGeo,m,plantInstances.length*7));\n const matrix=new THREE.Matrix4(), pos=new THREE.Vector3(), quat=new THREE.Quaternion(), scaleVec=new THREE.Vector3(); let stemIndex=0; const flowerIndex=[0,0,0];\n for(const p of plantInstances){scaleVec.setScalar(p.scale);pos.set(p.x,.24*p.scale,p.z);matrix.compose(pos,quat,scaleVec);stemMesh.setMatrixAt(stemIndex++,matrix);for(let i=0;i<7;i++){const a=i*Math.PI*2/7;pos.set(p.x+Math.cos(a)*.27*p.scale,.35*p.scale,p.z+Math.sin(a)*.27*p.scale);scaleVec.set(.19*p.scale,.0912*p.scale,.19*p.scale);matrix.compose(pos,quat,scaleVec);const k=(i+p.color)%3;flowerMeshes[k].setMatrixAt(flowerIndex[k]++,matrix);}}\n stemMesh.instanceMatrix.needsUpdate=true;stemMesh.castShadow=true;scene.add(stemMesh);flowerMeshes.forEach((mesh,i)=>{mesh.count=flowerIndex[i];mesh.instanceMatrix.needsUpdate=true;scene.add(mesh);});\n}\n
+const plantInstances=[];
+function plant(x,z,scale=1,color=0){plantInstances.push({x,z,scale,color});}
+function flushPlantInstances(){
+ const stemGeo=new THREE.CylinderGeometry(.035,.07,.48,7), stemMesh=new THREE.InstancedMesh(stemGeo,wood,plantInstances.length);
+ const flowerGeo=new THREE.SphereGeometry(.19,7,5), flowerMeshes=flowerMats.map(m=>new THREE.InstancedMesh(flowerGeo,m,plantInstances.length*7));
+ const matrix=new THREE.Matrix4(), pos=new THREE.Vector3(), quat=new THREE.Quaternion(), scaleVec=new THREE.Vector3(); let stemIndex=0; const flowerIndex=[0,0,0];
+ for(const p of plantInstances){scaleVec.setScalar(p.scale);pos.set(p.x,.24*p.scale,p.z);matrix.compose(pos,quat,scaleVec);stemMesh.setMatrixAt(stemIndex++,matrix);for(let i=0;i<7;i++){const a=i*Math.PI*2/7;pos.set(p.x+Math.cos(a)*.27*p.scale,.35*p.scale,p.z+Math.sin(a)*.27*p.scale);scaleVec.set(.19*p.scale,.0912*p.scale,.19*p.scale);matrix.compose(pos,quat,scaleVec);const k=(i+p.color)%3;flowerMeshes[k].setMatrixAt(flowerIndex[k]++,matrix);}}
+ stemMesh.instanceMatrix.needsUpdate=true;stemMesh.castShadow=true;scene.add(stemMesh);flowerMeshes.forEach((mesh,i)=>{mesh.count=flowerIndex[i];mesh.instanceMatrix.needsUpdate=true;scene.add(mesh);});
+}
+
 const terrain=new THREE.Mesh(new THREE.PlaneGeometry(240,240),groundMat);terrain.rotation.x=-Math.PI/2;terrain.position.y=-.08;terrain.receiveShadow=true;scene.add(terrain);
 box(17,.16,190,roadMat,0,-.02,-34,false);
 box(3.4,.19,190,concrete,-10.15,.015,-34,false);box(3.4,.19,190,concrete,10.15,.015,-34,false);
@@ -186,7 +195,8 @@ function palm(x,z,height=8,spread=4){
 }
 [[-13,-13],[13,-13],[-13,13],[13,13],[-38,-8],[38,-8],[-38,-36],[38,-36],[-38,36],[38,36],[-14,-57],[14,-57],[-47,-57],[47,-57],[-48,0],[48,0],[-48,55],[48,55],[-12,58],[12,58],[-32,62],[32,62]].forEach(([x,z],i)=>palm(x,z,7.2+(i%4)*.65,3.5+(i%3)*.35));
 const hedge=mat(0x31553a,.98);
-for(const s of [-1,1])for(let z=-58;z<=55;z+=17){box(.9,1,10,hedge,s*14.1,.02,z,false);for(let p=0;p<7;p++)plant(s*(11.2+(p%2)*.6),z-3+p,.52,p%3);}\nflushPlantInstances();
+for(const s of [-1,1])for(let z=-58;z<=55;z+=17){box(.9,1,10,hedge,s*14.1,.02,z,false);for(let p=0;p<7;p++)plant(s*(11.2+(p%2)*.6),z-3+p,.52,p%3);}
+flushPlantInstances();
 const poleMat=mat(0x333a3b,.45,{metalness:.62});
 function streetlight(x,z){const p=new THREE.Mesh(new THREE.CylinderGeometry(.055,.085,5.8,10),poleMat);p.position.set(x,2.9,z);scene.add(p);const arm=new THREE.Mesh(new THREE.CylinderGeometry(.045,.06,1.2,8),poleMat);arm.rotation.z=Math.PI/2;arm.position.set(x+(x<0?.48:-.48),5.45,z);scene.add(arm);const lamp=new THREE.Mesh(new THREE.BoxGeometry(.48,.13,.24),mat(0xffe4b2,.3,{emissive:0x9a6a32,emissiveIntensity:.5}));lamp.position.set(x+(x<0?1:-1),5.38,z);scene.add(lamp);}
 for(const s of [-1,1])for(let z=-104;z<50;z+=25)streetlight(s*11.9,z);
