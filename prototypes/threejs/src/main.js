@@ -465,8 +465,8 @@ function spawnAmbientNpc(source,clips,config){
  const mixer=new THREE.AnimationMixer(model);
  const walk=clips.find(clip=>/walk/i.test(clip.name));
  const idle=clips.find(clip=>/idle/i.test(clip.name));
- const action=mixer.clipAction(walk||idle||clips[0]);
- if(action)action.play();
+ const animation=walk||idle||clips[0];
+ if(animation)mixer.clipAction(animation).play();
  ambientNpcs.push({root,mixer,speed:config.speed,minZ:config.z-config.range,maxZ:config.z+config.range});
 }
 const characterLoader = new GLTFLoader();
@@ -551,7 +551,8 @@ window.__worldCollisionDiagnostics = () => ({
 if (import.meta.env.DEV) {
   window.__gameDebug = {
     movePlayerTo(x, z) { player.position.set(x, 0, z); },
-    playerPosition() { return { x: player.position.x, y: player.position.y, z: player.position.z }; }
+    playerPosition() { return { x: player.position.x, y: player.position.y, z: player.position.z }; },
+    playerRotation() { return player.rotation.y; }
   };
 }
 const keys = new Set();
