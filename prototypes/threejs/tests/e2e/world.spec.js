@@ -16,6 +16,8 @@ test('rebuilt tropical district starts, renders, and preserves gameplay foundati
   await expect(page.locator('html')).toHaveAttribute('data-character-state', 'ready', { timeout: 15_000 });
   await expect(page.locator('html')).toHaveAttribute('data-city-assets-state', 'ready', { timeout: 15_000 });
   await expect(page.locator('#status'), `Browser page errors: ${JSON.stringify(pageErrors)}; console errors: ${JSON.stringify(consoleErrors)}`).toContainText('LIVE', { timeout: 12_000 });
+  await mkdir('test-results', { recursive: true });
+  await page.screenshot({ path: 'test-results/first-living-district.png' });
   const initialCamera = await page.evaluate(() => window.__cameraDiagnostics());
   expect(initialCamera.distance).toBeGreaterThanOrEqual(4.1);
   expect(initialCamera.distance).toBeLessThanOrEqual(4.4);
@@ -39,10 +41,6 @@ test('rebuilt tropical district starts, renders, and preserves gameplay foundati
     surfaceMaps: 3,
     sceneVersion: 'realistic-tropical-district-01'
   });
-  await mkdir('test-results', { recursive: true });
-
-  await page.screenshot({ path: 'test-results/first-living-district.png' });
-
   const dimensions = await canvas.evaluate(node => ({
     width: node.width,
     height: node.height,
