@@ -20,6 +20,7 @@ func _run_scene_test() -> void:
     var valid := player is CharacterBody3D
     valid = valid and district != null
     valid = valid and player.get_node_or_null("CameraPivot/Camera3D") != null
+    valid = valid and player.get_node_or_null("CollisionShape3D") != null
     valid = valid and game.get_node_or_null("MobileHUD") != null
     var solid_world_objects := 0
     if district != null:
