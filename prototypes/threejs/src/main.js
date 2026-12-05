@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { PMREMGenerator } from 'three';
+import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import './style.css';
 
@@ -197,16 +198,84 @@ function palm(x,z,height=8,spread=4){
 const hedge=mat(0x31553a,.98);
 for(const s of [-1,1])for(let z=-58;z<=55;z+=17){box(.9,1,10,hedge,s*14.1,.02,z,false);for(let p=0;p<7;p++)plant(s*(11.2+(p%2)*.6),z-3+p,.52,p%3);}
 flushPlantInstances();
-const poleMat=mat(0x333a3b,.45,{metalness:.62});
-function streetlight(x,z){const p=new THREE.Mesh(new THREE.CylinderGeometry(.055,.085,5.8,10),poleMat);p.position.set(x,2.9,z);scene.add(p);const arm=new THREE.Mesh(new THREE.CylinderGeometry(.045,.06,1.2,8),poleMat);arm.rotation.z=Math.PI/2;arm.position.set(x+(x<0?.48:-.48),5.45,z);scene.add(arm);const lamp=new THREE.Mesh(new THREE.BoxGeometry(.48,.13,.24),mat(0xffe4b2,.3,{emissive:0x9a6a32,emissiveIntensity:.5}));lamp.position.set(x+(x<0?1:-1),5.38,z);scene.add(lamp);}
-for(const s of [-1,1])for(let z=-104;z<50;z+=25)streetlight(s*11.9,z);
+
 const towerMats=[0x667781,0x82949a,0x4a5c67].map(c=>mat(c,.32,{metalness:.35}));
 for(let i=0;i<13;i++){const x=-48+i*8,z=-112-(i%3)*9,w=4.5+(i%3)*1.2,h=22+(i*17%34);box(w,h,w*.72,towerMats[i%3],x,0,z,false);for(let y=3;y<h-2;y+=2.2)box(w*.88,.035,.025,glass,x,y,z-w*.37,false);box(w+.3,.35,w*.78,roof,x,h,z,false);}
 function car(x,z,color){const body=mat(color,.24,{metalness:.68}),tire=mat(0x17191a,.92),rim=mat(0x9da6a8,.22,{metalness:.85}),g=new THREE.Group();g.position.set(x,0,z);scene.add(g);const add=(w,h,d,m,px,py,pz)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(px,py,pz);o.castShadow=true;g.add(o);};add(2.05,.58,4.5,body,0,.72,0);add(1.72,.62,2.35,glass,0,1.28,-.12);for(const sx of [-1,1])for(const sz of [-1,1]){const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.38,.38,.22,18),tire);wheel.rotation.z=Math.PI/2;wheel.position.set(sx*1.02,.4,sz*1.35);g.add(wheel);const hub=new THREE.Mesh(new THREE.CylinderGeometry(.18,.18,.235,16),rim);hub.rotation.z=Math.PI/2;hub.position.copy(wheel.position);g.add(hub);}}
 car(4.5,-29,0x202c34);car(-4.6,-67,0x9d9d98);
-window.__worldDiagnostics={terrainSegments:1,grassTufts:0,roadMarkings:84,surfaceMaps:3,sceneVersion:'realistic-tropical-district-01',cameraZoom:'pinch-and-wheel'};
-const cityAssetState={loaded:30,failed:0,expected:30};
-document.documentElement.dataset.cityAssetsState='ready';
+const worldDiagnostics={terrainSegments:1,grassTufts:0,roadMarkings:84,surfaceMaps:3,sceneVersion:'realistic-tropical-district-02',cameraZoom:'pinch-and-wheel',licensedModels:0,pbrMaterials:0,hdri:false};
+window.__worldDiagnostics=worldDiagnostics;
+document.documentElement.dataset.cityAssetsState='loading';
+document.documentElement.dataset.hdriState='loading';
+document.documentElement.dataset.streetLampState='loading';
+document.documentElement.dataset.facadeState='loading';
+
+async function loadPolyHavenDistrictAssets(){
+ const base=`${import.meta.env.BASE_URL}assets/polyhaven/`;
+ const response=await fetch(`${base}manifest.json`);
+ if(!response.ok)throw new Error(`District asset manifest returned ${response.status}`);
+ const manifest=await response.json();
+ const textureLoader=new THREE.TextureLoader();
+ const gltfLoader=new GLTFLoader();
+ const loadMap=async(id,mapName,colorSpace,repeatX,repeatY)=>{
+  const entry=manifest.textures[id],file=entry?.maps?.[mapName];
+  if(!file)throw new Error(`Missing ${mapName} map for ${id}`);
+  const texture=await textureLoader.loadAsync(`${base}${entry.folder}/${file}`);
+  texture.colorSpace=colorSpace;texture.wrapS=texture.wrapT=THREE.RepeatWrapping;
+  texture.repeat.set(repeatX,repeatY);texture.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),8);
+  return texture;
+ };
+ const applyPbr=async(material,id,repeatX,repeatY)=>{
+  const [map,normalMap,roughnessMap]=await Promise.all([
+   loadMap(id,'diff',THREE.SRGBColorSpace,repeatX,repeatY),
+   loadMap(id,'nor_gl',THREE.NoColorSpace,repeatX,repeatY),
+   loadMap(id,'rough',THREE.NoColorSpace,repeatX,repeatY)
+  ]);
+  material.map=map;material.normalMap=normalMap;material.roughnessMap=roughnessMap;
+  material.normalScale.set(.62,.62);material.roughness=1;material.needsUpdate=true;
+ };
+ const [lampGltf,facadeGltf]=await Promise.all([
+  gltfLoader.loadAsync(`${base}${manifest.models.street_lamp_01.url}`),
+  gltfLoader.loadAsync(`${base}${manifest.models.modular_urban_apartments_facade.url}`)
+ ]);
+ const lamp=lampGltf.scene;lamp.updateMatrixWorld(true);
+ const lampBounds=new THREE.Box3().setFromObject(lamp);
+ const lampHeight=Math.max(.1,lampBounds.getSize(new THREE.Vector3()).y);
+ lamp.scale.setScalar(5.4/lampHeight);lamp.updateMatrixWorld(true);
+ for(const side of [-1,1])for(let z=-104;z<50;z+=25){
+  const instance=lamp.clone(true);instance.position.set(side*11.9,0,z);
+  instance.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});scene.add(instance);
+ }
+ document.documentElement.dataset.streetLampState='ready';
+ const facade=facadeGltf.scene;facade.updateMatrixWorld(true);
+ const facadeBounds=new THREE.Box3().setFromObject(facade);
+ const facadeWidth=Math.max(.1,facadeBounds.getSize(new THREE.Vector3()).x);
+ const facadeScale=Math.min(.48,30/facadeWidth);
+ for(const [x,z] of [[-46,-116],[18,-128]]){
+  const instance=facade.clone(true);instance.scale.setScalar(facadeScale);instance.position.set(x,0,z);
+  instance.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});scene.add(instance);
+ }
+ document.documentElement.dataset.facadeState='ready';
+ await Promise.all([
+  applyPbr(roadMat,'asphalt_02',8,42),
+  applyPbr(concrete,'concrete_floor_01',8,36),
+  ...plaster.map(material=>applyPbr(material,'plastered_wall_03',3,2))
+ ]);
+ worldDiagnostics.pbrMaterials=3+plaster.length;
+ const hdr=await new RGBELoader().loadAsync(`${base}${manifest.environment}`);
+ const pmrem=new THREE.PMREMGenerator(renderer);
+ const environment=pmrem.fromEquirectangular(hdr).texture;
+ scene.environment=environment;scene.environmentIntensity=.88;
+ hdr.dispose();pmrem.dispose();worldDiagnostics.hdri=true;
+ document.documentElement.dataset.hdriState='ready';
+ worldDiagnostics.licensedModels=2;
+ document.documentElement.dataset.cityAssetsState='ready';
+}
+loadPolyHavenDistrictAssets().catch(error=>{
+ console.error('Licensed district asset pipeline failed',error);
+ document.documentElement.dataset.cityAssetsState='failed';
+ status.textContent='DISTRICT ASSETS FAILED';
+});
 // Rigged, animated player character. The GLB is a licensed Quaternius asset.
 const player = new THREE.Group();
 const characterPalette = {
