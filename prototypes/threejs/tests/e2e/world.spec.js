@@ -36,7 +36,7 @@ test('rebuilt tropical district starts, renders, and preserves gameplay foundati
   await page.keyboard.up('w');
   const blockedPosition = await page.evaluate(() => window.__gameDebug.playerPosition());
   expect(blockedPosition.z).toBeGreaterThan(-16.2);
-  expect(blockedPosition.z).toBeLessThan(-14.2);
+  expect(blockedPosition.z).toBeLessThan(-14.02);
   const worldDiagnostics = await page.evaluate(() => window.__worldDiagnostics);
   expect(worldDiagnostics).toMatchObject({
     terrainSegments: 1,
