@@ -2,6 +2,7 @@ extends Node3D
 
 const PlayerScript = preload("res://scripts/player_controller.gd")
 const WorldScript = preload("res://scripts/world_builder.gd")
+const JoystickScript = preload("res://scripts/virtual_joystick.gd")
 
 var player: CharacterBody3D
 var look_touch_id := -1
@@ -57,6 +58,73 @@ func _build_hud() -> void:
     objective.add_theme_font_size_override("font_size", 11)
     objective.add_theme_color_override("font_color", Color(0.92, 0.9, 0.82))
     root.add_child(objective)
+
+    var run_button := _hud_button(root, "RUN", Vector2(-142, -160), "run")
+    var jump_button := _hud_button(root, "JUMP", Vector2(-142, -76), "jump")
+    run_button.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+    jump_button.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+    var hint := Label.new()
+    hint.text = "WASD / ARROWS  •  DRAG TO LOOK  •  WHEEL TO ZOOM"
+    hint.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+    hint.position.y = -26
+    hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    hint.add_theme_font_size_override("font_size", 10)
+    hint.add_theme_color_override("font_color", Color(1, 1, 1, 0.65))
+    root.add_child(hint)
+
+func _hud_button(root: Control, label: String, offset: Vector2, action: String) -> TouchScreenButton:
+    var button := TouchScreenButton.new()
+    button.position = offset
+    button.action = action
+    button.texture_normal = _circle_texture(Color(0.1, 0.13, 0.15, 0.68), 64)
+    button.texture_pressed = _circle_texture(Color(0.76, 0.64, 0.39, 0.85), 64)
+    var circle := CircleShape2D.new()
+    circle.radius = 32
+    button.shape = circle
+    root.add_child(button)
+    var text_label := Label.new()
+    text_label.text = label
+    text_label.position = offset + Vector2(-25, -9)
+    text_label.add_theme_font_size_override("font_size", 10)
+    text_label.add_theme_color_override("font_color", Color.WHITE)
+    root.add_child(text_label)
+    return button
+
+func _circle_texture(color: Color, diameter: int) -> ImageTexture:
+    var image := Image.create(diameter, diameter, false, Image.FORMAT_RGBA8)
+    var center := Vector2(diameter * 0.5, diameter * 0.5)
+    for y in range(diameter):
+        for x in range(diameter):
+            if Vector2(x, y).distance_to(center) <= diameter * 0.5 - 1:
+                image.set_pixel(x, y, color)
+    return ImageTexture.create_from_image(image)
+
+func _unhandled_input(event: InputEvent) -> void:
+    if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+        player.rotate_camera(event.relative)
+    elif event is InputEventMouseButton and event.pressed:
+        if event.button_index == MOUSE_BUTTON_WHEEL_UP:
+            player.zoom_camera(-0.45)
+        elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+            player.zoom_camera(0.45)
+    elif event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
+        Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+    elif event is InputEventScreenTouch:
+        if event.pressed and event.position.x > get_viewport().get_visible_rect().size.x * 0.42:
+            look_touch_id = event.index
+            previous_look = event.position
+        elif not event.pressed and event.index == look_touch_id:
+            look_touch_id = -1
+    elif event is InputEventScreenDrag and event.index == look_touch_id:
+        player.rotate_camera(event.position - previous_look)
+        previous_look = event.position
+    elif event is InputEventMagnifyGesture:
+        player.zoom_camera(-event.factor)    var joystick = JoystickScript.new()
+    joystick.name = "MovementJoystick"
+    joystick.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+    joystick.position = Vector2(30, -162)
+    joystick.player = player
+    root.add_child(joystick)
 
     var run_button := _hud_button(root, "RUN", Vector2(-142, -160), "run")
     var jump_button := _hud_button(root, "JUMP", Vector2(-142, -76), "jump")
