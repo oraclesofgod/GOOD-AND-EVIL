@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { PMREMGenerator } from 'three';
 import './style.css';
 
 const mount = document.querySelector('#world');
@@ -17,8 +18,48 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.08;
+renderer.toneMappingExposure = 1.02;
 mount.appendChild(renderer.domElement);
+
+// Build a compact daylight reflection environment for physically based materials.
+// The sky dome remains the visible background; this PMREM supplies soft, coherent
+// reflections to glass, painted surfaces and other glTF/PBR materials without
+// downloading a large HDR file.
+function createDaylightEnvironment() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 1024;
+  canvas.height = 512;
+  const context = canvas.getContext('2d');
+  const sky = context.createLinearGradient(0, 0, 0, 512);
+  sky.addColorStop(0, '#547b9a');
+  sky.addColorStop(0.42, '#a8b9bb');
+  sky.addColorStop(0.68, '#e1cdb0');
+  sky.addColorStop(1, '#7c8275');
+  context.fillStyle = sky;
+  context.fillRect(0, 0, 1024, 512);
+
+  // Broad, soft solar glow and a restrained bright core create natural specular cues.
+  const sunGlow = context.createRadialGradient(690, 190, 3, 690, 190, 150);
+  sunGlow.addColorStop(0, 'rgba(255,245,220,0.95)');
+  sunGlow.addColorStop(0.12, 'rgba(255,231,190,0.48)');
+  sunGlow.addColorStop(0.42, 'rgba(255,220,175,0.12)');
+  sunGlow.addColorStop(1, 'rgba(255,220,175,0)');
+  context.fillStyle = sunGlow;
+  context.fillRect(520, 20, 340, 340);
+
+  const environmentSource = new THREE.CanvasTexture(canvas);
+  environmentSource.mapping = THREE.EquirectangularReflectionMapping;
+  environmentSource.colorSpace = THREE.SRGBColorSpace;
+  environmentSource.needsUpdate = true;
+  const pmrem = new PMREMGenerator(renderer);
+  pmrem.compileEquirectangularShader();
+  const environment = pmrem.fromEquirectangular(environmentSource).texture;
+  environmentSource.dispose();
+  pmrem.dispose();
+  scene.environment = environment;
+  scene.environmentIntensity = 0.62;
+}
+createDaylightEnvironment();
 
 // A procedural sky gives the scene a readable horizon and soft daylight gradient
 // without downloading a large HDR environment map.
