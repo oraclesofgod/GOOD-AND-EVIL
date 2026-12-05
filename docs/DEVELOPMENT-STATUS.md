@@ -45,3 +45,13 @@ The cloud workflow confirms that both candidate projects can be imported/checked
 ## Completion standard
 
 A milestone is complete only when its implementation exists in the repository, has been tested against its stated acceptance criteria, and its limitations are clearly recorded. A prototype is not a finished game feature.
+
+
+## Phone preview publishing — workflow ready, repository setting pending
+
+- A GitHub Pages deployment job is now part of `.github/workflows/engine-feasibility.yml`.
+- The Three.js Vite build is configured for the repository Pages base path (`/GOOD-AND-EVIL/`).
+- The deployment job reached `actions/configure-pages@v5` but GitHub returned `404 Not Found` because Pages is not enabled for this repository (`has_pages: false`).
+- This is a repository-level setting, not a code/build failure. A repository administrator must set **Settings → Pages → Build and deployment → Source → GitHub Actions** once. After that, the next push to `main` will publish the preview automatically.
+- The build and Godot validation jobs both passed in run #14; only the Pages setup step is blocked.
+- Run: https://github.com/oraclesofgod/GOOD-AND-EVIL/actions/runs/47525730671
