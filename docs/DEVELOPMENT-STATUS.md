@@ -62,13 +62,15 @@ It does **not** prove:
 
 The current district remains a feasibility prototype, not the finished First Living District.
 
-## Visual development pass — district art direction 01
+## Visual development pass — district art direction 02
 
-The Three.js scene has received a first environment-composition pass:
+The Three.js scene has received a second environment-composition pass:
 
 - Replaced the featureless single-colour ground slab with a vertex-painted, gently varied terrain mesh.
 - Added a procedural daylight sky gradient and atmospheric horizon fog without a heavy HDR download.
 - Added instanced lawn texture, raised kerbs, road markings and pedestrian crossing details.
+- Added lightweight procedural asphalt, pavement and kerb surface maps without external texture downloads.
+- Narrowed pedestrian pavements and aligned the house driveways so lawn detail no longer spills across the road/pavement corridors.
 - Added house-front paths, driveways, planting beds, low hedges and garden fencing.
 - Extended the outer tree line to soften the abrupt edge of the playable block.
 - Reduced the renderer's pixel-ratio ceiling slightly to protect mobile GPU budget.
@@ -77,7 +79,7 @@ This is a composition and readability improvement, **not a photorealism mileston
 
 ## Next acceptance gates
 
-1. Review the district art-direction 01 build on the target Pixel 6a in landscape.
+1. Review the district art-direction 02 build on the target Pixel 6a in landscape.
 2. Replace the visibly stylised placeholder-grade neighbourhood asset set with a coherent, higher-fidelity licensed asset family; avoid mixing incompatible art styles.
 3. Establish material, lighting, vegetation, road, architecture and terrain standards before expanding the map.
 4. Inspect the published preview on the target Pixel 6a in landscape.
