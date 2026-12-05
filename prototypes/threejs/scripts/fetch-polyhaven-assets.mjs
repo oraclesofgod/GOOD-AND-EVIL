@@ -123,8 +123,8 @@ async function hdri(id, resolution = '1k') {
 await mkdir(root, { recursive: true });
 const models = {};
 const textures = {};
-for (const [id, resolution] of [['street_lamp_01','2k'], ['modular_urban_apartments_facade','2k'], ['tree_small_02','1k'], ['jacaranda_tree','1k']]) {
-  models[id] = await model(id, resolution);
+for (const id of ['street_lamp_01', 'modular_urban_apartments_facade']) {
+  models[id] = await model(id, '2k');
 }
 for (const id of ['asphalt_02', 'concrete_floor_01', 'plastered_wall_03']) {
   textures[id] = await texture(id, '2k');
