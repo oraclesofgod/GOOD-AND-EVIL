@@ -21,9 +21,18 @@ Last verified: 2026-12-05
 - `.github/workflows/engine-feasibility.yml`: cloud validation for both candidates on pushes to `main` and manual workflow dispatch.
 - Browser output is stored as a seven-day GitHub Actions artifact. No external hosting or Vercel deployment is configured.
 
+## First cloud verification — passed
+
+- Workflow: `Engine Feasibility Lab`, run #10.
+- Commit tested: `fb4903fa34f955accb85a04e66c5d9f800be05d1`.
+- Godot 4.4.1: editor import completed successfully; headless smoke test printed `PASS`.
+- Three.js: Vite production build completed successfully; preview artifact uploaded (125,491 bytes, seven-day retention).
+- Run: https://github.com/oraclesofgod/GOOD-AND-EVIL/actions/runs/47525389776
+- Artifact: https://github.com/oraclesofgod/GOOD-AND-EVIL/actions/runs/47525389776/artifacts/15934619045
+
 ## What this proves — and does not prove
 
-The first workflow run will verify that the Godot project imports and its smoke test exits successfully, and that the Three.js prototype builds for browsers. A successful browser build does **not** prove native mobile packaging or real-device performance. A successful Godot headless test does **not** prove export templates, iOS signing, Android installation, graphics quality, or sustained frame pacing.
+The cloud workflow confirms that both candidate projects can be imported/checked or built in automation. A successful browser build does **not** prove native mobile packaging or real-device performance. A successful Godot headless test does **not** prove export templates, iOS signing, Android installation, graphics quality, or sustained frame pacing. The Three.js scene is still a greybox/controller spike, not representative final art or a finished game.
 
 ## Next acceptance gates
 
