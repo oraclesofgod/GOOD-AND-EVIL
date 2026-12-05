@@ -208,6 +208,12 @@ window.__worldDiagnostics=worldDiagnostics;
 document.documentElement.dataset.cityAssetsState='loading';
 document.documentElement.dataset.hdriState='loading';
 document.documentElement.dataset.streetLampState='loading';
+function updateStartupStatus() {
+  if (document.documentElement.dataset.cityAssetsState === 'ready' &&
+      document.documentElement.dataset.characterState === 'ready') {
+    status.textContent = 'LIVE · DISTRICT READY';
+  }
+}
 document.documentElement.dataset.facadeState='loading';
 
 async function loadPolyHavenDistrictAssets(){
@@ -270,6 +276,7 @@ async function loadPolyHavenDistrictAssets(){
  document.documentElement.dataset.hdriState='ready';
  worldDiagnostics.licensedModels=2;
  document.documentElement.dataset.cityAssetsState='ready';
+ updateStartupStatus();
 }
 loadPolyHavenDistrictAssets().catch(error=>{
  console.error('Licensed district asset pipeline failed',error);
@@ -332,6 +339,7 @@ characterLoader.load(
     );
     characterReady = true;
     document.documentElement.dataset.characterState = 'ready';
+    updateStartupStatus();
     playCharacterClip('Idle');
   },
   undefined,
