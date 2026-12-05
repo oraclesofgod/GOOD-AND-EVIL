@@ -2,56 +2,75 @@
 
 Last verified: 2026-12-05
 
-## Repository access
+## Repository and workflow
 
 - Repository: `oraclesofgod/GOOD-AND-EVIL`
 - Canonical branch: `main`
-- GitHub connection: repository is visible and write operations are available.
+- Source of truth: GitHub.
 - Vercel: intentionally not connected.
 - Lovable: not used for editing or commits.
+- Development is independent of Elohim's Bible production systems.
 
 ## Current phase
 
-**Cloud feasibility lab.** Engine selection remains open. A pinned Godot 4.4.1 headless validation project and a Three.js touch-enabled browser spike are now in the repository. A GitHub Actions workflow runs both checks and retains the browser build as a short-lived artifact.
+**Cloud feasibility lab — browser preview deployed; physical-device acceptance remains open.**
 
-## Feasibility work now in place
+Engine selection is still deliberately open. Godot 4.4.1 and a Three.js browser prototype are being compared. No production engine decision should be made from compile success alone.
 
-- `prototypes/godot`: minimal Godot project and headless smoke test.
-- `prototypes/threejs`: responsive 3D neighbourhood scene, third-person follow camera, keyboard movement, touch movement pad, drag-to-look camera, and an on-screen FPS sample.
-- `.github/workflows/engine-feasibility.yml`: cloud validation for both candidates on pushes to `main` and manual workflow dispatch.
-- Browser output is stored as a seven-day GitHub Actions artifact. No external hosting or Vercel deployment is configured.
+## Current Three.js prototype
 
-## First cloud verification — passed
+The First Living District prototype currently includes:
 
-- Workflow: `Engine Feasibility Lab`, run #10.
-- Commit tested: `fb4903fa34f955accb85a04e66c5d9f800be05d1`.
-- Godot 4.4.1: editor import completed successfully; headless smoke test printed `PASS`.
-- Three.js: Vite production build completed successfully; preview artifact uploaded (125,491 bytes, seven-day retention).
-- Run: https://github.com/oraclesofgod/GOOD-AND-EVIL/actions/runs/47525389776
-- Artifact: https://github.com/oraclesofgod/GOOD-AND-EVIL/actions/runs/47525389776/artifacts/15934619045
+- A responsive Three.js scene with a third-person follow camera.
+- A rigged and animated player character with idle, walk, and run animations.
+- Eight suburban house placements using licensed GLB assets.
+- Ten tree placements using licensed GLB assets.
+- A small street layout with sidewalks, curbs, road markings, and streetlights.
+- Touch movement pad, drag-to-look camera, and run control.
+- Desktop keyboard movement and mouse camera control.
+- Landscape-first mobile presentation with a portrait rotation prompt.
+- Live FPS sampling.
+
+The city asset loader expects 18 placements. The browser test waits for both the character and all city assets to report ready before accepting the scene as loaded.
+
+## Latest verified run
+
+- Workflow: **Engine Feasibility Lab**, run #33.
+- Commit: `6066e693965a830a8fc620a206c4c2595371cb22`.
+- Commit message: `fix: scale district trees and frame the player more clearly`.
+- Godot 4.4.1 headless import and smoke test: passed.
+- Three.js Vite production build: passed.
+- Playwright browser tests: 2 passed.
+  - Landscape world starts, assets load, render loop remains live, and canvas dimensions are valid.
+  - Portrait touch devices receive the landscape instruction.
+- Visual verification screenshot artifact: uploaded.
+- Browser preview artifact: uploaded.
+- GitHub Pages deployment: successful.
+- Workflow: https://github.com/oraclesofgod/GOOD-AND-EVIL/actions/runs/47533397164
+- Live preview: https://oraclesofgod.github.io/GOOD-AND-EVIL/
 
 ## What this proves — and does not prove
 
-The cloud workflow confirms that both candidate projects can be imported/checked or built in automation. A successful browser build does **not** prove native mobile packaging or real-device performance. A successful Godot headless test does **not** prove export templates, iOS signing, Android installation, graphics quality, or sustained frame pacing. The Three.js scene is still a greybox/controller spike, not representative final art or a finished game.
+The latest cloud run proves that both candidate projects pass their current automated checks and that the browser prototype can be published. The browser test confirms that the character and city assets load in headless Chromium and that the render loop remains live.
+
+It does **not** prove:
+- Visual quality or comfortable controls on a physical phone.
+- Sustained frame pacing, heat, memory use, or battery behaviour on Android or iPhone.
+- Native Android installation or iOS export/signing.
+- Collision, a complete interaction loop, NPC simulation, save/load, or multiplayer.
+- That the Three.js prototype is the final production engine.
+
+The current district remains a feasibility prototype, not the finished First Living District.
 
 ## Next acceptance gates
 
-1. Verify the first cloud workflow run and fix any reproducible build/test failures.
-2. Inspect the browser build on a real phone for touch usability, camera comfort, visual quality, and frame pacing.
-3. Establish a native Android export/install test for Godot and document the iOS signing/toolchain requirements.
-4. Compare memory use, frame pacing, heat, battery behaviour, package size, and iteration speed on representative Android and iPhone hardware before selecting an engine.
-5. Only then begin the First Living District production vertical slice.
+1. Inspect the published preview on the target Pixel 6a in landscape.
+2. Verify that the actual character, houses, and trees are visible—not only the green ground—and that touch movement, camera drag, and running behave correctly.
+3. Record device-specific visual, control, and performance problems before changing the scene again.
+4. Compare a native Godot Android build against the browser prototype on representative hardware; separately assess the iOS toolchain.
+5. Select the production engine only after evidence supports the decision.
+6. Then build the First Living District vertical slice: polished movement and camera, coherent neighbourhood art direction, purposeful interactions, a small number of believable NPCs, an introductory narrative encounter, local save/load, and target-device performance.
 
 ## Completion standard
 
-A milestone is complete only when its implementation exists in the repository, has been tested against its stated acceptance criteria, and its limitations are clearly recorded. A prototype is not a finished game feature.
-
-
-## Phone preview publishing — workflow ready, repository setting pending
-
-- A GitHub Pages deployment job is now part of `.github/workflows/engine-feasibility.yml`.
-- The Three.js Vite build is configured for the repository Pages base path (`/GOOD-AND-EVIL/`).
-- The deployment job reached `actions/configure-pages@v5` but GitHub returned `404 Not Found` because Pages is not enabled for this repository (`has_pages: false`).
-- This is a repository-level setting, not a code/build failure. A repository administrator must set **Settings → Pages → Build and deployment → Source → GitHub Actions** once. After that, the next push to `main` will publish the preview automatically.
-- The build and Godot validation jobs both passed in run #14; only the Pages setup step is blocked.
-- Run: https://github.com/oraclesofgod/GOOD-AND-EVIL/actions/runs/47525730671
+A milestone is complete only when the implementation exists in the repository, passes its stated automated checks, has been evaluated against the relevant real-device acceptance criteria, and its limitations are clearly recorded. A prototype is not a finished game feature.
