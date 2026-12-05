@@ -59,10 +59,8 @@ func _build_hud() -> void:
     objective.add_theme_color_override("font_color", Color(0.92, 0.9, 0.82))
     root.add_child(objective)
 
-    var run_button := _hud_button(root, "RUN", Vector2(-142, -160), "run")
-    var jump_button := _hud_button(root, "JUMP", Vector2(-142, -76), "jump")
-    run_button.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-    jump_button.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+    _hud_button(root, "RUN", Vector2(-150, -158), "run")
+    _hud_button(root, "JUMP", Vector2(-150, -76), "jump")
     var hint := Label.new()
     hint.text = "WASD / ARROWS  •  DRAG TO LOOK  •  WHEEL TO ZOOM"
     hint.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
@@ -72,23 +70,34 @@ func _build_hud() -> void:
     hint.add_theme_color_override("font_color", Color(1, 1, 1, 0.65))
     root.add_child(hint)
 
-func _hud_button(root: Control, label: String, offset: Vector2, action: String) -> TouchScreenButton:
-    var button := TouchScreenButton.new()
+func _hud_button(root: Control, label: String, offset: Vector2, action: String) -> Button:
+    var button := Button.new()
+    button.text = label
+    button.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
     button.position = offset
-    button.action = action
-    button.texture_normal = _circle_texture(Color(0.1, 0.13, 0.15, 0.68), 64)
-    button.texture_pressed = _circle_texture(Color(0.76, 0.64, 0.39, 0.85), 64)
-    var circle := CircleShape2D.new()
-    circle.radius = 32
-    button.shape = circle
+    button.size = Vector2(68, 68)
+    button.add_theme_font_size_override("font_size", 11)
+    button.add_theme_color_override("font_color", Color.WHITE)
+    button.add_theme_stylebox_override("normal", _button_style(Color(0.08, 0.12, 0.14, 0.78)))
+    button.add_theme_stylebox_override("pressed", _button_style(Color(0.76, 0.64, 0.39, 0.9)))
+    button.button_down.connect(func(): Input.action_press(action))
+    button.button_up.connect(func(): Input.action_release(action))
     root.add_child(button)
-    var text_label := Label.new()
-    text_label.text = label
-    text_label.position = offset + Vector2(-25, -9)
-    text_label.add_theme_font_size_override("font_size", 10)
-    text_label.add_theme_color_override("font_color", Color.WHITE)
-    root.add_child(text_label)
     return button
+
+func _button_style(color: Color) -> StyleBoxFlat:
+    var style := StyleBoxFlat.new()
+    style.bg_color = color
+    style.corner_radius_top_left = 34
+    style.corner_radius_top_right = 34
+    style.corner_radius_bottom_left = 34
+    style.corner_radius_bottom_right = 34
+    style.border_width_left = 1
+    style.border_width_top = 1
+    style.border_width_right = 1
+    style.border_width_bottom = 1
+    style.border_color = Color(1, 1, 1, 0.55)
+    return style
 
 func _circle_texture(color: Color, diameter: int) -> ImageTexture:
     var image := Image.create(diameter, diameter, false, Image.FORMAT_RGBA8)
