@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { PMREMGenerator } from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import './style.css';
 
 const mount = document.querySelector('#world');
@@ -109,7 +110,7 @@ scene.add(new THREE.HemisphereLight(0xf0f4ee, 0x65705d, 1.65));
 const sun = new THREE.DirectionalLight(0xffe7c8, 2.8);
 sun.position.set(-32, 48, 22);
 sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.mapSize.set(1024, 1024);
 sun.shadow.bias = -0.00012;
 sun.shadow.camera.left = -52; sun.shadow.camera.right = 52;
 sun.shadow.camera.top = 52; sun.shadow.camera.bottom = -52;
@@ -135,7 +136,7 @@ concrete.map=surfaceMap('#c3c0b7',8,40,219,6500);
 stone.map=surfaceMap('#a99c88',5,3,991,5200);
 function box(w,h,d,m,x,y,z,shadow=true){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y+h/2,z);o.castShadow=shadow;o.receiveShadow=true;scene.add(o);return o;}
 function part(g,w,h,d,m,x,y,z){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y+h/2,z);o.castShadow=true;o.receiveShadow=true;g.add(o);return o;}
-function plant(x,z,scale=1,color=0){const g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(scale);const stem=new THREE.Mesh(new THREE.CylinderGeometry(.035,.07,.48,7),wood);stem.position.y=.24;g.add(stem);for(let i=0;i<7;i++){const a=i*Math.PI*2/7,b=new THREE.Mesh(new THREE.SphereGeometry(.19,8,6),flowerMats[(i+color)%3]);b.position.set(Math.cos(a)*.27,.35,Math.sin(a)*.27);b.scale.y=.48;g.add(b);}scene.add(g);}
+const plantInstances=[];\nfunction plant(x,z,scale=1,color=0){plantInstances.push({x,z,scale,color});}\nfunction flushPlantInstances(){\n const stemGeo=new THREE.CylinderGeometry(.035,.07,.48,7), stemMesh=new THREE.InstancedMesh(stemGeo,wood,plantInstances.length);\n const flowerGeo=new THREE.SphereGeometry(.19,7,5), flowerMeshes=flowerMats.map(m=>new THREE.InstancedMesh(flowerGeo,m,plantInstances.length*7));\n const matrix=new THREE.Matrix4(), pos=new THREE.Vector3(), quat=new THREE.Quaternion(), scaleVec=new THREE.Vector3(); let stemIndex=0; const flowerIndex=[0,0,0];\n for(const p of plantInstances){scaleVec.setScalar(p.scale);pos.set(p.x,.24*p.scale,p.z);matrix.compose(pos,quat,scaleVec);stemMesh.setMatrixAt(stemIndex++,matrix);for(let i=0;i<7;i++){const a=i*Math.PI*2/7;pos.set(p.x+Math.cos(a)*.27*p.scale,.35*p.scale,p.z+Math.sin(a)*.27*p.scale);scaleVec.set(.19*p.scale,.0912*p.scale,.19*p.scale);matrix.compose(pos,quat,scaleVec);const k=(i+p.color)%3;flowerMeshes[k].setMatrixAt(flowerIndex[k]++,matrix);}}\n stemMesh.instanceMatrix.needsUpdate=true;stemMesh.castShadow=true;scene.add(stemMesh);flowerMeshes.forEach((mesh,i)=>{mesh.count=flowerIndex[i];mesh.instanceMatrix.needsUpdate=true;scene.add(mesh);});\n}\n
 const terrain=new THREE.Mesh(new THREE.PlaneGeometry(240,240),groundMat);terrain.rotation.x=-Math.PI/2;terrain.position.y=-.08;terrain.receiveShadow=true;scene.add(terrain);
 box(17,.16,190,roadMat,0,-.02,-34,false);
 box(3.4,.19,190,concrete,-10.15,.015,-34,false);box(3.4,.19,190,concrete,10.15,.015,-34,false);
@@ -176,16 +177,16 @@ function makeHouse(x,z,index){
 function palm(x,z,height=8,spread=4){
  const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.19,.34,height,12,8),mat(0x76563b,.98));trunk.position.y=height/2;trunk.castShadow=true;g.add(trunk);
- for(let r=1;r<13;r++){const band=new THREE.Mesh(new THREE.TorusGeometry(.2+(1-r/13)*.11,.025,5,12),wood);band.rotation.x=Math.PI/2;band.position.y=r*height/13;g.add(band);}
+ 
  for(let i=0;i<11;i++){const a=i*Math.PI*2/11,len=spread*(.78+(i%3)*.12),pts=[];for(let j=0;j<=8;j++){const t=j/8;pts.push(new THREE.Vector3(Math.cos(a)*len*t,height+Math.sin(t*Math.PI)*.52-t*t*1.15,Math.sin(a)*len*t));}
   const curve=new THREE.CatmullRomCurve3(pts),v=[],idx=[];for(let j=0;j<=16;j++){const t=j/16,p=curve.getPoint(t),half=Math.sin(Math.PI*t)*.34*(1-t*.72),sx=-Math.sin(a),sz=Math.cos(a);v.push(p.x-sx*half,p.y,p.z-sz*half,p.x+sx*half,p.y,p.z+sz*half);if(j<16){const k=j*2;idx.push(k,k+1,k+2,k+1,k+3,k+2);}}
-  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(v,3));geo.setIndex(idx);geo.computeVertexNormals();const leaf=new THREE.Mesh(geo,leafMats[i%4]);leaf.castShadow=true;g.add(leaf);
+  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(v,3));geo.setIndex(idx);geo.computeVertexNormals();geo.translate(0,0,0);const leaf=new THREE.Mesh(geo,leafMats[i%4]);leaf.castShadow=false;g.add(leaf);
  }
  worldObstacles.push({x,z,radius:.82,type:'tree'});
 }
 [[-13,-13],[13,-13],[-13,13],[13,13],[-38,-8],[38,-8],[-38,-36],[38,-36],[-38,36],[38,36],[-14,-57],[14,-57],[-47,-57],[47,-57],[-48,0],[48,0],[-48,55],[48,55],[-12,58],[12,58],[-32,62],[32,62]].forEach(([x,z],i)=>palm(x,z,7.2+(i%4)*.65,3.5+(i%3)*.35));
 const hedge=mat(0x31553a,.98);
-for(const s of [-1,1])for(let z=-58;z<=55;z+=17){box(.9,1,10,hedge,s*14.1,.02,z,false);for(let p=0;p<7;p++)plant(s*(11.2+(p%2)*.6),z-3+p,.52,p%3);}
+for(const s of [-1,1])for(let z=-58;z<=55;z+=17){box(.9,1,10,hedge,s*14.1,.02,z,false);for(let p=0;p<7;p++)plant(s*(11.2+(p%2)*.6),z-3+p,.52,p%3);}\nflushPlantInstances();
 const poleMat=mat(0x333a3b,.45,{metalness:.62});
 function streetlight(x,z){const p=new THREE.Mesh(new THREE.CylinderGeometry(.055,.085,5.8,10),poleMat);p.position.set(x,2.9,z);scene.add(p);const arm=new THREE.Mesh(new THREE.CylinderGeometry(.045,.06,1.2,8),poleMat);arm.rotation.z=Math.PI/2;arm.position.set(x+(x<0?.48:-.48),5.45,z);scene.add(arm);const lamp=new THREE.Mesh(new THREE.BoxGeometry(.48,.13,.24),mat(0xffe4b2,.3,{emissive:0x9a6a32,emissiveIntensity:.5}));lamp.position.set(x+(x<0?1:-1),5.38,z);scene.add(lamp);}
 for(const s of [-1,1])for(let z=-104;z<50;z+=25)streetlight(s*11.9,z);
