@@ -203,6 +203,128 @@ const towerMats=[0x667781,0x82949a,0x4a5c67].map(c=>mat(c,.32,{metalness:.35}));
 for(let i=0;i<13;i++){const x=-48+i*8,z=-112-(i%3)*9,w=4.5+(i%3)*1.2,h=22+(i*17%34);box(w,h,w*.72,towerMats[i%3],x,0,z,false);for(let y=3;y<h-2;y+=2.2)box(w*.88,.035,.025,glass,x,y,z-w*.37,false);box(w+.3,.35,w*.78,roof,x,h,z,false);}
 function car(x,z,color){const body=mat(color,.24,{metalness:.68}),tire=mat(0x17191a,.92),rim=mat(0x9da6a8,.22,{metalness:.85}),g=new THREE.Group();g.position.set(x,0,z);scene.add(g);const add=(w,h,d,m,px,py,pz)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(px,py,pz);o.castShadow=true;g.add(o);};add(2.05,.58,4.5,body,0,.72,0);add(1.72,.62,2.35,glass,0,1.28,-.12);for(const sx of [-1,1])for(const sz of [-1,1]){const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.38,.38,.22,18),tire);wheel.rotation.z=Math.PI/2;wheel.position.set(sx*1.02,.4,sz*1.35);g.add(wheel);const hub=new THREE.Mesh(new THREE.CylinderGeometry(.18,.18,.235,16),rim);hub.rotation.z=Math.PI/2;hub.position.copy(wheel.position);g.add(hub);}}
 car(4.5,-29,0x202c34);car(-4.6,-67,0x9d9d98);
+
+// Street-life pass: layered public-realm details give the avenue a readable
+// human scale without adding expensive per-frame simulation.
+const lampMetal=mat(0x343b3d,.38,{metalness:.72});
+const lampGlass=mat(0xf3d9a4,.24,{emissive:0x6d5125,emissiveIntensity:.28});
+const streetFurniture=mat(0x59615e,.72,{metalness:.35});
+const darkRubber=mat(0x202322,.96);
+function streetLamp(x,z,flip=1){
+  const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
+  const pole=new THREE.Mesh(new THREE.CylinderGeometry(.075,.12,7.1,10),lampMetal);
+  pole.position.y=3.55;pole.castShadow=true;g.add(pole);
+  const arm=new THREE.Mesh(new THREE.CylinderGeometry(.055,.07,1.55,8),lampMetal);
+  arm.rotation.z=Math.PI/2;arm.position.set(flip*.68,6.82,0);g.add(arm);
+  const head=new THREE.Mesh(new THREE.BoxGeometry(.48,.14,.32),lampMetal);
+  head.position.set(flip*1.35,6.76,0);g.add(head);
+  const lens=new THREE.Mesh(new THREE.BoxGeometry(.34,.035,.22),lampGlass);
+  lens.position.set(flip*1.35,6.67,0);g.add(lens);
+  const base=new THREE.Mesh(new THREE.CylinderGeometry(.2,.24,.32,10),streetFurniture);
+  base.position.y=.16;g.add(base);
+}
+for(let z=-108;z<=38;z+=24){streetLamp(-11.95,z,-1);streetLamp(11.95,z,1);}
+
+// Drain grates, service cabinets and bollards break up the long pavement edges.
+const drainMat=mat(0x343a39,.9,{metalness:.55});
+for(const side of [-1,1]){
+  for(let z=-112;z<=42;z+=18){
+    const grate=new THREE.Mesh(new THREE.BoxGeometry(.62,.025,.34),drainMat);
+    grate.position.set(side*9.45,.135,z);scene.add(grate);
+    for(let k=0;k<5;k++){
+      const slot=new THREE.Mesh(new THREE.BoxGeometry(.025,.028,.27),darkRubber);
+      slot.position.set(side*9.45-.24+k*.12,.151,z);scene.add(slot);
+    }
+  }
+  for(let z=-96;z<=24;z+=30){
+    const cabinet=new THREE.Mesh(new THREE.BoxGeometry(.62,1.05,.42),mat(0x65706c,.78));
+    cabinet.position.set(side*11.35,.65,z);cabinet.castShadow=true;scene.add(cabinet);
+    for(let k=0;k<3;k++){
+      const vent=new THREE.Mesh(new THREE.BoxGeometry(.34,.025,.018),darkRubber);
+      vent.position.set(side*11.35,.82-k*.13,z-.22);scene.add(vent);
+    }
+  }
+  for(let z=-104;z<=32;z+=8){
+    const bollard=new THREE.Mesh(new THREE.CylinderGeometry(.09,.11,.72,9),lampMetal);
+    bollard.position.set(side*8.95,.36,z);bollard.castShadow=true;scene.add(bollard);
+    const band=new THREE.Mesh(new THREE.CylinderGeometry(.094,.094,.09,9),mat(0xd5c9a7,.52));
+    band.position.set(side*8.95,.52,z);scene.add(band);
+  }
+}
+
+// Benches and covered transit stops create recognizable places to pause.
+function bench(x,z,rotation=0){
+  const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rotation;scene.add(g);
+  const seat=mat(0x70513a,.82),support=lampMetal;
+  const plankGeo=new THREE.BoxGeometry(1.85,.11,.16);
+  for(let i=0;i<3;i++){const p=new THREE.Mesh(plankGeo,seat);p.position.set(0,.58+i*.15,-.12+i*.01);g.add(p);}
+  for(const sx of [-.68,.68]){
+    const leg=new THREE.Mesh(new THREE.BoxGeometry(.09,.55,.12),support);leg.position.set(sx,.28,0);g.add(leg);
+    const back=new THREE.Mesh(new THREE.BoxGeometry(.09,.85,.1),support);back.position.set(sx,.82,-.28);back.rotation.x=-.12;g.add(back);
+  }
+}
+bench(-10.95,-42,Math.PI/2);bench(10.95,8,-Math.PI/2);
+function transitStop(x,z,side=1){
+  const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
+  const frame=lampMetal,glassPanel=mat(0x78919a,.18,{metalness:.22,transparent:true,opacity:.38});
+  const roofMesh=new THREE.Mesh(new THREE.BoxGeometry(3.7,.16,1.55),roof);roofMesh.position.y=2.55;g.add(roofMesh);
+  for(const sx of [-1.72,1.72]){const post=new THREE.Mesh(new THREE.BoxGeometry(.1,2.45,.1),frame);post.position.set(sx,1.25,-.55);g.add(post);}
+  const panel=new THREE.Mesh(new THREE.BoxGeometry(3.5,2.05,.035),glassPanel);panel.position.set(0,1.3,-.55);g.add(panel);
+  const seat=new THREE.Mesh(new THREE.BoxGeometry(2.25,.12,.42),wood);seat.position.set(0,.55,.1);g.add(seat);
+  const sign=new THREE.Mesh(new THREE.BoxGeometry(.72,.92,.09),mat(0x254e4b,.62));sign.position.set(side*1.3,1.65,.3);g.add(sign);
+}
+transitStop(-10.8,-6,-1);transitStop(10.8,48,1);
+
+// A few parked vehicles with different silhouettes and proportions.
+function parkedVehicle(x,z,color,scale=1,rotation=0){
+  const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rotation;g.scale.setScalar(scale);scene.add(g);
+  const bodyMat=mat(color,.28,{metalness:.58}),windowMat=mat(0x243b47,.17,{metalness:.42});
+  const body=new THREE.Mesh(new THREE.BoxGeometry(2.05,.68,4.55),bodyMat);body.position.y=.78;body.castShadow=true;g.add(body);
+  const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.76,.78,2.35),windowMat);cabin.position.set(0,1.46,-.18);cabin.castShadow=true;g.add(cabin);
+  const bumperMat=mat(0x343a3b,.5,{metalness:.5});
+  for(const zz of [-2.27,2.27]){const b=new THREE.Mesh(new THREE.BoxGeometry(1.9,.18,.12),bumperMat);b.position.set(0,.55,zz);g.add(b);}
+  for(const sx of [-1,1])for(const sz of [-1,1]){
+    const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.37,.37,.2,16),darkRubber);wheel.rotation.z=Math.PI/2;wheel.position.set(sx*1.04,.43,sz*1.42);g.add(wheel);
+    const hub=new THREE.Mesh(new THREE.CylinderGeometry(.17,.17,.21,12),lampMetal);hub.rotation.z=Math.PI/2;hub.position.copy(wheel.position);g.add(hub);
+  }
+  const lamp=mat(0xffe6b9,.3,{emissive:0x7c5c2c,emissiveIntensity:.18});
+  for(const sx of [-.72,.72]){const light=new THREE.Mesh(new THREE.BoxGeometry(.32,.16,.035),lamp);light.position.set(sx,.82,2.3);g.add(light);}
+}
+parkedVehicle(-5.1,-14,0x8c918d,.96,Math.PI);
+parkedVehicle(5.1,-52,0x6b7880,1.02,0);
+parkedVehicle(-5.1,12,0x9b6b48,.92,Math.PI);
+parkedVehicle(5.1,-88,0x303a42,1.04,0);
+
+// Pedestrian silhouettes provide scale and a first inhabited-street cue.
+// These are static ambient figures until the NPC locomotion system is added.
+function ambientPedestrian(x,z,shirt,pants,turn=0){
+  const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=turn;scene.add(g);
+  const skin=mat(0x9b7056,.92),top=mat(shirt,.86),trousers=mat(pants,.92),shoe=darkRubber;
+  const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.23,.62,4,7),top);torso.position.y=1.18;torso.castShadow=true;g.add(torso);
+  const head=new THREE.Mesh(new THREE.SphereGeometry(.19,12,10),skin);head.position.y=1.78;head.castShadow=true;g.add(head);
+  const hair=new THREE.Mesh(new THREE.SphereGeometry(.195,12,8,0,Math.PI*2,0,Math.PI*.52),mat(0x24201d,.96));hair.position.y=1.84;g.add(hair);
+  for(const sx of [-.105,.105]){
+    const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.09,.55,3,6),trousers);leg.position.set(sx,.48,0);g.add(leg);
+    const foot=new THREE.Mesh(new THREE.BoxGeometry(.16,.1,.29),shoe);foot.position.set(sx,.09,.07);g.add(foot);
+  }
+  for(const sx of [-.29,.29]){const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.075,.5,3,6),top);arm.position.set(sx,1.18,0);arm.rotation.z=sx<0?-.12:.12;g.add(arm);}
+}
+ambientPedestrian(-10.55,-24,0x435b55,0x252b2b,.15);
+ambientPedestrian(10.55,-72,0x9b6848,0x333638,Math.PI);
+ambientPedestrian(-10.6,28,0x566b85,0x272b32,-.2);
+ambientPedestrian(10.55,-2,0x7c514b,0x35312c,Math.PI);
+
+// Street trees add canopy variation beyond the palm-lined outer verge.
+function shadeTree(x,z,scale=1){
+  const g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(scale);scene.add(g);
+  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.2,.32,3.3,9),mat(0x604632,.98));trunk.position.y=1.65;g.add(trunk);
+  const canopyMat=[0x365c3d,0x426b45,0x55784b].map(c=>mat(c,.94));
+  for(let i=0;i<5;i++){
+    const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1.35+(i%2)*.22,1),canopyMat[i%3]);
+    crown.position.set(Math.cos(i*2.4)*.72,3.55+(i%3)*.28,Math.sin(i*2.4)*.72);crown.castShadow=true;g.add(crown);
+  }
+}
+shadeTree(-15.8,-34,1.05);shadeTree(15.8,-16,.92);shadeTree(-15.8,18,.96);shadeTree(15.8,-62,1.08);
 const worldDiagnostics={terrainSegments:1,grassTufts:0,roadMarkings:84,surfaceMaps:3,sceneVersion:'realistic-tropical-district-02',cameraZoom:'pinch-and-wheel',licensedModels:0,pbrMaterials:0,hdri:false};
 window.__worldDiagnostics=worldDiagnostics;
 document.documentElement.dataset.cityAssetsState='loading';
