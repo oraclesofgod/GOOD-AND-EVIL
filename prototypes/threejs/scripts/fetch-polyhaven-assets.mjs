@@ -133,3 +133,9 @@ const environment = await hdri('sunset_jhbcentral', '1k');
 await writeFile(path.join(root, 'manifest.json'), JSON.stringify({
   provider: 'Poly Haven', license: 'CC0 1.0', models, textures, environment
 }, null, 2));
+
+// Licensed, rigged everyday character for the player and ambient pedestrians.
+const characterPath = path.resolve('public/assets/player-casual-man.glb');
+await save('https://models.vinish.dev/people/casual-man.glb', characterPath, 4 * 1024 * 1024);
+await writeFile(path.resolve('public/assets/player-casual-man-credit.txt'),
+  '"Casual Man" by vinish.dev — https://vinish.dev/free-3d-models/ — CC BY 4.0.');
