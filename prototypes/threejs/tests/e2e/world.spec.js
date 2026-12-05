@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { mkdir } from 'node:fs/promises';
 
 test('landscape world starts, renders, and keeps the render loop alive', async ({ page }) => {
   const pageErrors = [];
@@ -10,7 +11,10 @@ test('landscape world starts, renders, and keeps the render loop alive', async (
   const canvas = page.locator('#world canvas');
   await expect(canvas).toBeVisible();
   await expect(page.locator('.orientation-prompt')).toBeHidden();
+  await expect(page.locator('html')).toHaveAttribute('data-character-state', 'ready', { timeout: 15_000 });
   await expect(page.locator('#status')).toContainText('LIVE', { timeout: 12_000 });
+  await mkdir('test-results', { recursive: true });
+  await page.screenshot({ path: 'test-results/first-living-district.png' });
 
   const dimensions = await canvas.evaluate(node => ({
     width: node.width,

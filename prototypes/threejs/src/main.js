@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import './style.css';
 
 const mount = document.querySelector('#world');
@@ -176,78 +177,67 @@ for (const x of [-33,33]) {
   for(let i=-3;i<=3;i++) box(.16,1.35,.16,trimMat,x+i*1.05,.18,-30,false);
 }
 
-// Procedural articulated character: readable human proportions and a simple walk cycle.
-// This is still a prototype rig; final character art and authored animation come later.
+// Rigged, animated player character. The GLB is a licensed Quaternius asset.
 const player = new THREE.Group();
-const skin = mat(0x9a6245, .72);
-const skinLight = mat(0xb47b58, .72);
-const shirt = mat(0x263d3c, .82);
-const trousers = mat(0x303c3a, .9);
-const shoes = mat(0x242a29, .85);
-const jointMat = skin;
-function capsuleBetween(parent, radius, length, material, y) {
-  const mesh = new THREE.Mesh(new THREE.CapsuleGeometry(radius, length, 4, 8), material);
-  mesh.position.y = y; mesh.castShadow = true; mesh.receiveShadow = true; parent.add(mesh); return mesh;
-}
-const pelvis = new THREE.Mesh(new THREE.SphereGeometry(.28, 14, 12), trousers);
-pelvis.position.y = .91; pelvis.scale.set(1.15, .72, .78); pelvis.castShadow = true; player.add(pelvis);
-capsuleBetween(player, .31, .58, shirt, 1.36);
-const chest = sphere(.31, shirt, 0, 1.72, 0, 1, 14); player.remove(chest); chest.position.set(0,1.72,0); player.add(chest);
-const neck = new THREE.Mesh(new THREE.CylinderGeometry(.105,.12,.2,10), skin);
-neck.position.y = 2.02; player.add(neck);
-const head = new THREE.Mesh(new THREE.SphereGeometry(.205, 18, 16), skinLight);
-head.position.y = 2.25; head.scale.set(.92,1.18,.94); head.castShadow = true; player.add(head);
-const hair = new THREE.Mesh(new THREE.SphereGeometry(.207, 16, 10, 0, Math.PI * 2, 0, Math.PI * .52), mat(0x211f1d));
-hair.position.y = 2.32; hair.castShadow = true; player.add(hair);
-const legs = [], arms = [];
-function limb(parent, x, y, z, upperLen, lowerLen, radius, material, isArm = false) {
-  const pivot = new THREE.Group(); pivot.position.set(x,y,z); parent.add(pivot);
-  const upper = new THREE.Mesh(new THREE.CapsuleGeometry(radius, upperLen, 4, 8), material);
-  upper.position.y = -upperLen * .5 - radius * .65; upper.castShadow = true; pivot.add(upper);
-  const joint = new THREE.Mesh(new THREE.SphereGeometry(radius * .86, 10, 8), isArm ? skin : material);
-  joint.position.y = -upperLen - radius * 1.2; pivot.add(joint);
-  const lowerPivot = new THREE.Group(); lowerPivot.position.y = -upperLen - radius * 1.2; pivot.add(lowerPivot);
-  const lower = new THREE.Mesh(new THREE.CapsuleGeometry(radius * .78, lowerLen, 4, 8), material);
-  lower.position.y = -lowerLen * .5 - radius * .55; lower.castShadow = true; lowerPivot.add(lower);
-  if (isArm) {
-    const hand = new THREE.Mesh(new THREE.SphereGeometry(radius * .72, 10, 8), skinLight);
-    hand.position.set(0, -lowerLen - radius * .9, 0); lowerPivot.add(hand);
-  } else {
-    const foot = new THREE.Mesh(new THREE.BoxGeometry(.23,.12,.42), shoes);
-    foot.position.set(0, -lowerLen - radius * 1.0, .11); foot.castShadow = true; lowerPivot.add(foot);
-  }
-  return { pivot, lowerPivot };
-}
-for (const side of [-1,1]) {
-  legs.push(limb(player, side * .16, .86, 0, .48, .48, .115, trousers));
-  arms.push(limb(player, side * .39, 1.78, 0, .42, .4, .095, shirt, true));
+const characterPalette = {
+  Shirt: 0x3d4b40,
+  Pants: 0x25272a,
+  Skin: 0xc49a7c,
+  Hair: 0x2a2019,
+  Socks: 0x1c1c1e,
+  Eyes: 0x101010
+};
+let characterMixer = null;
+let characterActions = {};
+let activeCharacterClip = null;
+let characterReady = false;
+document.documentElement.dataset.characterState = 'loading';
+
+function playCharacterClip(name) {
+  const next = characterActions[name];
+  if (!next || activeCharacterClip === name) return;
+  next.reset().fadeIn(0.22).play();
+  if (activeCharacterClip) characterActions[activeCharacterClip]?.fadeOut(0.22);
+  activeCharacterClip = name;
 }
 
-/* Character finishing pass: layered clothing, facial features and footwear detail. */
-const jacketTrim=mat(0x47615b), seamMat=mat(0x182b2a), eyeMat=mat(0x241e1b), soleMat=mat(0x111819);
-function detailBox(parent,w,h,d,material,x,y,z) {
-  const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material); m.position.set(x,y,z); m.castShadow=true; parent.add(m); return m;
-}
-// Jacket panels and collar create a clearer upper-body silhouette.
-detailBox(player,.57,.62,.075,jacketTrim,0,1.42,-.285);
-for(const side of [-1,1]) {
-  detailBox(player,.13,.55,.09,seamMat,side*.235,1.42,-.31);
-  const eye=new THREE.Mesh(new THREE.SphereGeometry(.027,8,8),eyeMat);
-  eye.position.set(side*.075,2.29,-.184); player.add(eye);
-  const brow=detailBox(player,.07,.018,.025,mat(0x34251f),side*.075,2.34,-.19);
-  brow.rotation.z=side*.08;
-  const ear=new THREE.Mesh(new THREE.SphereGeometry(.045,8,8),skinLight);
-  ear.position.set(side*.19,2.25,-.005); ear.scale.set(.55,1,.7); player.add(ear);
-  const cuff=detailBox(player,.19,.12,.14,skinLight,side*.39,1.18,0);
-  cuff.rotation.z=side*.08;
-  // A subtle shoulder seam and shoe sole give the clothing more definition.
-  detailBox(player,.18,.045,.34,soleMat,side*.16,.14,.1);
-}
-const nose=new THREE.Mesh(new THREE.SphereGeometry(.04,8,8),skinLight); nose.position.set(0,2.24,-.225); nose.scale.set(.7,.75,1.2); player.add(nose);
-const mouth=detailBox(player,.075,.018,.018,mat(0x6f3f36),0,2.17,-.2);
-mouth.rotation.z=0;
-const collar=detailBox(player,.28,.09,.22,trimMat,0,1.91,-.03);
-collar.rotation.x=-.22;
+const characterLoader = new GLTFLoader();
+characterLoader.load(
+  `${import.meta.env.BASE_URL}assets/player-man.glb`,
+  gltf => {
+    const model = gltf.scene;
+    model.scale.setScalar(1.78 / 4.84);
+    model.traverse(object => {
+      if (!object.isMesh) return;
+      object.castShadow = true;
+      object.receiveShadow = true;
+      object.frustumCulled = false;
+      const materials = Array.isArray(object.material) ? object.material : [object.material];
+      for (const material of materials) {
+        if (!material || !material.color) continue;
+        if (characterPalette[material.name] !== undefined) {
+          material.color.setHex(characterPalette[material.name]);
+        }
+        material.roughness = 0.85;
+        material.metalness = 0;
+      }
+    });
+    player.add(model);
+    characterMixer = new THREE.AnimationMixer(model);
+    characterActions = Object.fromEntries(
+      gltf.animations.map(clip => [clip.name, characterMixer.clipAction(clip)])
+    );
+    characterReady = true;
+    document.documentElement.dataset.characterState = 'ready';
+    playCharacterClip('Idle');
+  },
+  undefined,
+  error => {
+    console.error('Player character asset failed to load', error);
+    document.documentElement.dataset.characterState = 'failed';
+    status.textContent = 'CHARACTER ASSET FAILED';
+  }
+);
 
 player.position.set(0, 0, 4);
 scene.add(player);
@@ -319,7 +309,7 @@ function animate() {
   const moving = input.lengthSq() > .012;
   // Positive input.y means joystick pushed upward; the camera faces +Z at yaw 0, so forward is -Z.
   const direction = new THREE.Vector3(input.x, 0, -input.y).applyAxisAngle(up, yaw);
-  const speed = running ? 8.1 : 4.7;
+  const speed = running ? 4.4 : 2.0;
   player.position.addScaledVector(direction, dt * speed);
   player.position.x = THREE.MathUtils.clamp(player.position.x, -49, 49);
   player.position.z = THREE.MathUtils.clamp(player.position.z, -49, 49);
@@ -327,16 +317,9 @@ function animate() {
     player.rotation.y = Math.atan2(direction.x, direction.z);
     walkTime += dt * (running ? 11 : 7);
   }
-  const swing = moving ? Math.sin(walkTime) * (running ? .72 : .48) : 0;
-  legs[0].pivot.rotation.x = swing;
-  legs[1].pivot.rotation.x = -swing;
-  legs[0].lowerPivot.rotation.x = Math.max(0, -swing) * .8;
-  legs[1].lowerPivot.rotation.x = Math.max(0, swing) * .8;
-  arms[0].pivot.rotation.x = -swing * .72;
-  arms[1].pivot.rotation.x = swing * .72;
-  arms[0].pivot.rotation.z = -.08;
-  arms[1].pivot.rotation.z = .08;
-  player.position.y = moving ? Math.abs(Math.sin(walkTime * 2)) * (running ? .055 : .025) : 0;
+  playCharacterClip(moving ? (running ? 'Run' : 'Walk') : 'Idle');
+  if (characterMixer) characterMixer.update(dt);
+  player.position.y = moving ? Math.abs(Math.sin(walkTime * 2)) * .012 : 0;
 
   cameraTarget.set(player.position.x, player.position.y + 1.42, player.position.z);
   const distance = 7.8;

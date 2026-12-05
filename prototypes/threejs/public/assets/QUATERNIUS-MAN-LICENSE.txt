@@ -1,0 +1,6 @@
+Quaternius — “Man” character from the Animated Men pack, distributed through Poly Pizza.
+Source model: https://poly.pizza/m/HMnuH5geEG
+Original pack: https://quaternius.com/packs/animatedmen.html
+License: Creative Commons Zero 1.0 Universal (CC0 1.0). The source listing identifies the model as Public Domain (CC0). No attribution is required; credit is retained here voluntarily.
+
+The GLB contains the Idle, Walk, Run, Sitting, and Jump clips. GOOD AND EVIL currently uses only Idle, Walk, and Run for non-combat locomotion.

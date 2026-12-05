@@ -65,6 +65,14 @@ jobs:
       - name: Test browser runtime and mobile orientation
         working-directory: prototypes/threejs
         run: npm run test:e2e
+      - name: Upload visual verification screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: good-and-evil-visual-verification
+          path: prototypes/threejs/test-results
+          if-no-files-found: warn
+          retention-days: 7
       - name: Upload browser preview
         uses: actions/upload-artifact@v4
         with:
