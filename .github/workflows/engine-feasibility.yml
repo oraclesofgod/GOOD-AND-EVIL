@@ -56,6 +56,9 @@ jobs:
       - name: Install dependencies
         working-directory: prototypes/threejs
         run: npm install --no-audit --no-fund
+      - name: Acquire licensed Poly Haven district assets
+        working-directory: prototypes/threejs
+        run: node scripts/fetch-polyhaven-assets.mjs
       - name: Build production preview
         working-directory: prototypes/threejs
         run: npm run build
