@@ -8,6 +8,7 @@ var radius := 48.0
 
 func _ready() -> void:
     custom_minimum_size = Vector2(132, 132)
+    size = Vector2(132, 132)
     mouse_filter = Control.MOUSE_FILTER_STOP
     queue_redraw()
 
