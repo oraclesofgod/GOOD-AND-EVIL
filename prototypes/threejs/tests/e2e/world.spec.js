@@ -19,6 +19,16 @@ test('landscape world starts, renders, and keeps the render loop alive', async (
   await page.locator('#world canvas').hover();
   await page.mouse.wheel(0, 240);
   await expect.poll(async () => page.evaluate(() => window.__cameraDiagnostics().target)).toBeGreaterThan(initialCamera.target);
+  const collisionDiagnostics = await page.evaluate(() => window.__worldCollisionDiagnostics());
+  expect(collisionDiagnostics).toMatchObject({ obstacleCount: 30, houses: 8, trees: 22, playerRadius: 0.38, groundAligned: true });
+  // Walk directly toward a loaded house: the player must stop at its collision boundary.
+  await page.evaluate(() => window.__gameDebug.movePlayerTo(-20, -14));
+  await page.keyboard.down('w');
+  await page.waitForTimeout(2600);
+  await page.keyboard.up('w');
+  const blockedPosition = await page.evaluate(() => window.__gameDebug.playerPosition());
+  expect(blockedPosition.z).toBeGreaterThan(-16.2);
+  expect(blockedPosition.z).toBeLessThan(-14.2);
   const worldDiagnostics = await page.evaluate(() => window.__worldDiagnostics);
   expect(worldDiagnostics).toMatchObject({
     terrainSegments: 100,
