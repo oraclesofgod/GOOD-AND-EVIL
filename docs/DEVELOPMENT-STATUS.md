@@ -105,3 +105,10 @@ The previous stylised Kenney neighbourhood has been removed from the active Thre
 The player character, third-person camera, touch/keyboard controls, camera zoom and initial house/tree collision registry remain in place. Collision diagnostics retain eight house footprints and twenty-two palm-trunk footprints for the existing browser acceptance checks.
 
 **Important limitation:** this is a procedural geometry rebuild and a coherent visual-direction foundation, not a claim of photorealistic asset quality. The buildings, palms, vehicles and distant skyline are authored meshes, not scanned production assets. It must be judged from the new browser screenshot and on the target phone. The next quality gate is a fresh visual review, followed by replacing any procedural hero assets that still fail the approved reference standard with licensed, consistent PBR assets. No low-poly Kenney environment assets remain in the active district scene.
+
+
+## Character asset upgrade — 2026-12-05
+
+- The Three.js player and ambient street NPCs now use the rigged, textured Casual Man GLB by vinish.dev (13,816 triangles, 869 KB source listing; Idle, Walk and Run clips).
+- The asset pipeline downloads the GLB during CI and includes its CC BY 4.0 credit file in the published build: "Casual Man" by vinish.dev, https://vinish.dev/free-3d-models/.
+- The asset is shared by the player and four animated ambient pedestrians. It is a game-ready stylized human asset, not a photorealistic scanned character; visual acceptance still requires a later character-quality pass and real-device testing.
