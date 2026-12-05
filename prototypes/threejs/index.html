@@ -3,19 +3,23 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#111a1b" />
-    <meta name="description" content="GOOD AND EVIL — mobile-first 3D world feasibility prototype." />
-    <title>GOOD AND EVIL — Living District Lab</title>
+    <meta name="theme-color" content="#10191a" />
+    <meta name="description" content="GOOD AND EVIL — First Living District character and mobile control study." />
+    <title>GOOD AND EVIL — First Living District Lab</title>
   </head>
   <body>
     <main id="world" aria-label="Interactive 3D neighbourhood prototype"></main>
     <section class="hud" aria-live="polite">
-      <div class="brand">GOOD AND EVIL <span>WORLD LAB / 001</span></div>
-      <div class="hint" id="hint">Drag to look · Move with WASD or the touch pad</div>
+      <div class="brand">GOOD AND EVIL <span>FIRST LIVING DISTRICT / 002</span></div>
+      <div class="hint" id="hint">Drag to look · Move with the left control · Hold RUN to sprint</div>
       <div class="status" id="status">INITIALISING WORLD</div>
     </section>
     <div class="touch-control" id="stick" aria-label="Touch movement control">
       <div class="stick-knob" id="knob"></div>
+    </div>
+    <div class="action-controls">
+      <button class="action-button" id="action" type="button">INTERACT</button>
+      <button class="action-button primary" id="run" type="button">RUN</button>
     </div>
     <script type="module" src="/src/main.js"></script>
   </body>
