@@ -14,6 +14,11 @@ test('landscape world starts, renders, and keeps the render loop alive', async (
   await expect(page.locator('html')).toHaveAttribute('data-character-state', 'ready', { timeout: 15_000 });
   await expect(page.locator('html')).toHaveAttribute('data-city-assets-state', 'ready', { timeout: 15_000 });
   await expect(page.locator('#status')).toContainText('LIVE', { timeout: 12_000 });
+  const initialCamera = await page.evaluate(() => window.__cameraDiagnostics());
+  expect(initialCamera.distance).toBeGreaterThanOrEqual(5.2);
+  await page.locator('#world canvas').hover();
+  await page.mouse.wheel(0, 240);
+  await expect.poll(async () => page.evaluate(() => window.__cameraDiagnostics().target)).toBeGreaterThan(initialCamera.target);
   const worldDiagnostics = await page.evaluate(() => window.__worldDiagnostics);
   expect(worldDiagnostics).toMatchObject({
     terrainSegments: 100,
