@@ -24,29 +24,22 @@ The First Living District prototype currently includes:
 - A responsive Three.js scene with a third-person follow camera.
 - A rigged and animated player character with idle, walk, and run animations.
 - Eight suburban house placements using licensed GLB assets.
-- Ten tree placements using licensed GLB assets.
+- Twenty-two tree placements using licensed GLB assets.
 - A small street layout with sidewalks, curbs, road markings, and streetlights.
-- Touch movement pad, drag-to-look camera, and run control.
-- Desktop keyboard movement and mouse camera control.
+- Touch movement pad, drag-to-look camera, pinch-to-zoom, and run control.
+- Desktop keyboard movement, mouse camera control, and mouse-wheel zoom.
+- Ground-aligned imported character and loaded-house/tree collision boundaries with wall-sliding movement.
 - Landscape-first mobile presentation with a portrait rotation prompt.
 - Live FPS sampling.
 
-The city asset loader expects 18 placements. The browser test waits for both the character and all city assets to report ready before accepting the scene as loaded.
+The city asset loader expects 30 placements. The browser test waits for both the character and all city assets to report ready before accepting the scene as loaded.
 
 ## Latest verified run
 
-- Workflow: **Engine Feasibility Lab**, run #33.
-- Commit: `6066e693965a830a8fc620a206c4c2595371cb22`.
-- Commit message: `fix: scale district trees and frame the player more clearly`.
-- Godot 4.4.1 headless import and smoke test: passed.
-- Three.js Vite production build: passed.
-- Playwright browser tests: 2 passed.
-  - Landscape world starts, assets load, render loop remains live, and canvas dimensions are valid.
-  - Portrait touch devices receive the landscape instruction.
-- Visual verification screenshot artifact: uploaded.
-- Browser preview artifact: uploaded.
-- GitHub Pages deployment: successful.
-- Workflow: https://github.com/oraclesofgod/GOOD-AND-EVIL/actions/runs/47533397164
+- Latest district composition workflow #42 passed on commit `b498d2573a01bbf6198db03c12eb3a6600cdc663`.
+- Godot 4.4.1 headless validation, Three.js production build, browser tests, and GitHub Pages publishing passed for that commit.
+- The camera/collision milestone is now being verified in its own follow-up workflow; do not treat it as accepted until that run passes.
+- Previous verified workflow: https://github.com/oraclesofgod/GOOD-AND-EVIL/actions/runs/47542742254
 - Live preview: https://oraclesofgod.github.io/GOOD-AND-EVIL/
 
 ## What this proves — and does not prove
@@ -92,3 +85,13 @@ This is a composition and readability improvement, **not a photorealism mileston
 ## Completion standard
 
 A milestone is complete only when the implementation exists in the repository, passes its stated automated checks, has been evaluated against the relevant real-device acceptance criteria, and its limitations are clearly recorded. A prototype is not a finished game feature.
+
+
+## Gameplay foundation milestone — character grounding, collision and camera zoom
+
+- Added smooth pinch-to-zoom for touch devices and mouse-wheel zoom for desktop, with bounded camera distance and eased transitions.
+- Registered collision footprints for the loaded eight house models and twenty-two tree models.
+- Player movement now resolves horizontal axes independently to stop entry into house footprints and tree trunks while allowing the player to slide along obstacles.
+- Imported character bounds are measured and offset so the model's lowest point aligns with the ground plane.
+- Browser acceptance test now checks zoom response, collision registry counts, and a direct attempted walk into a house.
+- This is the first collision pass, not a complete physics system: terrain height sampling, fences, street furniture, dynamic objects, NPC collision, and full capsule/mesh collision remain future gameplay requirements.
