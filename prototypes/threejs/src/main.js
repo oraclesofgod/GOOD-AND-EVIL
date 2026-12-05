@@ -463,9 +463,9 @@ player.position.set(0, 0, 4);
 scene.add(player);
 
 // Input: left virtual stick moves, dragging the world looks around, run button toggles speed.
-let yaw = 0, pitch = .24, dragging = false, lastX = 0, lastY = 0;
+let yaw = 0, pitch = .16, dragging = false, lastX = 0, lastY = 0;
 let moveX = 0, moveZ = 0, running = false;
-const cameraZoom = { distance: 5.35, target: 5.35, min: 2.6, max: 10.5 };
+const cameraZoom = { distance: 4.25, target: 4.25, min: 1.9, max: 9.5 };
 const cameraPointers = new Map();
 let pinchStartDistance = 0;
 const pointerGap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -611,12 +611,12 @@ function animate() {
   if (characterMixer) characterMixer.update(dt);
   player.position.y = moving ? Math.abs(Math.sin(walkTime * 2)) * .012 : 0;
 
-  cameraTarget.set(player.position.x, player.position.y + 1.42, player.position.z);
+  cameraTarget.set(player.position.x, player.position.y + 1.28, player.position.z);
   cameraZoom.distance += (cameraZoom.target - cameraZoom.distance) * (1 - Math.exp(-dt * 8));
   const distance = cameraZoom.distance;
   desiredCamera.set(
     cameraTarget.x + Math.sin(yaw) * Math.cos(pitch) * distance,
-    cameraTarget.y + (Math.sin(pitch) + .32) * distance,
+    cameraTarget.y + (Math.sin(pitch) + .16) * distance,
     cameraTarget.z + Math.cos(yaw) * Math.cos(pitch) * distance
   );
   camera.position.lerp(desiredCamera, 1 - Math.exp(-dt * 6.5));
