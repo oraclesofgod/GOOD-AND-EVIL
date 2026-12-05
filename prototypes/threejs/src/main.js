@@ -324,8 +324,8 @@ function shadeTree(x,z,scale=1){
     crown.position.set(Math.cos(i*2.4)*.72,3.55+(i%3)*.28,Math.sin(i*2.4)*.72);crown.castShadow=true;g.add(crown);
   }
 }
-shadeTree(-15.8,-34,1.05);shadeTree(15.8,-16,.92);shadeTree(-15.8,18,.96);shadeTree(15.8,-62,1.08);
-const worldDiagnostics={terrainSegments:1,grassTufts:0,roadMarkings:84,surfaceMaps:3,sceneVersion:'living-district-street-life-03',cameraZoom:'pinch-and-wheel',licensedModels:0,pbrMaterials:0,hdri:false,streetLights:14,transitStops:2,benches:2,parkedVehicles:6,ambientPedestrians:4,shadeTrees:4,drainGrates:18,serviceCabinets:10,bollards:36};
+// Hero-street trees are loaded from licensed glTF assets below.
+const worldDiagnostics={terrainSegments:1,grassTufts:0,roadMarkings:84,surfaceMaps:3,sceneVersion:'living-district-street-life-03',cameraZoom:'pinch-and-wheel',licensedModels:0,pbrMaterials:0,hdri:false,streetLights:14,transitStops:2,benches:2,parkedVehicles:6,ambientPedestrians:4,shadeTrees:0,realisticTrees:0,drainGrates:18,serviceCabinets:10,bollards:36};
 window.__worldDiagnostics=worldDiagnostics;
 document.documentElement.dataset.cityAssetsState='loading';
 document.documentElement.dataset.hdriState='loading';
@@ -362,10 +362,12 @@ async function loadPolyHavenDistrictAssets(){
   material.map=map;material.normalMap=normalMap;material.roughnessMap=roughnessMap;
   material.normalScale.set(.62,.62);material.roughness=1;material.needsUpdate=true;
  };
- const [lampGltf,facadeGltf]=await Promise.all([
-  gltfLoader.loadAsync(`${base}${manifest.models.street_lamp_01.url}`),
-  gltfLoader.loadAsync(`${base}${manifest.models.modular_urban_apartments_facade.url}`)
- ]);
+ const [lampGltf,facadeGltf,smallTreeGltf,jacarandaGltf]=await Promise.all([
+   gltfLoader.loadAsync(`${base}${manifest.models.street_lamp_01.url}`),
+   gltfLoader.loadAsync(`${base}${manifest.models.modular_urban_apartments_facade.url}`),
+   gltfLoader.loadAsync(`${base}${manifest.models.tree_small_02.url}`),
+   gltfLoader.loadAsync(`${base}${manifest.models.jacaranda_tree.url}`)
+  ]);
  const lamp=lampGltf.scene;lamp.updateMatrixWorld(true);
  const lampBounds=new THREE.Box3().setFromObject(lamp);
  const lampHeight=Math.max(.1,lampBounds.getSize(new THREE.Vector3()).y);
@@ -384,7 +386,22 @@ async function loadPolyHavenDistrictAssets(){
   instance.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});scene.add(instance);
  }
  document.documentElement.dataset.facadeState='ready';
- await Promise.all([
+  const placeTree=(source,x,z,targetHeight,rotation=0)=>{
+   const tree=source.clone(true);tree.updateMatrixWorld(true);
+   const bounds=new THREE.Box3().setFromObject(tree);
+   const size=bounds.getSize(new THREE.Vector3());
+   tree.scale.setScalar(targetHeight/Math.max(.1,size.y));tree.updateMatrixWorld(true);
+   const grounded=new THREE.Box3().setFromObject(tree);
+   tree.position.set(x,-grounded.min.y,z);tree.rotation.y=rotation;
+   tree.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+   scene.add(tree);
+  };
+  for(const [x,z,h,turn] of [[-15.8,-34,6.8,.4],[15.8,-16,6.2,1.2],[-15.8,18,6.4,2.1],[15.8,-62,7,2.8]])
+   placeTree(smallTreeGltf.scene,x,z,h,turn);
+  for(const [x,z,h,turn] of [[-34,-18,8.2,.2],[34,-42,8.6,1.1],[-34,34,8.4,2.2],[34,12,8,2.8]])
+   placeTree(jacarandaGltf.scene,x,z,h,turn);
+  worldDiagnostics.licensedModels=4;worldDiagnostics.realisticTrees=8;
+  await Promise.all([
   applyPbr(roadMat,'asphalt_02',8,42),
   applyPbr(concrete,'concrete_floor_01',8,36),
   ...plaster.map(material=>applyPbr(material,'plastered_wall_03',3,2))
@@ -396,7 +413,7 @@ async function loadPolyHavenDistrictAssets(){
  scene.environment=environment;scene.environmentIntensity=.88;
  hdr.dispose();pmrem.dispose();worldDiagnostics.hdri=true;
  document.documentElement.dataset.hdriState='ready';
- worldDiagnostics.licensedModels=2;
+ worldDiagnostics.licensedModels=4;
  document.documentElement.dataset.cityAssetsState='ready';
  updateStartupStatus();
 }
