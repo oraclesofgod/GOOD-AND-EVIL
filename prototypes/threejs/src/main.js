@@ -236,7 +236,8 @@ window.__worldDiagnostics = {
   grassTufts: grassIndex,
   roadMarkings: 34,
   surfaceMaps: 3,
-  sceneVersion: 'district-art-direction-02'
+  sceneVersion: 'district-art-direction-02',
+  cameraZoom: 'pinch-and-wheel'
 };
 
 // Real, licensed Kenney neighbourhood assets replace the earlier primitive houses and trees.
@@ -452,6 +453,19 @@ scene.add(player);
 // Input: left virtual stick moves, dragging the world looks around, run button toggles speed.
 let yaw = 0, pitch = .24, dragging = false, lastX = 0, lastY = 0;
 let moveX = 0, moveZ = 0, running = false;
+const cameraZoom = { distance: 5.35, target: 5.35, min: 2.6, max: 10.5 };
+const cameraPointers = new Map();
+let pinchStartDistance = 0;
+const pointerGap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+function setCameraZoom(distance) {
+  cameraZoom.target = THREE.MathUtils.clamp(distance, cameraZoom.min, cameraZoom.max);
+}
+window.__cameraDiagnostics = () => ({
+  distance: cameraZoom.distance,
+  target: cameraZoom.target,
+  min: cameraZoom.min,
+  max: cameraZoom.max
+});
 const keys = new Set();
 const stick = document.querySelector('#stick');
 const knob = document.querySelector('#knob');
@@ -486,18 +500,50 @@ actionButton.addEventListener('click', () => {
 });
 renderer.domElement.addEventListener('pointerdown', e => {
   if (e.pointerType === 'mouse' || e.clientX > innerWidth * .32) {
-    dragging = true; lastX = e.clientX; lastY = e.clientY;
+    cameraPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     renderer.domElement.setPointerCapture(e.pointerId);
+    if (cameraPointers.size === 1) {
+      dragging = true; lastX = e.clientX; lastY = e.clientY;
+    } else if (cameraPointers.size === 2) {
+      const points = [...cameraPointers.values()];
+      pinchStartDistance = pointerGap(points[0], points[1]);
+      dragging = false;
+    }
   }
 });
 renderer.domElement.addEventListener('pointermove', e => {
+  if (!cameraPointers.has(e.pointerId)) return;
+  cameraPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (cameraPointers.size >= 2) {
+    const points = [...cameraPointers.values()];
+    const nextGap = pointerGap(points[0], points[1]);
+    if (pinchStartDistance > 0) setCameraZoom(cameraZoom.target - (nextGap - pinchStartDistance) * .018);
+    pinchStartDistance = nextGap;
+    dragging = false;
+    return;
+  }
   if (!dragging) return;
   yaw -= (e.clientX - lastX) * .0045;
   pitch = THREE.MathUtils.clamp(pitch + (e.clientY - lastY) * .0028, -.12, .62);
   lastX = e.clientX; lastY = e.clientY;
 });
-renderer.domElement.addEventListener('pointerup', () => dragging = false);
-renderer.domElement.addEventListener('pointercancel', () => dragging = false);
+function releaseCameraPointer(e) {
+  cameraPointers.delete(e.pointerId);
+  if (cameraPointers.size < 2) pinchStartDistance = 0;
+  if (cameraPointers.size === 1) {
+    const remaining = [...cameraPointers.values()][0];
+    lastX = remaining.x; lastY = remaining.y;
+    dragging = true;
+  } else {
+    dragging = false;
+  }
+}
+renderer.domElement.addEventListener('pointerup', releaseCameraPointer);
+renderer.domElement.addEventListener('pointercancel', releaseCameraPointer);
+renderer.domElement.addEventListener('wheel', e => {
+  e.preventDefault();
+  setCameraZoom(cameraZoom.target + e.deltaY * .0045);
+}, { passive: false });
 addEventListener('keydown', e => { keys.add(e.key.toLowerCase()); if (e.key === 'Shift') running = true; });
 addEventListener('keyup', e => { keys.delete(e.key.toLowerCase()); if (e.key === 'Shift') running = false; });
 
@@ -529,7 +575,8 @@ function animate() {
   player.position.y = moving ? Math.abs(Math.sin(walkTime * 2)) * .012 : 0;
 
   cameraTarget.set(player.position.x, player.position.y + 1.42, player.position.z);
-  const distance = 7.0;
+  cameraZoom.distance += (cameraZoom.target - cameraZoom.distance) * (1 - Math.exp(-dt * 8));
+  const distance = cameraZoom.distance;
   desiredCamera.set(
     cameraTarget.x + Math.sin(yaw) * Math.cos(pitch) * distance,
     cameraTarget.y + (Math.sin(pitch) + .32) * distance,
