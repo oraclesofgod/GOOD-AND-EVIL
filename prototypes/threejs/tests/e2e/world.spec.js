@@ -42,10 +42,19 @@ test('rebuilt tropical district starts, renders, and preserves gameplay foundati
     terrainSegments: 1,
     grassTufts: 0,
     surfaceMaps: 3,
-    sceneVersion: 'realistic-tropical-district-02',
+    sceneVersion: 'living-district-street-life-03',
     licensedModels: 2,
     pbrMaterials: 7,
-    hdri: true
+    hdri: true,
+    streetLights: 14,
+    transitStops: 2,
+    benches: 2,
+    parkedVehicles: 6,
+    ambientPedestrians: 4,
+    shadeTrees: 4,
+    drainGrates: 20,
+    serviceCabinets: 10,
+    bollards: 38
   });
   const dimensions = await canvas.evaluate(node => ({
     width: node.width,
