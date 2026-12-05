@@ -158,21 +158,49 @@ for(const s of [-1,1])for(let z=-116;z<48;z+=24)for(let i=0;i<7;i++)box(.72,.012
 // Full architectural street frontage: layered two-storey plaster and stone homes,
 // recessed glazing, balconies, sun screens, metal gates, gardens and service details.
 function makeHouse(x,z,index){
- const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);const w=12.4,d=11.2,h=6.2,wall=plaster[index%4];
+ const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=x<0?-Math.PI/2:Math.PI/2;scene.add(g);const w=12.4,d=11.2,h=6.2,wall=plaster[index%4];
  part(g,w,.62,d,stone,0,0,0);part(g,w,h,d,wall,0,.62,0);
  part(g,w+.55,.28,d+.55,roof,0,6.62,0);
  part(g,w+.12,.5,.22,wall,0,6.9,-d/2);part(g,w+.12,.5,.22,wall,0,6.9,d/2);
  part(g,.22,.5,d,wall,-w/2,6.9,0);part(g,.22,.5,d,wall,w/2,6.9,0);
  for(const floor of [1.45,4.25])for(const wx of [-3.65,0,3.65]){
-  part(g,2.65,1.9,.12,metal,wx,floor,-d/2-.075);
-  part(g,2.38,1.62,.035,glass,wx,floor+.12,-d/2-.15);
-  part(g,.09,1.7,.07,metal,wx,floor+.1,-d/2-.19);
-  part(g,2.4,.09,.07,metal,wx,floor+.12,-d/2-.19);
+  // Deep-set glazing, layered stone reveals, aluminium frames and mullions.
+  part(g,2.78,2.08,.16,stone,wx,floor-.04,-d/2-.07);
+  part(g,2.48,1.78,.045,metal,wx,floor+.04,-d/2-.17);
+  part(g,2.28,1.58,.035,glass,wx,floor+.14,-d/2-.205);
+  part(g,.075,1.62,.055,metal,wx,floor+.12,-d/2-.23);
+  part(g,2.3,.065,.055,metal,wx,floor+.14,-d/2-.23);
+  part(g,.055,1.48,.035,metal,wx-.72,floor+.16,-d/2-.24);
+  part(g,.055,1.48,.035,metal,wx+.72,floor+.16,-d/2-.24);
+  part(g,2.52,.13,.34,stone,wx,floor-.13,-d/2-.28);
+  part(g,2.58,.11,.3,stone,wx,floor+1.91,-d/2-.27);
+  part(g,2.08,1.34,.018,mat(0x68716b,.96),wx,floor+.24,-d/2-.247);
+  for(const cx of [-.92,.92])part(g,.18,1.48,.025,mat(0xb8ad99,.88),wx+cx,floor+.16,-d/2-.265);
  }
  part(g,1.55,2.65,.22,stone,-4.8,.62,-d/2-.12);part(g,1.08,2.25,.08,wood,-4.8,.62,-d/2-.25);
  part(g,11.6,.18,1.45,concrete,0,3.45,-d/2-.7);part(g,11.5,.78,.08,glass,0,3.62,-d/2-1.38);
  for(let bx=-5.2;bx<=5.2;bx+=1.3)part(g,.055,.84,.1,metal,bx,3.6,-d/2-1.4);
  for(let i=0;i<9;i++)part(g,.12,2.35,.2,wood,5.2+i*.17,4,-d/2-.22);
+ // Roof coping, service details and a more articulated street-facing elevation.
+ for(let px=-5.4;px<=5.4;px+=1.8){
+  part(g,.035,.22,d+.18,metal,px,6.92,0);
+  part(g,.62,.38,.52,stone,px,5.02,-d/2-.36);
+  part(g,.48,.23,.035,metal,px,5.08,-d/2-.64);
+  for(let vent=0;vent<3;vent++)part(g,.34,.025,.025,metal,px,4.99+vent*.07,-d/2-.67);
+ }
+ for(const sideX of [-1,1]){
+  part(g,.12,6.1,.12,metal,sideX*(w/2-.18),3.55,d/2-.15);
+  for(let level=0;level<3;level++)part(g,.16,.045,.16,metal,sideX*(w/2-.18),1.2+level*2.35,d/2-.15);
+ }
+ // Recessed entry with stone surround, glazing, handle and a projecting canopy.
+ part(g,1.9,2.85,.22,stone,-4.8,.62,-d/2-.18);
+ part(g,1.22,2.34,.06,metal,-4.8,.62,-d/2-.32);
+ part(g,1.05,2.16,.035,wood,-4.8,.68,-d/2-.37);
+ part(g,.055,.55,.06,metal,-4.39,1.42,-d/2-.42);
+ part(g,2.25,.12,1.05,roof,-4.8,3.45,-d/2-.65);
+ // Balcony uprights and top rail.
+ for(let bx=-5.35;bx<=5.35;bx+=.42)part(g,.045,.82,.055,metal,bx,3.58,-d/2-1.43);
+ part(g,11.2,.075,.09,metal,0,4.37,-d/2-1.43);
  for(const side of [-1,1]){part(g,.12,1.55,3,metal,side*(w/2+.06),2.05,1.7);part(g,.04,1.28,2.72,glass,side*(w/2+.13),2.05,1.7);}
  part(g,5.2,.82,.24,stone,-3.6,.05,-d/2-4.1);part(g,3.4,.08,.18,metal,1.3,.95,-d/2-4.1);
  for(let gx=-.2;gx<=2.8;gx+=.48)part(g,.055,.88,.08,metal,gx,.1,-d/2-4.1);
@@ -325,7 +353,7 @@ function shadeTree(x,z,scale=1){
   }
 }
 shadeTree(-15.8,-34,1.05);shadeTree(15.8,-16,.92);shadeTree(-15.8,18,.96);shadeTree(15.8,-62,1.08);
-const worldDiagnostics={terrainSegments:1,grassTufts:0,roadMarkings:84,surfaceMaps:3,sceneVersion:'living-district-street-life-03',cameraZoom:'pinch-and-wheel',licensedModels:0,pbrMaterials:0,hdri:false,streetLights:14,transitStops:2,benches:2,parkedVehicles:6,ambientPedestrians:4,shadeTrees:4,drainGrates:18,serviceCabinets:10,bollards:36};
+const worldDiagnostics={terrainSegments:1,grassTufts:0,roadMarkings:84,surfaceMaps:3,sceneVersion:'living-district-architectural-frontage-04',cameraZoom:'pinch-and-wheel',licensedModels:0,pbrMaterials:0,hdri:false,streetLights:14,transitStops:2,benches:2,parkedVehicles:6,ambientPedestrians:4,shadeTrees:4,drainGrates:18,serviceCabinets:10,bollards:36};
 window.__worldDiagnostics=worldDiagnostics;
 document.documentElement.dataset.cityAssetsState='loading';
 document.documentElement.dataset.hdriState='loading';
