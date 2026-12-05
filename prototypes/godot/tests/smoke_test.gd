@@ -5,15 +5,22 @@ func _initialize() -> void:
 
 func _run_scene_test() -> void:
     var packed := load("res://scenes/main.tscn") as PackedScene
-    assert(packed != null, "Main scene must load")
+    if packed == null:
+        push_error("Main scene failed to load")
+        quit(1)
+        return
     var game := packed.instantiate()
     root.add_child(game)
     await process_frame
     var player := game.get_node_or_null("Player")
     var district := game.get_node_or_null("LivingDistrict")
-    assert(player is CharacterBody3D, "Player must be a CharacterBody3D")
-    assert(district != null, "District builder must be present")
-    assert(player.get_node_or_null("CameraPivot/Camera3D") != null, "Third-person camera must exist")
-    assert(game.get_node_or_null("MobileHUD") != null, "Mobile HUD must exist")
+    var valid := player is CharacterBody3D
+    valid = valid and district != null
+    valid = valid and player.get_node_or_null("CameraPivot/Camera3D") != null
+    valid = valid and game.get_node_or_null("MobileHUD") != null
+    if not valid:
+        push_error("Native scene is missing a required player, camera, district or HUD node")
+        quit(1)
+        return
     print("GOOD AND EVIL | native scene, player, camera, district and HUD: PASS")
     quit(0)
