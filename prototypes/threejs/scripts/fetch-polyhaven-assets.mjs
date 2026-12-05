@@ -55,16 +55,39 @@ async function model(id, resolution = '2k') {
   console.log(`Downloaded model ${id}: root ${total} bytes, ${dependencies.length} dependencies`);
   return { url: `${id}/${mainName}`, source: `https://polyhaven.com/a/${id}` };
 }
+function findDownload(node) {
+  if (!node || typeof node !== 'object') return null;
+  if (typeof node.url === 'string') return node;
+  for (const value of Object.values(node)) {
+    const found = findDownload(value);
+    if (found) return found;
+  }
+  return null;
+}
+function textureMapFile(files, mapName, resolution) {
+  const aliases = {
+    diff: ['diff', 'diffuse', 'albedo', 'basecolor', 'basecolour'],
+    nor_gl: ['nor_gl', 'normal', 'normalgl'],
+    rough: ['rough', 'roughness'],
+    ao: ['ao', 'ambientocclusion']
+  }[mapName] || [mapName];
+  const wanted = new Set(aliases.map(value => value.toLowerCase().replace(/[^a-z0-9]/g, '')));
+  const entries = Object.entries(files).filter(([key]) =>
+    wanted.has(key.toLowerCase().replace(/[^a-z0-9]/g, ''))
+  );
+  for (const [, map] of entries) {
+    const sized = map?.[resolution] || map?.['1k'] || map?.['4k'] || map;
+    const file = findDownload(sized);
+    if (file) return file;
+  }
+  return null;
+}
 async function texture(id, resolution = '2k') {
   const files = await json(`https://api.polyhaven.com/files/${id}`);
-  const maps = files.$map?.[resolution] || files.$map?.['1k'] || files.$map?.['4k'];
-  if (!maps) throw new Error(`No texture maps for ${id}`);
   const folder = path.join(root, id);
   const selected = {};
   for (const mapName of ['diff', 'nor_gl', 'rough', 'ao']) {
-    const formats = maps[mapName];
-    if (!formats) continue;
-    const file = formats.jpg || formats.png || formats.exr;
+    const file = textureMapFile(files, mapName, resolution);
     if (!file?.url) continue;
     const extension = path.extname(new URL(file.url).pathname) || '.jpg';
     const target = `${mapName}${extension}`;
