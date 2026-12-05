@@ -22,6 +22,8 @@ test('rebuilt tropical district starts, renders, and preserves gameplay foundati
   await mkdir('test-results', { recursive: true });
   await page.screenshot({ path: 'test-results/first-living-district.png' });
   const initialCamera = await page.evaluate(() => window.__cameraDiagnostics());
+  const spawnRotation = await page.evaluate(() => window.__gameDebug.playerRotation());
+  expect(Math.abs(Math.abs(spawnRotation) - Math.PI)).toBeLessThan(0.02);
   expect(initialCamera.distance).toBeGreaterThanOrEqual(4.1);
   expect(initialCamera.distance).toBeLessThanOrEqual(4.4);
   await page.locator('#world canvas').hover();
@@ -42,7 +44,7 @@ test('rebuilt tropical district starts, renders, and preserves gameplay foundati
     terrainSegments: 1,
     grassTufts: 0,
     surfaceMaps: 3,
-    sceneVersion: 'living-district-third-person-spawn-05',
+    sceneVersion: 'living-district-animated-crowd-06',
     licensedModels: 2,
     pbrMaterials: 7,
     hdri: true,
