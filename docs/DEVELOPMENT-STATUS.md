@@ -95,3 +95,12 @@ A milestone is complete only when the implementation exists in the repository, p
 - Imported character bounds are measured and offset so the model's lowest point aligns with the ground plane.
 - Browser acceptance test now checks zoom response, collision registry counts, and a direct attempted walk into a house.
 - This is the first collision pass, not a complete physics system: terrain height sampling, fences, street furniture, dynamic objects, NPC collision, and full capsule/mesh collision remain future gameplay requirements.
+
+
+## Realistic tropical district rebuild — 2026-12-05
+
+The previous stylised Kenney neighbourhood has been removed from the active Three.js scene. The scene now uses a unified authored tropical-city direction: contemporary two-storey homes with layered plaster/stone facades, recessed glazing, balconies, metal screens and gated gardens; a continuous multi-lane avenue with pavements, kerbs and markings; individually shaped palm fronds; planted verges and flowers; street lighting; distant high-rise silhouettes; and curbside vehicles. Procedural asphalt, concrete and stone maps provide surface variation.
+
+The player character, third-person camera, touch/keyboard controls, camera zoom and initial house/tree collision registry remain in place. Collision diagnostics retain eight house footprints and twenty-two palm-trunk footprints for the existing browser acceptance checks.
+
+**Important limitation:** this is a procedural geometry rebuild and a coherent visual-direction foundation, not a claim of photorealistic asset quality. The buildings, palms, vehicles and distant skyline are authored meshes, not scanned production assets. It must be judged from the new browser screenshot and on the target phone. The next quality gate is a fresh visual review, followed by replacing any procedural hero assets that still fail the approved reference standard with licensed, consistent PBR assets. No low-poly Kenney environment assets remain in the active district scene.
