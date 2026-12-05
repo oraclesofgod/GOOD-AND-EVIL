@@ -1,0 +1,45 @@
+import { test, expect } from '@playwright/test';
+
+test('landscape world starts, renders, and keeps the render loop alive', async ({ page }) => {
+  const pageErrors = [];
+  page.on('pageerror', error => pageErrors.push(error.message));
+
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.goto('http://127.0.0.1:5173/GOOD-AND-EVIL/');
+
+  const canvas = page.locator('#world canvas');
+  await expect(canvas).toBeVisible();
+  await expect(page.locator('.orientation-prompt')).toBeHidden();
+  await expect(page.locator('#status')).toContainText('LIVE', { timeout: 12_000 });
+
+  const dimensions = await canvas.evaluate(node => ({
+    width: node.width,
+    height: node.height,
+    cssWidth: node.getBoundingClientRect().width,
+    cssHeight: node.getBoundingClientRect().height
+  }));
+  expect(dimensions.width).toBeGreaterThan(0);
+  expect(dimensions.height).toBeGreaterThan(0);
+  expect(dimensions.cssWidth).toBeGreaterThan(0);
+  expect(dimensions.cssHeight).toBeGreaterThan(0);
+  expect(pageErrors).toEqual([]);
+});
+
+test('portrait touch devices receive the landscape instruction', async ({ browser }) => {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true
+  });
+  const page = await context.newPage();
+  const pageErrors = [];
+  page.on('pageerror', error => pageErrors.push(error.message));
+
+  await page.goto('http://127.0.0.1:5173/GOOD-AND-EVIL/');
+  await expect(page.locator('.orientation-prompt')).toBeVisible();
+  await expect(page.locator('.orientation-prompt')).toContainText('ROTATE YOUR DEVICE');
+  await expect(page.locator('#world canvas')).toBeVisible();
+  expect(pageErrors).toEqual([]);
+
+  await context.close();
+});
