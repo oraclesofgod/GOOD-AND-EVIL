@@ -217,9 +217,33 @@ function palm(x,z,height=8,spread=4){
  const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.19,.34,height,12,8),mat(0x76563b,.98));trunk.position.y=height/2;trunk.castShadow=true;g.add(trunk);
  
- for(let i=0;i<11;i++){const a=i*Math.PI*2/11,len=spread*(.78+(i%3)*.12),pts=[];for(let j=0;j<=8;j++){const t=j/8;pts.push(new THREE.Vector3(Math.cos(a)*len*t,height+Math.sin(t*Math.PI)*.52-t*t*1.15,Math.sin(a)*len*t));}
-  const curve=new THREE.CatmullRomCurve3(pts),v=[],idx=[];for(let j=0;j<=16;j++){const t=j/16,p=curve.getPoint(t),half=Math.sin(Math.PI*t)*.34*(1-t*.72),sx=-Math.sin(a),sz=Math.cos(a);v.push(p.x-sx*half,p.y,p.z-sz*half,p.x+sx*half,p.y,p.z+sz*half);if(j<16){const k=j*2;idx.push(k,k+1,k+2,k+1,k+3,k+2);}}
-  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(v,3));geo.setIndex(idx);geo.computeVertexNormals();geo.translate(0,0,0);const leaf=new THREE.Mesh(geo,leafMats[i%4]);leaf.castShadow=false;g.add(leaf);
+ for(let i=0;i<11;i++){
+  const a=i*Math.PI*2/11,len=spread*(.78+(i%3)*.12),pts=[];
+  for(let j=0;j<=10;j++){const t=j/10;pts.push(new THREE.Vector3(Math.cos(a)*len*t,height+Math.sin(t*Math.PI)*.52-t*t*1.15,Math.sin(a)*len*t));}
+  const curve=new THREE.CatmullRomCurve3(pts);
+  const rachis=new THREE.Mesh(new THREE.TubeGeometry(curve,16,.027,5,false),mat(0x806341,.96));
+  rachis.castShadow=false;g.add(rachis);
+  const vertices=[],indices=[];
+  // Paired tapered leaflets along the arching central rib create a pinnate palm silhouette.
+  for(let j=2;j<10;j++){
+   const t=j/11,p=curve.getPoint(t),radial=new THREE.Vector3(Math.cos(a),0,Math.sin(a));
+   const side=new THREE.Vector3(-Math.sin(a),0,Math.cos(a));
+   const leafLength=(.88-t*.38)*(.88+(i%3)*.06);
+   for(const sign of [-1,1]){
+    const base=p.clone().add(side.clone().multiplyScalar(sign*.025));
+    const tip=p.clone().add(radial.clone().multiplyScalar(leafLength)).add(new THREE.Vector3(0,-.24*(1-t),0));
+    const mid=p.clone().lerp(tip,.58).add(side.clone().multiplyScalar(sign*.19*(1-t*.35)));
+    const outer=mid.clone().add(side.clone().multiplyScalar(sign*.11*(1-t*.25)));
+    const inner=mid.clone().add(side.clone().multiplyScalar(-sign*.055));
+    const offset=vertices.length/3;
+    vertices.push(base.x,base.y,base.z,outer.x,outer.y,outer.z,tip.x,tip.y,tip.z,inner.x,inner.y,inner.z);
+    indices.push(offset,offset+1,offset+2,offset,offset+2,offset+3);
+   }
+  }
+  const leafGeo=new THREE.BufferGeometry();
+  leafGeo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+  leafGeo.setIndex(indices);leafGeo.computeVertexNormals();
+  const leaf=new THREE.Mesh(leafGeo,leafMats[i%4]);leaf.castShadow=false;leaf.frustumCulled=false;g.add(leaf);
  }
  worldObstacles.push({x,z,radius:.82,type:'tree'});
 }
@@ -327,16 +351,31 @@ parkedVehicle(5.1,-88,0x303a42,1.04,0);
 // Ambient pedestrians are instantiated from the rigged character asset after it loads.
 // Street trees add canopy variation beyond the palm-lined outer verge.
 function shadeTree(x,z,scale=1){
-  const g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(scale);scene.add(g);
-  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.2,.32,3.3,9),mat(0x604632,.98));trunk.position.y=1.65;g.add(trunk);
-  const canopyMat=[0x365c3d,0x426b45,0x55784b].map(c=>mat(c,.94));
-  for(let i=0;i<5;i++){
-    const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1.35+(i%2)*.22,1),canopyMat[i%3]);
-    crown.position.set(Math.cos(i*2.4)*.72,3.55+(i%3)*.28,Math.sin(i*2.4)*.72);crown.castShadow=true;g.add(crown);
-  }
+ const g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(scale);scene.add(g);
+ const bark=mat(0x604632,.98),branchMat=mat(0x72523a,.96);
+ const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.18,.34,3.9,12,5),bark);
+ trunk.position.y=1.95;trunk.castShadow=true;g.add(trunk);
+ const addBranch=(from,to,radius)=>{
+  const delta=new THREE.Vector3().subVectors(to,from),length=delta.length();
+  const mesh=new THREE.Mesh(new THREE.CylinderGeometry(radius*.55,radius,length,7),branchMat);
+  mesh.position.copy(from).add(to).multiplyScalar(.5);
+  mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),delta.normalize());
+  mesh.castShadow=true;g.add(mesh);
+ };
+ const greens=[0x365b3b,0x416b43,0x527a4a,0x607f4c].map(color=>mat(color,.96));
+ const crownGeo=new THREE.SphereGeometry(1,14,11);
+ for(let i=0;i<18;i++){
+  const angle=i*2.399,ring=i%3,radius=.62+(ring*.22);
+  const center=new THREE.Vector3(Math.cos(angle)*radius,3.75+(i%4)*.43,Math.sin(angle)*radius);
+  if(i%3===0)addBranch(new THREE.Vector3(0,2.2,0),center,.09);
+  const crown=new THREE.Mesh(crownGeo,greens[i%greens.length]);
+  crown.position.copy(center);
+  crown.scale.set(.92+(i%4)*.12,1.08+(i%3)*.12,.88+(i%5)*.08);
+  crown.castShadow=true;crown.receiveShadow=true;g.add(crown);
+ }
 }
 shadeTree(-15.8,-34,1.05);shadeTree(15.8,-16,.92);shadeTree(-15.8,18,.96);shadeTree(15.8,-62,1.08);
-const worldDiagnostics={terrainSegments:1,grassTufts:0,roadMarkings:84,surfaceMaps:3,sceneVersion:'living-district-animated-crowd-06',cameraZoom:'pinch-and-wheel',licensedModels:0,pbrMaterials:0,hdri:false,streetLights:14,transitStops:2,benches:2,parkedVehicles:6,ambientPedestrians:4,shadeTrees:4,drainGrates:18,serviceCabinets:10,bollards:36};
+const worldDiagnostics={terrainSegments:1,grassTufts:0,roadMarkings:84,surfaceMaps:3,sceneVersion:'living-district-detailed-vegetation-07',cameraZoom:'pinch-and-wheel',licensedModels:0,pbrMaterials:0,hdri:false,streetLights:14,transitStops:2,benches:2,parkedVehicles:6,ambientPedestrians:4,shadeTrees:4,drainGrates:18,serviceCabinets:10,bollards:36};
 window.__worldDiagnostics=worldDiagnostics;
 document.documentElement.dataset.cityAssetsState='loading';
 document.documentElement.dataset.hdriState='loading';
