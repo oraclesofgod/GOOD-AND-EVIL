@@ -135,10 +135,10 @@ scene.add(terrain);
 // A proper crossroad, broad pedestrian pavements, raised kerbs and road markings.
 box(13.2, .10, 112, roadMat, 0, .025, 0, false);
 box(112, .10, 13.2, roadMat, 0, .025, 0, false);
-box(15.4, .14, 112, pathMat, -14.3, .015, 0, false);
-box(15.4, .14, 112, pathMat, 14.3, .015, 0, false);
-box(112, .14, 15.4, pathMat, 0, .015, -14.3, false);
-box(112, .14, 15.4, pathMat, 0, .015, 14.3, false);
+box(3.8, .14, 112, pathMat, -8.65, .015, 0, false);
+box(3.8, .14, 112, pathMat, 8.65, .015, 0, false);
+box(112, .14, 3.8, pathMat, 0, .015, -8.65, false);
+box(112, .14, 3.8, pathMat, 0, .015, 8.65, false);
 for (const x of [-6.72, 6.72]) box(.22, .16, 112, curbMat, x, .12, 0, false);
 for (const z of [-6.72, 6.72]) box(112, .16, .22, curbMat, 0, .12, z, false);
 
@@ -175,9 +175,9 @@ const randomGrass = () => {
 while (grassIndex < 1050) {
   const x = (randomGrass() - .5) * 104;
   const z = (randomGrass() - .5) * 104;
-  const inRoad = (Math.abs(x) < 7.8 || Math.abs(z) < 7.8);
+  const inRoadOrPavement = (Math.abs(x) < 10.8 || Math.abs(z) < 10.8);
   const nearHouse = Math.abs(x) > 13 && Math.abs(x) < 29 && Math.abs(z) > 14 && Math.abs(z) < 50;
-  if (inRoad || nearHouse) continue;
+  if (inRoadOrPavement || nearHouse) continue;
   grassDummy.position.set(x, .02, z);
   grassDummy.rotation.y = randomGrass() * Math.PI;
   const scale = .55 + randomGrass() * .9;
@@ -302,8 +302,8 @@ for (const sideX of [-1, 1]) {
     const hx = sideX * 20;
     const hz = sideZ * 22;
     // A short driveway, front walk and planting beds are placed outside each home footprint.
-    box(3.2, .055, 8.2, drivewayMat, hx + sideX * 5.0, .025, hz + sideZ * 3.5, false);
-    box(1.25, .045, 5.8, pathMat, hx - sideX * 1.0, .025, hz + sideZ * 5.0, false);
+    box(3.2, .055, 6.4, drivewayMat, hx - sideX * 9.0, .025, hz, false);
+    box(1.15, .045, 5.4, pathMat, hx - sideX * 4.8, .025, hz + sideZ * 3.2, false);
     box(5.2, .16, .72, flowerBedMat, hx, .03, hz + sideZ * 8.3, false);
     box(4.8, .48, .48, hedgeMat, hx - sideX * 5.4, .02, hz + sideZ * 5.7);
     box(4.8, .48, .48, hedgeMat, hx + sideX * 5.4, .02, hz + sideZ * 5.7);
