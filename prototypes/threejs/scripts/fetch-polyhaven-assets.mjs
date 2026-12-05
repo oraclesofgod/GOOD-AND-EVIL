@@ -2,7 +2,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 const root = path.resolve('public/assets/polyhaven');
-const userAgent = 'GOOD-AND-EVIL-Game/0.1 (asset pipeline; contact: oraclesofgod.e@gmail.com)';
+const userAgent = 'GOOD-AND-EVIL-Game/0.1 (asset pipeline)';
 const headers = { 'User-Agent': userAgent };
 const timeout = 120_000;
 
