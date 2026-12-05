@@ -325,7 +325,7 @@ function shadeTree(x,z,scale=1){
   }
 }
 shadeTree(-15.8,-34,1.05);shadeTree(15.8,-16,.92);shadeTree(-15.8,18,.96);shadeTree(15.8,-62,1.08);
-const worldDiagnostics={terrainSegments:1,grassTufts:0,roadMarkings:84,surfaceMaps:3,sceneVersion:'living-district-street-life-03',cameraZoom:'pinch-and-wheel',licensedModels:0,pbrMaterials:0,hdri:false,streetLights:14,transitStops:2,benches:2,parkedVehicles:6,ambientPedestrians:4,shadeTrees:4,drainGrates:20,serviceCabinets:10,bollards:38};
+const worldDiagnostics={terrainSegments:1,grassTufts:0,roadMarkings:84,surfaceMaps:3,sceneVersion:'living-district-street-life-03',cameraZoom:'pinch-and-wheel',licensedModels:0,pbrMaterials:0,hdri:false,streetLights:14,transitStops:2,benches:2,parkedVehicles:6,ambientPedestrians:4,shadeTrees:4,drainGrates:18,serviceCabinets:10,bollards:36};
 window.__worldDiagnostics=worldDiagnostics;
 document.documentElement.dataset.cityAssetsState='loading';
 document.documentElement.dataset.hdriState='loading';
