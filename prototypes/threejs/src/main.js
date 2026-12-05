@@ -6,32 +6,77 @@ const mount = document.querySelector('#world');
 const status = document.querySelector('#status');
 const hint = document.querySelector('#hint');
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x9eb9b8);
-scene.fog = new THREE.Fog(0x9eb9b8, 68, 175);
+scene.background = null;
+scene.fog = new THREE.Fog(0xaab8ad, 92, 230);
 
-const camera = new THREE.PerspectiveCamera(56, innerWidth / innerHeight, 0.1, 220);
+const camera = new THREE.PerspectiveCamera(51, innerWidth / innerHeight, 0.1, 320);
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.35));
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.08;
+renderer.toneMappingExposure = 1.0;
 mount.appendChild(renderer.domElement);
 
-scene.add(new THREE.HemisphereLight(0xe7f2ed, 0x596451, 2.05));
-const sun = new THREE.DirectionalLight(0xffe3bb, 2.45);
+// A procedural sky gives the scene a readable horizon and soft daylight gradient
+// without downloading a large HDR environment map.
+const skyMaterial = new THREE.ShaderMaterial({
+  side: THREE.BackSide,
+  depthWrite: false,
+  uniforms: {
+    uTop: { value: new THREE.Color(0x587d9a) },
+    uHorizon: { value: new THREE.Color(0xd9c9ad) },
+    uSunDirection: { value: new THREE.Vector3(-0.48, 0.42, 0.76).normalize() },
+    uSunColor: { value: new THREE.Color(0xffdfb0) }
+  },
+  vertexShader: `
+    varying vec3 vWorldDirection;
+    void main() {
+      vec4 worldPosition = modelMatrix * vec4(position, 1.0);
+      vWorldDirection = normalize(worldPosition.xyz - cameraPosition);
+      gl_Position = projectionMatrix * viewMatrix * worldPosition;
+    }
+  `,
+  fragmentShader: `
+    uniform vec3 uTop;
+    uniform vec3 uHorizon;
+    uniform vec3 uSunDirection;
+    uniform vec3 uSunColor;
+    varying vec3 vWorldDirection;
+    void main() {
+      vec3 direction = normalize(vWorldDirection);
+      float height = clamp(direction.y * 0.5 + 0.5, 0.0, 1.0);
+      float gradient = smoothstep(0.12, 0.88, height);
+      vec3 sky = mix(uHorizon, uTop, gradient);
+      float sun = pow(max(dot(direction, normalize(uSunDirection)), 0.0), 190.0);
+      float glow = pow(max(dot(direction, normalize(uSunDirection)), 0.0), 12.0);
+      sky += uSunColor * (sun * 0.72 + glow * 0.075);
+      float haze = pow(1.0 - max(direction.y, 0.0), 3.2);
+      sky = mix(sky, uHorizon, haze * 0.22);
+      gl_FragColor = vec4(sky, 1.0);
+    }
+  `
+});
+const skyDome = new THREE.Mesh(new THREE.SphereGeometry(270, 32, 20), skyMaterial);
+skyDome.frustumCulled = false;
+skyDome.renderOrder = -10;
+scene.add(skyDome);
+
+scene.add(new THREE.HemisphereLight(0xf0f4ee, 0x65705d, 1.65));
+const sun = new THREE.DirectionalLight(0xffe7c8, 2.8);
 sun.position.set(-32, 48, 22);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.bias = -0.00012;
 sun.shadow.camera.left = -52; sun.shadow.camera.right = 52;
 sun.shadow.camera.top = 52; sun.shadow.camera.bottom = -52;
 sun.shadow.normalBias = 0.035;
 scene.add(sun);
 
 const mat = (color, roughness = 0.88, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness, ...extra });
-const groundMat = mat(0x71866b);
+const groundMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, vertexColors: true });
 const grassMat = [0x71866b, 0x7d906f, 0x687e65].map(c => mat(c));
 const roadMat = mat(0x3c4648);
 const curbMat = mat(0xc2bda9);
@@ -60,25 +105,101 @@ function sphere(radius, material, x, y, z, scale = 1, segments = 12) {
   return mesh;
 }
 
-// A small, legible neighbourhood block with streets, planted verges and four distinct homes.
-box(190, .35, 190, groundMat, 0, -.36, 0, false);
-box(13, .12, 112, roadMat, 0, 0, 0, false);
-box(112, .12, 13, roadMat, 0, .01, 0, false);
-box(15, .18, 112, pathMat, -14, 0, 0, false);
-box(15, .18, 112, pathMat, 14, 0, 0, false);
-box(112, .18, 14, pathMat, 0, 0, -14, false);
-box(112, .18, 14, pathMat, 0, 0, 14, false);
-for (const x of [-6.65, 6.65]) box(.18, .12, 112, curbMat, x, .12, 0, false);
-for (const z of [-6.65, 6.65]) box(112, .12, .18, curbMat, 0, .12, z, false);
-for (let i = -5; i <= 5; i++) {
-  box(.12, .012, 2.4, mat(0xb6b6a6), 0, .125, i * 9, false);
-  box(2.4, .012, .12, mat(0xb6b6a6), i * 9, .125, 0, false);
+// Rolling, vertex-painted terrain replaces the single flat green slab.
+// The height variation is deliberately subtle so the district stays walkable.
+const terrainGeometry = new THREE.PlaneGeometry(220, 220, 100, 100);
+terrainGeometry.rotateX(-Math.PI / 2);
+const terrainPositions = terrainGeometry.attributes.position;
+const terrainColors = [];
+for (let i = 0; i < terrainPositions.count; i++) {
+  const x = terrainPositions.getX(i);
+  const z = terrainPositions.getZ(i);
+  const broad = Math.sin(x * 0.055) * Math.cos(z * 0.047) * 0.045;
+  const detail = Math.sin(x * 0.19 + z * 0.11) * 0.012;
+  terrainPositions.setY(i, broad + detail);
+  const variation = (Math.sin(x * 0.21) * Math.cos(z * 0.17) + 1) * 0.5;
+  const color = new THREE.Color().setRGB(
+    0.34 + variation * 0.055,
+    0.40 + variation * 0.075,
+    0.29 + variation * 0.045
+  );
+  terrainColors.push(color.r, color.g, color.b);
 }
+terrainGeometry.setAttribute('color', new THREE.Float32BufferAttribute(terrainColors, 3));
+terrainGeometry.computeVertexNormals();
+const terrain = new THREE.Mesh(terrainGeometry, groundMat);
+terrain.receiveShadow = true;
+terrain.frustumCulled = false;
+scene.add(terrain);
+
+// A proper crossroad, broad pedestrian pavements, raised kerbs and road markings.
+box(13.2, .10, 112, roadMat, 0, .025, 0, false);
+box(112, .10, 13.2, roadMat, 0, .025, 0, false);
+box(15.4, .14, 112, pathMat, -14.3, .015, 0, false);
+box(15.4, .14, 112, pathMat, 14.3, .015, 0, false);
+box(112, .14, 15.4, pathMat, 0, .015, -14.3, false);
+box(112, .14, 15.4, pathMat, 0, .015, 14.3, false);
+for (const x of [-6.72, 6.72]) box(.22, .16, 112, curbMat, x, .12, 0, false);
+for (const z of [-6.72, 6.72]) box(112, .16, .22, curbMat, 0, .12, z, false);
+
+// Broken centre lines and pedestrian crossing bars make the street scale legible.
+const roadMark = mat(0xd6d1bd, .92);
+for (let i = -5; i <= 5; i++) {
+  box(.105, .014, 2.2, roadMark, 0, .087, i * 9, false);
+  box(2.2, .014, .105, roadMark, i * 9, .087, 0, false);
+}
+for (const side of [-1, 1]) {
+  for (let i = 0; i < 6; i++) {
+    box(.82, .014, .18, roadMark, -4.9 + i * 1.75, .09, side * 8.15, false);
+    box(.18, .014, .82, roadMark, side * 8.15, .09, -4.9 + i * 1.75, false);
+  }
+}
+
+// Distant low garden berms and planted edges soften the hard boundary of the block.
+const vergeMat = mat(0x52684c);
+for (const [x,z,w,d] of [[-55,-55,34,2.2],[55,-55,34,2.2],[-55,55,34,2.2],[55,55,34,2.2]]) {
+  box(w, .32, d, vergeMat, x, .015, z, false);
+}
+
+// Wind-swept grass tufts add texture to lawn areas without thousands of draw calls.
+const grassGeometry = new THREE.ConeGeometry(.075, .42, 3);
+grassGeometry.translate(0, .21, 0);
+const grassInstances = new THREE.InstancedMesh(grassGeometry, mat(0x718b5d), 1050);
+const grassDummy = new THREE.Object3D();
+let grassIndex = 0;
+let grassSeed = 941;
+const randomGrass = () => {
+  grassSeed = (grassSeed * 1664525 + 1013904223) >>> 0;
+  return grassSeed / 4294967296;
+};
+while (grassIndex < 1050) {
+  const x = (randomGrass() - .5) * 104;
+  const z = (randomGrass() - .5) * 104;
+  const inRoad = (Math.abs(x) < 7.8 || Math.abs(z) < 7.8);
+  const nearHouse = Math.abs(x) > 13 && Math.abs(x) < 29 && Math.abs(z) > 14 && Math.abs(z) < 50;
+  if (inRoad || nearHouse) continue;
+  grassDummy.position.set(x, .02, z);
+  grassDummy.rotation.y = randomGrass() * Math.PI;
+  const scale = .55 + randomGrass() * .9;
+  grassDummy.scale.set(scale, scale, scale);
+  grassDummy.updateMatrix();
+  grassInstances.setMatrixAt(grassIndex++, grassDummy.matrix);
+}
+grassInstances.instanceMatrix.needsUpdate = true;
+grassInstances.receiveShadow = true;
+scene.add(grassInstances);
+
+window.__worldDiagnostics = {
+  terrainSegments: 100,
+  grassTufts: grassIndex,
+  roadMarkings: 34,
+  sceneVersion: 'district-art-direction-01'
+};
 
 // Real, licensed Kenney neighbourhood assets replace the earlier primitive houses and trees.
 const cityAssetLoader = new GLTFLoader();
 const cityAssetCache = new Map();
-const cityAssetState = { loaded: 0, failed: 0, expected: 18 };
+const cityAssetState = { loaded: 0, failed: 0, expected: 30 };
 document.documentElement.dataset.cityAssetsState = 'loading';
 
 function getCityAsset(name) {
@@ -161,6 +282,56 @@ const treeSmallPalette = { roof: 0x78966b, wood: 0x72543b };
 [[-38,-40], [38,-40], [-38,40], [38,40]].forEach(([x,z]) =>
   addCityAsset('tree_small', x, z, 3.6, 0, treeSmallPalette, 'height')
 );
+// A varied outer tree line gives the district a natural horizon rather than an abrupt map edge.
+[
+  [-61,-48,'tree_large'],[-48,-64,'tree_small'],[-22,-67,'tree_large'],
+  [18,-66,'tree_small'],[48,-63,'tree_large'],[64,-42,'tree_small'],
+  [-65,18,'tree_small'],[-62,48,'tree_large'],[-42,66,'tree_small'],
+  [-12,68,'tree_large'],[22,67,'tree_small'],[51,62,'tree_large']
+].forEach(([x,z,name], index) =>
+  addCityAsset(name, x, z, name === 'tree_large' ? 5.8 : 4.1, (index % 3) * .38, name === 'tree_large' ? treeLargePalette : treeSmallPalette, 'height')
+);
+
+// Small authored garden details connect each house to the street and reduce the showroom effect.
+const hedgeMat = mat(0x405b40);
+const flowerBedMat = mat(0x665e49);
+const drivewayMat = mat(0xaaa99a);
+const fenceMat = mat(0xddd4c1);
+for (const sideX of [-1, 1]) {
+  for (const sideZ of [-1, 1]) {
+    const hx = sideX * 20;
+    const hz = sideZ * 22;
+    // A short driveway, front walk and planting beds are placed outside each home footprint.
+    box(3.2, .055, 8.2, drivewayMat, hx + sideX * 5.0, .025, hz + sideZ * 3.5, false);
+    box(1.25, .045, 5.8, pathMat, hx - sideX * 1.0, .025, hz + sideZ * 5.0, false);
+    box(5.2, .16, .72, flowerBedMat, hx, .03, hz + sideZ * 8.3, false);
+    box(4.8, .48, .48, hedgeMat, hx - sideX * 5.4, .02, hz + sideZ * 5.7);
+    box(4.8, .48, .48, hedgeMat, hx + sideX * 5.4, .02, hz + sideZ * 5.7);
+    // Low fence sections frame the private garden without enclosing the player.
+    for (let post = -2; post <= 2; post++) {
+      box(.12, .72, .12, fenceMat, hx + post * 1.45, .02, hz + sideZ * 9.1, false);
+    }
+    box(6.0, .12, .10, fenceMat, hx, .38, hz + sideZ * 9.1, false);
+  }
+}
+
+// Distant layered tree silhouettes create depth beyond the playable block.
+const distantTreeMat = mat(0x526c55);
+const distantTreeTop = mat(0x657b5b);
+for (let i = 0; i < 28; i++) {
+  const angle = (i / 28) * Math.PI * 2;
+  const radius = 84 + (i % 4) * 4;
+  const x = Math.cos(angle) * radius;
+  const z = Math.sin(angle) * radius;
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(.22, .34, 3.2, 6), trunkMat);
+  trunk.position.set(x, 1.6, z);
+  scene.add(trunk);
+  const crown = new THREE.Mesh(new THREE.IcosahedronGeometry(2.2 + (i % 3) * .45, 1), distantTreeTop);
+  crown.position.set(x, 4.0, z);
+  crown.scale.set(1, 1.35, 1);
+  crown.castShadow = true;
+  scene.add(crown);
+}
 
 // Streetlights and low garden walls help the district read as a lived-in place.
 function streetlight(x, z) {
@@ -315,13 +486,14 @@ function animate() {
   player.position.y = moving ? Math.abs(Math.sin(walkTime * 2)) * .012 : 0;
 
   cameraTarget.set(player.position.x, player.position.y + 1.42, player.position.z);
-  const distance = 5.2;
+  const distance = 6.0;
   desiredCamera.set(
     cameraTarget.x + Math.sin(yaw) * Math.cos(pitch) * distance,
-    cameraTarget.y + (Math.sin(pitch) + .22) * distance,
+    cameraTarget.y + (Math.sin(pitch) + .26) * distance,
     cameraTarget.z + Math.cos(yaw) * Math.cos(pitch) * distance
   );
   camera.position.lerp(desiredCamera, 1 - Math.exp(-dt * 6.5));
+  skyDome.position.copy(camera.position);
   camera.lookAt(cameraTarget);
   renderer.render(scene, camera);
   frames++; sampleTime += dt;
@@ -335,6 +507,6 @@ animate();
 addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.35));
   renderer.setSize(innerWidth, innerHeight);
 });
