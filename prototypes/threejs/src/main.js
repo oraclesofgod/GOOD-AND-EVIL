@@ -213,16 +213,17 @@ function makeHouse(x,z,index){
 [[-20,-22],[20,-22],[-20,22],[20,22],[-20,-48],[20,-48],[-20,48],[20,48]].forEach(([x,z],i)=>makeHouse(x,z,i));
 
 // Tropical palms with ringed trunks and individually shaped arching fronds.
+const palmRachisMat=mat(0x806341,.96);
 function palm(x,z,height=8,spread=4){
  const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.19,.34,height,12,8),mat(0x76563b,.98));trunk.position.y=height/2;trunk.castShadow=true;g.add(trunk);
  
+ const rachisGeometries=[],leafletGeometries=[];
  for(let i=0;i<11;i++){
   const a=i*Math.PI*2/11,len=spread*(.78+(i%3)*.12),pts=[];
   for(let j=0;j<=10;j++){const t=j/10;pts.push(new THREE.Vector3(Math.cos(a)*len*t,height+Math.sin(t*Math.PI)*.52-t*t*1.15,Math.sin(a)*len*t));}
   const curve=new THREE.CatmullRomCurve3(pts);
-  const rachis=new THREE.Mesh(new THREE.TubeGeometry(curve,16,.027,5,false),mat(0x806341,.96));
-  rachis.castShadow=false;g.add(rachis);
+  rachisGeometries.push(new THREE.TubeGeometry(curve,16,.027,5,false));
   const vertices=[],indices=[];
   // Paired tapered leaflets along the arching central rib create a pinnate palm silhouette.
   for(let j=2;j<10;j++){
@@ -243,8 +244,14 @@ function palm(x,z,height=8,spread=4){
   const leafGeo=new THREE.BufferGeometry();
   leafGeo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
   leafGeo.setIndex(indices);leafGeo.computeVertexNormals();
-  const leaf=new THREE.Mesh(leafGeo,leafMats[i%4]);leaf.castShadow=false;leaf.frustumCulled=false;g.add(leaf);
+  leafletGeometries.push(leafGeo);
  }
+ // Merge each palm's fronds into two draw calls; keep the mobile scene lightweight.
+ const mergedRachis=mergeGeometries(rachisGeometries,false);
+ const rachisMesh=new THREE.Mesh(mergedRachis,palmRachisMat);rachisMesh.castShadow=false;g.add(rachisMesh);
+ const mergedLeaflets=mergeGeometries(leafletGeometries,false);
+ const leafletMesh=new THREE.Mesh(mergedLeaflets,leafMats[1]);leafletMesh.castShadow=false;leafletMesh.frustumCulled=false;g.add(leafletMesh);
+ for(const geometry of [...rachisGeometries,...leafletGeometries])geometry.dispose();
  worldObstacles.push({x,z,radius:.82,type:'tree'});
 }
 [[-13,-13],[13,-13],[-13,13],[13,13],[-38,-8],[38,-8],[-38,-36],[38,-36],[-38,36],[38,36],[-14,-57],[14,-57],[-47,-57],[47,-57],[-48,0],[48,0],[-48,55],[48,55],[-12,58],[12,58],[-32,62],[32,62]].forEach(([x,z],i)=>palm(x,z,7.2+(i%4)*.65,3.5+(i%3)*.35));
