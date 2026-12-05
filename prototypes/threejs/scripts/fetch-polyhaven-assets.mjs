@@ -21,7 +21,9 @@ async function save(url, target, maxBytes = 80 * 1024 * 1024) {
   return buffer.length;
 }
 function safeRelative(value) {
-  const clean = path.posix.normalize(String(value).replaceAll('\\\\', '/')).replace(/^\\/+/, '');
+  let normalized = String(value).split(String.fromCharCode(92)).join('/');
+  while (normalized.startsWith('/')) normalized = normalized.slice(1);
+  const clean = path.posix.normalize(normalized);
   if (!clean || clean === '.' || clean.startsWith('../') || clean.includes('/../')) throw new Error(`Unsafe asset path: ${value}`);
   return clean;
 }
