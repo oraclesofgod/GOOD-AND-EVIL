@@ -100,6 +100,8 @@ func _update_interaction_target() -> void:
 	interaction_target_changed.emit(next_label)
 
 func try_interact() -> bool:
+	if _driving_vehicle != null:
+		return _driving_vehicle.exit_driver()
 	var target := _find_interactable()
 	if target == null:
 		return false
@@ -142,7 +144,7 @@ func _physics_process(delta: float) -> void:
 			var seat := _driving_vehicle.get_node_or_null(_driving_vehicle.seat_path) as Node3D
 			if seat != null:
 				global_transform = seat.global_transform
-			return
+		return
 	if Input.is_action_just_pressed("interact"):
 		try_interact()
 	if InputMap.has_action("social_wave") and Input.is_action_just_pressed("social_wave"):
