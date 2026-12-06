@@ -52,6 +52,23 @@ jobs:
         run: |
           /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 \
             --headless --path prototypes/godot --script res://tests/smoke_test.gd
+      - name: Install software display for native visual capture
+        run: sudo apt-get update && sudo apt-get install -y xvfb libgl1-mesa-dri
+      - name: Capture native Godot district
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+        run: |
+          xvfb-run -a -s "-screen 0 1600x900x24" \
+            /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 \
+            --path prototypes/godot --rendering-method gl_compatibility \
+            --script res://tests/visual_capture.gd
+      - name: Upload native visual verification
+        uses: actions/upload-artifact@v4
+        with:
+          name: good-and-evil-native-visual-verification
+          path: prototypes/godot/test-results/native-district.png
+          if-no-files-found: error
+          retention-days: 7
 
   threejs-browser:
     name: Three.js build and browser runtime tests
