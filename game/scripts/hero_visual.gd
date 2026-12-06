@@ -45,10 +45,10 @@ func _load_approved_model() -> void:
 	_index_clips()
 	_animation_player.animation_finished.connect(_on_animation_finished)
 	if _clips.is_empty():
-		push_error("Hero GLB has no recognized locomotion clips. Required: idle, walk, run and jump.")
+		push_error("Hero GLB has no recognized core clips. Required: idle, walk, run and wave.")
 		return
-	if not _clips.has("idle") or not _clips.has("walk") or not _clips.has("run") or not _clips.has("jump"):
-		push_warning("Hero GLB is missing one or more core clips (idle, walk, run, jump). Review the asset before acceptance.")
+	if not _clips.has("idle") or not _clips.has("walk") or not _clips.has("run") or not _clips.has("wave"):
+		push_warning("Hero GLB is missing one or more core clips (idle, walk, run, wave). Review the asset before acceptance.")
 	_play_action("idle")
 
 func _find_skeleton(node: Node) -> Skeleton3D:
@@ -131,7 +131,7 @@ func set_motion_state(planar_speed: float, grounded: bool, vertical_speed: float
 	if _animation_player == null or _social_action_locked:
 		return
 	if not grounded:
-		if vertical_speed > 0.15:
+		if vertical_speed > 0.15 and _clips.has("jump"):
 			_play_action("jump")
 		elif _clips.has("fall"):
 			_play_action("fall")
@@ -162,6 +162,9 @@ func play_social_action(action_id: String = "wave") -> bool:
 		return false
 	_social_action_locked = true
 	_active_action = action_id
+	var animation := _animation_player.get_animation(_clips[action_id])
+	if animation != null:
+		animation.loop_mode = Animation.LOOP_NONE
 	_animation_player.play(_clips[action_id], animation_blend_seconds)
 	return true
 
