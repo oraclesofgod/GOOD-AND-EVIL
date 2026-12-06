@@ -267,7 +267,8 @@ def render_preview(output_path: Path):
     scene.render.engine = "CYCLES"
     scene.cycles.device = "CPU"
     scene.cycles.samples = 12
-    scene.cycles.use_denoising = True
+    # Ubuntu's packaged Blender is built without OpenImageDenoiser; keep CPU previews deterministic.
+    scene.cycles.use_denoising = False
     scene.render.resolution_x = 1440
     scene.render.resolution_y = 810
     scene.render.resolution_percentage = 100
