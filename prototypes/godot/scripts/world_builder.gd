@@ -109,6 +109,7 @@ func _make_street_lights() -> void:
             if imported_lamp != null:
                 var fixture := imported_lamp.instantiate()
                 fixture.name = "PolyHaven Street Lamp"
+                fixture.add_to_group("polyhaven_street_lamp")
                 fixture.position = Vector3(side * 8.8, 0.0, z)
                 add_child(fixture)
             else:
