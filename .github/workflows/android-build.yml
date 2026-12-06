@@ -106,12 +106,12 @@ jobs:
           ANDROID_HOME: ${{ env.ANDROID_HOME }}
           ANDROID_SDK_ROOT: ${{ env.ANDROID_HOME }}
         run: |
-          mkdir -p build
+          mkdir -p "$GITHUB_WORKSPACE/build" "$GITHUB_WORKSPACE/game/build"
           set -o pipefail
-          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --verbose --path game --export-debug "Android" build/GOOD_AND_EVIL.apk 2>&1 | tee build/android-export.log
-          test -s build/GOOD_AND_EVIL.apk
-          file build/GOOD_AND_EVIL.apk
-          unzip -t build/GOOD_AND_EVIL.apk
+          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --verbose --path game --export-debug "Android" "$GITHUB_WORKSPACE/build/GOOD_AND_EVIL.apk" 2>&1 | tee "$GITHUB_WORKSPACE/build/android-export.log"
+          test -s "$GITHUB_WORKSPACE/build/GOOD_AND_EVIL.apk"
+          file "$GITHUB_WORKSPACE/build/GOOD_AND_EVIL.apk"
+          unzip -t "$GITHUB_WORKSPACE/build/GOOD_AND_EVIL.apk"
 
       - name: Preserve Android export diagnostics
         if: always()
