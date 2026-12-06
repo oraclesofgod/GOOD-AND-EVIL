@@ -17,6 +17,10 @@ var jump_requested := false
 var camera_pivot: Node3D
 var camera: Camera3D
 var character_animation_player: AnimationPlayer
+var interaction_target: Node3D
+var interaction_prompt := ""
+signal interaction_prompt_changed(prompt: String)
+signal interaction_feedback(message: String)
 
 func _ready() -> void:
     name = "Player"
@@ -123,6 +127,9 @@ func _physics_process(delta: float) -> void:
     jump_requested = false
     move_and_slide()
     _update_character_animation(direction.length() > 0.08, speed)
+    _update_interaction_target()
+    if Input.is_action_just_pressed("interact"):
+        request_interact()
 
     if direction.length() > 0.08:
         rotation.y = lerp_angle(rotation.y, atan2(-direction.x, -direction.z), delta * 10.0)
@@ -159,3 +166,27 @@ func _update_camera() -> void:
         camera.position = desired_local
     var look_target := camera_pivot.global_position - camera_pivot.global_transform.basis.z * camera_distance * 1.4
     camera.look_at(look_target, Vector3.UP)
+
+func _update_interaction_target() -> void:
+    var nearest: Node3D = null
+    var nearest_distance := 3.4
+    for candidate in get_tree().get_nodes_in_group("interactable"):
+        if not candidate is Node3D or not candidate.has_method("interact"):
+            continue
+        var distance := global_position.distance_to(candidate.global_position)
+        if distance < nearest_distance:
+            nearest = candidate as Node3D
+            nearest_distance = distance
+    interaction_target = nearest
+    var next_prompt := str(nearest.get("interaction_prompt")) if nearest != null else ""
+    if next_prompt != interaction_prompt:
+        interaction_prompt = next_prompt
+        interaction_prompt_changed.emit(interaction_prompt)
+
+func request_interact() -> void:
+    if interaction_target == null or not is_instance_valid(interaction_target):
+        return
+    if interaction_target.has_method("interact"):
+        var response: Variant = interaction_target.call("interact", self)
+        if response is String and not response.is_empty():
+            interaction_feedback.emit(response)
