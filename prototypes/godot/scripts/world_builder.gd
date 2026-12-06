@@ -416,6 +416,7 @@ func _make_parked_vehicle(origin: Vector3, paint: Color, variant: int) -> void:
 
     var collision_body := StaticBody3D.new()
     collision_body.name = "Vehicle collision"
+    collision_body.add_to_group("district_vehicle_collision")
     var collision := CollisionShape3D.new()
     var collision_shape := BoxShape3D.new()
     collision_shape.size = Vector3(2.0, 1.55, 4.35)
