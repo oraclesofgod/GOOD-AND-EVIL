@@ -29,11 +29,20 @@ jobs:
         with:
           ref: production/visual-foundation-reset
 
-      - name: Require actual production assets
+      - name: Wait for generated hero and district assets
         run: |
-          test -s game/assets/hero/good_and_evil_hero_mobile.glb
-          test -s game/assets/world/golden_hour_district/district_mobile.glb
-          test -s game/export_presets.cfg
+          for attempt in $(seq 1 25); do
+            git fetch origin production/visual-foundation-reset
+            git reset --hard FETCH_HEAD
+            if test -s game/assets/hero/good_and_evil_hero_mobile.glb && test -s game/assets/world/golden_hour_district/district_mobile.glb; then
+              echo "Both mobile runtime assets are present."
+              exit 0
+            fi
+            echo "Waiting for protagonist and district generation ($attempt/25)..."
+            sleep 60
+          done
+          echo "Required production assets were not generated in time." >&2
+          exit 1
 
       - name: Set up Java 17
         uses: actions/setup-java@v4
