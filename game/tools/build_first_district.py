@@ -209,8 +209,9 @@ VARIATIONS = [
 
 def add_facade_module(templates, source_name, label, cx, cy, dx, dy, z, collection, rotation, material):
     obj = add_module(templates, source_name, label, cx, cy, dx, dy, z, collection, rotation)
-    if obj.type == "MESH":
-        obj.data.materials.clear()
+    # Preserve the source asset's physically based materials and texture maps.
+    # Only supply the district palette when a source mesh has no material.
+    if obj.type == "MESH" and len(obj.data.materials) == 0:
         obj.data.materials.append(material)
     return obj
 
@@ -233,25 +234,9 @@ def build_building(templates, collection, cx, cy, front_rotation, variation=0, n
         f"{name}_FacadeFinish", facade_color, 0.82, 0.0
     )
 
-    # Continuous structural wall cores sit immediately behind the modular facade
-    # pieces. This closes seams between kit modules and prevents the building from
-    # reading as detached display panels in the game camera.
-    shell_mat = bpy.data.materials.get(f"{name}_StructuralCore") or make_material(
-        f"{name}_StructuralCore", facade_color, 0.88, 0.0
-    )
-    shell_thickness = 0.24
-    make_box(f"{name}_FrontStructuralCore",
-             local_to_world(cx, cy, 0.0, 4.34, 3.0, front_rotation),
-             (9.0, shell_thickness, 5.94), collection, shell_mat)
-    make_box(f"{name}_RearStructuralCore",
-             local_to_world(cx, cy, 0.0, -4.34, 3.0, front_rotation),
-             (9.0, shell_thickness, 5.94), collection, shell_mat)
-    make_box(f"{name}_SideStructuralCoreA",
-             local_to_world(cx, cy, -4.34, 0.0, 3.0, front_rotation),
-             (shell_thickness, 8.7, 5.94), collection, shell_mat)
-    make_box(f"{name}_SideStructuralCoreB",
-             local_to_world(cx, cy, 4.34, 0.0, 3.0, front_rotation),
-             (shell_thickness, 8.7, 5.94), collection, shell_mat)
+    # The Poly Haven modules already contain complete wall geometry. Keep their
+    # authored PBR plaster/glazing materials; flat replacement materials erase
+    # the source texture detail and make side walls read like crude blank blocks.
 
     # Ground floor and upper residential floor use real window/door facade modules.
     for index, dx in enumerate(xs):
