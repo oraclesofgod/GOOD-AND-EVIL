@@ -29,6 +29,7 @@ func _build_character() -> void:
     if character_scene != null:
         var character_visual := character_scene.instantiate()
         character_visual.name = "CharacterVisual"
+        character_visual.rotation_degrees.y = 180.0
         add_child(character_visual)
         character_animation_player = _find_animation_player(character_visual)
         if character_animation_player != null and character_animation_player.has_animation("Idle"):
