@@ -8,7 +8,7 @@ class_name GoodAndEvilUpdateChecker
 const MANIFEST_URL := "https://raw.githubusercontent.com/oraclesofgod/GOOD-AND-EVIL/main/game/update/update_manifest.json"
 const CHECK_INTERVAL_SECONDS := 21600.0
 const STARTUP_DELAY_SECONDS := 12.0
-const CURRENT_VERSION_CODE := 2
+var current_version_code: int = int(ProjectSettings.get_setting("application/config/update_version_code", 2))
 
 var _http: HTTPRequest
 var _timer: Timer
@@ -44,7 +44,7 @@ func _on_manifest_received(result: int, response_code: int, _headers: PackedStri
 	if typeof(parsed) != TYPE_DICTIONARY:
 		return
 	var latest_code := int(parsed.get("version_code", 0))
-	if latest_code <= CURRENT_VERSION_CODE or _notice_shown:
+	if latest_code <= current_version_code or _notice_shown:
 		return
 	var version_name := str(parsed.get("version_name", "New version"))
 	var release_notes := str(parsed.get("release_notes", "Performance and gameplay improvements."))
