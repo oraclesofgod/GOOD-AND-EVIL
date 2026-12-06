@@ -5,6 +5,7 @@ on:
     branches:
       - "production/visual-foundation-reset"
       - "upgrade/mobile-first-control-foundation"
+      - "feature/in-app-update-detector"
     paths:
       - "game/assets/hero/*.glb"
       - "game/assets/world/golden_hour_district/*.glb"
@@ -14,11 +15,15 @@ on:
       - "game/tests/**"
       - "game/export_presets.cfg"
       - "game/project.godot"
+      - "game/update/**"
       - ".github/workflows/android-build.yml"
+  push:
+    tags:
+      - "v*"
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: android-apk-${{ github.ref }}
@@ -130,3 +135,10 @@ jobs:
           path: build/GOOD_AND_EVIL.apk
           if-no-files-found: error
           retention-days: 30
+
+      - name: Publish Android APK release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: build/GOOD_AND_EVIL.apk
