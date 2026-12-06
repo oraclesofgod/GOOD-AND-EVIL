@@ -97,6 +97,10 @@ func _build_hud() -> void:
     feedback.add_theme_color_override("font_color", Color(0.94, 0.94, 0.88))
     root.add_child(feedback)
 
+    var interact_button := _hud_button(root, "TALK", Vector2(-150, -240), "interact")
+    interact_button.visible = false
+    interact_button.pressed.connect(player.request_interact)
+
     player.interaction_prompt_changed.connect(func(prompt: String):
         interaction_hint.text = prompt + "  •  E"
         interaction_hint.visible = not prompt.is_empty()
@@ -105,10 +109,6 @@ func _build_hud() -> void:
     player.interaction_feedback.connect(func(message: String):
         feedback.text = message
     )
-
-    var interact_button := _hud_button(root, "TALK", Vector2(-150, -240), "interact")
-    interact_button.visible = false
-    interact_button.pressed.connect(player.request_interact)
 
     var joystick = JoystickScript.new()
     joystick.name = "MovementJoystick"
