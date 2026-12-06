@@ -71,11 +71,14 @@ func _physics_process(delta: float) -> void:
 		brake = brake_force * 0.15
 		steering = move_toward(steering, 0.0, steering_response * delta)
 		return
-	var forward_input := Input.get_action_strength("move_forward") - Input.get_action_strength("move_back")
-	var steer_input := Input.get_action_strength("move_left") - Input.get_action_strength("move_right")
+	var forward_input := -_driver.move_input.y
+	var steer_input := _driver.move_input.x
+	if _driver.move_input.length() < 0.05:
+		forward_input = Input.get_action_strength("move_forward") - Input.get_action_strength("move_back")
+		steer_input = Input.get_action_strength("move_right") - Input.get_action_strength("move_left")
 	var speed_kph := linear_velocity.length() * 3.6
 	var speed_factor := clampf(1.0 - speed_kph / maxf(max_speed_kph, 1.0), 0.12, 1.0)
 	engine_force = forward_input * (engine_power if forward_input >= 0.0 else reverse_power) * speed_factor
-	brake = brake_force if Input.is_action_pressed("run") else 0.0
+	brake = brake_force if _driver.mobile_vehicle_brake or Input.is_action_pressed("run") else 0.0
 	_steering_input = move_toward(_steering_input, steer_input, steering_response * delta)
 	steering = deg_to_rad(steering_limit_degrees) * _steering_input
