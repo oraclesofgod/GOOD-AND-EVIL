@@ -24,16 +24,22 @@ func _run_scene_test() -> void:
     valid = valid and game.get_node_or_null("MobileHUD") != null
     var solid_world_objects := 0
     var imported_lamp_models := game.get_tree().get_nodes_in_group("polyhaven_street_lamp").size()
+    var pbr_material_surfaces := 0
     if district != null:
         for child in district.get_children():
             if child is StaticBody3D:
                 solid_world_objects += 1
-    print("TEST solid_world_objects=", solid_world_objects, " imported_lamp_models=", imported_lamp_models)
+            if child is MeshInstance3D and (child.name == "Asphalt avenue" or child.name == "Concrete pavement" or child.name.begins_with("Residence")):
+                var surface_material := child.material_override as StandardMaterial3D
+                if surface_material != null and surface_material.albedo_texture != null and surface_material.normal_enabled:
+                    pbr_material_surfaces += 1
+    print("TEST solid_world_objects=", solid_world_objects, " imported_lamp_models=", imported_lamp_models, " pbr_material_surfaces=", pbr_material_surfaces)
     valid = valid and solid_world_objects >= 30
     valid = valid and imported_lamp_models >= 8
+    valid = valid and pbr_material_surfaces >= 15
     if not valid:
         push_error("Native scene is missing a required player, camera, district or HUD node")
         quit(1)
         return
-    print("GOOD AND EVIL | native scene, player, camera, collisions, HUD and imported CC0 street lamps: PASS")
+    print("GOOD AND EVIL | native scene, player, camera, collisions, HUD, CC0 models and PBR surfaces: PASS")
     quit(0)
