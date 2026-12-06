@@ -45,8 +45,7 @@ func interact(actor: Node) -> bool:
 	if not actor is GoodAndEvilHeroController:
 		return false
 	if _driver == actor:
-		exit_driver()
-		return true
+		return exit_driver()
 	if _driver != null or _pending_driver != null:
 		return false
 	_pending_driver = actor as GoodAndEvilHeroController
@@ -75,14 +74,15 @@ func accept_driver(actor: GoodAndEvilHeroController) -> bool:
 	_animate_entry_door(false)
 	return true
 
-func exit_driver() -> void:
-	if _driver == null or _exiting:
-		return
+func exit_driver() -> bool:
+	if _driver == null or _exiting or linear_velocity.length() * 3.6 > 5.0:
+		return false
 	_exiting = true
 	if _animate_entry_door(true):
 		_door_tween.finished.connect(_complete_exit, CONNECT_ONE_SHOT)
 	else:
 		_complete_exit()
+	return true
 
 func _complete_exit() -> void:
 	var old_driver := _driver
@@ -109,6 +109,11 @@ func _animate_entry_door(open: bool) -> bool:
 	return true
 
 func _physics_process(delta: float) -> void:
+	if _exiting:
+		engine_force = 0.0
+		brake = brake_force * 1.5
+		steering = 0.0
+		return
 	if _driver == null:
 		engine_force = 0.0
 		brake = brake_force * 0.15
