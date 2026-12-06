@@ -36,7 +36,6 @@ func _load_approved_model() -> void:
 		return
 
 	add_child(_model)
-	_attach_back_cross(_model)
 	_animation_player = _find_animation_player(_model)
 	if _animation_player == null:
 		push_error("Hero GLB contains no AnimationPlayer. Export a rigged character with animations.")
@@ -50,54 +49,6 @@ func _load_approved_model() -> void:
 	if not _clips.has("idle") or not _clips.has("walk") or not _clips.has("run") or not _clips.has("wave"):
 		push_warning("Hero GLB is missing one or more core clips (idle, walk, run, wave). Review the asset before acceptance.")
 	_play_action("idle")
-
-func _find_skeleton(node: Node) -> Skeleton3D:
-	if node is Skeleton3D:
-		return node as Skeleton3D
-	for child in node.get_children():
-		var found := _find_skeleton(child)
-		if found != null:
-			return found
-	return null
-
-func _attach_back_cross(node: Node) -> void:
-	var skeleton := _find_skeleton(node)
-	if skeleton == null:
-		push_warning("Hero skeleton not found; the back emblem cannot be attached.")
-		return
-	var bone_index := skeleton.find_bone("Spine2")
-	if bone_index < 0:
-		bone_index = skeleton.find_bone("Spine1")
-	if bone_index < 0:
-		push_warning("Hero upper-spine bone not found; review the exported rig before accepting the emblem.")
-		return
-
-	var attachment := BoneAttachment3D.new()
-	attachment.name = "BackCrossAttachment"
-	attachment.bone_name = skeleton.get_bone_name(bone_index)
-	skeleton.add_child(attachment)
-	attachment.position = Vector3(0.0, 0.10, -0.14)
-
-	var white_material := StandardMaterial3D.new()
-	white_material.albedo_color = Color(0.96, 0.96, 0.93)
-	white_material.roughness = 0.62
-
-	var vertical := MeshInstance3D.new()
-	vertical.name = "CrossVertical"
-	var vertical_mesh := BoxMesh.new()
-	vertical_mesh.size = Vector3(0.105, 0.31, 0.018)
-	vertical.mesh = vertical_mesh
-	vertical.material_override = white_material
-	attachment.add_child(vertical)
-
-	var horizontal := MeshInstance3D.new()
-	horizontal.name = "CrossHorizontal"
-	var horizontal_mesh := BoxMesh.new()
-	horizontal_mesh.size = Vector3(0.27, 0.065, 0.022)
-	horizontal.mesh = horizontal_mesh
-	horizontal.position = Vector3(0.0, 0.045, -0.002)
-	horizontal.material_override = white_material
-	attachment.add_child(horizontal)
 
 func _find_animation_player(node: Node) -> AnimationPlayer:
 	if node is AnimationPlayer:
