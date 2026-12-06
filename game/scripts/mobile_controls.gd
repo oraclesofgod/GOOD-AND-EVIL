@@ -92,7 +92,9 @@ func _button_style(fill: Color, outline: Color) -> StyleBoxFlat:
 
 func _on_move_vector(value: Vector2) -> void:
 	if _hero != null:
-		_hero.set_mobile_move_vector(Vector2(value.x, -value.y))
+		# Godot's forward input is negative Y. Preserve the joystick's native
+		# convention so an upward drag moves the hero toward camera-forward.
+		_hero.set_mobile_move_vector(value)
 
 func _on_look_delta(value: Vector2) -> void:
 	if _hero != null:
