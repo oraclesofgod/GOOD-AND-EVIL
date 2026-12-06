@@ -25,12 +25,14 @@ var camera_look_delta: Vector2 = Vector2.ZERO
 var is_running: bool = false
 var mobile_jump_requested: bool = false
 signal interaction_target_changed(label: String)
+signal vehicle_mode_changed(active: bool)
 var _current_interactable: Node
 var _visual_root: Node3D
 var _animation_tree: AnimationTree
 var _camera_rig: Node3D
 var _social_action_requested: String = ""
 var _driving_vehicle: GoodAndEvilVehicle
+var mobile_vehicle_brake: bool = false
 
 func _ready() -> void:
 	add_to_group("player")
@@ -53,6 +55,9 @@ func add_mobile_camera_delta(value: Vector2) -> void:
 
 func set_mobile_run(active: bool) -> void:
 	is_running = active
+
+func set_mobile_vehicle_brake(active: bool) -> void:
+	mobile_vehicle_brake = active
 
 func request_mobile_jump() -> void:
 	mobile_jump_requested = true
@@ -103,6 +108,7 @@ func enter_vehicle(vehicle: GoodAndEvilVehicle) -> bool:
 	if not vehicle.accept_driver(self):
 		return false
 	_driving_vehicle = vehicle
+	vehicle_mode_changed.emit(true)
 	velocity = Vector3.ZERO
 	if _visual_root != null:
 		_visual_root.visible = false
@@ -113,6 +119,8 @@ func enter_vehicle(vehicle: GoodAndEvilVehicle) -> bool:
 
 func finish_vehicle_exit() -> void:
 	_driving_vehicle = null
+	mobile_vehicle_brake = false
+	vehicle_mode_changed.emit(false)
 	velocity = Vector3.ZERO
 	if _visual_root != null:
 		_visual_root.visible = true
