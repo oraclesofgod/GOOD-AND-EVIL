@@ -39,22 +39,31 @@ func _make_ground() -> void:
     _box("District ground", Vector3(0, -0.35, -38), Vector3(100, 0.7, 180), Color(0.23, 0.29, 0.22), true)
 
 func _make_road() -> void:
-    _box("Asphalt avenue", Vector3(0, 0.01, -38), Vector3(ROAD_WIDTH, 0.12, ROAD_LENGTH), Color(0.075, 0.085, 0.095))
+    var asphalt := _box("Asphalt avenue", Vector3(0, 0.01, -38), Vector3(ROAD_WIDTH, 0.12, ROAD_LENGTH), Color(0.075, 0.085, 0.095))
+    var asphalt_material := _polyhaven_texture_material("asphalt_02", Vector3(8.0, 8.0, 1.0))
+    if asphalt_material != null:
+        asphalt.material_override = asphalt_material
+    var concrete_material := _polyhaven_texture_material("concrete_floor_01", Vector3(5.0, 5.0, 1.0))
     for side in [-1.0, 1.0]:
         _box("Stone kerb", Vector3(side * 7.8, 0.14, -38), Vector3(0.38, 0.28, ROAD_LENGTH), Color(0.62, 0.59, 0.51))
-        _box("Concrete pavement", Vector3(side * 10.0, 0.08, -38), Vector3(4.0, 0.16, ROAD_LENGTH), Color(0.48, 0.47, 0.42))
+        var pavement := _box("Concrete pavement", Vector3(side * 10.0, 0.08, -38), Vector3(4.0, 0.16, ROAD_LENGTH), Color(0.48, 0.47, 0.42))
+        if concrete_material != null:
+            pavement.material_override = concrete_material
     for z in range(-108, 35, 12):
         _box("Lane dash", Vector3(0, 0.085, z), Vector3(0.12, 0.025, 5.2), Color(0.88, 0.83, 0.67))
 
 func _make_blocks() -> void:
     var palette := [Color(0.72, 0.66, 0.54), Color(0.61, 0.59, 0.51), Color(0.78, 0.73, 0.64)]
+    var plaster_material := _polyhaven_texture_material("plastered_wall_03", Vector3(3.0, 3.0, 1.0))
     for side in [-1.0, 1.0]:
         for i in range(6):
             var z := -94.0 + float(i) * 23.0
             var width := 11.0 + float(i % 3)
             var height := 5.5 + float(i % 3) * 1.3
             var x: float = float(side) * (17.0 + width * 0.5)
-            _box("Residence %02d" % i, Vector3(x, height * 0.5, z), Vector3(width, height, 15.0), palette[i % palette.size()], true)
+            var residence := _box("Residence %02d" % i, Vector3(x, height * 0.5, z), Vector3(width, height, 15.0), palette[i % palette.size()], true)
+            if plaster_material != null:
+                residence.material_override = plaster_material
             _box("Roof coping", Vector3(x, height + 0.12, z), Vector3(width + 0.35, 0.24, 15.35), Color(0.22, 0.24, 0.23))
             for floor in range(2):
                 for window in range(3):
@@ -118,19 +127,48 @@ func _make_street_lights() -> void:
                 _box("Streetlight arm", Vector3(side * 8.25, 5.85, z), Vector3(1.15, 0.12, 0.12), Color(0.13, 0.15, 0.16))
                 _box("Lamp", Vector3(side * 7.7, 5.75, z), Vector3(0.42, 0.13, 0.35), Color(0.94, 0.78, 0.47))
 
-func _polyhaven_model_scene(asset_id: String) -> PackedScene:
+func _polyhaven_manifest() -> Dictionary:
     var manifest_file := FileAccess.open("res://assets/polyhaven/manifest.json", FileAccess.READ)
     if manifest_file == null:
-        return null
-    var manifest: Variant = JSON.parse_string(manifest_file.get_as_text())
-    if not manifest is Dictionary:
-        return null
+        return {}
+    var parsed: Variant = JSON.parse_string(manifest_file.get_as_text())
+    if parsed is Dictionary:
+        return parsed
+    return {}
+
+func _polyhaven_model_scene(asset_id: String) -> PackedScene:
+    var manifest := _polyhaven_manifest()
     var models: Dictionary = manifest.get("models", {})
     var model: Dictionary = models.get(asset_id, {})
     var relative_path := str(model.get("url", ""))
     if relative_path.is_empty():
         return null
     return load("res://assets/polyhaven/" + relative_path) as PackedScene
+
+func _polyhaven_texture_material(asset_id: String, uv_scale: Vector3) -> StandardMaterial3D:
+    var manifest := _polyhaven_manifest()
+    var textures: Dictionary = manifest.get("textures", {})
+    var texture_data: Dictionary = textures.get(asset_id, {})
+    var folder := str(texture_data.get("folder", asset_id))
+    var maps: Dictionary = texture_data.get("maps", {})
+    var diffuse_file := str(maps.get("diff", ""))
+    var normal_file := str(maps.get("nor_gl", ""))
+    var roughness_file := str(maps.get("rough", ""))
+    if diffuse_file.is_empty() or normal_file.is_empty() or roughness_file.is_empty():
+        return null
+    var base_path := "res://assets/polyhaven/" + folder + "/"
+    var material := StandardMaterial3D.new()
+    material.albedo_texture = load(base_path + diffuse_file) as Texture2D
+    material.normal_enabled = true
+    material.normal_texture = load(base_path + normal_file) as Texture2D
+    material.roughness_texture = load(base_path + roughness_file) as Texture2D
+    var ao_file := str(maps.get("ao", ""))
+    if not ao_file.is_empty():
+        material.ao_enabled = true
+        material.ao_texture = load(base_path + ao_file) as Texture2D
+    material.uv1_scale = uv_scale
+    material.roughness = 1.0
+    return material
 
 func _box(label: String, position: Vector3, size: Vector3, color: Color, solid: bool = false) -> MeshInstance3D:
     var node := MeshInstance3D.new()
