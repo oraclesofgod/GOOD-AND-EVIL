@@ -59,6 +59,7 @@ func _build_controls() -> void:
 
 func _make_action_button(caption: String, offset: Vector2, dimensions: Vector2) -> Button:
 	var button := Button.new()
+	button.name = caption
 	button.text = caption
 	button.anchor_left = 1.0
 	button.anchor_top = 1.0
