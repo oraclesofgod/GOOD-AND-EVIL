@@ -64,6 +64,7 @@ func _run_scene_test() -> void:
         print("CHARACTER meshes=", character_meshes, " skeletons=", character_skeletons, " animations=", character_animations)
         character_instance.free()
     var pedestrian_nodes := game.get_tree().get_nodes_in_group("ambient_pedestrian")
+    var interactable_nodes := game.get_tree().get_nodes_in_group("interactable")
     var animated_pedestrians := 0
     for pedestrian in pedestrian_nodes:
         var pedestrian_animator := _find_animation_player(pedestrian)
@@ -84,13 +85,16 @@ func _run_scene_test() -> void:
         for child in district.get_children():
             if child is StaticBody3D:
                 solid_world_objects += 1
-    print("TEST solid_world_objects=", solid_world_objects, " imported_lamp_models=", imported_lamp_models, " facade_pieces=", imported_facade_pieces, " foliage_clusters=", tree_foliage_clusters, " pedestrians=", pedestrian_nodes.size(), " animated_pedestrians=", animated_pedestrians, " pbr_material_surfaces=", pbr_material_surfaces, " loaded_pbr_texture_sets=", loaded_pbr_texture_sets)
+    print("TEST interactables=", interactable_nodes.size(), " solid_world_objects=", solid_world_objects, " imported_lamp_models=", imported_lamp_models, " facade_pieces=", imported_facade_pieces, " foliage_clusters=", tree_foliage_clusters, " pedestrians=", pedestrian_nodes.size(), " animated_pedestrians=", animated_pedestrians, " pbr_material_surfaces=", pbr_material_surfaces, " loaded_pbr_texture_sets=", loaded_pbr_texture_sets)
     valid = valid and solid_world_objects >= 30
     valid = valid and imported_lamp_models >= 8
     valid = valid and imported_facade_pieces >= 90
     valid = valid and tree_foliage_clusters >= 100
     valid = valid and pedestrian_nodes.size() == 4
     valid = valid and animated_pedestrians == 4
+    valid = valid and interactable_nodes.size() == 4
+    for interactable in interactable_nodes:
+        valid = valid and interactable.has_method("interact") and str(interactable.get("interaction_prompt")) == "TALK"
     valid = valid and character_scene != null
     valid = valid and character_meshes > 0
     valid = valid and pbr_material_surfaces >= 15
@@ -99,5 +103,5 @@ func _run_scene_test() -> void:
         push_error("Native scene is missing a required player, camera, district or HUD node")
         quit(1)
         return
-    print("GOOD AND EVIL | native scene, rigged player, four animated pedestrians, layered tree canopies, camera, collisions, HUD, CC0 architecture and PBR: PASS")
+    print("GOOD AND EVIL | native scene, rigged player, four animated pedestrians with proximity interaction, layered tree canopies, camera, collisions, HUD, CC0 architecture and PBR: PASS")
     quit(0)
