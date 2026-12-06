@@ -26,6 +26,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: production/visual-foundation-reset
+          fetch-depth: 0
 
       - name: Check out pinned character generator
         uses: actions/checkout@v4
@@ -40,6 +41,14 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: .build/ara/package-lock.json
+
+      - name: Cache CC0 source assets
+        uses: actions/cache@v4
+        with:
+          path: |
+            .build/ara/vendor
+            .build/ara/public/assets
+          key: ara-makehuman-assets-3d78dcad462feeeb64db7fe667a7c34105a10a45-v1
 
       - name: Install generator dependencies
         working-directory: .build/ara
@@ -91,6 +100,16 @@ jobs:
           cp .build/out/desktop/good_and_evil_hero.glb game/assets/hero/good_and_evil_hero.glb
           cp .build/out/mobile/good_and_evil_hero.glb game/assets/hero/good_and_evil_hero_mobile.glb
 
+      - name: Upload generated candidate for review
+        uses: actions/upload-artifact@v4
+        with:
+          name: good-and-evil-protagonist-candidate
+          path: |
+            game/assets/hero/good_and_evil_hero.glb
+            game/assets/hero/good_and_evil_hero_mobile.glb
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Download pinned Godot editor
         run: |
           curl --fail --location --retry 3 \
@@ -116,5 +135,7 @@ jobs:
             echo "Generated character assets are unchanged."
           else
             git commit -m "Generate GOOD AND EVIL protagonist candidate"
+            git fetch origin production/visual-foundation-reset
+            git rebase FETCH_HEAD
             git push origin HEAD:production/visual-foundation-reset
           fi
