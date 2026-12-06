@@ -260,6 +260,18 @@ def build_building(templates, collection, cx, cy, front_rotation, variation=0, n
             add_facade_module(templates, "wall_standard_standard_01", f"{name}_SideB_{floor_z}_{index}",
                        cx, cy, 4.5, dy, floor_z, collection, front_rotation - math.pi/2, facade_mat)
 
+    # Close the building volume with continuous side and rear masonry cores.
+    # The street-facing wall remains modular so the real doors and windows stay open.
+    shell_mat = find_material("modular_urban_apartments_facade_plaster")
+    for label, local_center, dimensions in (
+        ("RearCore", (0.0, -4.38, 3.0), (9.0, 0.24, 6.0)),
+        ("SideLeftCore", (-4.38, 0.0, 3.0), (0.24, 8.76, 6.0)),
+        ("SideRightCore", (4.38, 0.0, 3.0), (0.24, 8.76, 6.0)),
+    ):
+        world_center = local_to_world(cx, cy, local_center[0], local_center[1], local_center[2], front_rotation)
+        shell = make_box(f"{name}_{label}", world_center, dimensions, collection, shell_mat)
+        shell.rotation_euler.z = front_rotation
+
     # Real floor and roof slabs keep the facade modules visually coherent.
     slab_mat = find_material("modular_urban_apartments_facade_plaster")
     for level, z in enumerate((0.02, 3.0, 6.0)):
