@@ -318,47 +318,47 @@ func _make_residential_frontages() -> void:
                 var wy := 1.85 if floor == 0 else upper_y
                 for offset in [-3.15, 3.15]:
                     var wz := z + offset
-                    _box("Facade window surround", Vector3(facade_x, wy, wz), Vector3(0.18, 1.72, 1.52), trim)
-                    _box("Facade dark reveal", Vector3(facade_x - side * 0.105, wy, wz), Vector3(0.055, 1.48, 1.28), dark_metal)
-                    _box("Facade reflective glazing", Vector3(facade_x - side * 0.14, wy, wz), Vector3(0.035, 1.29, 1.08), glass)
-                    _box("Window centre mullion", Vector3(facade_x - side * 0.17, wy, wz), Vector3(0.045, 1.29, 0.055), trim)
-                    _box("Window sill", Vector3(facade_x - side * 0.19, wy - 0.86, wz), Vector3(0.30, 0.12, 1.65), trim)
-                    _box("Window lintel", Vector3(facade_x - side * 0.16, wy + 0.86, wz), Vector3(0.24, 0.13, 1.65), trim)
+                    _frontage_box("Facade window surround", Vector3(facade_x, wy, wz), Vector3(0.18, 1.72, 1.52), trim)
+                    _frontage_box("Facade dark reveal", Vector3(facade_x - side * 0.105, wy, wz), Vector3(0.055, 1.48, 1.28), dark_metal)
+                    _frontage_box("Facade reflective glazing", Vector3(facade_x - side * 0.14, wy, wz), Vector3(0.035, 1.29, 1.08), glass)
+                    _frontage_box("Window centre mullion", Vector3(facade_x - side * 0.17, wy, wz), Vector3(0.045, 1.29, 0.055), trim)
+                    _frontage_box("Window sill", Vector3(facade_x - side * 0.19, wy - 0.86, wz), Vector3(0.30, 0.12, 1.65), trim)
+                    _frontage_box("Window lintel", Vector3(facade_x - side * 0.16, wy + 0.86, wz), Vector3(0.24, 0.13, 1.65), trim)
             # Recessed entrance, heavy door leaf, handle and sheltered porch.
-            _box("Entrance recess", Vector3(facade_x - side * 0.06, 1.22, z), Vector3(0.20, 2.52, 2.0), dark_metal)
-            _box("Main entrance door", Vector3(facade_x - side * 0.19, 1.18, z), Vector3(0.10, 2.22, 1.62), Color(0.24, 0.16, 0.105))
-            _box("Door inset panel", Vector3(facade_x - side * 0.25, 1.30, z), Vector3(0.035, 1.45, 1.24), Color(0.34, 0.23, 0.15))
-            _box("Door handle", Vector3(facade_x - side * 0.29, 1.12, z - 0.58), Vector3(0.045, 0.18, 0.045), Color(0.72, 0.59, 0.34))
-            _box("Entrance canopy", Vector3(facade_x - side * 0.72, 2.62, z), Vector3(1.35, 0.16, 2.65), Color(0.19, 0.20, 0.19))
-            _box("Entrance step upper", Vector3(side * 16.15, 0.16, z), Vector3(1.0, 0.22, 2.35), concrete)
-            _box("Entrance step lower", Vector3(side * 15.65, 0.08, z), Vector3(1.0, 0.14, 2.65), concrete)
+            _frontage_box("Entrance recess", Vector3(facade_x - side * 0.06, 1.22, z), Vector3(0.20, 2.52, 2.0), dark_metal)
+            _frontage_box("Main entrance door", Vector3(facade_x - side * 0.19, 1.18, z), Vector3(0.10, 2.22, 1.62), Color(0.24, 0.16, 0.105))
+            _frontage_box("Door inset panel", Vector3(facade_x - side * 0.25, 1.30, z), Vector3(0.035, 1.45, 1.24), Color(0.34, 0.23, 0.15))
+            _frontage_box("Door handle", Vector3(facade_x - side * 0.29, 1.12, z - 0.58), Vector3(0.045, 0.18, 0.045), Color(0.72, 0.59, 0.34))
+            _frontage_box("Entrance canopy", Vector3(facade_x - side * 0.72, 2.62, z), Vector3(1.35, 0.16, 2.65), Color(0.19, 0.20, 0.19))
+            _frontage_box("Entrance step upper", Vector3(side * 16.15, 0.16, z), Vector3(1.0, 0.22, 2.35), concrete)
+            _frontage_box("Entrance step lower", Vector3(side * 15.65, 0.08, z), Vector3(1.0, 0.14, 2.65), concrete)
             # A proper projecting upper balcony with a top rail and vertical balusters.
             var balcony_z := z + 3.15
-            _box("Balcony slab", Vector3(facade_x - side * 0.72, upper_y - 0.86, balcony_z), Vector3(1.25, 0.16, 3.45), concrete)
-            _box("Balcony top rail", Vector3(facade_x - side * 1.28, upper_y - 0.12, balcony_z), Vector3(0.09, 0.09, 3.45), dark_metal)
-            _box("Balcony lower rail", Vector3(facade_x - side * 1.28, upper_y - 0.78, balcony_z), Vector3(0.07, 0.07, 3.45), dark_metal)
+            _frontage_box("Balcony slab", Vector3(facade_x - side * 0.72, upper_y - 0.86, balcony_z), Vector3(1.25, 0.16, 3.45), concrete)
+            _frontage_box("Balcony top rail", Vector3(facade_x - side * 1.28, upper_y - 0.12, balcony_z), Vector3(0.09, 0.09, 3.45), dark_metal)
+            _frontage_box("Balcony lower rail", Vector3(facade_x - side * 1.28, upper_y - 0.78, balcony_z), Vector3(0.07, 0.07, 3.45), dark_metal)
             for baluster in range(9):
                 var bz := balcony_z - 1.55 + float(baluster) * 0.39
-                _box("Balcony baluster", Vector3(facade_x - side * 1.28, upper_y - 0.45, bz), Vector3(0.065, 0.68, 0.065), dark_metal)
+                _frontage_box("Balcony baluster", Vector3(facade_x - side * 1.28, upper_y - 0.45, bz), Vector3(0.065, 0.68, 0.065), dark_metal)
             # Front boundary wall, gate piers, metal gate and a short driveway.
             var boundary_x := side * 14.0
             for segment in [-1.0, 1.0]:
-                _box("Property boundary wall", Vector3(boundary_x, 0.68, z + segment * 5.1), Vector3(0.42, 1.36, 4.75), plaster, true)
-                _box("Boundary wall coping", Vector3(boundary_x, 1.39, z + segment * 5.1), Vector3(0.58, 0.12, 4.9), trim)
+                _frontage_box("Property boundary wall", Vector3(boundary_x, 0.68, z + segment * 5.1), Vector3(0.42, 1.36, 4.75), plaster, true)
+                _frontage_box("Boundary wall coping", Vector3(boundary_x, 1.39, z + segment * 5.1), Vector3(0.58, 0.12, 4.9), trim)
             for gate_side in [-1.0, 1.0]:
-                _box("Gate masonry pier", Vector3(boundary_x, 1.28, z + gate_side * 2.85), Vector3(0.72, 2.56, 0.72), trim, true)
-                _box("Gate pier cap", Vector3(boundary_x, 2.62, z + gate_side * 2.85), Vector3(0.92, 0.16, 0.92), Color(0.25, 0.26, 0.24))
-            _box("Metal sliding gate", Vector3(boundary_x - side * 0.12, 1.18, z), Vector3(0.12, 2.12, 5.1), dark_metal)
+                _frontage_box("Gate masonry pier", Vector3(boundary_x, 1.28, z + gate_side * 2.85), Vector3(0.72, 2.56, 0.72), trim, true)
+                _frontage_box("Gate pier cap", Vector3(boundary_x, 2.62, z + gate_side * 2.85), Vector3(0.92, 0.16, 0.92), Color(0.25, 0.26, 0.24))
+            _frontage_box("Metal sliding gate", Vector3(boundary_x - side * 0.12, 1.18, z), Vector3(0.12, 2.12, 5.1), dark_metal)
             for bar in range(13):
                 var bar_z := z - 2.42 + float(bar) * 0.40
-                _box("Gate vertical bar", Vector3(boundary_x - side * 0.20, 1.18, bar_z), Vector3(0.10, 2.0, 0.055), Color(0.36, 0.39, 0.37))
-            _box("Gate upper rail", Vector3(boundary_x - side * 0.22, 2.18, z), Vector3(0.12, 0.10, 5.1), dark_metal)
-            _box("Gate lower rail", Vector3(boundary_x - side * 0.22, 0.20, z), Vector3(0.12, 0.10, 5.1), dark_metal)
-            _box("Concrete driveway", Vector3(side * 12.1, 0.045, z), Vector3(3.1, 0.09, 5.0), Color(0.38, 0.39, 0.37))
+                _frontage_box("Gate vertical bar", Vector3(boundary_x - side * 0.20, 1.18, bar_z), Vector3(0.10, 2.0, 0.055), Color(0.36, 0.39, 0.37))
+            _frontage_box("Gate upper rail", Vector3(boundary_x - side * 0.22, 2.18, z), Vector3(0.12, 0.10, 5.1), dark_metal)
+            _frontage_box("Gate lower rail", Vector3(boundary_x - side * 0.22, 0.20, z), Vector3(0.12, 0.10, 5.1), dark_metal)
+            _frontage_box("Concrete driveway", Vector3(side * 12.1, 0.045, z), Vector3(3.1, 0.09, 5.0), Color(0.38, 0.39, 0.37))
             # Low planting beds and warm entry lights give each property a lived-in edge.
             for garden_side in [-1.0, 1.0]:
                 var garden_z := z + garden_side * 6.7
-                _box("Raised garden bed", Vector3(side * 15.4, 0.28, garden_z), Vector3(0.9, 0.42, 2.2), Color(0.31, 0.27, 0.20))
+                _frontage_box("Raised garden bed", Vector3(side * 15.4, 0.28, garden_z), Vector3(0.9, 0.42, 2.2), Color(0.31, 0.27, 0.20))
                 for plant in range(3):
                     var shrub := MeshInstance3D.new()
                     shrub.name = "Residential shrub"
@@ -375,5 +375,11 @@ func _make_residential_frontages() -> void:
                     shrub.material_override = shrub_material
                     shrub.add_to_group("residential_landscaping")
                     add_child(shrub)
-            _box("Warm porch wall light", Vector3(facade_x - side * 0.22, 2.18, z - 1.55), Vector3(0.12, 0.32, 0.16), Color(0.95, 0.69, 0.32))
-            _box("House number plaque", Vector3(facade_x - side * 0.24, 2.12, z + 1.55), Vector3(0.06, 0.24, 0.34), Color(0.12, 0.15, 0.15))
+            _frontage_box("Warm porch wall light", Vector3(facade_x - side * 0.22, 2.18, z - 1.55), Vector3(0.12, 0.32, 0.16), Color(0.95, 0.69, 0.32))
+            _frontage_box("House number plaque", Vector3(facade_x - side * 0.24, 2.12, z + 1.55), Vector3(0.06, 0.24, 0.34), Color(0.12, 0.15, 0.15))
+
+
+func _frontage_box(label: String, position: Vector3, size: Vector3, color: Color, solid: bool = false) -> MeshInstance3D:
+    var piece := _box(label, position, size, color, solid)
+    piece.add_to_group("city_architecture_detail")
+    return piece
