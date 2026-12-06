@@ -1,5 +1,5 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "project": "GOOD AND EVIL",
   "runtime": "Godot 4.4+",
   "preferred_scene_format": "glTF 2.0 binary (.glb)",
@@ -8,15 +8,19 @@
       "id": "hero_primary",
       "category": "character",
       "runtime_path": "res://assets/hero/good_and_evil_hero.glb",
-      "status": "blocked_pending_authored_asset",
+      "mobile_runtime_path": "res://assets/hero/good_and_evil_hero_mobile.glb",
+      "source_config": "res://assets/hero/good_and_evil_hero.ara-character.json",
+      "status": "generated_by_ci_pending_visual_acceptance",
       "required": true,
       "license_record": "res://assets/hero/LICENSE.md",
       "acceptance": [
         "approved_identity",
         "rigged_skeleton",
-        "gameplay_animations",
-        "mobile_lods",
+        "idle_walk_run_jump_clips",
+        "mobile_lod",
         "materials_verified",
+        "cross_emblem_attached",
+        "custom_hoodie_garment",
         "android_profiled"
       ]
     },
