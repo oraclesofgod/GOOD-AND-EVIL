@@ -41,9 +41,7 @@ jobs:
       - name: Install Blender and its glTF Python dependency
         run: |
           sudo apt-get update
-          sudo apt-get install -y blender
-          blender --background --python-expr "import ensurepip; ensurepip.bootstrap()"
-          blender --background --python-expr "import subprocess, sys; subprocess.check_call([sys.executable, '-m', 'pip', 'install', '--disable-pip-version-check', 'numpy==1.26.4'])"
+          sudo apt-get install -y blender python3-numpy
           blender --background --python-expr "import bpy, numpy; print('Blender', bpy.app.version_string, 'NumPy', numpy.__version__)"
 
       - name: Build high-detail desktop district
