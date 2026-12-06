@@ -31,7 +31,7 @@ func _build_controls() -> void:
 
 	_camera_pad = GoodAndEvilMobileCameraPad.new()
 	_camera_pad.name = "CameraLookArea"
-	_camera_pad.anchor_left = 0.48
+	_camera_pad.anchor_left = 0.42
 	_camera_pad.anchor_top = 0.0
 	_camera_pad.anchor_right = 1.0
 	_camera_pad.anchor_bottom = 1.0
@@ -41,37 +41,38 @@ func _build_controls() -> void:
 
 	_joystick = GoodAndEvilMobileJoystick.new()
 	_joystick.name = "MovementJoystick"
+	_joystick.radius = 88.0
 	_joystick.anchor_left = 0.0
 	_joystick.anchor_top = 1.0
 	_joystick.anchor_right = 0.0
 	_joystick.anchor_bottom = 1.0
 	_joystick.offset_left = 34.0
-	_joystick.offset_top = -194.0
-	_joystick.offset_right = 194.0
+	_joystick.offset_top = -252.0
+	_joystick.offset_right = 252.0
 	_joystick.offset_bottom = -34.0
 	_joystick.vector_changed.connect(_on_move_vector)
 	layer.add_child(_joystick)
 
-	_run_button = _make_action_button("RUN", Vector2(-224.0, -124.0), Vector2(82.0, 82.0))
+	_run_button = _make_action_button("RUN", Vector2(-282.0, -162.0), Vector2(126.0, 126.0))
 	_run_button.button_down.connect(func(): _hero.set_mobile_run(true))
 	_run_button.button_up.connect(func(): _hero.set_mobile_run(false))
 	layer.add_child(_run_button)
 
-	_jump_button = _make_action_button("JUMP", Vector2(-124.0, -104.0), Vector2(92.0, 92.0))
+	_jump_button = _make_action_button("JUMP", Vector2(-142.0, -174.0), Vector2(142.0, 142.0))
 	_jump_button.button_down.connect(_hero.request_mobile_jump)
 	layer.add_child(_jump_button)
 
-	_interact_button = _make_action_button("USE", Vector2(-198.0, -220.0), Vector2(76.0, 76.0))
+	_interact_button = _make_action_button("USE", Vector2(-274.0, -304.0), Vector2(112.0, 112.0))
 	_interact_button.button_down.connect(_hero.try_interact)
 	layer.add_child(_interact_button)
 
-	_brake_button = _make_action_button("BRAKE", Vector2(-300.0, -220.0), Vector2(76.0, 76.0))
+	_brake_button = _make_action_button("BRAKE", Vector2(-274.0, -304.0), Vector2(112.0, 112.0))
 	_brake_button.visible = false
 	_brake_button.button_down.connect(func(): _hero.set_mobile_vehicle_brake(true))
 	_brake_button.button_up.connect(func(): _hero.set_mobile_vehicle_brake(false))
 	layer.add_child(_brake_button)
 
-	_wave_button = _make_action_button("WAVE", Vector2(-120.0, -320.0), Vector2(82.0, 72.0))
+	_wave_button = _make_action_button("WAVE", Vector2(-142.0, -430.0), Vector2(118.0, 100.0))
 	_wave_button.button_down.connect(_hero.request_social_wave)
 	layer.add_child(_wave_button)
 
@@ -88,12 +89,12 @@ func _make_action_button(caption: String, offset: Vector2, dimensions: Vector2) 
 	button.offset_right = offset.x + dimensions.x
 	button.offset_bottom = offset.y + dimensions.y
 	button.focus_mode = Control.FOCUS_NONE
-	button.add_theme_font_size_override("font_size", 15)
+	button.add_theme_font_size_override("font_size", 18)
 	button.add_theme_color_override("font_color", Color(0.96, 0.97, 0.99, 1.0))
 	button.add_theme_color_override("font_hover_color", Color(1.0, 1.0, 1.0, 1.0))
-	button.add_theme_stylebox_override("normal", _button_style(Color(0.035, 0.055, 0.075, 0.68), Color(0.78, 0.85, 0.94, 0.62)))
-	button.add_theme_stylebox_override("hover", _button_style(Color(0.10, 0.15, 0.20, 0.82), Color(0.92, 0.96, 1.0, 0.9)))
-	button.add_theme_stylebox_override("pressed", _button_style(Color(0.22, 0.34, 0.44, 0.9), Color(1.0, 1.0, 1.0, 1.0)))
+	button.add_theme_stylebox_override("normal", _button_style(Color(0.035, 0.055, 0.075, 0.72), Color(0.78, 0.85, 0.94, 0.72)))
+	button.add_theme_stylebox_override("hover", _button_style(Color(0.10, 0.15, 0.20, 0.86), Color(0.92, 0.96, 1.0, 0.94)))
+	button.add_theme_stylebox_override("pressed", _button_style(Color(0.22, 0.34, 0.44, 0.94), Color(1.0, 1.0, 1.0, 1.0)))
 	return button
 
 func _button_style(fill: Color, outline: Color) -> StyleBoxFlat:
@@ -101,17 +102,15 @@ func _button_style(fill: Color, outline: Color) -> StyleBoxFlat:
 	style.bg_color = fill
 	style.border_color = outline
 	style.set_border_width_all(2)
-	style.set_corner_radius_all(42)
-	style.content_margin_left = 8
-	style.content_margin_right = 8
-	style.content_margin_top = 8
-	style.content_margin_bottom = 8
+	style.set_corner_radius_all(56)
+	style.content_margin_left = 10
+	style.content_margin_right = 10
+	style.content_margin_top = 10
+	style.content_margin_bottom = 10
 	return style
 
 func _on_move_vector(value: Vector2) -> void:
 	if _hero != null:
-		# Godot's forward input is negative Y. Preserve the joystick's native
-		# convention so an upward drag moves the hero toward camera-forward.
 		_hero.set_mobile_move_vector(value)
 
 func _on_look_delta(value: Vector2) -> void:
@@ -123,5 +122,7 @@ func _on_vehicle_mode_changed(active: bool) -> void:
 		_brake_button.visible = active
 	if _wave_button != null:
 		_wave_button.visible = not active
+	if _interact_button != null:
+		_interact_button.visible = not active
 	if not active and _hero != null:
 		_hero.set_mobile_vehicle_brake(false)
