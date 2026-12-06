@@ -20,7 +20,7 @@ permissions:
   id-token: write
 
 concurrency:
-  group: engine-feasibility-${{ github.ref }}
+  group: engine-feasibility-${{ github.workflow }}-${{ github.ref }}-${{ github.sha }}
   cancel-in-progress: true
 
 jobs:
