@@ -1,0 +1,47 @@
+name: Render Protagonist Visual Review
+
+on:
+  push:
+    branches:
+      - "production/visual-foundation-reset"
+    paths:
+      - "game/assets/hero/*.glb"
+      - "game/tools/render_hero_review.py"
+      - ".github/workflows/render-hero-review.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hero-visual-review-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  render:
+    name: Render actual protagonist from six angles
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out project
+        uses: actions/checkout@v4
+        with:
+          ref: production/visual-foundation-reset
+
+      - name: Install Blender
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender
+
+      - name: Render actual GLB model
+        run: |
+          blender --background --python game/tools/render_hero_review.py -- \
+            game/assets/hero/good_and_evil_hero.glb .build/hero-review
+
+      - name: Upload visual review
+        uses: actions/upload-artifact@v4
+        with:
+          name: good-and-evil-hero-visual-review
+          path: .build/hero-review/
+          if-no-files-found: error
+          retention-days: 14

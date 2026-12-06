@@ -72,6 +72,12 @@ jobs:
         run: |
           npm run export -- --params "$GITHUB_WORKSPACE/game/character-source/protagonist.params.json" --detail low --formats glb --out "$GITHUB_WORKSPACE/.build/out/mobile"
 
+      - name: Keep only game-relevant movement and everyday-life animations
+        run: |
+          python3 game/character-source/filter_hero_animations.py \
+            .build/out/desktop/good_and_evil_hero.glb \
+            .build/out/mobile/good_and_evil_hero.glb
+
       - name: Validate generated GLB files
         run: |
           python3 - <<'PY'
