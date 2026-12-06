@@ -8,6 +8,7 @@ func build() -> void:
     _make_environment()
     _make_ground()
     _make_road()
+    _make_pedestrian_crossing()
     _make_blocks()
     _make_residential_frontages()
     _make_street_lights()
@@ -383,3 +384,48 @@ func _frontage_box(label: String, position: Vector3, size: Vector3, color: Color
     var piece := _box(label, position, size, color, solid)
     piece.add_to_group("city_architecture_detail")
     return piece
+
+
+func _make_pedestrian_crossing() -> void:
+    # A complete marked crossing at the district entrance ties the sidewalks together.
+    var crossing_z := 27.0
+    var marking := Color(0.88, 0.87, 0.80)
+    var signal_dark := Color(0.075, 0.085, 0.09)
+    var signal_red := Color(0.72, 0.12, 0.08)
+    var signal_amber := Color(0.95, 0.52, 0.08)
+    var signal_green := Color(0.12, 0.56, 0.25)
+    for stripe in range(9):
+        var stripe_z := crossing_z - 3.55 + float(stripe) * 0.89
+        var bar := _box("Pedestrian crossing white bar", Vector3(0.0, 0.105, stripe_z), Vector3(ROAD_WIDTH - 1.2, 0.035, 0.48), marking)
+        bar.add_to_group("pedestrian_crossing_marking")
+    for side in [-1.0, 1.0]:
+        # Tapered-looking curb ramps are built from low-profile layered concrete pieces.
+        _box("Crossing curb ramp", Vector3(side * 8.05, 0.105, crossing_z), Vector3(1.25, 0.12, 2.8), Color(0.54, 0.53, 0.49))
+        _box("Tactile warning paving", Vector3(side * 8.65, 0.19, crossing_z), Vector3(0.72, 0.055, 1.55), Color(0.78, 0.62, 0.34))
+        for post in [-1.0, 1.0]:
+            var bollard_x := side * 8.15
+            var bollard_z := crossing_z + post * 2.15
+            _box("Pedestrian safety bollard", Vector3(bollard_x, 0.56, bollard_z), Vector3(0.22, 1.12, 0.22), Color(0.17, 0.19, 0.19), true)
+            _box("Bollard reflective band", Vector3(bollard_x, 0.78, bollard_z), Vector3(0.235, 0.16, 0.235), marking)
+        # Pedestrian signal poles and compact signal heads.
+        var pole_x := side * 7.55
+        var pole_z := crossing_z - 4.7
+        _box("Pedestrian signal pole", Vector3(pole_x, 2.35, pole_z), Vector3(0.13, 4.7, 0.13), signal_dark, true)
+        _box("Pedestrian signal head", Vector3(pole_x, 4.25, pole_z + side * 0.16), Vector3(0.48, 0.78, 0.30), signal_dark)
+        _box("Pedestrian signal red lens", Vector3(pole_x, 4.42, pole_z + side * 0.34), Vector3(0.25, 0.17, 0.045), signal_red)
+        _box("Pedestrian signal amber lens", Vector3(pole_x, 4.23, pole_z + side * 0.34), Vector3(0.25, 0.17, 0.045), signal_amber)
+        _box("Pedestrian signal green lens", Vector3(pole_x, 4.04, pole_z + side * 0.34), Vector3(0.25, 0.17, 0.045), signal_green)
+        _box("Crossing instruction plate", Vector3(pole_x, 1.65, pole_z + side * 0.12), Vector3(0.55, 0.48, 0.12), Color(0.12, 0.20, 0.17))
+        # Drain grates at the low edge of each ramp.
+        for drain in [-1.0, 1.0]:
+            var grate_z := crossing_z + drain * 1.85
+            _box("Roadside storm drain", Vector3(side * 7.55, 0.115, grate_z), Vector3(0.62, 0.045, 0.82), signal_dark)
+            for slot in range(5):
+                _box("Storm drain grate slot", Vector3(side * 7.55, 0.143, grate_z - 0.30 + float(slot) * 0.15), Vector3(0.66, 0.018, 0.035), Color(0.43, 0.46, 0.45))
+    # Stop lines and edge guidance make the crossing legible to drivers.
+    for side in [-1.0, 1.0]:
+        _box("Vehicle stop line", Vector3(0.0, 0.105, crossing_z - side * 4.35), Vector3(ROAD_WIDTH - 0.7, 0.035, 0.16), marking)
+    # Raised tactile route markers sit clear of the crossing stripes.
+    for side in [-1.0, 1.0]:
+        for tile in range(4):
+            _box("Tactile paving stud", Vector3(side * 8.65, 0.225, crossing_z - 0.55 + float(tile) * 0.36), Vector3(0.09, 0.045, 0.09), Color(0.92, 0.78, 0.48))
