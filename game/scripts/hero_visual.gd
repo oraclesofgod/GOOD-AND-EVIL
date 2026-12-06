@@ -78,6 +78,20 @@ func _index_clips() -> void:
 			_clips["land"] = clip_name
 		elif normalized.contains("wave") and not _clips.has("wave"):
 			_clips["wave"] = clip_name
+		elif (normalized.contains("greet") or normalized.contains("hello")) and not _clips.has("greet"):
+			_clips["greet"] = clip_name
+		elif normalized.contains("point") and not _clips.has("point"):
+			_clips["point"] = clip_name
+		elif normalized.contains("nod") and not _clips.has("nod"):
+			_clips["nod"] = clip_name
+		elif (normalized.contains("celebrat") or normalized.contains("victory")) and not _clips.has("celebrate"):
+			_clips["celebrate"] = clip_name
+		elif normalized.contains("clap") and not _clips.has("clap"):
+			_clips["clap"] = clip_name
+		elif normalized.contains("pickup") and not _clips.has("pickup"):
+			_clips["pickup"] = clip_name
+		elif normalized.contains("sit") and not _clips.has("sit"):
+			_clips["sit"] = clip_name
 
 func set_motion_state(planar_speed: float, grounded: bool, vertical_speed: float, running: bool) -> void:
 	if _animation_player == null or _social_action_locked:
@@ -110,7 +124,8 @@ func _play_action(action: String) -> void:
 func play_social_action(action_id: String = "wave") -> bool:
 	if _animation_player == null or not _clips.has(action_id):
 		return false
-	if action_id != "wave":
+	var supported_actions := ["wave", "greet", "point", "nod", "celebrate", "clap", "pickup", "sit"]
+	if not supported_actions.has(action_id):
 		return false
 	_social_action_locked = true
 	_active_action = action_id
