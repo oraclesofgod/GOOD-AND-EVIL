@@ -23,13 +23,11 @@ func _run_scene_test() -> void:
     valid = valid and player.get_node_or_null("CollisionShape3D") != null
     valid = valid and game.get_node_or_null("MobileHUD") != null
     var solid_world_objects := 0
-    var imported_lamp_models := 0
+    var imported_lamp_models := game.get_tree().get_nodes_in_group("polyhaven_street_lamp").size()
     if district != null:
         for child in district.get_children():
             if child is StaticBody3D:
                 solid_world_objects += 1
-            if child.name.begins_with("PolyHaven Street Lamp"):
-                imported_lamp_models += 1
     print("TEST solid_world_objects=", solid_world_objects, " imported_lamp_models=", imported_lamp_models)
     valid = valid and solid_world_objects >= 30
     valid = valid and imported_lamp_models >= 8
