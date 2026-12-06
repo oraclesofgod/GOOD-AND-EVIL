@@ -21,67 +21,9 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  hero-production-assets:
-    name: Generate rigged desktop and mobile hero
-    if: github.event_name == 'push' && github.ref == 'refs/heads/production/rebuild-foundation'
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    permissions:
-      contents: write
-    env:
-      ARA3D_VERSION: 0.9.0
-      ARA3D_CACHE: ${{ github.workspace }}/.ara3d-cache
-    steps:
-      - name: Check out rebuild branch
-        uses: actions/checkout@v4
-        with:
-          ref: production/rebuild-foundation
-          fetch-depth: 0
-      - name: Set up Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: 20
-      - name: Cache character data
-        uses: actions/cache@v4
-        with:
-          path: .ara3d-cache
-          key: ara3d-data-${{ env.ARA3D_VERSION }}
-      - name: Generate desktop hero
-        run: |
-          npx -y "ara3d@$ARA3D_VERSION" export \
-            --params game/assets/hero/good_and_evil_hero.ara-character.json \
-            --formats glb --detail high --animations idle,walk,run,jump \
-            --out build/hero/desktop
-      - name: Generate mobile hero
-        run: |
-          npx -y "ara3d@$ARA3D_VERSION" export \
-            --params game/assets/hero/good_and_evil_hero.ara-character.json \
-            --formats glb --detail low --animations idle,walk,run,jump \
-            --out build/hero/mobile
-      - name: Install generated GLB models
-        run: |
-          DESKTOP_MODEL="$(find build/hero/desktop -type f -name '*.glb' -print -quit)"
-          MOBILE_MODEL="$(find build/hero/mobile -type f -name '*.glb' -print -quit)"
-          test -n "$DESKTOP_MODEL" && test -s "$DESKTOP_MODEL"
-          test -n "$MOBILE_MODEL" && test -s "$MOBILE_MODEL"
-          cp "$DESKTOP_MODEL" game/assets/hero/good_and_evil_hero.glb
-          cp "$MOBILE_MODEL" game/assets/hero/good_and_evil_hero_mobile.glb
-      - name: Commit generated hero models to rebuild branch
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add game/assets/hero/good_and_evil_hero.glb game/assets/hero/good_and_evil_hero_mobile.glb
-          if ! git diff --cached --quiet; then
-            git commit -m "Build rigged GOOD AND EVIL hero models"
-            git fetch origin production/rebuild-foundation
-            git rebase origin/production/rebuild-foundation
-            git push origin HEAD:production/rebuild-foundation
-          fi
-
   district-production-assets:
     name: Build golden-hour district for desktop and mobile
     if: github.event_name == 'push' && github.ref == 'refs/heads/production/rebuild-foundation'
-    needs: [hero-production-assets]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -132,8 +74,8 @@ jobs:
     name: Clean Godot project import and smoke test
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    needs: [hero-production-assets, district-production-assets]
-    if: always() && (needs.hero-production-assets.result == 'success' || needs.hero-production-assets.result == 'skipped') && (needs.district-production-assets.result == 'success' || needs.district-production-assets.result == 'skipped')
+    needs: [district-production-assets]
+    if: always() && (needs.district-production-assets.result == 'success' || needs.district-production-assets.result == 'skipped')
     steps:
       - name: Check out source
         uses: actions/checkout@v4

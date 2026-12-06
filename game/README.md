@@ -18,12 +18,11 @@ This directory is the new game project. It is deliberately separate from prototy
 - Repeatable character asset build: high-detail desktop GLB and low-detail mobile GLB from a version-pinned generator pipeline.
 
 ## Visual production
-- Hero source configuration is stored in `assets/hero/good_and_evil_hero.ara-character.json`.
 - Desktop and mobile rigged hero GLBs are generated and committed by CI, with idle, walk, run and jump clips.
 - The golden-hour district is generated as a textured GLB with residences, compound frontages, road markings, wet-surface detail, palms, trees, street furniture, parked vehicles, church landmark and distant skyline.
 - Runtime collision includes the street surface and building footprints so the protagonist can move through the district without falling through the scene.
 - A reduced-detail district GLB is built for mobile, with a dedicated runtime collision layout.
-- GitHub Actions generates rigged, animated GLB variants and commits the outputs to this rebuild branch.
+- Generated rigged desktop and mobile GLB variants are stored directly in the rebuild branch.
 - The white back-cross emblem is attached to the upper-spine bone at runtime.
 - The generator's available top garment is a dark techwear jacket, not the final custom hoodie. The custom hoodie garment remains an explicit visual acceptance item.
 
