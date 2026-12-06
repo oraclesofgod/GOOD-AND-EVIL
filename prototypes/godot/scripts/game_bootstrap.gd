@@ -3,6 +3,7 @@ extends Node3D
 const PlayerScript = preload("res://scripts/player_controller.gd")
 const WorldScript = preload("res://scripts/world_builder.gd")
 const JoystickScript = preload("res://scripts/virtual_joystick.gd")
+const PedestrianScript = preload("res://scripts/pedestrian_controller.gd")
 
 var player: CharacterBody3D
 var look_touch_id := -1
@@ -17,7 +18,22 @@ func _ready() -> void:
     player = PlayerScript.new()
     player.position = Vector3(0.0, 0.0, 8.0)
     add_child(player)
+    _spawn_pedestrians()
     _build_hud()
+
+func _spawn_pedestrians() -> void:
+    var routes := [
+        Vector3(-9.3, 0.0, -28.0),
+        Vector3(9.3, 0.0, -48.0),
+        Vector3(-9.3, 0.0, -76.0),
+        Vector3(9.3, 0.0, -96.0)
+    ]
+    for index in range(routes.size()):
+        var pedestrian = PedestrianScript.new()
+        pedestrian.name = "Pedestrian %02d" % (index + 1)
+        pedestrian.position = routes[index]
+        pedestrian.travel_direction = 1.0 if index % 2 == 0 else -1.0
+        add_child(pedestrian)
 
 func _configure_input() -> void:
     _add_key_action("move_forward", [KEY_W, KEY_UP])
