@@ -7,7 +7,7 @@ class_name GoodAndEvilDistrictRuntime
 var _district: Node3D
 
 func _ready() -> void:
-	var selected_path := mobile_district_path if OS.has_feature("android") or OS.has_feature("ios") else desktop_district_path
+	var selected_path := mobile_district_path if OS.has_feature("android") or OS.has_feature("ios") or OS.has_feature("web") else desktop_district_path
 	if not ResourceLoader.exists(selected_path):
 		push_warning("The authored golden-hour district has not been generated yet: %s" % selected_path)
 		return
