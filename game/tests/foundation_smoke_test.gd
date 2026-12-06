@@ -45,6 +45,25 @@ func _run_test() -> void:
 		if script == null:
 			errors.append("Could not parse/load script: %s" % script_path)
 
+	# Verify durable story state: first decision wins, flags can change independently.
+	var decision_id := "smoke_test_first_choice"
+	var existing_choice := GoodAndEvilSaveService.story_decision(decision_id)
+	if existing_choice.is_empty():
+		if not GoodAndEvilSaveService.record_story_decision(decision_id, "show_mercy"):
+			errors.append("Could not persist a new story decision")
+	elif existing_choice != "show_mercy":
+		errors.append("Persisted story decision changed unexpectedly: %s" % existing_choice)
+	if GoodAndEvilSaveService.story_decision(decision_id) != "show_mercy":
+		errors.append("Story decision could not be read back")
+	if GoodAndEvilSaveService.record_story_decision(decision_id, "seek_revenge"):
+		errors.append("Story decision was overwritten; first choice must remain immutable")
+	GoodAndEvilSaveService.set_story_flag("smoke_test_world_state", true)
+	if not GoodAndEvilSaveService.story_flag("smoke_test_world_state"):
+		errors.append("Story consequence flag could not be enabled")
+	GoodAndEvilSaveService.set_story_flag("smoke_test_world_state", false)
+	if GoodAndEvilSaveService.story_flag("smoke_test_world_state"):
+		errors.append("Story consequence flag could not be reversed")
+
 	if errors.size() > 0:
 		for error in errors:
 			push_error(error)
