@@ -43,12 +43,14 @@ func _make_road() -> void:
     var asphalt_material := _polyhaven_texture_material("asphalt_02", Vector3(8.0, 8.0, 1.0))
     if asphalt_material != null:
         asphalt.material_override = asphalt_material
+        asphalt.add_to_group("polyhaven_pbr_surface")
     var concrete_material := _polyhaven_texture_material("concrete_floor_01", Vector3(5.0, 5.0, 1.0))
     for side in [-1.0, 1.0]:
         _box("Stone kerb", Vector3(side * 7.8, 0.14, -38), Vector3(0.38, 0.28, ROAD_LENGTH), Color(0.62, 0.59, 0.51))
         var pavement := _box("Concrete pavement", Vector3(side * 10.0, 0.08, -38), Vector3(4.0, 0.16, ROAD_LENGTH), Color(0.48, 0.47, 0.42))
         if concrete_material != null:
             pavement.material_override = concrete_material
+            pavement.add_to_group("polyhaven_pbr_surface")
     for z in range(-108, 35, 12):
         _box("Lane dash", Vector3(0, 0.085, z), Vector3(0.12, 0.025, 5.2), Color(0.88, 0.83, 0.67))
 
@@ -64,6 +66,7 @@ func _make_blocks() -> void:
             var residence := _box("Residence %02d" % i, Vector3(x, height * 0.5, z), Vector3(width, height, 15.0), palette[i % palette.size()], true)
             if plaster_material != null:
                 residence.material_override = plaster_material
+                residence.add_to_group("polyhaven_pbr_surface")
             _box("Roof coping", Vector3(x, height + 0.12, z), Vector3(width + 0.35, 0.24, 15.35), Color(0.22, 0.24, 0.23))
             for floor in range(2):
                 for window in range(3):
