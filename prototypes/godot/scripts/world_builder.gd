@@ -99,7 +99,7 @@ func _assemble_residence_facade(parts: Dictionary, side: float, center_x: float,
     var wall_names := ["wall_window_centered_large_01", "wall_window_centered_double_01"]
     var window_names := ["window_centered_large_01", "window_centered_double_01"]
     var y_scale := height / 6.0
-    var face_x := center_x - side * (width * 0.5 + 0.035)
+    var face_x: float = center_x - side * (width * 0.5 + 0.035)
     var face_rotation := -90.0 if side < 0.0 else 90.0
     for floor in range(2):
         for column in range(2):
@@ -236,7 +236,7 @@ func _palm_tree(x: float, z: float) -> void:
             var spine_point := crown + radial * (3.0 * t) + Vector3(0.0, -1.25 * t * t, 0.0)
             var length := 1.15 * sin(PI * t) + 0.28
             for edge in [-1.0, 1.0]:
-                var end_point := spine_point + radial * (length * 0.72) + lateral * (edge * length * 0.42) + Vector3(0.0, -length * 0.72, 0.0)
+                var end_point: Vector3 = spine_point + radial * (length * 0.72) + lateral * (edge * length * 0.42) + Vector3(0.0, -length * 0.72, 0.0)
                 _palm_leaflet(spine_point, end_point, leaf_materials[(frond + leaflet) % leaf_materials.size()])
 
     var trunk_body := StaticBody3D.new()
@@ -551,13 +551,13 @@ func _make_residential_frontages() -> void:
             var width := 11.0 + float(i % 3)
             var height := 5.5 + float(i % 3) * 1.3
             var face_x := side * 17.0
-            var facade_x := face_x - side * 0.11
+            var facade_x: float = face_x - side * 0.11
             var upper_y := minf(height - 1.25, 4.25)
             # Deep-set street-facing windows with frames, sills and lintels.
             for floor in range(2):
                 var wy := 1.85 if floor == 0 else upper_y
                 for offset in [-3.15, 3.15]:
-                    var wz := z + offset
+                    var wz: float = z + offset
                     _frontage_box("Facade window surround", Vector3(facade_x, wy, wz), Vector3(0.18, 1.72, 1.52), trim)
                     _frontage_box("Facade dark reveal", Vector3(facade_x - side * 0.105, wy, wz), Vector3(0.055, 1.48, 1.28), dark_metal)
                     _frontage_box("Facade reflective glazing", Vector3(facade_x - side * 0.14, wy, wz), Vector3(0.035, 1.29, 1.08), glass)
@@ -581,7 +581,7 @@ func _make_residential_frontages() -> void:
                 var bz := balcony_z - 1.55 + float(baluster) * 0.39
                 _frontage_box("Balcony baluster", Vector3(facade_x - side * 1.28, upper_y - 0.45, bz), Vector3(0.065, 0.68, 0.065), dark_metal)
             # Front boundary wall, gate piers, metal gate and a short driveway.
-            var boundary_x := side * 14.0
+            var boundary_x: float = side * 14.0
             for segment in [-1.0, 1.0]:
                 _frontage_box("Property boundary wall", Vector3(boundary_x, 0.68, z + segment * 5.1), Vector3(0.42, 1.36, 4.75), plaster, true)
                 _frontage_box("Boundary wall coping", Vector3(boundary_x, 1.39, z + segment * 5.1), Vector3(0.58, 0.12, 4.9), trim)
@@ -597,7 +597,7 @@ func _make_residential_frontages() -> void:
             _frontage_box("Concrete driveway", Vector3(side * 12.1, 0.045, z), Vector3(3.1, 0.09, 5.0), Color(0.38, 0.39, 0.37))
             # Low planting beds and warm entry lights give each property a lived-in edge.
             for garden_side in [-1.0, 1.0]:
-                var garden_z := z + garden_side * 6.7
+                var garden_z: float = z + garden_side * 6.7
                 _frontage_box("Raised garden bed", Vector3(side * 15.4, 0.28, garden_z), Vector3(0.9, 0.42, 2.2), Color(0.31, 0.27, 0.20))
                 for plant in range(3):
                     var shrub := MeshInstance3D.new()
@@ -642,13 +642,13 @@ func _make_pedestrian_crossing() -> void:
         _box("Crossing curb ramp", Vector3(side * 8.05, 0.105, crossing_z), Vector3(1.25, 0.12, 2.8), Color(0.54, 0.53, 0.49))
         _box("Tactile warning paving", Vector3(side * 8.65, 0.19, crossing_z), Vector3(0.72, 0.055, 1.55), Color(0.78, 0.62, 0.34))
         for post in [-1.0, 1.0]:
-            var bollard_x := side * 8.15
-            var bollard_z := crossing_z + post * 2.15
+            var bollard_x: float = side * 8.15
+            var bollard_z: float = crossing_z + post * 2.15
             var bollard := _box("Pedestrian safety bollard", Vector3(bollard_x, 0.56, bollard_z), Vector3(0.22, 1.12, 0.22), Color(0.17, 0.19, 0.19), true)
             bollard.add_to_group("pedestrian_crossing_bollard")
             _box("Bollard reflective band", Vector3(bollard_x, 0.78, bollard_z), Vector3(0.235, 0.16, 0.235), marking)
         # Pedestrian signal poles and compact signal heads.
-        var pole_x := side * 7.55
+        var pole_x: float = side * 7.55
         var pole_z := crossing_z - 4.7
         _box("Pedestrian signal pole", Vector3(pole_x, 2.35, pole_z), Vector3(0.13, 4.7, 0.13), signal_dark, true)
         var signal_head := _box("Pedestrian signal head", Vector3(pole_x, 4.25, pole_z + side * 0.16), Vector3(0.48, 0.78, 0.30), signal_dark)
@@ -659,7 +659,7 @@ func _make_pedestrian_crossing() -> void:
         _box("Crossing instruction plate", Vector3(pole_x, 1.65, pole_z + side * 0.12), Vector3(0.55, 0.48, 0.12), Color(0.12, 0.20, 0.17))
         # Drain grates at the low edge of each ramp.
         for drain in [-1.0, 1.0]:
-            var grate_z := crossing_z + drain * 1.85
+            var grate_z: float = crossing_z + drain * 1.85
             _box("Roadside storm drain", Vector3(side * 7.55, 0.115, grate_z), Vector3(0.62, 0.045, 0.82), signal_dark)
             for slot in range(5):
                 _box("Storm drain grate slot", Vector3(side * 7.55, 0.143, grate_z - 0.30 + float(slot) * 0.15), Vector3(0.66, 0.018, 0.035), Color(0.43, 0.46, 0.45))
