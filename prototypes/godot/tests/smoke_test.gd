@@ -28,7 +28,7 @@ func _run_scene_test() -> void:
         for child in district.get_children():
             if child is StaticBody3D:
                 solid_world_objects += 1
-            if child.name == "PolyHaven Street Lamp":
+            if child.name.begins_with("PolyHaven Street Lamp"):
                 imported_lamp_models += 1
     print("TEST solid_world_objects=", solid_world_objects, " imported_lamp_models=", imported_lamp_models)
     valid = valid and solid_world_objects >= 30
