@@ -13,7 +13,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: protagonist-candidate-{{github.ref}}
+  group: protagonist-candidate-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -50,7 +50,8 @@ jobs:
         run: npm run setup-assets
 
       - name: Apply project-authored hoodie and cross design
-        run: python3 game/character-source/patch_ara_hoodie.py
+        working-directory: .build/ara
+        run: python3 "$GITHUB_WORKSPACE/game/character-source/patch_ara_hoodie.py"
 
       - name: Generate desktop protagonist
         working-directory: .build/ara
