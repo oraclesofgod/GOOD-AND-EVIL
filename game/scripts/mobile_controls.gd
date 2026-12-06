@@ -1,7 +1,7 @@
 extends CanvasLayer
 class_name GoodAndEvilMobileControls
 
-@export var hero_path: NodePath = ^"../World/HeroAnchor/Hero"
+@export var hero_path: NodePath = ^"../../World/HeroAnchor/Hero"
 
 var _hero: GoodAndEvilHeroController
 var _joystick: GoodAndEvilMobileJoystick
