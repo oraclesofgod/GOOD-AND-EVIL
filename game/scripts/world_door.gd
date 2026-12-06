@@ -8,6 +8,7 @@ signal feedback(message: String)
 
 @export var hinge_path: NodePath = ^"Hinge"
 @export var locked: bool = false
+@export var persistent_lock_flag: String = ""
 @export_range(45.0, 140.0, 1.0) var open_angle_degrees: float = 102.0
 @export_range(0.1, 1.5, 0.05) var swing_duration: float = 0.42
 @export var initially_open: bool = false
@@ -25,6 +26,10 @@ func _ready() -> void:
 	if _hinge == null:
 		push_error("Door requires an authored Hinge node at the hinge line.")
 		return
+	if not persistent_lock_flag.is_empty():
+		var saved_flags := GoodAndEvilSaveService.story_flags_snapshot()
+		if saved_flags.has(persistent_lock_flag):
+			locked = GoodAndEvilSaveService.story_flag(persistent_lock_flag)
 	_is_open = initially_open
 	_hinge.rotation.y = deg_to_rad(open_angle_degrees) if _is_open else 0.0
 
@@ -35,6 +40,8 @@ func get_interaction_label() -> String:
 
 func set_locked(value: bool) -> void:
 	locked = value
+	if not persistent_lock_flag.is_empty():
+		GoodAndEvilSaveService.set_story_flag(persistent_lock_flag, locked)
 	feedback.emit("Door locked" if locked else "Door unlocked")
 
 func interact(actor: Node) -> bool:
