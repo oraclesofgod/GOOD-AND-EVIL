@@ -1,0 +1,28 @@
+extends Node3D
+class_name GoodAndEvilGameRoot
+
+## Clean production entry point.
+## Final hero, world, camera and HUD are loaded as authored scenes;
+## no legacy prototype nodes or primitive fallback characters are instantiated.
+
+@export var hero_scene: PackedScene
+@export var world_scene: PackedScene
+@export var presentation_scene: PackedScene
+
+@onready var world_anchor: Marker3D = %WorldAnchor
+@onready var hero_anchor: Marker3D = %HeroAnchor
+@onready var presentation_anchor: Marker3D = %PresentationAnchor
+
+func _ready() -> void:
+	_load_authored_scene(world_scene, world_anchor, "World")
+	_load_authored_scene(hero_scene, hero_anchor, "Hero")
+	_load_authored_scene(presentation_scene, presentation_anchor, "Presentation")
+
+func _load_authored_scene(scene: PackedScene, anchor: Node3D, instance_name: String) -> Node:
+	if scene == null:
+		push_warning("%s scene is not assigned; production asset gate remains open." % instance_name)
+		return null
+	var instance := scene.instantiate()
+	instance.name = instance_name
+	anchor.add_child(instance)
+	return instance
