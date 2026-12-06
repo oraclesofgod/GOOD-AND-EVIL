@@ -44,7 +44,7 @@ func _run_test() -> void:
 	var camera := root.get_node_or_null("World/HeroAnchor/Hero/CameraRig/ShoulderPivot/SpringArm3D/Camera3D")
 	var touch_layer := mobile.get_node_or_null("TouchLayer") if mobile != null else null
 	if world_instance == null or hero == null or camera == null or mobile == null or touch_layer == null:
-		push_error("Hero, shoulder camera or live mobile touch layer failed to initialize.")
+		push_error("Foundation init diagnostics | world_runtime=%s hero=%s camera=%s mobile=%s touch_layer=%s mobile_hero=%s" % [world_instance != null, hero != null, camera != null, mobile != null, touch_layer != null, mobile._hero != null if mobile != null else false])
 		root.queue_free()
 		await process_frame
 		quit(1)
