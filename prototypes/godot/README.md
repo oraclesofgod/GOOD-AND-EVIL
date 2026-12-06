@@ -10,11 +10,11 @@ Open this folder in Godot 4.4.1 or later and run the main scene.
 
 - Native CharacterBody3D player controller with grounded movement, acceleration, run and jump.
 - Third-person follow camera with mouse/touch look and zoom.
-- Landscape district blockout with road, pavements, lane markings, building massing, window recesses, trees and streetlights.
+- Landscape district with road, pavements, lane markings, building massing, window recesses and trees. The CI build imports and places ten licensed Poly Haven CC0 street-lamp models from the shared asset bundle.
 - Static collision for the ground and building masses.
 - Keyboard and initial touch action controls.
-- First mission HUD marker.
+- District exploration HUD; no fictional mission/contact objective is displayed.
 
 ## Honest scope
 
-This is the first native playable foundation, not the approved final visual target or a release-ready game. The district currently uses generated blockout geometry. Production art assets, rigged player/NPC animation, vehicles, robust virtual joystick, mission interactions, save systems, expanded physics, performance profiling and physical Android/iOS validation remain future acceptance gates. Do not describe this foundation as complete.
+This is the first native playable foundation, not the approved final visual target or a release-ready game. The district currently uses generated blockout geometry. Most district structures and vegetation remain generated blockout geometry. A first real CC0 street-lamp model is integrated through the automated asset pipeline; the apartment facade model is acquired and staged but not yet placed. A production character, rigged NPC animation, vehicles, robust virtual joystick, mission interactions, save systems, expanded physics, performance profiling and physical Android/iOS validation remain future acceptance gates. Do not describe this foundation as complete.
