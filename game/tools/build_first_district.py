@@ -340,6 +340,23 @@ def export_glb(path: Path, collection):
     )
     print(f"Exported {path} ({path.stat().st_size:,} bytes)")
 
+def optimise_texture_memory(mobile: bool):
+    # Mobile district textures are capped at 1K to keep the install and GPU
+    # memory footprint practical without reducing desktop source quality.
+    maximum_dimension = 1024 if mobile else 2048
+    for image in list(bpy.data.images):
+        if image.source != "FILE":
+            continue
+        width, height = image.size
+        longest = max(width, height)
+        if longest <= maximum_dimension or width <= 0 or height <= 0:
+            continue
+        scale = maximum_dimension / float(longest)
+        new_width = max(1, int(round(width * scale)))
+        new_height = max(1, int(round(height * scale)))
+        image.scale(new_width, new_height)
+        print(f"Optimised texture {image.name}: {width}x{height} -> {new_width}x{new_height}")
+
 def build(variant: str):
     reset()
     mobile = variant == "mobile"
@@ -350,6 +367,8 @@ def build(variant: str):
     tree_objects = import_gltf(SOURCE / "island_tree_02" / "island_tree_02_2k.gltf")
     asphalt_objects = import_gltf(SOURCE / "asphalt_01" / "asphalt_01_2k.gltf")
     paver_objects = import_gltf(SOURCE / "concrete_pavers_02" / "concrete_pavers_02_2k.gltf")
+
+    optimise_texture_memory(mobile)
 
     asphalt = find_material("asphalt_01")
     pavers = find_material("concrete_pavers_02")
@@ -438,6 +457,7 @@ def build(variant: str):
     export_glb(OUT / ("district_mobile.glb" if mobile else "district.glb"), build_collection)
     manifest = {
         "variant": variant,
+        "texture_max_dimension": 1024 if mobile else 2048,
         "buildings": len(house_x) * 2,
         "street_lamps": len(lamp_x) * 2,
         "trees": len(tree_x) * 2,
