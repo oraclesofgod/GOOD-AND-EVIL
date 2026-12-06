@@ -1,0 +1,24 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/game_root.gd" id="1_root"]
+[ext_resource type="PackedScene" path="res://scenes/hero.tscn" id="2_hero"]
+[ext_resource type="PackedScene" path="res://scenes/mobile_controls.tscn" id="3_mobile"]
+[ext_resource type="PackedScene" path="res://scenes/world.tscn" id="4_world"]
+
+[node name="GoodAndEvil" type="Node3D"]
+script = ExtResource("1_root")
+hero_scene = ExtResource("2_hero")
+world_scene = ExtResource("4_world")
+presentation_scene = ExtResource("3_mobile")
+
+[node name="World" type="Node3D" parent="."]
+unique_name_in_owner = true
+
+[node name="HeroAnchor" type="Marker3D" parent="World"]
+unique_name_in_owner = true
+
+[node name="WorldAnchor" type="Marker3D" parent="World"]
+unique_name_in_owner = true
+
+[node name="PresentationAnchor" type="Marker3D" parent="."]
+unique_name_in_owner = true
