@@ -169,14 +169,32 @@ func _update_camera() -> void:
 
 func _update_interaction_target() -> void:
     var nearest: Node3D = null
-    var nearest_distance := 3.4
+    var nearest_distance := 3.6
+    var player_forward := -global_transform.basis.z
+    player_forward.y = 0.0
+    player_forward = player_forward.normalized()
     for candidate in get_tree().get_nodes_in_group("interactable"):
         if not candidate is Node3D or not candidate.has_method("interact"):
             continue
-        var distance := global_position.distance_to(candidate.global_position)
-        if distance < nearest_distance:
-            nearest = candidate as Node3D
-            nearest_distance = distance
+        var offset := candidate.global_position - global_position
+        var distance := offset.length()
+        if distance >= nearest_distance:
+            continue
+        var direction := offset.normalized()
+        # Interactions are contextual: the character must be facing the person.
+        if player_forward.dot(direction) < 0.25:
+            continue
+        # Do not allow talking through buildings, walls or other solid world geometry.
+        var ray_start := global_position + Vector3.UP * 1.15
+        var ray_end := candidate.global_position + Vector3.UP * 1.05
+        var query := PhysicsRayQueryParameters3D.create(ray_start, ray_end)
+        query.collision_mask = 1
+        query.exclude = [get_rid(), candidate.get_rid()]
+        var obstruction := get_world_3d().direct_space_state.intersect_ray(query)
+        if not obstruction.is_empty():
+            continue
+        nearest = candidate as Node3D
+        nearest_distance = distance
     interaction_target = nearest
     var next_prompt := str(nearest.get("interaction_prompt")) if nearest != null else ""
     if next_prompt != interaction_prompt:
