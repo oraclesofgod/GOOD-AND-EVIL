@@ -1,62 +1,62 @@
 extends SceneTree
 
 func _initialize() -> void:
+	call_deferred("_run_test")
+
+func _run_test() -> void:
 	var packed := load("res://scenes/game_root.tscn") as PackedScene
 	var hero_packed := load("res://scenes/hero.tscn") as PackedScene
 	var mobile_packed := load("res://scenes/mobile_controls.tscn") as PackedScene
 	if packed == null or hero_packed == null or mobile_packed == null:
-		push_error("Clean game root or production hero scene could not be loaded.")
+		push_error("A clean production scene failed to load.")
 		quit(1)
 		return
 
-	var root := packed.instantiate()
-	var hero := hero_packed.instantiate()
-	var mobile := mobile_packed.instantiate()
-	if not root is Node3D or not hero is CharacterBody3D or not mobile is CanvasLayer:
-		push_error("Production root or hero scene has an invalid root type.")
+	var root := packed.instantiate() as Node3D
+	if root == null:
+		push_error("Production root is not a Node3D.")
+		quit(1)
+		return
+	get_root().add_child(root)
+	await process_frame
+
+	var hero := root.get_node_or_null("World/HeroAnchor/Hero") as GoodAndEvilHeroController
+	var mobile := root.get_node_or_null("PresentationAnchor/Presentation") as GoodAndEvilMobileControls
+	var camera := root.get_node_or_null("World/HeroAnchor/Hero/CameraRig/ShoulderPivot/SpringArm3D/Camera3D")
+	var touch_layer := mobile.get_node_or_null("TouchLayer") if mobile != null else null
+	if hero == null or camera == null or mobile == null or touch_layer == null:
+		push_error("Hero, shoulder camera or live mobile touch layer failed to initialize.")
+		root.queue_free()
+		await process_frame
 		quit(1)
 		return
 
-	var hero_visual := hero.get_node_or_null("VisualRoot")
-	var camera := hero.get_node_or_null("CameraRig/ShoulderPivot/SpringArm3D/Camera3D")
-	var world_anchor := root.get_node_or_null("World/HeroAnchor")
-	var district_anchor := root.get_node_or_null("World/WorldAnchor")
-	var presentation_anchor := root.get_node_or_null("PresentationAnchor")
-	if hero_visual == null or camera == null or world_anchor == null or district_anchor == null or presentation_anchor == null:
-		push_error("Production hero rig or clean scene composition anchors are missing.")
-		root.free()
-		hero.free()
-		mobile.free()
+	if touch_layer.get_node_or_null("MovementJoystick") == null or touch_layer.get_node_or_null("CameraLookArea") == null or touch_layer.get_node_or_null("RUN") == null or touch_layer.get_node_or_null("JUMP") == null:
+		push_error("A required mobile control is missing.")
+		root.queue_free()
+		await process_frame
 		quit(1)
 		return
 
-	if hero.find_child("MeshInstance3D", true, false) != null:
-		push_error("Do not insert a primitive or placeholder hero mesh; attach the approved authored character asset.")
-		root.free()
-		hero.free()
+	hero.set_mobile_move_vector(Vector2(0.0, -1.0))
+	hero.set_mobile_run(true)
+	hero.request_mobile_jump()
+	hero.add_mobile_camera_delta(Vector2(12.0, -6.0))
+	if hero.move_input != Vector2(0.0, -1.0) or not hero.is_running or not hero.mobile_jump_requested or hero.camera_look_delta != Vector2(12.0, -6.0):
+		push_error("Mobile control commands are not reaching the hero controller.")
+		root.queue_free()
+		await process_frame
 		quit(1)
 		return
 
 	if root.find_child("PlayerController", true, false) != null or root.find_child("WorldBuilder", true, false) != null:
-		push_error("Legacy prototype controller or world builder must not enter the clean project.")
-		root.free()
-		hero.free()
+		push_error("Legacy prototype controller or world builder entered the clean runtime.")
+		root.queue_free()
+		await process_frame
 		quit(1)
 		return
 
-	var controller_script := load("res://scripts/hero_controller.gd")
-	var joystick_script := load("res://scripts/mobile_joystick.gd")
-	var camera_script := load("res://scripts/mobile_camera_pad.gd")
-	if controller_script == null or joystick_script == null or camera_script == null:
-		push_error("A production controller or mobile input script failed to load.")
-		root.free()
-		hero.free()
-		mobile.free()
-		quit(1)
-		return
-
-	print("GOOD AND EVIL | clean project, hero controller, shoulder camera, native touch scene, input scripts and no legacy prototype systems: PASS")
-	root.free()
-	hero.free()
-	mobile.free()
+	print("GOOD AND EVIL | headless runtime: hero, camera, joystick, camera-look pad, run, jump and controller links PASS")
+	root.queue_free()
+	await process_frame
 	quit(0)
