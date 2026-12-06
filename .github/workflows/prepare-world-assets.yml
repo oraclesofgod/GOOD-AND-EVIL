@@ -21,7 +21,7 @@ jobs:
   intake-and-build:
     name: Acquire CC0 assets and build the first authored district
     runs-on: ubuntu-24.04
-    timeout-minutes: 50
+    timeout-minutes: 60
     steps:
       - name: Check out project
         uses: actions/checkout@v4
@@ -33,7 +33,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: .build/world-source
-          key: polyhaven-first-district-source-v2
+          key: polyhaven-first-district-source-v3
 
       - name: Download pinned CC0 source assets
         run: python3 game/world-source/fetch_polyhaven_assets.py .build/world-source
@@ -59,6 +59,24 @@ jobs:
           cp .build/district-output/district.glb game/assets/world/golden_hour_district/district.glb
           cp .build/district-output/district_mobile.glb game/assets/world/golden_hour_district/district_mobile.glb
           cp .build/world-source/sunset_jhbcentral/sunset_jhbcentral_2k.hdr game/assets/world/golden_hour_district/sunset_jhbcentral_2k.hdr
+
+      - name: Download pinned Godot editor
+        run: |
+          mkdir -p /tmp/godot
+          if ! curl --fail --location --retry 5 --retry-all-errors --user-agent "GOOD-AND-EVIL-CI/1.0" \
+            https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip \
+            --output /tmp/godot.zip; then
+            curl --fail --location --retry 5 --retry-all-errors --user-agent "GOOD-AND-EVIL-CI/1.0" \
+              https://downloads.tuxfamily.org/godotengine/4.4.1/Godot_v4.4.1-stable_linux.x86_64.zip \
+              --output /tmp/godot.zip
+          fi
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          chmod +x /tmp/godot/Godot_v4.4.1-stable_linux.x86_64
+
+      - name: Import district and validate game scenes
+        run: |
+          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --editor --path game --quit
+          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --path game --script res://tests/foundation_smoke_test.gd
 
       - name: Validate runtime GLB outputs
         run: |

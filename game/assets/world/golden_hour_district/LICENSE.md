@@ -1,8 +1,14 @@
-# District asset provenance
+# First Living District — asset provenance
 
-The golden-hour district GLB files and preview are generated from the project-owned Blender source at `game/tools/build_golden_hour_district.py`.
+The district is assembled from these Poly Haven assets, all published under CC0 1.0:
 
-- Geometry, materials, lighting and scene composition are created by this repository's generator.
-- No third-party model pack or external texture is embedded in the generated district.
-- The generator source is maintained with the game project and is the reproducible source for desktop and mobile variants.
-- Any future third-party assets must receive a separate source and licence record before integration.
+- Modular Urban Apartments Facade — https://polyhaven.com/a/modular_urban_apartments_facade — James Ray Cock.
+- Street Lamp 01 — https://polyhaven.com/a/street_lamp_01 — Josh Dean.
+- Island Tree 02 — https://polyhaven.com/a/island_tree_02 — Rico Cilliers and Rob Tuytel.
+- Joburg Central Sunset HDRI — https://polyhaven.com/a/sunset_jhbcentral — Greg Zaal and Dimitrios Savva.
+- Asphalt 01 — https://polyhaven.com/a/asphalt_01 — Charlotte Baglioni and Dario Barresi.
+- Concrete Pavers 02 — https://polyhaven.com/a/concrete_pavers_02 — Amal Kumar.
+
+Poly Haven's official licence guidance: https://docs.polyhaven.com/en/faq
+
+The buildings are assembled from original facade modules. Road markings, pavements, curbs, planters and the church tower/spire are project-authored scene elements. The environment remains a candidate until the actual running scene passes visual and Android review.

@@ -2,7 +2,7 @@
   "schema_version": 1,
   "project": "GOOD AND EVIL",
   "district": "First Living District",
-  "status": "source_intake_pending_visual_assembly",
+  "status": "assembly_pipeline_running",
   "assets": [
     {
       "id": "modular_urban_apartments_facade",
@@ -14,7 +14,7 @@
       "source": "https://polyhaven.com/a/modular_urban_apartments_facade",
       "role": "primary contemporary apartment facade modules",
       "source_triangle_count": 118215,
-      "status": "candidate_pending_import_and_layout_review"
+      "status": "candidate_pending_visual_review"
     },
     {
       "id": "street_lamp_01",
@@ -26,7 +26,7 @@
       "source": "https://polyhaven.com/a/street_lamp_01",
       "role": "street lighting prop",
       "source_triangle_count": 31000,
-      "status": "candidate_pending_import_and_mobile_lod"
+      "status": "candidate_pending_visual_review"
     },
     {
       "id": "island_tree_02",
@@ -36,9 +36,9 @@
       "license": "CC0 1.0",
       "author": "Rico Cilliers; Rob Tuytel",
       "source": "https://polyhaven.com/a/island_tree_02",
-      "role": "coastal/tropical street vegetation with source LODs",
+      "role": "coastal/tropical street vegetation; decimated for runtime",
       "source_triangle_count": 2000000,
-      "status": "candidate_pending_lod_extraction_and_mobile_review"
+      "status": "candidate_pending_mobile_lod_review"
     },
     {
       "id": "sunset_jhbcentral",
@@ -48,7 +48,7 @@
       "license": "CC0 1.0",
       "author": "Greg Zaal; Dimitrios Savva",
       "source": "https://polyhaven.com/a/sunset_jhbcentral",
-      "role": "warm sunset environment lighting; not a substitute for world geometry",
+      "role": "warm sunset environment and lighting",
       "status": "candidate_pending_lighting_review"
     },
     {
@@ -72,6 +72,18 @@
       "source": "https://polyhaven.com/a/concrete_pavers_02",
       "role": "sidewalk PBR material",
       "status": "candidate_pending_material_review"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "district.glb",
+      "role": "desktop authored district",
+      "status": "generation_pending"
+    },
+    {
+      "id": "district_mobile.glb",
+      "role": "mobile optimised district",
+      "status": "generation_pending"
     }
   ],
   "policy": {

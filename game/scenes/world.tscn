@@ -1,6 +1,16 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scripts/world_runtime.gd" id="1_world"]
+[ext_resource type="Environment" path="res://assets/world/golden_hour_district/environment.tres" id="2_environment"]
 
 [node name="GoldenHourDistrict" type="Node3D"]
 script = ExtResource("1_world")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = ExtResource("2_environment")
+
+[node name="EveningSun" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-32, 25, 0)
+light_color = Color(1, 0.78, 0.62, 1)
+light_energy = 1.15
+shadow_enabled = true

@@ -219,22 +219,23 @@ def build_building(templates, collection, cx, cy, front_rotation, variation=0, n
 
 def build_church(templates, collection, cx, cy):
     # A compact contemporary church assembled from the same real facade kit.
-    build_building(templates, collection, cx, cy, 0.0, 0, "ChurchNave")
+    front_rotation = math.pi
+    build_building(templates, collection, cx, cy, front_rotation, 0, "ChurchNave")
 
     # Bell tower rises from the front-left corner; all wall sections are source modules.
     tower_x = cx - 3.0
-    tower_y = cy + 1.5
+    tower_y = cy - 1.5
     for z in (7.5, 10.5):
         add_module(templates, "wall_window_centered_large_01", f"ChurchTower_Front_{z}",
-                   tower_x, tower_y, 0.0, 1.5, z, collection, 0.0)
+                   tower_x, tower_y, 0.0, 1.5, z, collection, front_rotation)
         add_module(templates, "window_centered_large_01", f"ChurchTower_Glazing_{z}",
-                   tower_x, tower_y, 0.0, 1.5, z, collection, 0.0)
+                   tower_x, tower_y, 0.0, 1.5, z, collection, front_rotation)
         add_module(templates, "wall_standard_standard_01", f"ChurchTower_Back_{z}",
-                   tower_x, tower_y, 0.0, -1.5, z, collection, math.pi)
+                   tower_x, tower_y, 0.0, -1.5, z, collection, front_rotation + math.pi)
         add_module(templates, "wall_standard_standard_01", f"ChurchTower_SideA_{z}",
-                   tower_x, tower_y, -1.5, 0.0, z, collection, math.pi/2)
+                   tower_x, tower_y, -1.5, 0.0, z, collection, front_rotation + math.pi/2)
         add_module(templates, "wall_standard_standard_01", f"ChurchTower_SideB_{z}",
-                   tower_x, tower_y, 1.5, 0.0, z, collection, -math.pi/2)
+                   tower_x, tower_y, 1.5, 0.0, z, collection, front_rotation - math.pi/2)
 
     roof_mat = make_material("ChurchSlateRoof", (0.10,0.13,0.17), 0.42, 0.05)
     trim_mat = make_material("ChurchCrossWhite", (0.92,0.94,0.96), 0.48, 0.0)
@@ -246,8 +247,8 @@ def build_church(templates, collection, cx, cy):
         col.objects.unlink(spire)
     collection.objects.link(spire)
     spire.data.materials.append(roof_mat)
-    create_cross("ChurchTowerCross", (tower_x, tower_y + 0.05, 16.35), 0.22, 1.05, 0.12, collection, trim_mat)
-    create_cross("ChurchFacadeCross", (cx, cy + 4.62, 5.2), 0.28, 1.4, 0.14, collection, trim_mat)
+    create_cross("ChurchTowerCross", (tower_x, tower_y - 0.05, 16.35), 0.22, 1.05, 0.12, collection, trim_mat)
+    create_cross("ChurchFacadeCross", (cx, cy - 4.62, 5.2), 0.28, 1.4, 0.14, collection, trim_mat)
 
 def configure_world(hdri_path: Path):
     world = bpy.data.worlds.new("Golden Hour District World")
@@ -320,8 +321,8 @@ def build(variant: str):
     facade_objects = import_gltf(SOURCE / "modular_urban_apartments_facade" / "modular_urban_apartments_facade_2k.gltf")
     lamp_objects = import_gltf(SOURCE / "street_lamp_01" / "street_lamp_01_2k.gltf")
     tree_objects = import_gltf(SOURCE / "island_tree_02" / "island_tree_02_2k.gltf")
-    import_gltf(SOURCE / "asphalt_01" / "asphalt_01_2k.gltf")
-    import_gltf(SOURCE / "concrete_pavers_02" / "concrete_pavers_02_2k.gltf")
+    asphalt_objects = import_gltf(SOURCE / "asphalt_01" / "asphalt_01_2k.gltf")
+    paver_objects = import_gltf(SOURCE / "concrete_pavers_02" / "concrete_pavers_02_2k.gltf")
 
     asphalt = find_material("asphalt_01")
     pavers = find_material("concrete_pavers_02")
@@ -373,8 +374,8 @@ def build(variant: str):
             )
 
     # A custom church landmark at the existing mission/checkpoint location.
-    build_church(templates, build_collection, 47.0, -26.0)
-    make_plane("ChurchPlaza", (47.0,-26.0,0.09), 18.0, 16.0, build_collection, pavers, 9, 8)
+    build_church(templates, build_collection, 47.0, 26.0)
+    make_plane("ChurchPlaza", (47.0,19.5,0.09), 18.0, 6.0, build_collection, pavers, 9, 3)
 
     # Repeated real street lamps with warm emissive bulbs.
     lamp_x = [-42.0,-18.0,6.0,30.0,50.0] if not mobile else [-30.0,0.0,30.0]
@@ -396,14 +397,16 @@ def build(variant: str):
                  (0.65,12.0,0.64), build_collection, curb_mat, 0.08)
 
     # Retain the sunset HDRI for the Godot WorldEnvironment and for this preview.
-    configure_world(SOURCE / "sunset_jhbcentral" / "sunset_jhbcentral_2k.hdr")
-    render_preview(OUT / f"district_preview_{variant}.png")
-
-    # Keep source template objects out of the exported runtime scene.
-    for obj in templates:
+    # Keep all imported source-kit display objects hidden; only their duplicated,
+    # assembled pieces are visible in the rendered district.
+    source_objects = templates + asphalt_objects + paver_objects
+    for obj in source_objects:
         if obj.name in bpy.data.objects:
             obj.hide_render = True
             obj.hide_viewport = True
+
+    configure_world(SOURCE / "sunset_jhbcentral" / "sunset_jhbcentral_2k.hdr")
+    render_preview(OUT / f"district_preview_{variant}.png")
 
     export_glb(OUT / ("district_mobile.glb" if mobile else "district.glb"), build_collection)
     manifest = {
