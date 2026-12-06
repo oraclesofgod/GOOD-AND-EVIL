@@ -10,6 +10,7 @@ var _run_button: Button
 var _jump_button: Button
 var _interact_button: Button
 var _brake_button: Button
+var _wave_button: Button
 
 func _ready() -> void:
 	_hero = get_node_or_null(hero_path) as GoodAndEvilHeroController
@@ -70,6 +71,10 @@ func _build_controls() -> void:
 	_brake_button.button_up.connect(func(): _hero.set_mobile_vehicle_brake(false))
 	layer.add_child(_brake_button)
 
+	_wave_button = _make_action_button("WAVE", Vector2(-120.0, -320.0), Vector2(82.0, 72.0))
+	_wave_button.button_down.connect(_hero.request_social_wave)
+	layer.add_child(_wave_button)
+
 func _make_action_button(caption: String, offset: Vector2, dimensions: Vector2) -> Button:
 	var button := Button.new()
 	button.name = caption
@@ -116,5 +121,7 @@ func _on_look_delta(value: Vector2) -> void:
 func _on_vehicle_mode_changed(active: bool) -> void:
 	if _brake_button != null:
 		_brake_button.visible = active
+	if _wave_button != null:
+		_wave_button.visible = not active
 	if not active and _hero != null:
 		_hero.set_mobile_vehicle_brake(false)
