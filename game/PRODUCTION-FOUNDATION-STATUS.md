@@ -2,27 +2,33 @@
 
 Status: **CANDIDATE ONLY — VISUAL FOUNDATION NOT APPROVED**
 
-This `game/` directory is the clean native-project candidate carried into `production/visual-foundation-reset`. It is not yet the approved production foundation.
+## Retained for technical review
 
-## Retain for review
-
-- Third-person character controller and shoulder-camera rig.
+- Third-person controller and shoulder-camera rig.
 - Mobile touch-control scenes and input routing.
-- Interaction, mission, checkpoint, and local-save systems.
-- GLB visual loader and asset manifest structure.
+- Interaction, mission, checkpoint and local-save systems.
+- GLB visual loader and asset-manifest structure.
 
-These systems must be tested in the context of the approved character and environment before they are accepted.
+None is accepted as production-ready until it passes project import, runtime, gameplay and Android tests.
 
-## Blocked
+## Visual blockers
 
-- Hero GLBs: pending visual inspection, full licence verification, animation/deformation review, and Android profiling.
-- District GLBs: missing from the audited branch.
-- Procedural district generator: frozen and not approved for final art.
-- CI smoke test: currently failing; do not call the candidate build healthy.
-- Android package and Pixel 6a performance: not yet demonstrated by this audit.
+- Hero GLBs: present in the repository but not visually inspected in the actual game, not proven to be the required custom character, and not accompanied by a complete, verified source chain.
+- Environment: no approved district GLBs are present in the audited tree.
+- The current Blender district generator creates an art blockout from primitive geometry. It is frozen and cannot be accepted as final art.
+- Custom hoodie, cross garment, clothing details, face, hair and animation quality remain unapproved.
+- Android package and Pixel 6a performance have not been demonstrated.
 
-## Important distinction
+## Provenance caution
 
-The capsule in `scenes/hero.tscn` is a physics collider. The visible character is loaded from the configured GLB path. If the GLB is absent or fails to load, the visual root remains empty by design. Do not substitute a visible capsule or generic mannequin and call it the protagonist.
+A legacy Three.js asset-fetch script downloads a separate model called “Casual Man” from vinish.dev under CC BY 4.0. The current repository does not prove that the two hero GLBs in `game/assets/hero/` are derived from that model. Do not transfer that credit or licence record to the hero GLBs without verifying their embedded metadata and exact derivation.
 
-The candidate project may be rebuilt or reorganised if its current structure prevents the approved visual result. Existing code is not entitled to survive merely because it exists.
+The existing hero licence note previously mentioned other source claims. Those claims are not backed by the required source files and evidence in this branch. They remain unverified.
+
+## Capsule distinction
+
+The capsule in `scenes/hero.tscn` is a physics collider. It is not a character model and must not be rendered or presented as the protagonist.
+
+## Acceptance
+
+The candidate becomes the production foundation only after an approved character and authored district are integrated, tested in motion, and validated on a representative Android device.
