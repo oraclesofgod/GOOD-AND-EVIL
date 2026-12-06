@@ -43,9 +43,14 @@ jobs:
 
       - name: Download pinned Godot editor
         run: |
-          curl --fail --location --retry 3 \
+          mkdir -p /tmp/godot
+          if ! curl --fail --location --retry 5 --retry-all-errors --user-agent "GOOD-AND-EVIL-CI/1.0" \
             https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip \
-            --output /tmp/godot.zip
+            --output /tmp/godot.zip; then
+            curl --fail --location --retry 5 --retry-all-errors --user-agent "GOOD-AND-EVIL-CI/1.0" \
+              https://downloads.tuxfamily.org/godotengine/4.4.1/Godot_v4.4.1-stable_linux.x86_64.zip \
+              --output /tmp/godot.zip
+          fi
           unzip -q /tmp/godot.zip -d /tmp/godot
           chmod +x /tmp/godot/Godot_v4.4.1-stable_linux.x86_64
 
