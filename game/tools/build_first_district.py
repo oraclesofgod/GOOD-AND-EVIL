@@ -10,7 +10,7 @@ import json
 import math
 import sys
 from pathlib import Path
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 if len(args) < 3:
@@ -118,29 +118,44 @@ def create_cross(name, center, width, height, thickness, collection, material, r
     make_box(name + "_horizontal", place(0,height*0.12), (height*0.62, thickness, width), collection, material, 0.035)
 
 def duplicate_module(template, name, position, collection, rotation_z=0.0, scale=1.0):
-    # Preserve the source node's complete transform relative to its imported
-    # glTF scene root. The mesh kit uses nested nodes; decomposing matrix_world
-    # loses parent-space offsets/shear and detaching only the mesh scatters
-    # facade pieces. Bake the root-relative matrix into a private mesh copy.
+    # Duplicate the complete authored module hierarchy. Several Poly Haven
+    # facade modules are Empty roots with multiple child meshes; copying only
+    # the root mesh silently drops doors, glazing, trim and wall sections.
     bpy.context.view_layer.update()
-    source_root = template
-    while source_root.parent is not None:
-        source_root = source_root.parent
-    root_inverse = source_root.matrix_world.inverted_safe()
-    relative_transform = root_inverse @ template.matrix_world
+    source_scene_root = template
+    while source_scene_root.parent is not None:
+        source_scene_root = source_scene_root.parent
+    root_relative = source_scene_root.matrix_world.inverted_safe() @ template.matrix_world
 
-    obj = template.copy()
-    if template.data:
-        obj.data = template.data.copy()
-        obj.data.transform(relative_transform)
-        obj.data.update()
-    obj.name = name
-    collection.objects.link(obj)
-    obj.parent = None
-    obj.location = Vector(position)
-    obj.rotation_euler = (0.0, 0.0, rotation_z)
-    obj.scale = (scale, scale, scale)
-    return obj
+    instance_transform = (
+        Matrix.Translation(Vector(position))
+        @ Matrix.Rotation(rotation_z, 4, "Z")
+        @ Matrix.Diagonal(Vector((scale, scale, scale, 1.0)))
+        @ root_relative
+    )
+    instance_root = bpy.data.objects.new(f"{name}_InstanceRoot", None)
+    collection.objects.link(instance_root)
+    instance_root.empty_display_type = "PLAIN_AXES"
+    instance_root.matrix_world = instance_transform
+
+    hierarchy = [template] + list(template.children_recursive)
+    source_inverse = template.matrix_world.inverted_safe()
+    root_copy = None
+    for index, source in enumerate(hierarchy):
+        duplicate = source.copy()
+        if source.data is not None:
+            duplicate.data = source.data.copy()
+        duplicate.name = name if index == 0 else f"{name}_{source.name}"
+        collection.objects.link(duplicate)
+        duplicate.parent = instance_root
+        if index == 0:
+            duplicate.matrix_basis = Matrix.Identity(4)
+            root_copy = duplicate
+        else:
+            relative_to_module = source_inverse @ source.matrix_world
+            duplicate.matrix_world = instance_root.matrix_world @ relative_to_module
+
+    return root_copy
 
 def local_to_world(cx, cy, dx, dy, z, rotation):
     c, s = math.cos(rotation), math.sin(rotation)
@@ -381,7 +396,7 @@ def export_glb(path: Path, collection):
 def optimise_texture_memory(mobile: bool):
     # Mobile district textures are capped at 1K to keep the install and GPU
     # memory footprint practical without reducing desktop source quality.
-    maximum_dimension = 1024 if mobile else 2048
+    maximum_dimension = 768 if mobile else 1024
     for image in list(bpy.data.images):
         if image.source != "FILE":
             continue
@@ -417,7 +432,7 @@ def build(variant: str):
     templates = facade_objects + lamp_objects + tree_objects
     # Use a mobile-friendly source tree mesh while retaining its photographed material.
     decimate = tree.modifiers.new("District vegetation LOD", "DECIMATE")
-    decimate.ratio = 0.025 if mobile else 0.085
+    decimate.ratio = 0.015 if mobile else 0.035
     bpy.context.view_layer.objects.active = tree
     tree.select_set(True)
     bpy.ops.object.modifier_apply(modifier=decimate.name)
@@ -495,7 +510,7 @@ def build(variant: str):
     export_glb(OUT / ("district_mobile.glb" if mobile else "district.glb"), build_collection)
     manifest = {
         "variant": variant,
-        "texture_max_dimension": 1024 if mobile else 2048,
+        "texture_max_dimension": 768 if mobile else 1024,
         "buildings": len(house_x) * 2,
         "street_lamps": len(lamp_x) * 2,
         "trees": len(tree_x) * 2,
