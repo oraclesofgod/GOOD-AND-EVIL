@@ -74,6 +74,8 @@ func _run_scene_test() -> void:
     var imported_lamp_models := game.get_tree().get_nodes_in_group("polyhaven_street_lamp").size()
     var imported_facade_pieces := game.get_tree().get_nodes_in_group("polyhaven_facade_piece").size()
     var tree_foliage_clusters := game.get_tree().get_nodes_in_group("tree_foliage_cluster").size()
+    var city_architecture_details := game.get_tree().get_nodes_in_group("city_architecture_detail").size()
+    var residential_landscaping := game.get_tree().get_nodes_in_group("residential_landscaping").size()
     var pbr_surface_nodes := game.get_tree().get_nodes_in_group("polyhaven_pbr_surface")
     var pbr_material_surfaces := pbr_surface_nodes.size()
     var loaded_pbr_texture_sets := 0
@@ -85,11 +87,13 @@ func _run_scene_test() -> void:
         for child in district.get_children():
             if child is StaticBody3D:
                 solid_world_objects += 1
-    print("TEST interactables=", interactable_nodes.size(), " solid_world_objects=", solid_world_objects, " imported_lamp_models=", imported_lamp_models, " facade_pieces=", imported_facade_pieces, " foliage_clusters=", tree_foliage_clusters, " pedestrians=", pedestrian_nodes.size(), " animated_pedestrians=", animated_pedestrians, " pbr_material_surfaces=", pbr_material_surfaces, " loaded_pbr_texture_sets=", loaded_pbr_texture_sets)
+    print("TEST interactables=", interactable_nodes.size(), " solid_world_objects=", solid_world_objects, " imported_lamp_models=", imported_lamp_models, " facade_pieces=", imported_facade_pieces, " foliage_clusters=", tree_foliage_clusters, " city_architecture_details=", city_architecture_details, " residential_landscaping=", residential_landscaping, " pedestrians=", pedestrian_nodes.size(), " animated_pedestrians=", animated_pedestrians, " pbr_material_surfaces=", pbr_material_surfaces, " loaded_pbr_texture_sets=", loaded_pbr_texture_sets)
     valid = valid and solid_world_objects >= 30
     valid = valid and imported_lamp_models >= 8
     valid = valid and imported_facade_pieces >= 90
     valid = valid and tree_foliage_clusters >= 100
+    valid = valid and city_architecture_details >= 500
+    valid = valid and residential_landscaping >= 36
     valid = valid and pedestrian_nodes.size() == 4
     valid = valid and animated_pedestrians == 4
     valid = valid and interactable_nodes.size() == 4
@@ -119,5 +123,5 @@ func _run_scene_test() -> void:
         push_error("Native scene is missing a required player, camera, district or HUD node")
         quit(1)
         return
-    print("GOOD AND EVIL | native scene, rigged player, four animated pedestrians with proximity interaction, layered tree canopies, camera, collisions, HUD, CC0 architecture and PBR: PASS")
+    print("GOOD AND EVIL | native scene, rigged player, four animated pedestrians with proximity interaction, layered tree canopies, detailed residential frontages, landscaping, camera, collisions, HUD, CC0 architecture and PBR: PASS")
     quit(0)
