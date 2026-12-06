@@ -86,7 +86,10 @@ func _make_blocks() -> void:
                     _box("Window recess", Vector3(wx, wy, z - 7.58), Vector3(1.45, 1.15, 0.08), Color(0.055, 0.09, 0.12))
                     _box("Window glass", Vector3(wx, wy, z - 7.66), Vector3(1.22, 0.91, 0.035), Color(0.19, 0.31, 0.38))
             _tree(side * 11.8, z - 5.0)
-            _tree(side * 11.8, z + 5.5)
+            if i % 2 == 0:
+                _palm_tree(side * 11.8, z + 5.5)
+            else:
+                _tree(side * 11.8, z + 5.5)
     if facade_kit != null:
         facade_kit.free()
 
@@ -173,6 +176,112 @@ func _tree(x: float, z: float) -> void:
     crown_collision.shape = crown_shape
     crown_body.add_child(crown_collision)
     add_child(crown_body)
+
+# Tall street palms break up the rounded ornamental canopy and establish a warmer
+# coastal-city skyline. Fronds are built from tapered, low-poly leaflets.
+func _palm_tree(x: float, z: float) -> void:
+    var bark := StandardMaterial3D.new()
+    bark.albedo_color = Color(0.31, 0.22, 0.14)
+    bark.roughness = 0.94
+    var trunk := MeshInstance3D.new()
+    trunk.name = "Palm trunk"
+    var trunk_mesh := CylinderMesh.new()
+    trunk_mesh.top_radius = 0.16
+    trunk_mesh.bottom_radius = 0.34
+    trunk_mesh.height = 6.9
+    trunk_mesh.radial_segments = 12
+    trunk.mesh = trunk_mesh
+    trunk.position = Vector3(x, 3.45, z)
+    trunk.material_override = bark
+    trunk.add_to_group("palm_tree")
+    add_child(trunk)
+
+    # Subtle growth rings give the trunk a segmented palm surface.
+    for ring in range(9):
+        var band := MeshInstance3D.new()
+        band.name = "Palm trunk growth ring"
+        var band_mesh := CylinderMesh.new()
+        band_mesh.top_radius = 0.235 - float(ring) * 0.008
+        band_mesh.bottom_radius = 0.235 - float(ring) * 0.008
+        band_mesh.height = 0.045
+        band_mesh.radial_segments = 12
+        band.mesh = band_mesh
+        band.position = Vector3(x, 0.55 + float(ring) * 0.72, z)
+        band.material_override = bark
+        band.add_to_group("palm_tree_detail")
+        add_child(band)
+
+    var leaf_materials: Array[StandardMaterial3D] = []
+    for shade in [Color(0.075, 0.25, 0.12), Color(0.10, 0.32, 0.15), Color(0.16, 0.37, 0.18)]:
+        var leaf_material := StandardMaterial3D.new()
+        leaf_material.albedo_color = shade
+        leaf_material.roughness = 0.91
+        leaf_materials.append(leaf_material)
+
+    var crown := Vector3(x, 6.82, z)
+    for frond in range(6):
+        var angle := TAU * float(frond) / 6.0 + 0.22
+        var radial := Vector3(cos(angle), 0.0, sin(angle))
+        var lateral := Vector3(-sin(angle), 0.0, cos(angle))
+        var previous := crown
+        for segment in range(1, 4):
+            var t := float(segment) / 3.0
+            var point := crown + radial * (3.0 * t) + Vector3(0.0, -1.25 * t * t, 0.0)
+            _palm_stem_segment(previous, point, leaf_materials[frond % leaf_materials.size()], 0.075 - t * 0.035)
+            previous = point
+        for leaflet in range(1, 6):
+            var t := float(leaflet) / 6.0
+            var spine_point := crown + radial * (3.0 * t) + Vector3(0.0, -1.25 * t * t, 0.0)
+            var length := 1.15 * sin(PI * t) + 0.28
+            for edge in [-1.0, 1.0]:
+                var end_point := spine_point + radial * (length * 0.72) + lateral * (edge * length * 0.42) + Vector3(0.0, -length * 0.72, 0.0)
+                _palm_leaflet(spine_point, end_point, leaf_materials[(frond + leaflet) % leaf_materials.size()])
+
+    var trunk_body := StaticBody3D.new()
+    trunk_body.name = "Palm trunk collision"
+    trunk_body.position = Vector3(x, 3.45, z)
+    var trunk_collision := CollisionShape3D.new()
+    var trunk_shape := CylinderShape3D.new()
+    trunk_shape.radius = 0.34
+    trunk_shape.height = 6.9
+    trunk_collision.shape = trunk_shape
+    trunk_body.add_child(trunk_collision)
+    add_child(trunk_body)
+
+
+func _palm_stem_segment(start_point: Vector3, end_point: Vector3, material: StandardMaterial3D, radius: float) -> void:
+    var direction := end_point - start_point
+    var stem := MeshInstance3D.new()
+    stem.name = "Palm frond spine"
+    var mesh := CylinderMesh.new()
+    mesh.top_radius = radius * 0.55
+    mesh.bottom_radius = radius
+    mesh.height = direction.length()
+    mesh.radial_segments = 6
+    stem.mesh = mesh
+    stem.position = (start_point + end_point) * 0.5
+    stem.quaternion = Quaternion(Vector3.UP, direction.normalized())
+    stem.material_override = material
+    stem.add_to_group("palm_frond_spine")
+    add_child(stem)
+
+
+func _palm_leaflet(start_point: Vector3, end_point: Vector3, material: StandardMaterial3D) -> void:
+    var direction := end_point - start_point
+    var leaf := MeshInstance3D.new()
+    leaf.name = "Palm frond leaflet"
+    var mesh := CylinderMesh.new()
+    mesh.top_radius = 0.012
+    mesh.bottom_radius = 0.055
+    mesh.height = direction.length()
+    mesh.radial_segments = 5
+    leaf.mesh = mesh
+    leaf.position = (start_point + end_point) * 0.5
+    leaf.quaternion = Quaternion(Vector3.UP, direction.normalized())
+    leaf.material_override = material
+    leaf.add_to_group("palm_frond_leaflet")
+    add_child(leaf)
+
 
 func _tree_foliage_cluster(cluster_position: Vector3, cluster_scale: Vector3, color: Color) -> void:
     var crown := MeshInstance3D.new()
