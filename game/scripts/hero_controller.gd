@@ -29,6 +29,7 @@ var _current_interactable: Node
 var _visual_root: Node3D
 var _animation_tree: AnimationTree
 var _camera_rig: Node3D
+var _social_action_requested: String = ""
 
 func _ready() -> void:
 	add_to_group("player")
@@ -51,6 +52,15 @@ func set_mobile_run(active: bool) -> void:
 
 func request_mobile_jump() -> void:
 	mobile_jump_requested = true
+
+## Public hook for touch UI and interaction systems.
+## Social animations only begin while the hero is standing still.
+func request_social_wave() -> bool:
+	if Vector2(velocity.x, velocity.z).length() > 0.2 or not is_on_floor():
+		return false
+	if _visual_root == null or not _visual_root.has_method("play_social_action"):
+		return false
+	return bool(_visual_root.call("play_social_action", "wave"))
 
 func _find_interactable() -> Node:
 	var camera := get_viewport().get_camera_3d()
@@ -86,6 +96,8 @@ func try_interact() -> bool:
 func _physics_process(delta: float) -> void:
 	if Input.is_action_just_pressed("interact"):
 		try_interact()
+	if InputMap.has_action("social_wave") and Input.is_action_just_pressed("social_wave"):
+		request_social_wave()
 	var input_vector := move_input
 	if input_vector == Vector2.ZERO:
 		input_vector = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
