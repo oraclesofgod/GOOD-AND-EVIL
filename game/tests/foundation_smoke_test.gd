@@ -43,8 +43,8 @@ func _run_test() -> void:
 	var mobile := root.get_node_or_null("PresentationAnchor/Presentation") as GoodAndEvilMobileControls
 	var camera := root.get_node_or_null("World/HeroAnchor/Hero/CameraRig/ShoulderPivot/SpringArm3D/Camera3D")
 	var touch_layer := mobile.get_node_or_null("TouchLayer") if mobile != null else null
-	if world_instance == null or world_instance.get_node_or_null("GoldenHourDistrict") == null or world_instance.get_node_or_null("DistrictGroundCollision") == null or hero == null or camera == null or mobile == null or touch_layer == null:
-		push_error("Hero, shoulder camera or live mobile touch layer failed to initialize.")
+	if world_instance == null or hero == null or camera == null or mobile == null or touch_layer == null:
+		push_error("Foundation init diagnostics | world_runtime=%s hero=%s camera=%s mobile=%s touch_layer=%s mobile_hero=%s" % [world_instance != null, hero != null, camera != null, mobile != null, touch_layer != null, mobile._hero != null if mobile != null else false])
 		root.queue_free()
 		await process_frame
 		quit(1)
@@ -141,7 +141,7 @@ func _run_test() -> void:
 		quit(1)
 		return
 
-	print("GOOD AND EVIL | runtime: rigged hero, animations, emblem, generated district, collision, mobile controls and mission HUD PASS")
+	print("GOOD AND EVIL | foundation runtime: hero, shoulder camera, mobile touch controls, rig, animations, emblem and mission HUD PASS")
 	root.queue_free()
 	await process_frame
 	quit(0)

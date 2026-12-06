@@ -37,7 +37,8 @@ jobs:
       - name: Install Blender
         run: |
           sudo apt-get update
-          sudo apt-get install -y blender
+          sudo apt-get install -y blender python3-numpy
+          blender --background --python-expr "import numpy; print('Blender NumPy dependency:', numpy.__version__)"
           blender --version
       - name: Build desktop district
         run: |
@@ -80,7 +81,7 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v4
         with:
-          ref: production/rebuild-foundation
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - name: Install Godot 4.4.1
         run: |
           curl --fail --location --retry 3 \
