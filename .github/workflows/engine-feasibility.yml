@@ -21,11 +21,17 @@ concurrency:
 jobs:
   godot-headless:
     name: Godot 4 headless validation
+    needs: threejs-browser
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - name: Check out source
         uses: actions/checkout@v4
+      - name: Download licensed Poly Haven models
+        uses: actions/download-artifact@v4
+        with:
+          name: good-and-evil-polyhaven-native-assets
+          path: prototypes/godot/assets/polyhaven
       - name: Download pinned Godot editor
         run: |
           curl --fail --location --retry 3 \
@@ -59,6 +65,16 @@ jobs:
       - name: Acquire licensed Poly Haven district assets
         working-directory: prototypes/threejs
         run: node scripts/fetch-polyhaven-assets.mjs
+      - name: Package licensed native 3D models
+        uses: actions/upload-artifact@v4
+        with:
+          name: good-and-evil-polyhaven-native-assets
+          path: |
+            prototypes/threejs/public/assets/polyhaven/manifest.json
+            prototypes/threejs/public/assets/polyhaven/street_lamp_01/**
+            prototypes/threejs/public/assets/polyhaven/modular_urban_apartments_facade/**
+          if-no-files-found: error
+          retention-days: 7
       - name: Build production preview
         working-directory: prototypes/threejs
         run: npm run build
