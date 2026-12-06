@@ -551,7 +551,7 @@ func _make_residential_frontages() -> void:
             var z := -94.0 + float(i) * 23.0
             var width := 11.0 + float(i % 3)
             var height := 5.5 + float(i % 3) * 1.3
-            var face_x := side * 17.0
+            var face_x: float = side * 17.0
             var facade_x: float = face_x - side * 0.11
             var upper_y := minf(height - 1.25, 4.25)
             # Deep-set street-facing windows with frames, sills and lintels.
