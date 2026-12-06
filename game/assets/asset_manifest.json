@@ -7,10 +7,10 @@
     {
       "id": "hero_primary",
       "category": "character",
-      "runtime_path": "res://assets/characters/hero/hero.glb",
+      "runtime_path": "res://assets/hero/good_and_evil_hero.glb",
       "status": "blocked_pending_authored_asset",
       "required": true,
-      "license_record": "res://assets/characters/hero/LICENSE.md",
+      "license_record": "res://assets/hero/LICENSE.md",
       "acceptance": [
         "approved_identity",
         "rigged_skeleton",
