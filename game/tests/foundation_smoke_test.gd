@@ -27,6 +27,8 @@ const REQUIRED_SCRIPTS := [
 	"res://scripts/world_collectible.gd",
 	"res://scripts/world_interactable.gd",
 	"res://scripts/world_runtime.gd",
+	"res://scripts/world_door.gd",
+	"res://scripts/vehicle_controller.gd",
 ]
 
 func _initialize() -> void:
@@ -44,6 +46,31 @@ func _run_test() -> void:
 		var script := load(script_path) as Script
 		if script == null:
 			errors.append("Could not parse/load script: %s" % script_path)
+
+	# Verify lockable door interaction exposes correct state and refuses locked use.
+	var door := Node3D.new()
+	door.set_script(load("res://scripts/world_door.gd"))
+	var hinge := Node3D.new()
+	hinge.name = "Hinge"
+	door.add_child(hinge)
+	root.add_child(door)
+	await process_frame
+	if String(door.call("get_interaction_label")) != "Open door":
+		errors.append("Unlocked door did not expose its open action")
+	door.call("set_locked", true)
+	if String(door.call("get_interaction_label")) != "Locked":
+		errors.append("Locked door did not expose locked state")
+	var actor := Node3D.new()
+	root.add_child(actor)
+	if bool(door.call("interact", actor)):
+		errors.append("Locked door accepted an interaction")
+	door.call("set_locked", false)
+	if not bool(door.call("interact", actor)):
+		errors.append("Unlocked door refused to open")
+	if String(door.call("get_interaction_label")) != "Close door":
+		errors.append("Door did not transition to open state")
+	door.queue_free()
+	actor.queue_free()
 
 	# Verify durable story state: first decision wins, flags can change independently.
 	var decision_id := "smoke_test_first_choice"
