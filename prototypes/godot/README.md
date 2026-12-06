@@ -12,8 +12,8 @@ Open this folder in Godot 4.4.1 or later and run the main scene.
 - Third-person follow camera with mouse/touch look and zoom.
 - Landscape district with road, pavements, lane markings, building massing, window recesses and trees. The CI build imports ten licensed Poly Haven CC0 street-lamp models and assembles real modular apartment window-and-wall facade sections from the CC0 facade kit.
 - Static collision for the ground and building masses.
-- Four ambient pedestrians use the rigged character and walk animation, patrolling defined sidewalk routes.
-- Keyboard and initial touch action controls.
+- Four ambient pedestrians use the rigged character and walk animation, patrolling defined sidewalk routes. Each is a proximity interaction target; the player receives a contextual TALK prompt and can interact with E on desktop or the mobile TALK control.
+- Keyboard and initial touch action controls, including the contextual interaction action.
 - Automated native screenshot capture runs in CI alongside scene and animation smoke tests.
 - District exploration HUD; no fictional mission/contact objective is displayed.
 
