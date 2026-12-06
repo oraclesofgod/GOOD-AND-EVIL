@@ -3,14 +3,16 @@ extends SceneTree
 func _initialize() -> void:
 	var packed := load("res://scenes/game_root.tscn") as PackedScene
 	var hero_packed := load("res://scenes/hero.tscn") as PackedScene
-	if packed == null or hero_packed == null:
+	var mobile_packed := load("res://scenes/mobile_controls.tscn") as PackedScene
+	if packed == null or hero_packed == null or mobile_packed == null:
 		push_error("Clean game root or production hero scene could not be loaded.")
 		quit(1)
 		return
 
 	var root := packed.instantiate()
 	var hero := hero_packed.instantiate()
-	if not root is Node3D or not hero is CharacterBody3D:
+	var mobile := mobile_packed.instantiate()
+	if not root is Node3D or not hero is CharacterBody3D or not mobile is CanvasLayer:
 		push_error("Production root or hero scene has an invalid root type.")
 		quit(1)
 		return
@@ -24,6 +26,7 @@ func _initialize() -> void:
 		push_error("Production hero rig or clean scene composition anchors are missing.")
 		root.free()
 		hero.free()
+		mobile.free()
 		quit(1)
 		return
 
@@ -41,7 +44,19 @@ func _initialize() -> void:
 		quit(1)
 		return
 
-	print("GOOD AND EVIL | clean project, dedicated hero controller, shoulder camera rig, authored-asset boundary and no legacy prototype systems: PASS")
+	var controller_script := load("res://scripts/hero_controller.gd")
+	var joystick_script := load("res://scripts/mobile_joystick.gd")
+	var camera_script := load("res://scripts/mobile_camera_pad.gd")
+	if controller_script == null or joystick_script == null or camera_script == null:
+		push_error("A production controller or mobile input script failed to load.")
+		root.free()
+		hero.free()
+		mobile.free()
+		quit(1)
+		return
+
+	print("GOOD AND EVIL | clean project, hero controller, shoulder camera, native touch scene, input scripts and no legacy prototype systems: PASS")
 	root.free()
 	hero.free()
+	mobile.free()
 	quit(0)
