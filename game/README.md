@@ -1,25 +1,25 @@
 # GOOD AND EVIL — Clean Production Game
 
-This directory is the new game project. It is deliberately separate from `prototypes/`.
+This directory is the new game project. It is deliberately separate from prototypes/.
 
-## Non-negotiable rebuild boundary
-
-- `prototypes/threejs` and `prototypes/godot` are historical reference/test material only.
-- No prototype player controller, world builder, HUD, scene hierarchy or procedural blockout is imported into this project.
-- The new game is assembled from authored, production-ready scenes and assets.
+## Rebuild boundary
+- prototypes/threejs and prototypes/godot are historical reference/test material only.
+- No prototype player controller, world builder, HUD, scene hierarchy or procedural blockout is imported.
+- New gameplay is assembled from authored scenes and assets.
 - No primitive capsule, generic stock hero, greybox city or procedural-box substitute may be presented as the target experience.
-- The project remains an honest foundation until the real hero, authored environment, gameplay systems and mobile validation are delivered.
 
-## Scene composition
+## Current implemented systems
+- Independent Godot 4.4 project and composition root.
+- Dedicated third-person CharacterBody3D controller with camera-relative walk/run/jump.
+- Shoulder camera rig and explicit authored-asset VisualRoot.
+- Touch movement joystick, camera-look surface, hold-to-run and jump controls.
+- Asset manifest and production asset acceptance pipeline.
+- Automated headless import and foundation smoke test.
 
-- `scenes/game_root.tscn`: clean composition root.
-- `scripts/game_root.gd`: loads authored hero, world and presentation scenes through explicit scene slots.
-- Future authored scene boundaries: hero, district, traffic, pedestrians, mission systems, camera rig, mobile controls and HUD.
+## Remaining production blockers
+- Final original rigged hero model, textures, LODs and animation set.
+- Authored, coherent district environment and traffic/pedestrian content.
+- Final presentation/HUD, mission systems, audio and gameplay loop.
+- Android device profiling and visual acceptance.
 
-## Visual acceptance
-
-The approved golden-hour street reference remains the art-direction anchor. The protagonist must be the visual focal point and retain the approved black hoodie, large white cross, dark jeans, chain details and white sneakers. Environment, character, lighting, materials, camera and interface must be reviewed together in a real-time gameplay capture.
-
-## Current status
-
-The clean project shell and composition boundary are committed. It is **not** a playable milestone and contains no final character or city assets yet. Do not merge or call it complete until the integrated production scene exists and passes visual and device acceptance.
+The project is not a completed game milestone until the hero and environment are integrated, tested in motion and validated on a representative Android device.
