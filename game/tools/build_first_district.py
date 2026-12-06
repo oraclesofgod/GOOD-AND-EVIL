@@ -217,6 +217,29 @@ def build_building(templates, collection, cx, cy, front_rotation, variation=0, n
         add_module(templates, "base_standard_01", f"{name}_Base_{index}", cx, cy, dx, front_y, 0.38, collection, front_rotation)
         add_module(templates, "cornice_standard_standard_01", f"{name}_Cornice_{index}", cx, cy, dx, front_y, 6.0, collection, front_rotation)
 
+    # Ground-floor shopfronts give the street a lived-in rhythm instead of
+    # presenting every building as an identical residential shell.
+    awning_colors = [
+        (0.62, 0.16, 0.10),
+        (0.12, 0.29, 0.34),
+        (0.72, 0.49, 0.19),
+    ]
+    for index, dx in enumerate(xs):
+        color = awning_colors[(index + variation) % len(awning_colors)]
+        material_name = f"ShopAwning_{(index + variation) % len(awning_colors)}"
+        awning_mat = bpy.data.materials.get(material_name) or make_material(material_name, color, 0.72)
+        awning_center = local_to_world(cx, cy, dx, 5.05, 2.45, front_rotation)
+        awning = make_box(f"{name}_ShopCanopy_{index}", awning_center,
+                          (2.72, 0.92, 0.16), collection, awning_mat, 0.045)
+        awning.rotation_euler.z = front_rotation
+        fascia_center = local_to_world(cx, cy, dx, 4.62, 2.83, front_rotation)
+        fascia_mat = bpy.data.materials.get("ShopSignboard") or make_material(
+            "ShopSignboard", (0.055, 0.075, 0.085), 0.58, 0.12
+        )
+        fascia = make_box(f"{name}_ShopSign_{index}", fascia_center,
+                          (2.48, 0.12, 0.34), collection, fascia_mat, 0.025)
+        fascia.rotation_euler.z = front_rotation
+
 def build_church(templates, collection, cx, cy):
     # A compact contemporary church assembled from the same real facade kit.
     front_rotation = math.pi
@@ -266,7 +289,7 @@ def render_preview(output_path: Path):
     scene = bpy.context.scene
     scene.render.engine = "CYCLES"
     scene.cycles.device = "CPU"
-    scene.cycles.samples = 12
+    scene.cycles.samples = 48
     # Ubuntu's packaged Blender is built without OpenImageDenoiser; keep CPU previews deterministic.
     scene.cycles.use_denoising = False
     scene.render.resolution_x = 1440
@@ -366,7 +389,7 @@ def build(variant: str):
         make_box(f"LaneDash_{x}", (x,4.0,0.028), (4.0,0.09,0.016), build_collection, white, 0.01)
         make_box(f"LaneDashOpposite_{x}", (x,-4.0,0.028), (4.0,0.09,0.016), build_collection, white, 0.01)
 
-    house_x = [-32.0,0.0,32.0] if mobile else [-38.0,-19.0,0.0,19.0,38.0]
+    house_x = [-32.0,-16.0,0.0,16.0,32.0] if mobile else [-38.0,-19.0,0.0,19.0,38.0]
     for side_index, side in enumerate((-1.0,1.0)):
         for index, x in enumerate(house_x):
             # Buildings face the street; every wall/window/door is a source-kit mesh.
