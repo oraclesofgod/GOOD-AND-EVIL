@@ -13,6 +13,7 @@ var _model: Node3D
 var _animation_player: AnimationPlayer
 var _clips: Dictionary = {}
 var _active_action: String = ""
+var _social_action_locked: bool = false
 
 func _ready() -> void:
 	if OS.has_feature("android") or OS.has_feature("ios"):
@@ -42,6 +43,7 @@ func _load_approved_model() -> void:
 		return
 
 	_index_clips()
+	_animation_player.animation_finished.connect(_on_animation_finished)
 	if _clips.is_empty():
 		push_error("Hero GLB has no recognized locomotion clips. Required: idle, walk, run and jump.")
 		return
@@ -122,17 +124,21 @@ func _index_clips() -> void:
 			_clips["fall"] = clip_name
 		elif normalized.contains("land") and not _clips.has("land"):
 			_clips["land"] = clip_name
+		elif normalized.contains("wave") and not _clips.has("wave"):
+			_clips["wave"] = clip_name
 
 func set_motion_state(planar_speed: float, grounded: bool, vertical_speed: float, running: bool) -> void:
-	if _animation_player == null:
+	if _animation_player == null or _social_action_locked:
 		return
 	if not grounded:
 		if vertical_speed > 0.15:
 			_play_action("jump")
 		elif _clips.has("fall"):
 			_play_action("fall")
-		else:
+		elif _clips.has("jump"):
 			_play_action("jump")
+		else:
+			_play_action("idle")
 	elif planar_speed < 0.15:
 		_play_action("idle")
 	elif running:
@@ -145,3 +151,21 @@ func _play_action(action: String) -> void:
 		return
 	_active_action = action
 	_animation_player.play(_clips[action], animation_blend_seconds)
+
+
+## Plays an authored social animation without allowing locomotion to interrupt it.
+## The movement state resumes automatically when the clip finishes.
+func play_social_action(action_id: String = "wave") -> bool:
+	if _animation_player == null or not _clips.has(action_id):
+		return false
+	if action_id != "wave":
+		return false
+	_social_action_locked = true
+	_active_action = action_id
+	_animation_player.play(_clips[action_id], animation_blend_seconds)
+	return true
+
+func _on_animation_finished(animation_name: StringName) -> void:
+	if _social_action_locked and String(_clips.get("wave", "")) == String(animation_name):
+		_social_action_locked = false
+		_active_action = ""
