@@ -83,12 +83,19 @@ func _physics_process(delta: float) -> void:
 	_update_camera(delta)
 
 func _update_animation() -> void:
-	if _animation_tree == null:
-		return
 	var planar_speed := Vector2(velocity.x, velocity.z).length()
-	_animation_tree.set("parameters/Move/blend_position", planar_speed / maxf(run_speed, 0.01))
-	_animation_tree.set("parameters/conditions/is_grounded", is_on_floor())
-	_animation_tree.set("parameters/conditions/is_jumping", not is_on_floor() and velocity.y > 0.0)
+	if _animation_tree != null:
+		_animation_tree.set("parameters/Move/blend_position", planar_speed / maxf(run_speed, 0.01))
+		_animation_tree.set("parameters/conditions/is_grounded", is_on_floor())
+		_animation_tree.set("parameters/conditions/is_jumping", not is_on_floor() and velocity.y > 0.0)
+	elif _visual_root != null and _visual_root.has_method("set_motion_state"):
+		_visual_root.call(
+			"set_motion_state",
+			planar_speed,
+			is_on_floor(),
+			velocity.y,
+			is_running or Input.is_action_pressed("run")
+		)
 
 func _update_camera(delta: float) -> void:
 	if _camera_rig == null:
