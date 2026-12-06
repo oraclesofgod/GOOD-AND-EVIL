@@ -405,13 +405,15 @@ func _make_pedestrian_crossing() -> void:
         for post in [-1.0, 1.0]:
             var bollard_x := side * 8.15
             var bollard_z := crossing_z + post * 2.15
-            _box("Pedestrian safety bollard", Vector3(bollard_x, 0.56, bollard_z), Vector3(0.22, 1.12, 0.22), Color(0.17, 0.19, 0.19), true)
+            var bollard := _box("Pedestrian safety bollard", Vector3(bollard_x, 0.56, bollard_z), Vector3(0.22, 1.12, 0.22), Color(0.17, 0.19, 0.19), true)
+            bollard.add_to_group("pedestrian_crossing_bollard")
             _box("Bollard reflective band", Vector3(bollard_x, 0.78, bollard_z), Vector3(0.235, 0.16, 0.235), marking)
         # Pedestrian signal poles and compact signal heads.
         var pole_x := side * 7.55
         var pole_z := crossing_z - 4.7
         _box("Pedestrian signal pole", Vector3(pole_x, 2.35, pole_z), Vector3(0.13, 4.7, 0.13), signal_dark, true)
-        _box("Pedestrian signal head", Vector3(pole_x, 4.25, pole_z + side * 0.16), Vector3(0.48, 0.78, 0.30), signal_dark)
+        var signal_head := _box("Pedestrian signal head", Vector3(pole_x, 4.25, pole_z + side * 0.16), Vector3(0.48, 0.78, 0.30), signal_dark)
+        signal_head.add_to_group("pedestrian_crossing_signal")
         _box("Pedestrian signal red lens", Vector3(pole_x, 4.42, pole_z + side * 0.34), Vector3(0.25, 0.17, 0.045), signal_red)
         _box("Pedestrian signal amber lens", Vector3(pole_x, 4.23, pole_z + side * 0.34), Vector3(0.25, 0.17, 0.045), signal_amber)
         _box("Pedestrian signal green lens", Vector3(pole_x, 4.04, pole_z + side * 0.34), Vector3(0.25, 0.17, 0.045), signal_green)
