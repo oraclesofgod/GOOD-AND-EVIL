@@ -214,7 +214,7 @@ def add_facade_module(templates, source_name, label, cx, cy, dx, dy, z, collecti
         obj.data.materials.append(material)
     return obj
 
-def build_building(templates, collection, cx, cy, front_rotation, variation=0, name="ResidentialBlock"):
+def build_building(templates, collection, cx, cy, front_rotation, variation=0, name="ResidentialBlock", shopfronts=True):
     spec = VARIATIONS[variation % len(VARIATIONS)]
     xs = [-3.0, 0.0, 3.0]
     front_y = 4.5
@@ -270,9 +270,10 @@ def build_building(templates, collection, cx, cy, front_rotation, variation=0, n
         add_module(templates, "base_standard_01", f"{name}_Base_{index}", cx, cy, dx, front_y, 0.38, collection, front_rotation)
         add_module(templates, "cornice_standard_standard_01", f"{name}_Cornice_{index}", cx, cy, dx, front_y, 6.0, collection, front_rotation)
 
-    # Ground-floor shopfronts give the street a lived-in rhythm instead of
-    # presenting every building as an identical residential shell.
-    awning_colors = [
+    if shopfronts:
+        # Ground-floor shopfronts give the street a lived-in rhythm instead of
+        # presenting every building as an identical residential shell.
+        awning_colors = [
         (0.62, 0.16, 0.10),
         (0.12, 0.29, 0.34),
         (0.72, 0.49, 0.19),
@@ -291,7 +292,7 @@ def build_building(templates, collection, cx, cy, front_rotation, variation=0, n
         )
         fascia = make_box(f"{name}_ShopSign_{index}", fascia_center,
                           (2.48, 0.12, 0.34), collection, fascia_mat, 0.025)
-        fascia.rotation_euler.z = front_rotation
+                fascia.rotation_euler.z = front_rotation
 
 
 def duplicate_full_facade(source_objects, collection, cx, cy, front_rotation, variation, name,
@@ -347,11 +348,12 @@ def duplicate_full_facade(source_objects, collection, cx, cy, front_rotation, va
 
 
 def build_church(facade_objects, collection, cx, cy):
-    # Use the complete authored facade as a coherent church nave, then add
-    # a distinctive bell-tower silhouette and cross as project-authored pieces.
-    duplicate_full_facade(
-        facade_objects, collection, cx, cy, math.pi, 2, "ChurchNave",
-        scale=(0.30, 0.78, 0.58),
+    # Assemble the nave from normalized, complete wall/window/door modules.
+    # The source kit is a parts library, not one preassembled building; placing
+    # the whole kit scene repeats its showroom layout and creates floating walls.
+    build_building(
+        facade_objects, collection, cx, cy, math.pi, variation=2,
+        name="ChurchNave", shopfronts=False,
     )
     roof_mat = make_material("ChurchSlateRoof", (0.10,0.13,0.17), 0.42, 0.05)
     trim_mat = make_material("ChurchCrossWhite", (0.92,0.94,0.96), 0.48, 0.0)
@@ -508,10 +510,10 @@ def build(variant: str):
         for index, x in enumerate(house_x):
             # Buildings face the street; every wall/window/door is a source-kit mesh.
             front_rotation = 0.0 if side < 0 else math.pi
-            duplicate_full_facade(
+            build_building(
                 facade_objects, build_collection, x, side*16.0, front_rotation,
-                (index + side_index) % 4,
-                f"Residential_{side_index}_{index}",
+                variation=(index + side_index) % 4,
+                name=f"Residential_{side_index}_{index}",
             )
 
     # A custom church landmark at the existing mission/checkpoint location.
