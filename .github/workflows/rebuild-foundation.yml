@@ -81,7 +81,7 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v4
         with:
-          ref: production/rebuild-foundation
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - name: Install Godot 4.4.1
         run: |
           curl --fail --location --retry 3 \
