@@ -455,7 +455,7 @@ def build(variant: str):
 
     # A continuous ground field replaces the narrow, isolated street platform.
     # Roads, sidewalks and buildings sit on the same ground datum.
-    make_plane("DistrictTerrainBase", (0,0,-0.52), 320.0, 320.0,
+    make_plane("DistrictTerrainBase", (0,0,-0.03), 320.0, 320.0,
                build_collection, grass_mat, 160, 160)
 
     horizontal_roads = [-48.0, 0.0, 48.0]

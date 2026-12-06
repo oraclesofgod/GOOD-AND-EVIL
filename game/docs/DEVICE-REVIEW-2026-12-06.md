@@ -59,3 +59,16 @@ These changes are a first corrective pass, not acceptance of the build.
 ## Acceptance rule
 
 A green export or successful import is not visual acceptance. Each milestone must be inspected in motion on a representative Android device. Do not label the game complete until the character, environment, controls, performance and core gameplay meet the intended quality bar.
+
+## Connected-city rebuild now in progress
+
+A second environment pass has replaced the single road corridor with a connected first-district layout:
+
+- Three east-west streets and two north-south streets, with six junctions and crossings.
+- A continuous 320 m ground field rather than an isolated road platform.
+- Additional residential frontages, corner buildings, a church plaza, street lamps, trees and a distant skyline.
+- Linked source mesh data for repeated architectural modules to reduce duplicated geometry in the exported GLB.
+- A wider overview render plus a separate street-level review render.
+- Runtime ground and building collision dimensions are being aligned to the regenerated layout.
+
+The generated desktop/mobile GLBs and their review renders still need to complete and pass inspection. This is not yet accepted as a finished city.

@@ -34,7 +34,7 @@ func _build_static_collision() -> void:
 	var ground_box := BoxShape3D.new()
 	ground_box.size = Vector3(320.0, 0.5, 320.0)
 	ground_shape.shape = ground_box
-	ground.position = Vector3(0.0, -0.22, 0.0)
+	ground.position = Vector3(0.0, -0.25, 0.0)
 	ground.add_child(ground_shape)
 
 	# Keep the collision footprints aligned with the authored building layout.
