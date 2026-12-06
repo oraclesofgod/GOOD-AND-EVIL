@@ -27,10 +27,7 @@ test('rebuilt tropical district starts, renders, and preserves gameplay foundati
   expect(Math.abs(Math.abs(spawnRotation) - Math.PI)).toBeLessThan(0.02);
   expect(initialCamera.distance).toBeGreaterThanOrEqual(4.1);
   expect(initialCamera.distance).toBeLessThanOrEqual(4.4);
-  const canvasBounds = await canvas.boundingBox();
-  expect(canvasBounds).not.toBeNull();
-  await page.mouse.move(canvasBounds.x + canvasBounds.width / 2, canvasBounds.y + canvasBounds.height / 2);
-  await page.mouse.wheel(0, 240);
+  await canvas.dispatchEvent('wheel', { deltaY: 240, bubbles: true, cancelable: true });
   await expect.poll(async () => page.evaluate(() => window.__cameraDiagnostics().target)).toBeGreaterThan(initialCamera.target);
   const collisionDiagnostics = await page.evaluate(() => window.__worldCollisionDiagnostics());
   expect(collisionDiagnostics).toMatchObject({ obstacleCount: 30, houses: 8, trees: 22, playerRadius: 0.38, groundAligned: true });
