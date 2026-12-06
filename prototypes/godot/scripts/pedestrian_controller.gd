@@ -8,10 +8,13 @@ const CHARACTER_SCENE := "res://assets/characters/player-casual-man.glb"
 
 var travel_direction := 1.0
 var animation_player: AnimationPlayer
+var interaction_prompt := "TALK"
+var interaction_count := 0
 
 func _ready() -> void:
     name = "Pedestrian"
     add_to_group("ambient_pedestrian")
+    add_to_group("interactable")
     var collision := CollisionShape3D.new()
     var capsule := CapsuleShape3D.new()
     capsule.radius = 0.34
@@ -55,3 +58,7 @@ func _find_animation_player(node: Node) -> AnimationPlayer:
         if found != null:
             return found
     return null
+
+func interact(_actor: Node) -> String:
+    interaction_count += 1
+    return "A passerby acknowledges your greeting."
