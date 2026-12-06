@@ -274,77 +274,25 @@ def build_building(templates, collection, cx, cy, front_rotation, variation=0, n
         # Ground-floor shopfronts give the street a lived-in rhythm instead of
         # presenting every building as an identical residential shell.
         awning_colors = [
-        (0.62, 0.16, 0.10),
-        (0.12, 0.29, 0.34),
-        (0.72, 0.49, 0.19),
-    ]
-    for index, dx in enumerate(xs):
-        color = awning_colors[(index + variation) % len(awning_colors)]
-        material_name = f"ShopAwning_{(index + variation) % len(awning_colors)}"
-        awning_mat = bpy.data.materials.get(material_name) or make_material(material_name, color, 0.72)
-        awning_center = local_to_world(cx, cy, dx, 5.05, 2.45, front_rotation)
-        awning = make_box(f"{name}_ShopCanopy_{index}", awning_center,
-                          (2.72, 0.92, 0.16), collection, awning_mat, 0.045)
-        awning.rotation_euler.z = front_rotation
-        fascia_center = local_to_world(cx, cy, dx, 4.62, 2.83, front_rotation)
-        fascia_mat = bpy.data.materials.get("ShopSignboard") or make_material(
-            "ShopSignboard", (0.055, 0.075, 0.085), 0.58, 0.12
-        )
-        fascia = make_box(f"{name}_ShopSign_{index}", fascia_center,
-                          (2.48, 0.12, 0.34), collection, fascia_mat, 0.025)
-                fascia.rotation_euler.z = front_rotation
-
-
-def duplicate_full_facade(source_objects, collection, cx, cy, front_rotation, variation, name,
-                          scale=(0.38, 0.80, 0.50)):
-    # The Poly Haven asset is an authored 51.5m-wide complete facade made from
-    # 147 interdependent parts. Reuse the complete authored scene as a unit;
-    # selecting isolated wall/window pieces was producing disconnected shells.
-    bpy.context.view_layer.update()
-    palette = [
-        (0.70, 0.65, 0.56, 1.0),
-        (0.56, 0.62, 0.62, 1.0),
-        (0.74, 0.71, 0.63, 1.0),
-        (0.49, 0.56, 0.59, 1.0),
-    ]
-    facade_color = palette[variation % len(palette)]
-    transform = (
-        Matrix.Translation(Vector((cx, cy, 0.0)))
-        @ Matrix.Rotation(front_rotation, 4, "Z")
-        @ Matrix.Diagonal(Vector((scale[0], scale[1], scale[2], 1.0)))
-    )
-    root = bpy.data.objects.new(f"{name}_AuthoredFacadeRoot", None)
-    collection.objects.link(root)
-    root.matrix_world = transform
-    material_cache = {}
-    for source in source_objects:
-        duplicate = source.copy()
-        if source.data is not None:
-            duplicate.data = source.data.copy()
-        duplicate.name = f"{name}_{source.name}"
-        collection.objects.link(duplicate)
-        duplicate.parent = root
-        duplicate.matrix_world = transform @ source.matrix_world
-        if duplicate.type == "MESH":
-            for slot_index, material in enumerate(duplicate.data.materials):
-                if material is None or "plaster" not in material.name.lower():
-                    continue
-                cache_key = material.name
-                if cache_key not in material_cache:
-                    variant = material.copy()
-                    variant.name = f"{name}_{material.name}"
-                    variant.diffuse_color = facade_color
-                    variant.use_nodes = True
-                    shader = variant.node_tree.nodes.get("Principled BSDF") if variant.node_tree else None
-                    if shader is not None:
-                        shader.inputs["Base Color"].default_value = facade_color
-                    material_cache[cache_key] = variant
-                duplicate.data.materials[slot_index] = material_cache[cache_key]
-    # A restrained base plinth visually anchors the facade to the pavement.
-    plinth_mat = bpy.data.materials.get("FacadePlinth") or make_material(
-        "FacadePlinth", (0.19, 0.22, 0.24), 0.78
-    )
-    make_box(f"{name}_Plinth", (cx, cy, 0.12), (19.8, 5.8, 0.24), collection, plinth_mat, 0.04)
+            (0.62, 0.16, 0.10),
+            (0.12, 0.29, 0.34),
+            (0.72, 0.49, 0.19),
+        ]
+        for index, dx in enumerate(xs):
+            color = awning_colors[(index + variation) % len(awning_colors)]
+            material_name = f"ShopAwning_{(index + variation) % len(awning_colors)}"
+            awning_mat = bpy.data.materials.get(material_name) or make_material(material_name, color, 0.72)
+            awning_center = local_to_world(cx, cy, dx, 5.05, 2.45, front_rotation)
+            awning = make_box(f"{name}_ShopCanopy_{index}", awning_center,
+                              (2.72, 0.92, 0.16), collection, awning_mat, 0.045)
+            awning.rotation_euler.z = front_rotation
+            fascia_center = local_to_world(cx, cy, dx, 4.62, 2.83, front_rotation)
+            fascia_mat = bpy.data.materials.get("ShopSignboard") or make_material(
+                "ShopSignboard", (0.055, 0.075, 0.085), 0.58, 0.12
+            )
+            fascia = make_box(f"{name}_ShopSign_{index}", fascia_center,
+                              (2.48, 0.12, 0.34), collection, fascia_mat, 0.025)
+            fascia.rotation_euler.z = front_rotation
 
 
 def build_church(facade_objects, collection, cx, cy):
