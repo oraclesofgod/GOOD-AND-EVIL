@@ -1,0 +1,52 @@
+{
+  "name": "good_and_evil_hero",
+  "seed": 731,
+  "gender": 1,
+  "age": 0.5,
+  "muscle": 0.58,
+  "weight": 0.48,
+  "height": 0.52,
+  "proportions": 0.72,
+  "african": 1,
+  "asian": 0,
+  "caucasian": 0,
+  "skin": "auto",
+  "skinTint": "#ffffff",
+  "eyes": "brownlight",
+  "eyebrows": "eyebrow003",
+  "eyelashes": "eyelashes01",
+  "hair": "buzz",
+  "hairTint": "#ffffff",
+  "hairColor": "#17120f",
+  "facialHair": "none",
+  "beardColor": "#17120f",
+  "tattoos": [],
+  "tattooInk": "#17120f",
+  "earrings": "none",
+  "earringMetal": "silver",
+  "outfit": "none",
+  "top": "hoodie",
+  "bottom": "techwear_pants",
+  "underwear": true,
+  "accessories": ["watch"],
+  "garmentStyles": {
+    "hoodie": {
+      "pattern": "solid",
+      "color": "#111317",
+      "color2": "#090b0e"
+    },
+    "techwear_pants": {
+      "pattern": "solid",
+      "color": "#20252c",
+      "color2": "#111419"
+    }
+  },
+  "shoes": "shoes01",
+  "hat": "none",
+  "outfitTint": "#ffffff",
+  "detail": "high",
+  "rig": "game",
+  "faceBones": false,
+  "restPose": "A",
+  "animations": true
+}

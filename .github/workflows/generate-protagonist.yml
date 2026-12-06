@@ -1,0 +1,119 @@
+name: Generate Protagonist Candidate
+
+on:
+  push:
+    branches:
+      - "production/visual-foundation-reset"
+    paths:
+      - "game/character-source/**"
+      - ".github/workflows/generate-protagonist.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: protagonist-candidate-{{github.ref}}
+  cancel-in-progress: true
+
+jobs:
+  generate:
+    name: Generate and validate rigged protagonist assets
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Check out GOOD AND EVIL
+        uses: actions/checkout@v4
+        with:
+          ref: production/visual-foundation-reset
+
+      - name: Check out pinned character generator
+        uses: actions/checkout@v4
+        with:
+          repository: gustavtk/3d-gen-TU
+          ref: 3d78dcad462feeeb64db7fe667a7c34105a10a45
+          path: .build/ara
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: .build/ara/package-lock.json
+
+      - name: Install generator dependencies
+        working-directory: .build/ara
+        run: npm ci
+
+      - name: Download CC0 character source assets
+        working-directory: .build/ara
+        run: npm run setup-assets
+
+      - name: Apply project-authored hoodie and cross design
+        run: python3 game/character-source/patch_ara_hoodie.py
+
+      - name: Generate desktop protagonist
+        working-directory: .build/ara
+        run: |
+          npm run export -- --params "$GITHUB_WORKSPACE/game/character-source/protagonist.params.json" --detail high --formats glb --out "$GITHUB_WORKSPACE/.build/out/desktop"
+
+      - name: Generate mobile protagonist
+        working-directory: .build/ara
+        run: |
+          npm run export -- --params "$GITHUB_WORKSPACE/game/character-source/protagonist.params.json" --detail low --formats glb --out "$GITHUB_WORKSPACE/.build/out/mobile"
+
+      - name: Validate generated GLB files
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import struct
+          files = [
+              Path(".build/out/desktop/good_and_evil_hero.glb"),
+              Path(".build/out/mobile/good_and_evil_hero.glb"),
+          ]
+          for path in files:
+              if not path.is_file():
+                  raise SystemExit(f"Missing generated model: {path}")
+              data = path.read_bytes()
+              if len(data) < 20 or data[:4] != b"glTF":
+                  raise SystemExit(f"Invalid GLB header: {path}")
+              version, declared = struct.unpack_from("<II", data, 4)
+              if version != 2 or declared != len(data):
+                  raise SystemExit(f"Invalid GLB v2 container: {path}")
+              if len(data) < 250_000:
+                  raise SystemExit(f"Unexpectedly small character export: {path}")
+              print(f"PASS {path}: {len(data):,} bytes, GLB v{version}")
+          PY
+
+      - name: Install generated runtime assets
+        run: |
+          cp .build/out/desktop/good_and_evil_hero.glb game/assets/hero/good_and_evil_hero.glb
+          cp .build/out/mobile/good_and_evil_hero.glb game/assets/hero/good_and_evil_hero_mobile.glb
+
+      - name: Download pinned Godot editor
+        run: |
+          curl --fail --location --retry 3 \
+            https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip \
+            --output /tmp/godot.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          chmod +x /tmp/godot/Godot_v4.4.1-stable_linux.x86_64
+
+      - name: Import candidate project
+        run: |
+          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --editor --path game --quit
+
+      - name: Validate candidate scenes and scripts
+        run: |
+          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --path game --script res://tests/foundation_smoke_test.gd
+
+      - name: Commit generated character assets
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add game/assets/hero/good_and_evil_hero.glb game/assets/hero/good_and_evil_hero_mobile.glb
+          if git diff --cached --quiet; then
+            echo "Generated character assets are unchanged."
+          else
+            git commit -m "Generate GOOD AND EVIL protagonist candidate"
+            git push origin HEAD:production/visual-foundation-reset
+          fi
