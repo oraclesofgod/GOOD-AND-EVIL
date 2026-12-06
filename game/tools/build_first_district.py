@@ -144,7 +144,8 @@ def duplicate_module(template, name, position, collection, rotation_z=0.0, scale
     for index, source in enumerate(hierarchy):
         duplicate = source.copy()
         if source.data is not None:
-            duplicate.data = source.data.copy()
+            # Linked mesh data keeps repeated architectural modules compact in GLB.
+            duplicate.data = source.data
         duplicate.name = name if index == 0 else f"{name}_{source.name}"
         collection.objects.link(duplicate)
         duplicate.parent = instance_root
@@ -364,11 +365,20 @@ def render_preview(output_path: Path):
     camera = bpy.data.objects.new("DistrictPreviewCamera", camera_data)
     scene.collection.objects.link(camera)
     scene.camera = camera
-    camera.location = (-72.0, -78.0, 52.0)
-    target = Vector((12.0, 7.0, 3.5))
+    camera.location = (-188.0, -205.0, 118.0)
+    target = Vector((0.0, 0.0, 4.0))
     camera.rotation_euler = (target - camera.location).to_track_quat("-Z", "Y").to_euler()
-    camera.data.lens = 48
+    camera.data.lens = 36
     scene.render.filepath = str(output_path)
+    bpy.ops.render.render(write_still=True)
+
+    # A second, human-scale view checks that the new street furniture and
+    # complete building shells still read correctly from the player camera.
+    camera.location = (18.0, -34.0, 10.0)
+    target = Vector((0.0, 8.0, 3.2))
+    camera.rotation_euler = (target - camera.location).to_track_quat("-Z", "Y").to_euler()
+    camera.data.lens = 44
+    scene.render.filepath = str(output_path.with_name(output_path.stem + "_street.png"))
     bpy.ops.render.render(write_still=True)
 
 def export_glb(path: Path, collection):
@@ -443,53 +453,169 @@ def build(variant: str):
     grass_mat = make_material("GrassStrip", (0.09,0.16,0.09), 0.92)
     church_trim = make_material("ChurchCrossWhite", (0.94,0.95,0.96), 0.45)
 
-    # Main asphalt carriageway and real PBR paved sidewalks.
-    make_plane("MainRoad_Asphalt", (0,0,0.0), 112.0, 14.0, build_collection, asphalt, 56, 7)
-    make_plane("Sidewalk_North", (0,9.0,0.08), 112.0, 3.5, build_collection, pavers, 56, 1.75)
-    make_plane("Sidewalk_South", (0,-9.0,0.08), 112.0, 3.5, build_collection, pavers, 56, 1.75)
-    make_plane("GreenVerge_North", (0,11.4,0.03), 112.0, 1.1, build_collection, grass_mat, 28, 1)
-    make_plane("GreenVerge_South", (0,-11.4,0.03), 112.0, 1.1, build_collection, grass_mat, 28, 1)
+    # A continuous ground field replaces the narrow, isolated street platform.
+    # Roads, sidewalks and buildings sit on the same ground datum.
+    make_plane("DistrictTerrainBase", (0,0,-0.52), 320.0, 320.0,
+               build_collection, grass_mat, 160, 160)
 
-    # Raised curbs, lane markings and a pedestrian crossing.
-    for side in (-1,1):
-        make_box(f"Curb_{side}", (0, side*7.15, 0.14), (112.0,0.28,0.28), build_collection, curb_mat, 0.06)
-    make_box("CenterLine", (0,0,0.025), (112.0,0.11,0.018), build_collection, yellow, 0.015)
-    for x in (-4.0,-2.5,-1.0,0.5,2.0,3.5):
-        make_box(f"CrosswalkStripe_{x}", (x,0,0.035), (0.55,6.2,0.02), build_collection, white, 0.02)
-    for x in range(-48,49,12):
-        make_box(f"LaneDash_{x}", (x,4.0,0.028), (4.0,0.09,0.016), build_collection, white, 0.01)
-        make_box(f"LaneDashOpposite_{x}", (x,-4.0,0.028), (4.0,0.09,0.016), build_collection, white, 0.01)
+    horizontal_roads = [-48.0, 0.0, 48.0]
+    vertical_roads = [-56.0, 56.0]
+    road_length = 176.0
 
-    house_x = [-36.0,-12.0,12.0,36.0]
-    for side_index, side in enumerate((-1.0,1.0)):
-        for index, x in enumerate(house_x):
-            # Buildings face the street; every wall/window/door is a source-kit mesh.
-            front_rotation = 0.0 if side < 0 else math.pi
-            build_building(
-                facade_objects, build_collection, x, side*16.0, front_rotation,
-                variation=(index + side_index) % 4,
-                name=f"Residential_{side_index}_{index}",
-            )
+    # Three connected east-west streets with PBR sidewalks and raised kerbs.
+    for road_index, road_y in enumerate(horizontal_roads):
+        make_plane(f"Road_Asphalt_EW_{road_index}", (0,road_y,0.0),
+                   road_length, 14.0, build_collection, asphalt, 88, 7)
+        for side in (-1.0,1.0):
+            make_plane(f"Sidewalk_EW_{road_index}_{side}",
+                       (0,road_y+side*9.0,0.08), road_length, 3.5,
+                       build_collection, pavers, 88, 1.75)
+            make_plane(f"GreenVerge_EW_{road_index}_{side}",
+                       (0,road_y+side*11.4,0.03), road_length, 1.1,
+                       build_collection, grass_mat, 88, 1)
+            make_box(f"Curb_EW_{road_index}_{side}",
+                     (0,road_y+side*7.15,0.14),
+                     (road_length,0.28,0.28), build_collection, curb_mat, 0.06)
+        make_box(f"CenterLine_EW_{road_index}", (0,road_y,0.025),
+                 (road_length,0.11,0.018), build_collection, yellow, 0.015)
+        for x in range(-84,85,12):
+            make_box(f"LaneDash_EW_{road_index}_{x}",
+                     (x,road_y+4.0,0.028),(4.0,0.09,0.016),
+                     build_collection, white, 0.01)
+            make_box(f"LaneDash_EW_Opp_{road_index}_{x}",
+                     (x,road_y-4.0,0.028),(4.0,0.09,0.016),
+                     build_collection, white, 0.01)
 
-    # A custom church landmark at the existing mission/checkpoint location.
+    # Two north-south streets are split at junction edges so their asphalt
+    # surfaces meet the east-west carriageways without coplanar overlap.
+    vertical_segments = [(-69.5,29.0),(-24.0,34.0),(24.0,34.0),(69.5,29.0)]
+    for road_index, road_x in enumerate(vertical_roads):
+        for segment_index, (segment_y, segment_length) in enumerate(vertical_segments):
+            make_plane(f"Road_Asphalt_NS_{road_index}_{segment_index}",
+                       (road_x,segment_y,0.0), 14.0, segment_length,
+                       build_collection, asphalt, 7, segment_length/2.0)
+            for side in (-1.0,1.0):
+                make_plane(f"Sidewalk_NS_{road_index}_{segment_index}_{side}",
+                           (road_x+side*9.0,segment_y,0.09), 3.5, segment_length,
+                           build_collection, pavers, 1.75, segment_length/2.0)
+                make_plane(f"GreenVerge_NS_{road_index}_{segment_index}_{side}",
+                           (road_x+side*11.4,segment_y,0.03), 1.1, segment_length,
+                           build_collection, grass_mat, 1, segment_length/2.0)
+                make_box(f"Curb_NS_{road_index}_{segment_index}_{side}",
+                         (road_x+side*7.15,segment_y,0.15),
+                         (0.28,segment_length,0.28), build_collection, curb_mat, 0.06)
+            make_box(f"CenterLine_NS_{road_index}_{segment_index}",
+                     (road_x,segment_y,0.025),(0.11,segment_length,0.018),
+                     build_collection, yellow, 0.015)
+            dash_start = int(segment_y-segment_length/2.0+3.0)
+            dash_end = int(segment_y+segment_length/2.0-3.0)
+            for y in range(dash_start,dash_end+1,12):
+                make_box(f"LaneDash_NS_{road_index}_{segment_index}_{y}",
+                         (road_x+4.0,y,0.028),(0.09,4.0,0.016),
+                         build_collection, white, 0.01)
+                make_box(f"LaneDash_NS_Opp_{road_index}_{segment_index}_{y}",
+                         (road_x-4.0,y,0.028),(0.09,4.0,0.016),
+                         build_collection, white, 0.01)
+
+    # Proper zebra crossings at all six intersections.
+    for road_x in vertical_roads:
+        for road_y in horizontal_roads:
+            for stripe in range(-4,5):
+                make_box(f"Crosswalk_EW_{road_x}_{road_y}_{stripe}",
+                         (road_x+stripe*0.8,road_y,0.038),
+                         (0.52,6.2,0.02), build_collection, white, 0.018)
+                make_box(f"Crosswalk_NS_{road_x}_{road_y}_{stripe}",
+                         (road_x,road_y+stripe*0.8,0.039),
+                         (6.2,0.52,0.02), build_collection, white, 0.018)
+
+    # The first district now has a connected block pattern instead of one
+    # isolated road with repeated façades on a platform.
+    building_specs = []
+
+    def place_residence(cx, cy, rotation, variation, name):
+        build_building(facade_objects, build_collection, cx, cy, rotation,
+                       variation=variation, name=name, shopfronts=True)
+        building_specs.append((cx,cy))
+
+    row_x = [-36.0,-12.0,12.0,36.0] if not mobile else [-30.0,0.0,30.0]
+    inner_positive_x = [-36.0,-12.0,12.0] if not mobile else [-30.0,0.0]
+
+    # Original central street frontage.
+    for side_index, (y, rotation) in enumerate([(-16.0,0.0),(16.0,math.pi)]):
+        for index, x in enumerate(row_x):
+            place_residence(x,y,rotation,(index+side_index)%4,
+                            f"CentralStreet_{side_index}_{index}")
+
+    # Inner and outer frontages around the two parallel streets.
+    for index, x in enumerate(inner_positive_x):
+        place_residence(x,32.0,0.0,(index+1)%4,f"NorthInner_{index}")
+    for index, x in enumerate(row_x):
+        place_residence(x,-32.0,math.pi,(index+2)%4,f"SouthInner_{index}")
+        place_residence(x,64.0,math.pi,(index+3)%4,f"NorthOuter_{index}")
+        place_residence(x,-64.0,0.0,index%4,f"SouthOuter_{index}")
+
+    # Complete corner buildings turn the two cross streets into real blocks.
+    for side_index, (x, rotation) in enumerate([(-76.0,-math.pi/2),(76.0,math.pi/2)]):
+        for index, y in enumerate([-24.0,24.0]):
+            place_residence(x,y,rotation,(index+side_index+1)%4,
+                            f"CrossStreet_{side_index}_{index}")
+
+    # The church remains a recognisable destination inside the northern block.
     build_church(facade_objects, build_collection, 47.0, 26.0)
-    make_plane("ChurchPlaza", (47.0,19.5,0.09), 18.0, 6.0, build_collection, pavers, 9, 3)
+    make_plane("ChurchPlaza", (47.0,19.5,0.09), 18.0, 6.0,
+               build_collection, pavers, 9, 3)
 
-    # Repeated real street lamps with warm emissive bulbs.
-    lamp_x = [-42.0,-18.0,6.0,30.0,50.0] if not mobile else [-30.0,0.0,30.0]
-    for side in (-1.0,1.0):
-        for index, x in enumerate(lamp_x):
-            duplicate_module(lamp, f"StreetLamp_{side}_{index}", (x,side*9.5,0.0), build_collection,
-                             rotation_z=math.pi/2 if side > 0 else -math.pi/2)
+    # Repeated street lamps follow the actual grid, not just one frontage.
+    lamp_positions = []
+    for y in horizontal_roads:
+        for x in (-78.0,-24.0,24.0,78.0):
+            lamp_positions.extend([(x,y-9.5,-math.pi/2),(x,y+9.5,math.pi/2)])
+    for x in vertical_roads:
+        for y in (-72.0,0.0,72.0):
+            lamp_positions.extend([(x-9.5,y,0.0),(x+9.5,y,math.pi)])
+    if mobile:
+        lamp_positions = lamp_positions[::2]
+    for index, (x,y,rotation) in enumerate(lamp_positions):
+        duplicate_module(lamp, f"StreetLamp_{index}", (x,y,0.0),
+                         build_collection, rotation_z=rotation)
 
-    # Real scanned vegetation, with a reduced source mesh and fewer mobile instances.
-    tree_x = [-30.0,-6.0,22.0,42.0] if not mobile else [-24.0,24.0]
-    for side in (-1.0,1.0):
-        for index, x in enumerate(tree_x):
-            duplicate_module(tree, f"IslandTree_{side}_{index}", (x,side*12.0,0.0), build_collection,
-                             scale=0.58 if not mobile else 0.48)
+    # Trees and pocket greenery break up the repeated hard surfaces.
+    tree_positions = []
+    for y in (-60.0,-12.0,12.0,60.0):
+        for x in (-70.0,-20.0,20.0,70.0):
+            tree_positions.append((x,y))
+    if mobile:
+        tree_positions = tree_positions[::2]
+    for index, (x,y) in enumerate(tree_positions):
+        duplicate_module(tree, f"StreetTree_{index}", (x,y,0.0),
+                         build_collection, scale=0.58 if mobile else 0.68)
 
-    # The church plaza receives low stone planters and a clear approach from the road.
+    # A restrained skyline gives the district a believable city beyond its
+    # playable blocks; its distant geometry is intentionally low-detail.
+    skyline_concrete = make_material("DistantTowerConcrete",(0.20,0.24,0.29),0.78,0.08)
+    skyline_glass = make_material("DistantTowerGlass",(0.035,0.075,0.11),0.22,0.28)
+    skyline_specs = [
+        (-118,-112,34,16,18),(-78,-126,24,14,16),(-22,-126,43,18,18),
+        (42,-128,29,16,18),(104,-112,48,20,20),
+        (-118,108,42,18,20),(-48,126,30,16,18),(30,126,52,20,20),
+        (108,110,36,18,20),
+    ]
+    for tower_index,(x,y,height,width,depth) in enumerate(skyline_specs):
+        make_box(f"SkylineTower_{tower_index}",(x,y,height/2.0),
+                 (width,depth,height),build_collection,skyline_concrete,0.16)
+        floors = max(3,int(height/3.2))
+        columns = max(2,int(width/3.8))
+        for floor in range(floors):
+            for column in range(columns):
+                wx = x-width/2.0+1.8+column*3.6
+                wz = 2.0+floor*3.1
+                make_box(f"SkylineWindow_{tower_index}_{floor}_{column}",
+                         (wx,y-depth/2.0-0.035,wz),(1.25,0.06,1.55),
+                         build_collection,skyline_glass,0.025)
+        make_box(f"SkylineRoofCap_{tower_index}",(x,y,height+0.25),
+                 (width+0.5,depth+0.5,0.5),build_collection,curb_mat,0.08)
+
+    # Church approach planters and a clear plaza edge.
     for side in (-1.0,1.0):
         make_box(f"ChurchPlanter_{side}", (47.0 + side*7.0, -26.0, 0.32),
                  (0.65,12.0,0.64), build_collection, curb_mat, 0.08)
@@ -510,9 +636,13 @@ def build(variant: str):
     manifest = {
         "variant": variant,
         "texture_max_dimension": 768 if mobile else 1024,
-        "buildings": len(house_x) * 2,
-        "street_lamps": len(lamp_x) * 2,
-        "trees": len(tree_x) * 2,
+        "buildings": len(building_specs) + 1,
+        "horizontal_roads": 3,
+        "vertical_roads": 2,
+        "intersections": 6,
+        "continuous_ground_meters": 320,
+        "street_lamps": len(lamp_positions),
+        "trees": len(tree_positions),
         "church_landmark": True,
         "source_assets": [
             "modular_urban_apartments_facade",
