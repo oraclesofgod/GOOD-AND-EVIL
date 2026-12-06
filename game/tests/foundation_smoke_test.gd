@@ -1,5 +1,23 @@
 extends SceneTree
 
+func _find_skeleton(node: Node) -> Skeleton3D:
+	if node is Skeleton3D:
+		return node as Skeleton3D
+	for child in node.get_children():
+		var found := _find_skeleton(child)
+		if found != null:
+			return found
+	return null
+
+func _find_animation_player(node: Node) -> AnimationPlayer:
+	if node is AnimationPlayer:
+		return node as AnimationPlayer
+	for child in node.get_children():
+		var found := _find_animation_player(child)
+		if found != null:
+			return found
+	return null
+
 func _initialize() -> void:
 	call_deferred("_run_test")
 
@@ -34,6 +52,29 @@ func _run_test() -> void:
 	var hero_visual := hero.get_node_or_null("VisualRoot") as GoodAndEvilHeroVisual
 	if hero_visual == null or hero_visual.model_path != "res://assets/hero/good_and_evil_hero.glb":
 		push_error("The hero scene is not wired to the approved GLB asset intake path.")
+		root.queue_free()
+		await process_frame
+		quit(1)
+		return
+
+	var desktop_model := load("res://assets/hero/good_and_evil_hero.glb") as PackedScene
+	var mobile_model := load("res://assets/hero/good_and_evil_hero_mobile.glb") as PackedScene
+	var imported_skeleton := _find_skeleton(hero_visual)
+	var imported_player := _find_animation_player(hero_visual)
+	if desktop_model == null or mobile_model == null or imported_skeleton == null or imported_player == null:
+		push_error("Generated desktop/mobile hero GLBs did not import with a rig and animation player.")
+		root.queue_free()
+		await process_frame
+		quit(1)
+		return
+	if not hero_visual._clips.has("idle") or not hero_visual._clips.has("walk") or not hero_visual._clips.has("run") or not hero_visual._clips.has("jump"):
+		push_error("Generated hero is missing a required gameplay animation.")
+		root.queue_free()
+		await process_frame
+		quit(1)
+		return
+	if hero_visual.find_child("BackCrossAttachment", true, false) == null:
+		push_error("The hero's back emblem did not attach to the rig.")
 		root.queue_free()
 		await process_frame
 		quit(1)
@@ -94,7 +135,7 @@ func _run_test() -> void:
 		await process_frame
 		quit(1)
 		return
-	print("GOOD AND EVIL | runtime: hero, mobile controls, mission progression and objective HUD PASS")
+	print("GOOD AND EVIL | runtime: generated rigged hero, four locomotion clips, back emblem, mobile controls, mission progression and objective HUD PASS")
 	root.queue_free()
 	await process_frame
 	quit(0)

@@ -73,6 +73,8 @@ jobs:
           git add game/assets/hero/good_and_evil_hero.glb game/assets/hero/good_and_evil_hero_mobile.glb
           if ! git diff --cached --quiet; then
             git commit -m "Build rigged GOOD AND EVIL hero models"
+            git fetch origin production/rebuild-foundation
+            git rebase origin/production/rebuild-foundation
             git push origin HEAD:production/rebuild-foundation
           fi
 

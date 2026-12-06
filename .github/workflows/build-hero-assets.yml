@@ -1,11 +1,6 @@
 name: Build production hero assets
 
 on:
-  push:
-    branches: [production/rebuild-foundation]
-    paths:
-      - 'game/assets/hero/good_and_evil_hero.ara-character.json'
-      - '.github/workflows/build-hero-assets.yml'
   workflow_dispatch:
 
 permissions:
