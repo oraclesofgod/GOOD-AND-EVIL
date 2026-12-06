@@ -26,9 +26,11 @@
   "earringMetal": "silver",
   "outfit": "none",
   "top": "hoodie",
-  "bottom": "techwear_pants",
+  "bottom": "uniform_trousers",
   "underwear": true,
-  "accessories": ["watch"],
+  "accessories": [
+    "watch"
+  ],
   "garmentStyles": {
     "hoodie": {
       "pattern": "solid",
@@ -39,6 +41,11 @@
       "pattern": "solid",
       "color": "#20252c",
       "color2": "#111419"
+    },
+    "uniform_trousers": {
+      "pattern": "solid",
+      "color": "#171a20",
+      "color2": "#090b0e"
     }
   },
   "shoes": "shoes01",
