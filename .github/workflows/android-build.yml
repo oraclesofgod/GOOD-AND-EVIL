@@ -57,7 +57,7 @@ jobs:
 
       - name: Install Android build tools
         run: |
-          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0" "cmdline-tools;latest"
           yes | sdkmanager --licenses
 
       - name: Install Godot 4.4.1 and Android export templates
@@ -75,13 +75,25 @@ jobs:
           /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --editor --path game --quit
           /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --path game --script res://tests/foundation_smoke_test.gd
 
+      - name: Configure Godot Android debug signing
+        run: |
+          mkdir -p "$HOME/.android"
+          keytool -genkeypair -v -keystore "$HOME/.android/debug.keystore" \
+            -storepass android -alias androiddebugkey -keypass android \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=Android Debug,O=Android,C=US"
+
       - name: Export Android APK
         env:
           ANDROID_HOME: ${{ env.ANDROID_HOME }}
           ANDROID_SDK_ROOT: ${{ env.ANDROID_HOME }}
+          GODOT_ANDROID_KEYSTORE_DEBUG_PATH: ${{ env.HOME }}/.android/debug.keystore
+          GODOT_ANDROID_KEYSTORE_DEBUG_USER: androiddebugkey
+          GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD: android
         run: |
           mkdir -p build
-          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --path game --export-debug "Android" build/GOOD_AND_EVIL.apk
+          set -o pipefail
+          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --verbose --path game --export-debug "Android" build/GOOD_AND_EVIL.apk 2>&1 | tee build/android-export.log
           test -s build/GOOD_AND_EVIL.apk
           file build/GOOD_AND_EVIL.apk
           unzip -t build/GOOD_AND_EVIL.apk
