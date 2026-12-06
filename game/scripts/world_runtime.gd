@@ -35,11 +35,11 @@ func _build_static_collision() -> void:
 	ground.position = Vector3(0.0, -0.22, 0.0)
 	ground.add_child(ground_shape)
 
-	var house_x_positions: Array[float] = [-32.0, -16.0, 0.0, 16.0, 32.0] if OS.has_feature("android") or OS.has_feature("ios") else [-38.0, -19.0, 0.0, 19.0, 38.0]
+	var house_x_positions: Array[float] = [-36.0, -12.0, 12.0, 36.0]
 	for side in [-1.0, 1.0]:
 		for x in house_x_positions:
-			_add_building_collision(Vector3(x, 3.0, -side * 16.0), Vector3(10.2, 6.2, 9.2))
-	_add_building_collision(Vector3(47.0, 8.8, -26.0), Vector3(12.0, 17.6, 12.0))
+			_add_building_collision(Vector3(x, 4.7, -side * 16.0), Vector3(20.0, 9.6, 6.2))
+	_add_building_collision(Vector3(47.0, 5.0, -26.0), Vector3(16.0, 10.2, 6.4))
 
 func _add_building_collision(center: Vector3, dimensions: Vector3) -> void:
 	var body := StaticBody3D.new()
