@@ -32,6 +32,11 @@ jobs:
         with:
           name: good-and-evil-polyhaven-native-assets
           path: prototypes/godot/assets/polyhaven
+      - name: Download licensed character asset
+        uses: actions/download-artifact@v4
+        with:
+          name: good-and-evil-character-assets
+          path: prototypes/godot/assets/characters
       - name: Download pinned Godot editor
         run: |
           curl --fail --location --retry 3 \
@@ -76,6 +81,15 @@ jobs:
             prototypes/threejs/public/assets/polyhaven/asphalt_02/**
             prototypes/threejs/public/assets/polyhaven/concrete_floor_01/**
             prototypes/threejs/public/assets/polyhaven/plastered_wall_03/**
+          if-no-files-found: error
+          retention-days: 7
+      - name: Package licensed rigged character for native engine
+        uses: actions/upload-artifact@v4
+        with:
+          name: good-and-evil-character-assets
+          path: |
+            prototypes/threejs/public/assets/player-casual-man.glb
+            prototypes/threejs/public/assets/player-casual-man-credit.txt
           if-no-files-found: error
           retention-days: 7
       - name: Build production preview
