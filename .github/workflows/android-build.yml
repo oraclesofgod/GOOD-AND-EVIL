@@ -82,14 +82,14 @@ jobs:
             -storepass android -alias androiddebugkey -keypass android \
             -keyalg RSA -keysize 2048 -validity 10000 \
             -dname "CN=Android Debug,O=Android,C=US"
+          echo "GODOT_ANDROID_KEYSTORE_DEBUG_PATH=$HOME/.android/debug.keystore" >> "$GITHUB_ENV"
+          echo "GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey" >> "$GITHUB_ENV"
+          echo "GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android" >> "$GITHUB_ENV"
 
       - name: Export Android APK
         env:
           ANDROID_HOME: ${{ env.ANDROID_HOME }}
           ANDROID_SDK_ROOT: ${{ env.ANDROID_HOME }}
-          GODOT_ANDROID_KEYSTORE_DEBUG_PATH: ${{ env.HOME }}/.android/debug.keystore
-          GODOT_ANDROID_KEYSTORE_DEBUG_USER: androiddebugkey
-          GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD: android
         run: |
           mkdir -p build
           set -o pipefail
@@ -97,6 +97,15 @@ jobs:
           test -s build/GOOD_AND_EVIL.apk
           file build/GOOD_AND_EVIL.apk
           unzip -t build/GOOD_AND_EVIL.apk
+
+      - name: Preserve Android export diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: GOOD-AND-EVIL-Android-export-log
+          path: build/android-export.log
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Upload installable Android APK
         uses: actions/upload-artifact@v4
