@@ -7,7 +7,7 @@ func _inspect_model(node: Node, prefix: String, mesh_count: int) -> void:
     if node is MeshInstance3D:
         var mesh_instance := node as MeshInstance3D
         mesh_count += 1
-        print(prefix, " mesh=", mesh_instance.name, " bounds=", mesh_instance.get_aabb())
+        print(prefix, " mesh=", mesh_instance.name, " pos=", mesh_instance.position, " rot=", mesh_instance.rotation_degrees, " scale=", mesh_instance.scale, " bounds=", mesh_instance.get_aabb())
     for child in node.get_children():
         _inspect_model(child, prefix, mesh_count)
 
