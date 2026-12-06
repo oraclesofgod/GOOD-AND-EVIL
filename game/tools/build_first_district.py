@@ -125,13 +125,13 @@ def duplicate_module(template, name, position, collection, rotation_z=0.0, scale
     source_scene_root = template
     while source_scene_root.parent is not None:
         source_scene_root = source_scene_root.parent
-    root_relative = source_scene_root.matrix_world.inverted_safe() @ template.matrix_world
-
+    # Source objects are arranged in a showcase layout inside the downloaded
+    # kit. Their scene-space placement is not part of the reusable module.
+    # Keep only each object's local geometry and child-relative transforms.
     instance_transform = (
         Matrix.Translation(Vector(position))
         @ Matrix.Rotation(rotation_z, 4, "Z")
         @ Matrix.Diagonal(Vector((scale, scale, scale, 1.0)))
-        @ root_relative
     )
     instance_root = bpy.data.objects.new(f"{name}_InstanceRoot", None)
     collection.objects.link(instance_root)
