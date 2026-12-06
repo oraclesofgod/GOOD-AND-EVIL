@@ -29,6 +29,18 @@
       "status": "candidate_pending_import_and_mobile_lod"
     },
     {
+      "id": "island_tree_02",
+      "provider": "Poly Haven",
+      "type": "model",
+      "format": "glTF",
+      "license": "CC0 1.0",
+      "author": "Rico Cilliers; Rob Tuytel",
+      "source": "https://polyhaven.com/a/island_tree_02",
+      "role": "coastal/tropical street vegetation with source LODs",
+      "source_triangle_count": 2000000,
+      "status": "candidate_pending_lod_extraction_and_mobile_review"
+    },
+    {
       "id": "sunset_jhbcentral",
       "provider": "Poly Haven",
       "type": "hdri",
