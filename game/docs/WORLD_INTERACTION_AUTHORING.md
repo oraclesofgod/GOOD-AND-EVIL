@@ -12,7 +12,7 @@
 ## Vehicles
 - Attach `vehicle_controller.gd` to a VehicleBody3D.
 - Author four VehicleWheel3D nodes with correct suspension, traction and steering settings.
-- Add a Seat marker, ExitPoint marker and VehicleCamera.
+- Add an EntryDoorHinge marker at the actual car-door hinge, a Seat marker, ExitPoint marker and VehicleCamera.
 - Provide a real collision body and a detailed vehicle visual scene; do not use a primitive placeholder as a final vehicle.
 - Keyboard controls use the existing movement actions. Mobile steering uses the movement joystick and mobile braking appears only while driving.
 
