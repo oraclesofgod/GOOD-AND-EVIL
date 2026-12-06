@@ -3,6 +3,15 @@ extends SceneTree
 func _initialize() -> void:
     call_deferred("_run_scene_test")
 
+func _find_animation_player(node: Node) -> AnimationPlayer:
+    if node is AnimationPlayer:
+        return node as AnimationPlayer
+    for child in node.get_children():
+        var found := _find_animation_player(child)
+        if found != null:
+            return found
+    return null
+
 func _inspect_character(node: Node) -> Dictionary:
     var result := {"meshes": 0, "skeletons": 0, "animations": 0}
     if node is MeshInstance3D:
@@ -32,10 +41,15 @@ func _run_scene_test() -> void:
     print("TEST player=", player, " district=", district, " hud=", game.get_node_or_null("MobileHUD"))
     if player != null:
         print("TEST camera=", player.get_node_or_null("CameraPivot/Camera3D"), " collision=", player.get_node_or_null("CollisionShape3D"))
+    var player_animation_player := _find_animation_player(player) if player != null else null
+    var player_has_full_locomotion := player_animation_player != null and player_animation_player.has_animation("Idle") and player_animation_player.has_animation("Walk") and player_animation_player.has_animation("Run")
+    print("TEST player_animation_tracks=", player_animation_player.get_animation_list() if player_animation_player != null else [])
     var valid := player is CharacterBody3D
     valid = valid and district != null
     valid = valid and player.get_node_or_null("CameraPivot/Camera3D") != null
     valid = valid and player.get_node_or_null("CollisionShape3D") != null
+    valid = valid and player.get_node_or_null("CharacterVisual") != null
+    valid = valid and player_has_full_locomotion
     valid = valid and game.get_node_or_null("MobileHUD") != null
     var character_scene := load("res://assets/characters/player-casual-man.glb") as PackedScene
     var character_meshes := 0
@@ -75,5 +89,5 @@ func _run_scene_test() -> void:
         push_error("Native scene is missing a required player, camera, district or HUD node")
         quit(1)
         return
-    print("GOOD AND EVIL | native scene, player, camera, collisions, HUD, CC0 architecture, PBR surfaces and imported character: PASS")
+    print("GOOD AND EVIL | native scene, rigged player, Idle/Walk/Run animation, camera, collisions, HUD, CC0 architecture and PBR: PASS")
     quit(0)
