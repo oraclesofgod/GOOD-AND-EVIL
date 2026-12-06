@@ -38,11 +38,13 @@ jobs:
       - name: Download pinned CC0 source assets
         run: python3 game/world-source/fetch_polyhaven_assets.py .build/world-source
 
-      - name: Install Blender
+      - name: Install Blender and its glTF Python dependency
         run: |
           sudo apt-get update
           sudo apt-get install -y blender
-          blender --background --python-expr "import bpy; print('Blender', bpy.app.version_string); import numpy; print('NumPy', numpy.__version__)"
+          blender --background --python-expr "import ensurepip; ensurepip.bootstrap()"
+          blender --background --python-expr "import subprocess, sys; subprocess.check_call([sys.executable, '-m', 'pip', 'install', '--disable-pip-version-check', 'numpy==1.26.4'])"
+          blender --background --python-expr "import bpy, numpy; print('Blender', bpy.app.version_string, 'NumPy', numpy.__version__)"
 
       - name: Build high-detail desktop district
         run: |
