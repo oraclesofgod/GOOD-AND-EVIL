@@ -6,7 +6,7 @@ class_name GoodAndEvilGameRoot
 ## no legacy prototype nodes or primitive fallback characters are instantiated.
 
 @export var hero_scene: PackedScene
-@export var world_scene: PackedScene
+@export var world_scene: PackedScene = preload("res://scenes/world.tscn")
 @export var presentation_scene: PackedScene
 
 @onready var world_anchor: Marker3D = %WorldAnchor

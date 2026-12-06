@@ -19,13 +19,16 @@ This directory is the new game project. It is deliberately separate from prototy
 
 ## Visual production
 - Hero source configuration is stored in `assets/hero/good_and_evil_hero.ara-character.json`.
+- Desktop and mobile rigged hero GLBs are generated and committed by CI, with idle, walk, run and jump clips.
+- The golden-hour district is generated as a textured GLB with residences, compound frontages, road markings, wet-surface detail, palms, trees, street furniture, parked vehicles, church landmark and distant skyline.
+- A reduced-detail district GLB is built for mobile, with a dedicated runtime collision layout.
 - GitHub Actions generates rigged, animated GLB variants and commits the outputs to this rebuild branch.
 - The white back-cross emblem is attached to the upper-spine bone at runtime.
 - The generator's available top garment is a dark techwear jacket, not the final custom hoodie. The custom hoodie garment remains an explicit visual acceptance item.
 
 ## Remaining production blockers
 - Final custom hoodie garment and close visual review of the protagonist.
-- Authored, coherent district environment and traffic/pedestrian content.
+- Final visual review of the generated district, additional pedestrian/traffic behaviour and mobile performance tuning.
 - Final art-directed presentation, authored mission content, audio and complete gameplay loop.
 - Android device profiling and visual acceptance.
 
