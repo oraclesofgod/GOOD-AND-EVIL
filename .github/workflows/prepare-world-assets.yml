@@ -6,37 +6,98 @@ on:
       - "production/visual-foundation-reset"
     paths:
       - "game/world-source/**"
+      - "game/tools/build_first_district.py"
       - ".github/workflows/prepare-world-assets.yml"
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: world-source-intake-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  intake:
-    name: Download and inspect licensed district source assets
+  intake-and-build:
+    name: Acquire CC0 assets and build the first authored district
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    timeout-minutes: 50
     steps:
       - name: Check out project
         uses: actions/checkout@v4
         with:
           ref: production/visual-foundation-reset
+          fetch-depth: 0
+
+      - name: Cache licensed Poly Haven source assets
+        uses: actions/cache@v4
+        with:
+          path: .build/world-source
+          key: polyhaven-first-district-source-v2
 
       - name: Download pinned CC0 source assets
         run: python3 game/world-source/fetch_polyhaven_assets.py .build/world-source
 
-      - name: Inspect imported glTF package metadata
-        run: python3 game/world-source/inspect_polyhaven_assets.py .build/world-source
+      - name: Install Blender
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender
 
-      - name: Preserve asset provenance and inspection
+      - name: Build high-detail desktop district
+        run: |
+          blender --background --python game/tools/build_first_district.py -- \
+            .build/world-source .build/district-output desktop
+
+      - name: Build optimised mobile district
+        run: |
+          blender --background --python game/tools/build_first_district.py -- \
+            .build/world-source .build/district-output mobile
+
+      - name: Install authored district and environment source
+        run: |
+          mkdir -p game/assets/world/golden_hour_district
+          cp .build/district-output/district.glb game/assets/world/golden_hour_district/district.glb
+          cp .build/district-output/district_mobile.glb game/assets/world/golden_hour_district/district_mobile.glb
+          cp .build/world-source/sunset_jhbcentral/sunset_jhbcentral_2k.hdr game/assets/world/golden_hour_district/sunset_jhbcentral_2k.hdr
+
+      - name: Validate runtime GLB outputs
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import struct
+          for path in [
+              Path("game/assets/world/golden_hour_district/district.glb"),
+              Path("game/assets/world/golden_hour_district/district_mobile.glb"),
+          ]:
+              data = path.read_bytes()
+              if data[:4] != b"glTF":
+                  raise SystemExit(f"Invalid GLB: {path}")
+              version, declared = struct.unpack_from("<II", data, 4)
+              if version != 2 or declared != len(data):
+                  raise SystemExit(f"Invalid GLB v2: {path}")
+              print(f"PASS {path}: {len(data):,} bytes")
+          PY
+
+      - name: Upload district visual review
         uses: actions/upload-artifact@v4
         with:
-          name: good-and-evil-world-source-intake
-          path: .build/world-source/
+          name: good-and-evil-first-district-review
+          path: |
+            .build/district-output/
+            .build/world-source/intake_receipts.json
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 14
+
+      - name: Commit generated district assets
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add game/assets/world/golden_hour_district/district.glb game/assets/world/golden_hour_district/district_mobile.glb game/assets/world/golden_hour_district/sunset_jhbcentral_2k.hdr
+          if git diff --cached --quiet; then
+            echo "Generated district assets are unchanged."
+          else
+            git commit -m "Build asset-based first living district"
+            git fetch origin production/visual-foundation-reset
+            git rebase FETCH_HEAD
+            git push origin HEAD:production/visual-foundation-reset
+          fi
