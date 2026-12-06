@@ -57,6 +57,13 @@ func _make_road() -> void:
 func _make_blocks() -> void:
     var palette := [Color(0.72, 0.66, 0.54), Color(0.61, 0.59, 0.51), Color(0.78, 0.73, 0.64)]
     var plaster_material := _polyhaven_texture_material("plastered_wall_03", Vector3(3.0, 3.0, 1.0))
+    var facade_kit: Node3D = null
+    var facade_parts: Dictionary = {}
+    var facade_scene := load("res://assets/polyhaven/modular_urban_apartments_facade/modular_urban_apartments_facade_2k.gltf") as PackedScene
+    if facade_scene != null:
+        facade_kit = facade_scene.instantiate() as Node3D
+        for part_name in ["wall_window_centered_large_01", "window_centered_large_01", "wall_window_centered_double_01", "window_centered_double_01"]:
+            facade_parts[part_name] = facade_kit.find_child(part_name, true, false) as MeshInstance3D
     for side in [-1.0, 1.0]:
         for i in range(6):
             var z := -94.0 + float(i) * 23.0
@@ -67,6 +74,8 @@ func _make_blocks() -> void:
             if plaster_material != null:
                 residence.material_override = plaster_material
                 residence.add_to_group("polyhaven_pbr_surface")
+            if not facade_parts.is_empty():
+                _assemble_residence_facade(facade_parts, side, x, z, width, height)
             _box("Roof coping", Vector3(x, height + 0.12, z), Vector3(width + 0.35, 0.24, 15.35), Color(0.22, 0.24, 0.23))
             for floor in range(2):
                 for window in range(3):
@@ -76,6 +85,33 @@ func _make_blocks() -> void:
                     _box("Window glass", Vector3(wx, wy, z - 7.66), Vector3(1.22, 0.91, 0.035), Color(0.19, 0.31, 0.38))
             _tree(side * 11.8, z - 5.0)
             _tree(side * 11.8, z + 5.5)
+    if facade_kit != null:
+        facade_kit.free()
+
+func _assemble_residence_facade(parts: Dictionary, side: float, center_x: float, center_z: float, width: float, height: float) -> void:
+    var wall_names := ["wall_window_centered_large_01", "wall_window_centered_double_01"]
+    var window_names := ["window_centered_large_01", "window_centered_double_01"]
+    var y_scale := height / 6.0
+    var face_x := center_x - side * (width * 0.5 + 0.035)
+    var face_rotation := -90.0 if side < 0.0 else 90.0
+    for floor in range(2):
+        for column in range(2):
+            var module_position := Vector3(face_x, float(floor) * 3.0 * y_scale, center_z + (float(column) * 6.0 - 3.0))
+            var wall_source := parts.get(wall_names[column]) as MeshInstance3D
+            var window_source := parts.get(window_names[column]) as MeshInstance3D
+            if wall_source != null:
+                _place_facade_piece(wall_source, "Apartment facade wall", module_position, face_rotation, y_scale)
+            if window_source != null:
+                _place_facade_piece(window_source, "Apartment facade window", module_position, face_rotation, y_scale)
+
+func _place_facade_piece(source: MeshInstance3D, label: String, piece_position: Vector3, face_rotation: float, vertical_scale: float) -> void:
+    var piece := source.duplicate() as MeshInstance3D
+    piece.name = label
+    piece.position = piece_position
+    piece.rotation_degrees = Vector3(0.0, face_rotation, 0.0)
+    piece.scale = Vector3(1.0, vertical_scale, 1.0)
+    piece.add_to_group("polyhaven_facade_piece")
+    add_child(piece)
 
 func _tree(x: float, z: float) -> void:
     _box("Tree trunk", Vector3(x, 1.25, z), Vector3(0.38, 2.5, 0.38), Color(0.27, 0.18, 0.11))
