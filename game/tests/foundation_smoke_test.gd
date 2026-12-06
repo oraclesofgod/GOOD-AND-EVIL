@@ -53,8 +53,10 @@ func _run_test() -> void:
 	var hinge := Node3D.new()
 	hinge.name = "Hinge"
 	door.add_child(hinge)
+	door.set("persistent_lock_flag", "smoke_test_door_lock")
 	root.add_child(door)
 	await process_frame
+	door.call("set_locked", false)
 	if String(door.call("get_interaction_label")) != "Open door":
 		errors.append("Unlocked door did not expose its open action")
 	door.call("set_locked", true)
@@ -69,6 +71,7 @@ func _run_test() -> void:
 		errors.append("Unlocked door refused to open")
 	if String(door.call("get_interaction_label")) != "Close door":
 		errors.append("Door did not transition to open state")
+	door.call("set_locked", false)
 	door.queue_free()
 	actor.queue_free()
 
