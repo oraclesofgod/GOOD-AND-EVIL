@@ -114,41 +114,96 @@ func _place_facade_piece(source: MeshInstance3D, label: String, piece_position: 
     add_child(piece)
 
 func _tree(x: float, z: float) -> void:
-    _box("Tree trunk", Vector3(x, 1.25, z), Vector3(0.38, 2.5, 0.38), Color(0.27, 0.18, 0.11))
-    var crown := MeshInstance3D.new()
-    var mesh := SphereMesh.new()
-    mesh.radius = 1.65
-    mesh.height = 3.3
-    crown.mesh = mesh
-    crown.position = Vector3(x, 3.6, z)
-    var foliage := StandardMaterial3D.new()
-    foliage.albedo_color = Color(0.12, 0.27, 0.16)
-    foliage.roughness = 0.95
-    crown.material_override = foliage
-    add_child(crown)
+    var trunk_material := StandardMaterial3D.new()
+    trunk_material.albedo_color = Color(0.22, 0.14, 0.09)
+    trunk_material.roughness = 0.96
+    var trunk := MeshInstance3D.new()
+    trunk.name = "Tree trunk"
+    var trunk_mesh := CylinderMesh.new()
+    trunk_mesh.top_radius = 0.13
+    trunk_mesh.bottom_radius = 0.24
+    trunk_mesh.height = 3.4
+    trunk_mesh.radial_segments = 10
+    trunk.mesh = trunk_mesh
+    trunk.position = Vector3(x, 1.7, z)
+    trunk.material_override = trunk_material
+    add_child(trunk)
 
-    # Keep the trunk and canopy physically solid so the player cannot walk
-    # through planted street trees.
+    var foliage_colors := [
+        Color(0.075, 0.22, 0.12),
+        Color(0.10, 0.29, 0.15),
+        Color(0.13, 0.31, 0.17),
+        Color(0.085, 0.25, 0.13),
+        Color(0.16, 0.32, 0.17)
+    ]
+    var clusters := [
+        [Vector3(x, 4.05, z), Vector3(1.05, 0.95, 1.0)],
+        [Vector3(x - 0.78, 3.72, z + 0.12), Vector3(0.82, 0.82, 0.88)],
+        [Vector3(x + 0.78, 3.78, z - 0.08), Vector3(0.88, 0.88, 0.86)],
+        [Vector3(x + 0.12, 4.48, z + 0.68), Vector3(0.78, 0.78, 0.82)],
+        [Vector3(x - 0.08, 4.42, z - 0.7), Vector3(0.82, 0.76, 0.84)]
+    ]
+    for index in range(clusters.size()):
+        _tree_foliage_cluster(clusters[index][0], clusters[index][1], foliage_colors[index])
+
+    _tree_branch(Vector3(x, 2.1, z), Vector3(x - 0.72, 3.45, z + 0.12), trunk_material)
+    _tree_branch(Vector3(x, 2.2, z), Vector3(x + 0.76, 3.5, z - 0.08), trunk_material)
+    _tree_branch(Vector3(x, 2.25, z), Vector3(x + 0.12, 3.75, z + 0.65), trunk_material)
+    _tree_branch(Vector3(x, 2.25, z), Vector3(x - 0.08, 3.72, z - 0.66), trunk_material)
+
     var trunk_body := StaticBody3D.new()
     trunk_body.name = "Tree trunk collision"
-    trunk_body.position = Vector3(x, 1.25, z)
+    trunk_body.position = Vector3(x, 1.7, z)
     var trunk_collision := CollisionShape3D.new()
     var trunk_shape := CylinderShape3D.new()
-    trunk_shape.radius = 0.28
-    trunk_shape.height = 2.5
+    trunk_shape.radius = 0.25
+    trunk_shape.height = 3.4
     trunk_collision.shape = trunk_shape
     trunk_body.add_child(trunk_collision)
     add_child(trunk_body)
 
     var crown_body := StaticBody3D.new()
     crown_body.name = "Tree canopy collision"
-    crown_body.position = Vector3(x, 3.6, z)
+    crown_body.position = Vector3(x, 4.0, z)
     var crown_collision := CollisionShape3D.new()
     var crown_shape := SphereShape3D.new()
-    crown_shape.radius = 1.3
+    crown_shape.radius = 1.5
     crown_collision.shape = crown_shape
     crown_body.add_child(crown_collision)
     add_child(crown_body)
+
+func _tree_foliage_cluster(cluster_position: Vector3, cluster_scale: Vector3, color: Color) -> void:
+    var crown := MeshInstance3D.new()
+    crown.name = "Tree foliage cluster"
+    var mesh := SphereMesh.new()
+    mesh.radius = 1.0
+    mesh.height = 2.0
+    mesh.radial_segments = 16
+    mesh.rings = 8
+    crown.mesh = mesh
+    crown.position = cluster_position
+    crown.scale = cluster_scale
+    var foliage := StandardMaterial3D.new()
+    foliage.albedo_color = color
+    foliage.roughness = 0.98
+    crown.material_override = foliage
+    crown.add_to_group("tree_foliage_cluster")
+    add_child(crown)
+
+func _tree_branch(start_point: Vector3, end_point: Vector3, material: StandardMaterial3D) -> void:
+    var direction := end_point - start_point
+    var branch := MeshInstance3D.new()
+    branch.name = "Tree branch"
+    var mesh := CylinderMesh.new()
+    mesh.top_radius = 0.055
+    mesh.bottom_radius = 0.105
+    mesh.height = direction.length()
+    mesh.radial_segments = 7
+    branch.mesh = mesh
+    branch.position = (start_point + end_point) * 0.5
+    branch.quaternion = Quaternion(Vector3.UP, direction.normalized())
+    branch.material_override = material
+    add_child(branch)
 
 func _make_street_lights() -> void:
     var imported_lamp := _polyhaven_model_scene("street_lamp_01")
@@ -200,9 +255,9 @@ func _polyhaven_texture_material(asset_id: String, uv_scale: Vector3) -> Standar
     material.albedo_texture = load(base_path + diffuse_file) as Texture2D
     material.normal_enabled = true
     material.normal_texture = load(base_path + normal_file) as Texture2D
-    material.normal_scale = 0.32 if asset_id == "asphalt_02" else 0.48
+    material.normal_scale = 0.16 if asset_id == "asphalt_02" else 0.38
     if asset_id == "asphalt_02":
-        material.albedo_color = Color(0.62, 0.62, 0.62)
+        material.albedo_color = Color(0.54, 0.54, 0.54)
     elif asset_id == "concrete_floor_01":
         material.albedo_color = Color(0.78, 0.78, 0.74)
     else:
