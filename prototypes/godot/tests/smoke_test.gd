@@ -95,6 +95,16 @@ func _run_scene_test() -> void:
     valid = valid and interactable_nodes.size() == 4
     for interactable in interactable_nodes:
         valid = valid and interactable.has_method("interact") and str(interactable.get("interaction_prompt")) == "TALK"
+    var interaction_verified := false
+    if player != null and not interactable_nodes.is_empty():
+        var target_npc = interactable_nodes[0]
+        player.global_position = target_npc.global_position + Vector3(0.0, 0.0, 1.5)
+        player.call("_update_interaction_target")
+        var prompt_matches := str(player.get("interaction_prompt")) == "TALK"
+        player.request_interact()
+        interaction_verified = prompt_matches and int(target_npc.get("interaction_count")) == 1
+    print("TEST proximity_prompt_and_interaction=", interaction_verified)
+    valid = valid and interaction_verified
     valid = valid and character_scene != null
     valid = valid and character_meshes > 0
     valid = valid and pbr_material_surfaces >= 15
