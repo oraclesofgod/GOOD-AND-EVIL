@@ -3,6 +3,14 @@ extends SceneTree
 func _initialize() -> void:
     call_deferred("_run_scene_test")
 
+func _inspect_model(node: Node, prefix: String, mesh_count: int) -> void:
+    if node is MeshInstance3D:
+        var mesh_instance := node as MeshInstance3D
+        mesh_count += 1
+        print(prefix, " mesh=", mesh_instance.name, " bounds=", mesh_instance.get_aabb())
+    for child in node.get_children():
+        _inspect_model(child, prefix, mesh_count)
+
 func _run_scene_test() -> void:
     var packed := load("res://scenes/main.tscn") as PackedScene
     if packed == null:
@@ -22,6 +30,12 @@ func _run_scene_test() -> void:
     valid = valid and player.get_node_or_null("CameraPivot/Camera3D") != null
     valid = valid and player.get_node_or_null("CollisionShape3D") != null
     valid = valid and game.get_node_or_null("MobileHUD") != null
+    var facade_model_meshes := 0
+    var facade_scene := load("res://assets/polyhaven/modular_urban_apartments_facade/modular_urban_apartments_facade_2k.gltf") as PackedScene
+    if facade_scene != null:
+        var facade_instance := facade_scene.instantiate()
+        _inspect_model(facade_instance, "FACADE", facade_model_meshes)
+        facade_instance.free()
     var solid_world_objects := 0
     var imported_lamp_models := game.get_tree().get_nodes_in_group("polyhaven_street_lamp").size()
     var pbr_surface_nodes := game.get_tree().get_nodes_in_group("polyhaven_pbr_surface")
