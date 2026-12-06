@@ -122,7 +122,5 @@ func _on_vehicle_mode_changed(active: bool) -> void:
 		_brake_button.visible = active
 	if _wave_button != null:
 		_wave_button.visible = not active
-	if _interact_button != null:
-		_interact_button.visible = not active
 	if not active and _hero != null:
 		_hero.set_mobile_vehicle_brake(false)
