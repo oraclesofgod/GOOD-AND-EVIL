@@ -23,6 +23,7 @@ var camera_yaw: float = 0.0
 var camera_pitch: float = -0.12
 var camera_look_delta: Vector2 = Vector2.ZERO
 var is_running: bool = false
+var mobile_jump_requested: bool = false
 var _visual_root: Node3D
 var _animation_tree: AnimationTree
 var _camera_rig: Node3D
@@ -45,21 +46,28 @@ func add_mobile_camera_delta(value: Vector2) -> void:
 func set_mobile_run(active: bool) -> void:
 	is_running = active
 
+func request_mobile_jump() -> void:
+	mobile_jump_requested = true
+
 func _physics_process(delta: float) -> void:
 	var input_vector := move_input
 	if input_vector == Vector2.ZERO:
 		input_vector = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	input_vector = input_vector.limit_length(1.0)
 
+	var jump_pressed := Input.is_action_just_pressed("jump") or mobile_jump_requested
+	mobile_jump_requested = false
 	if not is_on_floor():
 		velocity.y -= gravity * delta
-	elif Input.is_action_just_pressed("jump"):
+	elif jump_pressed:
 		velocity.y = jump_velocity
 
+	# Godot get_vector() returns -1 on Y for the forward action.
+	# The camera faces local -Z, so invert the input Y to move forward.
 	var yaw := camera_yaw
-	var forward := Vector3(sin(yaw), 0.0, cos(yaw))
-	var right := Vector3(cos(yaw), 0.0, -sin(yaw))
-	var direction := (right * input_vector.x + forward * input_vector.y).normalized()
+	var forward := Vector3(sin(yaw), 0.0, -cos(yaw))
+	var right := Vector3(cos(yaw), 0.0, sin(yaw))
+	var direction := (right * input_vector.x - forward * input_vector.y).normalized()
 	var target_speed := run_speed if is_running or Input.is_action_pressed("run") else walk_speed
 	var target_velocity := direction * target_speed
 	var rate := acceleration if direction.length_squared() > 0.001 else deceleration
