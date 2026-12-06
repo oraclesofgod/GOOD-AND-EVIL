@@ -65,11 +65,14 @@ func request_mobile_jump() -> void:
 ## Public hook for touch UI and interaction systems.
 ## Social animations only begin while the hero is standing still.
 func request_social_wave() -> bool:
-	if Vector2(velocity.x, velocity.z).length() > 0.2 or not is_on_floor():
+	return request_social_action("wave")
+
+func request_social_action(action_id: String) -> bool:
+	if _driving_vehicle != null or Vector2(velocity.x, velocity.z).length() > 0.2 or not is_on_floor():
 		return false
 	if _visual_root == null or not _visual_root.has_method("play_social_action"):
 		return false
-	return bool(_visual_root.call("play_social_action", "wave"))
+	return bool(_visual_root.call("play_social_action", action_id))
 
 func _find_interactable() -> Node:
 	var camera := get_viewport().get_camera_3d()
