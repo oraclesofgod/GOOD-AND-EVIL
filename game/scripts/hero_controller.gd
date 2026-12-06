@@ -41,6 +41,9 @@ func _ready() -> void:
 		push_error("Production hero scene requires an authored VisualRoot node.")
 	if _camera_rig == null:
 		push_error("Production hero scene requires its dedicated CameraRig.")
+	floor_snap_length = 0.28
+	safe_margin = 0.02
+	floor_max_angle = deg_to_rad(48.0)
 
 func set_mobile_move_vector(value: Vector2) -> void:
 	move_input = value.limit_length(1.0) if value.length() >= analog_deadzone else Vector2.ZERO
