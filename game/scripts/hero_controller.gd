@@ -30,6 +30,7 @@ var _visual_root: Node3D
 var _animation_tree: AnimationTree
 var _camera_rig: Node3D
 var _social_action_requested: String = ""
+var _driving_vehicle: GoodAndEvilVehicle
 
 func _ready() -> void:
 	add_to_group("player")
@@ -93,7 +94,41 @@ func try_interact() -> bool:
 		return false
 	return bool(target.call("interact", self))
 
+func enter_vehicle(vehicle: GoodAndEvilVehicle) -> bool:
+	if vehicle == null or _driving_vehicle != null or not is_on_floor():
+		return false
+	if not vehicle.accept_driver(self):
+		return false
+	_driving_vehicle = vehicle
+	velocity = Vector3.ZERO
+	if _visual_root != null:
+		_visual_root.visible = false
+	var body_shape := get_node_or_null("CollisionShape3D") as CollisionShape3D
+	if body_shape != null:
+		body_shape.disabled = true
+	return true
+
+func finish_vehicle_exit() -> void:
+	_driving_vehicle = null
+	velocity = Vector3.ZERO
+	if _visual_root != null:
+		_visual_root.visible = true
+	var body_shape := get_node_or_null("CollisionShape3D") as CollisionShape3D
+	if body_shape != null:
+		body_shape.disabled = false
+	var hero_camera := _camera_rig.find_child("Camera3D", true, false) as Camera3D if _camera_rig != null else null
+	if hero_camera != null:
+		hero_camera.current = true
+
 func _physics_process(delta: float) -> void:
+	if _driving_vehicle != null:
+		if Input.is_action_just_pressed("interact"):
+			_driving_vehicle.exit_driver()
+		else:
+			var seat := _driving_vehicle.get_node_or_null(_driving_vehicle.seat_path) as Node3D
+			if seat != null:
+				global_transform = seat.global_transform
+			return
 	if Input.is_action_just_pressed("interact"):
 		try_interact()
 	if InputMap.has_action("social_wave") and Input.is_action_just_pressed("social_wave"):
