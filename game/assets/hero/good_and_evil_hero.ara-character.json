@@ -36,18 +36,6 @@
       "baggy_jeans": {
         "pattern": "denim",
         "color": "#171D2A"
-      },
-      "sneakers": {
-        "pattern": "solid",
-        "color": "#F1F0EB"
-      },
-      "cuban_chain": {
-        "pattern": "solid",
-        "color": "#B8944C"
-      },
-      "watch": {
-        "pattern": "solid",
-        "color": "#17191D"
       }
     },
     "detail": "high",
