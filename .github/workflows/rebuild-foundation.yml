@@ -133,7 +133,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     needs: [hero-production-assets, district-production-assets]
-    if: always() && (needs.hero-production-assets.result == 'success' || needs.hero-production-assets.result == 'skipped') && (needs.district-production-assets.result == 'success' || needs.district-production-assets.result == 'skipped') && (needs.district-production-assets.result == 'success' || needs.district-production-assets.result == 'skipped')
+    if: always() && (needs.hero-production-assets.result == 'success' || needs.hero-production-assets.result == 'skipped') && (needs.district-production-assets.result == 'success' || needs.district-production-assets.result == 'skipped')
     steps:
       - name: Check out source
         uses: actions/checkout@v4

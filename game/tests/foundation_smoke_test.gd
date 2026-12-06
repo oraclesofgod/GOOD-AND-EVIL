@@ -38,11 +38,12 @@ func _run_test() -> void:
 	get_root().add_child(root)
 	await process_frame
 
+	var world_instance := root.get_node_or_null("World/WorldAnchor/World") as GoodAndEvilDistrictRuntime
 	var hero := root.get_node_or_null("World/HeroAnchor/Hero") as GoodAndEvilHeroController
 	var mobile := root.get_node_or_null("PresentationAnchor/Presentation") as GoodAndEvilMobileControls
 	var camera := root.get_node_or_null("World/HeroAnchor/Hero/CameraRig/ShoulderPivot/SpringArm3D/Camera3D")
 	var touch_layer := mobile.get_node_or_null("TouchLayer") if mobile != null else null
-	if hero == null or camera == null or mobile == null or touch_layer == null:
+	if world_instance == null or world_instance.get_node_or_null("GoldenHourDistrict") == null or world_instance.get_node_or_null("DistrictGroundCollision") == null or hero == null or camera == null or mobile == null or touch_layer == null:
 		push_error("Hero, shoulder camera or live mobile touch layer failed to initialize.")
 		root.queue_free()
 		await process_frame
@@ -135,7 +136,7 @@ func _run_test() -> void:
 		await process_frame
 		quit(1)
 		return
-	print("GOOD AND EVIL | runtime: generated rigged hero, four locomotion clips, back emblem, mobile controls, mission progression and objective HUD PASS")
+	print("GOOD AND EVIL | runtime: rigged hero, animations, emblem, generated district, collision, mobile controls and mission HUD PASS")
 	root.queue_free()
 	await process_frame
 	quit(0)
