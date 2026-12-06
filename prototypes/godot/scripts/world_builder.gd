@@ -12,6 +12,8 @@ func build() -> void:
     _make_blocks()
     _make_residential_frontages()
     _make_street_lights()
+    _make_parked_vehicles()
+    _make_street_furniture()
 
 func _make_environment() -> void:
     var environment := WorldEnvironment.new()
@@ -331,6 +333,134 @@ func _make_street_lights() -> void:
                 _box("Streetlight pole", Vector3(side * 8.8, 3.0, z), Vector3(0.12, 6.0, 0.12), Color(0.13, 0.15, 0.16))
                 _box("Streetlight arm", Vector3(side * 8.25, 5.85, z), Vector3(1.15, 0.12, 0.12), Color(0.13, 0.15, 0.16))
                 _box("Lamp", Vector3(side * 7.7, 5.75, z), Vector3(0.42, 0.13, 0.35), Color(0.94, 0.78, 0.47))
+
+# Curbside vehicles add scale and everyday street context. Each car is a
+# collision-backed assembly with separate cabin, glazing, lights and four wheels.
+func _make_parked_vehicles() -> void:
+    var paint_colors := [
+        Color(0.12, 0.18, 0.22), Color(0.68, 0.19, 0.12),
+        Color(0.73, 0.71, 0.63), Color(0.13, 0.29, 0.22),
+        Color(0.16, 0.17, 0.19), Color(0.62, 0.48, 0.27)
+    ]
+    var slots := [
+        Vector3(-5.65, 0.0, -83.0), Vector3(5.65, 0.0, -66.0),
+        Vector3(-5.65, 0.0, -42.0), Vector3(5.65, 0.0, -25.0),
+        Vector3(-5.65, 0.0, -1.0), Vector3(5.65, 0.0, 16.0)
+    ]
+    for index in range(slots.size()):
+        _make_parked_vehicle(slots[index], paint_colors[index], index)
+
+
+func _make_parked_vehicle(origin: Vector3, paint: Color, variant: int) -> void:
+    var vehicle := Node3D.new()
+    vehicle.name = "Parked vehicle %02d" % (variant + 1)
+    vehicle.position = origin
+    vehicle.add_to_group("district_vehicle")
+    add_child(vehicle)
+
+    var body_material := StandardMaterial3D.new()
+    body_material.albedo_color = paint
+    body_material.metallic = 0.48
+    body_material.roughness = 0.34
+    var trim_material := StandardMaterial3D.new()
+    trim_material.albedo_color = Color(0.045, 0.055, 0.06)
+    trim_material.metallic = 0.28
+    trim_material.roughness = 0.48
+    var glass_material := StandardMaterial3D.new()
+    glass_material.albedo_color = Color(0.055, 0.105, 0.13)
+    glass_material.metallic = 0.42
+    glass_material.roughness = 0.19
+    var lamp_material := StandardMaterial3D.new()
+    lamp_material.albedo_color = Color(0.94, 0.83, 0.59)
+    var tail_material := StandardMaterial3D.new()
+    tail_material.albedo_color = Color(0.62, 0.045, 0.025)
+
+    _vehicle_box(vehicle, "Vehicle lower body", Vector3(0.0, 0.72, 0.0), Vector3(1.92, 0.62, 4.25), body_material)
+    _vehicle_box(vehicle, "Vehicle bonnet", Vector3(0.0, 1.02, -1.42), Vector3(1.82, 0.24, 1.18), body_material)
+    _vehicle_box(vehicle, "Vehicle cabin", Vector3(0.0, 1.34, 0.28), Vector3(1.62, 0.78, 2.12), body_material)
+    _vehicle_box(vehicle, "Vehicle roof", Vector3(0.0, 1.77, 0.34), Vector3(1.48, 0.12, 1.62), body_material)
+    _vehicle_box(vehicle, "Front windscreen", Vector3(0.0, 1.43, -0.79), Vector3(1.43, 0.48, 0.045), glass_material)
+    _vehicle_box(vehicle, "Rear windscreen", Vector3(0.0, 1.43, 1.34), Vector3(1.43, 0.46, 0.045), glass_material)
+    for side in [-1.0, 1.0]:
+        _vehicle_box(vehicle, "Side window front", Vector3(side * 0.824, 1.43, -0.25), Vector3(0.035, 0.45, 0.86), glass_material)
+        _vehicle_box(vehicle, "Side window rear", Vector3(side * 0.824, 1.43, 0.78), Vector3(0.035, 0.45, 0.72), glass_material)
+        _vehicle_box(vehicle, "Side mirror", Vector3(side * 0.99, 1.31, -0.65), Vector3(0.16, 0.13, 0.24), trim_material)
+        _vehicle_box(vehicle, "Front headlamp", Vector3(side * 0.66, 0.91, -2.14), Vector3(0.42, 0.20, 0.055), lamp_material)
+        _vehicle_box(vehicle, "Rear tail lamp", Vector3(side * 0.68, 0.91, 2.14), Vector3(0.34, 0.24, 0.055), tail_material)
+        for axle_z in [-1.28, 1.30]:
+            var wheel := MeshInstance3D.new()
+            wheel.name = "Vehicle tyre"
+            var wheel_mesh := CylinderMesh.new()
+            wheel_mesh.top_radius = 0.39
+            wheel_mesh.bottom_radius = 0.39
+            wheel_mesh.height = 0.19
+            wheel_mesh.radial_segments = 16
+            wheel.mesh = wheel_mesh
+            wheel.position = Vector3(side * 0.98, 0.43, axle_z)
+            wheel.rotation_degrees.z = 90.0
+            wheel.material_override = trim_material
+            wheel.add_to_group("district_vehicle_wheel")
+            vehicle.add_child(wheel)
+            var hub := MeshInstance3D.new()
+            hub.name = "Wheel alloy hub"
+            var hub_mesh := CylinderMesh.new()
+            hub_mesh.top_radius = 0.19
+            hub_mesh.bottom_radius = 0.19
+            hub_mesh.height = 0.205
+            hub_mesh.radial_segments = 12
+            hub.mesh = hub_mesh
+            hub.position = Vector3(side * 1.085, 0.43, axle_z)
+            hub.rotation_degrees.z = 90.0
+            hub.material_override = body_material
+            vehicle.add_child(hub)
+
+    var collision_body := StaticBody3D.new()
+    collision_body.name = "Vehicle collision"
+    var collision := CollisionShape3D.new()
+    var collision_shape := BoxShape3D.new()
+    collision_shape.size = Vector3(2.0, 1.55, 4.35)
+    collision.shape = collision_shape
+    collision.position = Vector3(0.0, 0.78, 0.0)
+    collision_body.add_child(collision)
+    vehicle.add_child(collision_body)
+
+
+func _vehicle_box(parent: Node3D, label: String, position: Vector3, size: Vector3, material: Material) -> MeshInstance3D:
+    var piece := MeshInstance3D.new()
+    piece.name = label
+    var mesh := BoxMesh.new()
+    mesh.size = size
+    piece.mesh = mesh
+    piece.position = position
+    piece.material_override = material
+    parent.add_child(piece)
+    return piece
+
+
+# Small public-realm street fixtures make the sidewalks feel occupied without
+# obstructing the pedestrian routes or the central crossing.
+func _make_street_furniture() -> void:
+    for index in range(4):
+        var z := -88.0 + float(index) * 31.0
+        for side in [-1.0, 1.0]:
+            var bench := Node3D.new()
+            bench.name = "Sidewalk bench"
+            bench.position = Vector3(side * 9.65, 0.0, z)
+            bench.add_to_group("district_street_furniture")
+            add_child(bench)
+            var timber := StandardMaterial3D.new()
+            timber.albedo_color = Color(0.34, 0.22, 0.13)
+            timber.roughness = 0.88
+            var metal := StandardMaterial3D.new()
+            metal.albedo_color = Color(0.12, 0.15, 0.16)
+            metal.metallic = 0.55
+            _vehicle_box(bench, "Bench seat", Vector3(0.0, 0.48, 0.0), Vector3(0.48, 0.10, 1.55), timber)
+            _vehicle_box(bench, "Bench back", Vector3(0.0, 0.88, 0.66), Vector3(0.12, 0.72, 1.55), timber)
+            for leg_z in [-0.58, 0.58]:
+                _vehicle_box(bench, "Bench support", Vector3(0.0, 0.25, leg_z), Vector3(0.38, 0.5, 0.10), metal)
+            var bin := _box("Sidewalk litter bin", Vector3(side * 9.65, 0.56, z + 3.2), Vector3(0.48, 1.12, 0.48), Color(0.12, 0.19, 0.18), true)
+            bin.add_to_group("district_street_furniture")
+
 
 func _polyhaven_manifest() -> Dictionary:
     var manifest_file := FileAccess.open("res://assets/polyhaven/manifest.json", FileAccess.READ)
