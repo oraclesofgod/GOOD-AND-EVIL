@@ -17,6 +17,10 @@ on:
       - "game/project.godot"
       - "game/update/**"
       - ".github/workflows/android-build.yml"
+  pull_request:
+    paths:
+      - "game/**"
+      - ".github/workflows/android-build.yml"
   workflow_dispatch:
 
 permissions:
@@ -35,7 +39,7 @@ jobs:
       - name: Check out game source
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.ref }}
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
       - name: Verify mobile runtime assets on selected branch
         run: |
