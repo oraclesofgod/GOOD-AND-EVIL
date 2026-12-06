@@ -312,10 +312,10 @@ def render_preview(output_path: Path):
     camera = bpy.data.objects.new("DistrictPreviewCamera", camera_data)
     scene.collection.objects.link(camera)
     scene.camera = camera
-    camera.location = (-52.0, -14.0, 5.0)
-    target = Vector((47.0, 26.0, 7.0))
+    camera.location = (-72.0, -78.0, 52.0)
+    target = Vector((12.0, 7.0, 3.5))
     camera.rotation_euler = (target - camera.location).to_track_quat("-Z", "Y").to_euler()
-    camera.data.lens = 42
+    camera.data.lens = 48
     scene.render.filepath = str(output_path)
     bpy.ops.render.render(write_still=True)
 
