@@ -16,10 +16,12 @@ out = Path(args[1]).resolve()
 out.mkdir(parents=True, exist_ok=True)
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
+imported_before = set(bpy.data.objects)
 bpy.ops.import_scene.gltf(filepath=str(source))
+imported_objects = [o for o in bpy.data.objects if o not in imported_before]
 
-mesh_objects = [o for o in bpy.context.scene.objects if o.type == "MESH"]
-armatures = [o for o in bpy.context.scene.objects if o.type == "ARMATURE"]
+mesh_objects = [o for o in imported_objects if o.type == "MESH"]
+armatures = [o for o in imported_objects if o.type == "ARMATURE"]
 if not mesh_objects:
     raise SystemExit("The imported protagonist contains no mesh objects")
 
@@ -32,19 +34,16 @@ width = max(1.0, maximum.x - minimum.x)
 depth = max(1.0, maximum.y - minimum.y)
 target = Vector((center.x, center.y, minimum.z + height * 0.52))
 
-root = bpy.data.objects.get("good_and_evil_hero")
-if root is not None:
-    root.location.x -= center.x
-    root.location.y -= center.y
-    root.location.z -= minimum.z
-    target = Vector((0.0, 0.0, height * 0.52))
-else:
-    offset = Vector((-center.x, -center.y, -minimum.z))
-    for obj in bpy.context.scene.objects:
-        obj.location += offset
-    target += offset
-
 scene = bpy.context.scene
+review_root = bpy.data.objects.new("HeroReviewRoot", None)
+scene.collection.objects.link(review_root)
+for obj in imported_objects:
+    if obj.parent is None:
+        world_matrix = obj.matrix_world.copy()
+        obj.parent = review_root
+        obj.matrix_world = world_matrix
+review_root.location = Vector((-center.x, -center.y, -minimum.z))
+target = Vector((0.0, 0.0, height * 0.52))
 scene.render.engine = "CYCLES"
 scene.cycles.device = "CPU"
 scene.cycles.samples = 16
