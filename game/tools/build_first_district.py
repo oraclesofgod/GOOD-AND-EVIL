@@ -179,38 +179,63 @@ VARIATIONS = [
     },
 ]
 
+def add_facade_module(templates, source_name, label, cx, cy, dx, dy, z, collection, rotation, material):
+    obj = add_module(templates, source_name, label, cx, cy, dx, dy, z, collection, rotation)
+    if obj.type == "MESH":
+        obj.data.materials.clear()
+        obj.data.materials.append(material)
+    return obj
+
 def build_building(templates, collection, cx, cy, front_rotation, variation=0, name="ResidentialBlock"):
     spec = VARIATIONS[variation % len(VARIATIONS)]
     xs = [-3.0, 0.0, 3.0]
     front_y = 4.5
     back_y = -4.5
 
+    # A controlled architectural palette replaces the source kit's uniform
+    # brown plaster while preserving its detailed window and door inserts.
+    facade_palette = [
+        (0.70, 0.65, 0.56),
+        (0.56, 0.62, 0.62),
+        (0.74, 0.71, 0.63),
+        (0.49, 0.56, 0.59),
+    ]
+    facade_color = facade_palette[variation % len(facade_palette)]
+    facade_mat = bpy.data.materials.get(f"{name}_FacadeFinish") or make_material(
+        f"{name}_FacadeFinish", facade_color, 0.82, 0.0
+    )
+
     # Ground floor and upper residential floor use real window/door facade modules.
     for index, dx in enumerate(xs):
         wall, insert = spec["ground"][index]
-        add_module(templates, wall, f"{name}_GroundWall_{index}", cx, cy, dx, front_y, 1.5, collection, front_rotation)
+        add_facade_module(templates, wall, f"{name}_GroundWall_{index}", cx, cy, dx, front_y, 1.5, collection, front_rotation, facade_mat)
         if insert:
             add_module(templates, insert, f"{name}_GroundOpening_{index}", cx, cy, dx, front_y, 1.5, collection, front_rotation)
         wall, insert = spec["upper"][index]
-        add_module(templates, wall, f"{name}_UpperWall_{index}", cx, cy, dx, front_y, 4.5, collection, front_rotation)
+        add_facade_module(templates, wall, f"{name}_UpperWall_{index}", cx, cy, dx, front_y, 4.5, collection, front_rotation, facade_mat)
         if insert:
             add_module(templates, insert, f"{name}_UpperWindow_{index}", cx, cy, dx, front_y, 4.5, collection, front_rotation)
 
     # Enclosed sides and rear: actual wall modules, rotated into a coherent shell.
     for floor_z in (1.5, 4.5):
         for index, dx in enumerate(xs):
-            add_module(templates, "wall_standard_standard_01", f"{name}_Rear_{floor_z}_{index}",
-                       cx, cy, dx, back_y, floor_z, collection, front_rotation + math.pi)
+            add_facade_module(templates, "wall_standard_standard_01", f"{name}_Rear_{floor_z}_{index}",
+                       cx, cy, dx, back_y, floor_z, collection, front_rotation + math.pi, facade_mat)
         for index, dy in enumerate((-3.0, 0.0, 3.0)):
-            add_module(templates, "wall_standard_standard_01", f"{name}_SideA_{floor_z}_{index}",
-                       cx, cy, -4.5, dy, floor_z, collection, front_rotation + math.pi/2)
-            add_module(templates, "wall_standard_standard_01", f"{name}_SideB_{floor_z}_{index}",
-                       cx, cy, 4.5, dy, floor_z, collection, front_rotation - math.pi/2)
+            add_facade_module(templates, "wall_standard_standard_01", f"{name}_SideA_{floor_z}_{index}",
+                       cx, cy, -4.5, dy, floor_z, collection, front_rotation + math.pi/2, facade_mat)
+            add_facade_module(templates, "wall_standard_standard_01", f"{name}_SideB_{floor_z}_{index}",
+                       cx, cy, 4.5, dy, floor_z, collection, front_rotation - math.pi/2, facade_mat)
 
     # Real floor and roof slabs keep the facade modules visually coherent.
     slab_mat = find_material("modular_urban_apartments_facade_plaster")
     for level, z in enumerate((0.02, 3.0, 6.0)):
         make_box(f"{name}_Slab_{level}", (cx, cy, z), (9.0, 9.0, 0.18), collection, slab_mat)
+
+    # Church masonry is a light stone finish, distinct from residential blocks.
+    if name == "ChurchNave":
+        facade_mat.diffuse_color = (0.79, 0.76, 0.68, 1.0)
+        facade_mat.node_tree.nodes.get("Principled BSDF").inputs["Base Color"].default_value = (0.79, 0.76, 0.68, 1.0)
 
     # Facade base and cornice details from the same architectural kit.
     for index, dx in enumerate(xs):
