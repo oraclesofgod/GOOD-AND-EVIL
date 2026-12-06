@@ -9,6 +9,7 @@ var _camera_pad: GoodAndEvilMobileCameraPad
 var _run_button: Button
 var _jump_button: Button
 var _interact_button: Button
+var _brake_button: Button
 
 func _ready() -> void:
 	_hero = get_node_or_null(hero_path) as GoodAndEvilHeroController
@@ -17,6 +18,7 @@ func _ready() -> void:
 	if _hero == null:
 		push_warning("Mobile controls could not find the production hero controller.")
 		return
+	_hero.vehicle_mode_changed.connect(_on_vehicle_mode_changed)
 	_build_controls()
 
 func _build_controls() -> void:
@@ -62,6 +64,12 @@ func _build_controls() -> void:
 	_interact_button.button_down.connect(_hero.try_interact)
 	layer.add_child(_interact_button)
 
+	_brake_button = _make_action_button("BRAKE", Vector2(-300.0, -220.0), Vector2(76.0, 76.0))
+	_brake_button.visible = false
+	_brake_button.button_down.connect(func(): _hero.set_mobile_vehicle_brake(true))
+	_brake_button.button_up.connect(func(): _hero.set_mobile_vehicle_brake(false))
+	layer.add_child(_brake_button)
+
 func _make_action_button(caption: String, offset: Vector2, dimensions: Vector2) -> Button:
 	var button := Button.new()
 	button.name = caption
@@ -104,3 +112,9 @@ func _on_move_vector(value: Vector2) -> void:
 func _on_look_delta(value: Vector2) -> void:
 	if _hero != null:
 		_hero.add_mobile_camera_delta(value)
+
+func _on_vehicle_mode_changed(active: bool) -> void:
+	if _brake_button != null:
+		_brake_button.visible = active
+	if not active and _hero != null:
+		_hero.set_mobile_vehicle_brake(false)
