@@ -2,6 +2,8 @@ import { test, expect } from '@playwright/test';
 import { mkdir } from 'node:fs/promises';
 
 test('rebuilt tropical district starts, renders, and preserves gameplay foundations', async ({ page }) => {
+  // Asset-heavy WebGL scenes need a longer budget on shared headless CI runners.
+  test.setTimeout(120_000);
   const pageErrors = [];
   const consoleErrors = [];
   page.on('pageerror', error => pageErrors.push(error.message));
@@ -21,7 +23,7 @@ test('rebuilt tropical district starts, renders, and preserves gameplay foundati
   await expect(page.locator('html')).toHaveAttribute('data-facade-state', 'ready');
   await expect(page.locator('#status'), `Browser page errors: ${JSON.stringify(pageErrors)}; console errors: ${JSON.stringify(consoleErrors)}`).toContainText('LIVE', { timeout: 12_000 });
   await mkdir('test-results', { recursive: true });
-  await page.screenshot({ path: 'test-results/first-living-district.png' });
+  await page.screenshot({ path: 'test-results/first-living-district.png', timeout: 90_000 });
   const initialCamera = await page.evaluate(() => window.__cameraDiagnostics());
   const spawnRotation = await page.evaluate(() => window.__gameDebug.playerRotation());
   expect(Math.abs(Math.abs(spawnRotation) - Math.PI)).toBeLessThan(0.02);
