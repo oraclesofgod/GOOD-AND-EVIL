@@ -11,6 +11,10 @@ signal feedback(message: String)
 @export_range(45.0, 140.0, 1.0) var open_angle_degrees: float = 102.0
 @export_range(0.1, 1.5, 0.05) var swing_duration: float = 0.42
 @export var initially_open: bool = false
+@export var interior_scene: PackedScene
+@export var interior_anchor_path: NodePath
+
+var _interior_instance: Node3D
 
 var _hinge: Node3D
 var _is_open: bool = false
@@ -54,4 +58,23 @@ func _set_open(value: bool, actor: Node) -> void:
 	_swing = create_tween()
 	_swing.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 	_swing.tween_property(_hinge, "rotation:y", target_angle, swing_duration)
+	if value:
+		_load_interior_if_configured()
 	state_changed.emit(_is_open)
+
+## Interiors are streamed only for doors that have an authored interior scene.
+## The scene is placed at its matching interior anchor so the open doorway and
+## interior geometry can be aligned as one continuous physical space.
+func _load_interior_if_configured() -> void:
+	if interior_scene == null or _interior_instance != null:
+		return
+	var current_scene := get_tree().current_scene
+	if current_scene == null:
+		return
+	_interior_instance = interior_scene.instantiate() as Node3D
+	if _interior_instance == null:
+		push_error("Door interior scene root must be Node3D.")
+		return
+	current_scene.add_child(_interior_instance)
+	var anchor := get_node_or_null(interior_anchor_path) as Node3D if not interior_anchor_path.is_empty() else null
+	_interior_instance.global_transform = anchor.global_transform if anchor != null else global_transform
