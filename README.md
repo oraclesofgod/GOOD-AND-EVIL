@@ -2,49 +2,69 @@
 
 An original, contemporary 3D open-world life simulation and adventure game with a distinctly Christ-centred identity.
 
-This repository is the source of truth for the game. Development is independent of Elohim's Bible; any shared identity or Depths integration is a later, deliberate phase.
+**GitHub is the source of truth.** Development is independent of Elohim's Bible. Any shared identity or Depths integration is a later, deliberate phase.
 
-## Project standard
+## Non-negotiable quality standard
 
 **Excellence is the standard.** We do not expand a system merely because we can make it exist. We expand it when we can make it good.
 
 - No placeholder-quality final features.
-- No careless interfaces or unnecessary compromises.
+- No capsule or mannequin presented as the protagonist.
+- No greybox or primitive-generated buildings presented as the finished district.
+- No unrelated asset packs assembled into a visually incoherent city.
+- No unlicensed assets.
+- No endless incremental upgrades to a foundation that fails the approved target.
 - No claiming unfinished work is complete.
-- Scope is controlled by quality, performance, and available resources.
 
 ## Creative direction
 
-GOOD AND EVIL is intended to be a living, connected world rather than a disconnected mission list. The experience combines player-created identity with authored characters and stories. Players should be able to explore, build a life, form relationships and community, work, discover stories, and make choices with meaningful consequences.
+GOOD AND EVIL is a living, connected world rather than a disconnected mission list. Players should be able to explore, build a life, form relationships and community, work, discover stories, and make choices with meaningful consequences.
 
-Its Christian identity is foundational to the world and its narrative—not decorative religious content. The broad redemptive arc is Creation, the Fall, human history, Christ's death and resurrection as the central turning point, and humanity's continuing response. Fictional stories must never be presented as actual biblical events; Scripture remains authoritative.
+Its Christian identity is foundational to the world and narrative—not decorative religious content. The broad redemptive arc is Creation, the Fall, human history, Christ's death and resurrection as the central turning point, and humanity's continuing response. Fictional stories must never be presented as actual biblical events; Scripture remains authoritative.
+
+## Visual target
+
+The supplied gameplay reference is the visual benchmark: a convincing third-person human protagonist in a detailed, contemporary tropical/coastal city district with coherent architecture, landscaped properties, roads, vehicles, pedestrians, rich materials, natural lighting, and a polished mobile HUD.
+
+This is a target for quality and composition, not permission to copy another game's proprietary characters, UI, models, or assets.
+
+The first district must feel like a real, inhabited place. Its scope can be compact, but its assets, composition, lighting, and character presentation must be deliberate and convincing.
 
 ## Development principles
 
-- Design for Android-first play and test against the Google Pixel 6a target.
-- Keep the project lightweight and technically realistic for the available development hardware.
+- Android-first play and testing against the Google Pixel 6a target.
+- Keep source assets and production tools manageable for the available development hardware.
 - Establish a polished, playable vertical slice before expanding the world.
 - Keep game progression and game data independent.
 - Use mock identity and reward transactions during early development.
-- Any future shared Elohim's Bible identity or Depths integration must be server-validated, secure, and resistant to duplicate rewards.
+- Any future shared Elohim's Bible identity or Depths integration must be server-validated and secure.
 - Do not connect Vercel or production Bible services during this initial phase.
 
 ## First quality milestone: The First Living District
 
 A compact but convincing neighbourhood featuring:
-- A playable character and polished third-person movement/camera.
-- A coherent, carefully art-directed environment.
-- Responsive, purposeful interactions.
-- A small number of believable NPCs.
+- An approved, fully modelled and rigged protagonist with suitable materials and locomotion animation.
+- A coherent environment made from inspected, licensed, production-quality assets.
+- A polished third-person camera and responsive mobile controls.
+- Vehicles, pedestrians, and purposeful interactions.
 - An introductory narrative encounter and meaningful, safe choices.
 - Saved local progression.
 - Performance testing on the target Android device.
 
-The milestone is not complete until it is genuinely playable, stable, and polished. A large empty map, fake multiplayer, or unfinished systems do not count.
+The milestone is not complete until it is genuinely playable, stable, and visually reviewed. A large empty map, fake multiplayer, or unfinished systems do not count.
 
-## Technical direction
+## Engine and runtime
 
-The engine is not yet locked. Godot is a candidate; a lightweight Three.js browser prototype is a comparison point. The decision must follow a practical feasibility spike covering visual quality, Android performance, tooling, iteration speed, and the multiplayer/persistence path.
+Godot is the current native-engine candidate in the clean `game/` project. It is not yet irrevocably locked. The production reset branch must verify its asset import, character pipeline, visual quality, Android packaging, and device performance before the engine decision is final.
+
+## Branch policy
+
+- `main`: preserved; not the active rebuild work area.
+- `production/rebuild-foundation`: preserved as the earlier clean-rebuild attempt; frozen for reference.
+- `production/visual-foundation-reset`: active working branch for the visual foundation reset.
+- `prototypes/threejs/` and `prototypes/godot/`: frozen references only; not production runtime sources.
+
+Do not merge the reset branch into `main` until the visual, gameplay, licence, and Android acceptance gates are met.
 
 ## Repository
 
