@@ -23,8 +23,8 @@ func _ready() -> void:
 
 func _spawn_pedestrians() -> void:
     var routes := [
-        Vector3(-9.3, 0.0, -28.0),
-        Vector3(9.3, 0.0, -48.0),
+        Vector3(-9.3, 0.0, -12.0),
+        Vector3(9.3, 0.0, -42.0),
         Vector3(-9.3, 0.0, -76.0),
         Vector3(9.3, 0.0, -96.0)
     ]
