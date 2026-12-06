@@ -1,7 +1,7 @@
 {
-  "schema_version": 2,
+  "schema_version": 3,
   "project": "GOOD AND EVIL",
-  "runtime": "Godot 4.4+",
+  "runtime": "Godot 4.4+ candidate; pending engine acceptance",
   "preferred_scene_format": "glTF 2.0 binary (.glb)",
   "assets": [
     {
@@ -9,43 +9,48 @@
       "category": "character",
       "runtime_path": "res://assets/hero/good_and_evil_hero.glb",
       "mobile_runtime_path": "res://assets/hero/good_and_evil_hero_mobile.glb",
-      "status": "generated_by_ci_pending_visual_acceptance",
+      "status": "pending_visual_and_license_review",
       "required": true,
       "license_record": "res://assets/hero/LICENSE.md",
       "acceptance": [
         "approved_identity",
         "rigged_skeleton",
-        "idle_walk_run_jump_clips",
+        "idle_walk_run_run_jump_land_interaction_clips",
         "mobile_lod",
         "materials_verified",
         "cross_emblem_attached",
         "custom_hoodie_garment",
         "android_profiled"
-      ]
+      ],
+      "acceptance_evidence": []
     },
     {
       "id": "district_golden_hour",
       "category": "environment",
       "runtime_path": "res://assets/world/golden_hour_district/district.glb",
       "mobile_runtime_path": "res://assets/world/golden_hour_district/district_mobile.glb",
-      "source_generator": "res://tools/build_golden_hour_district.py",
-      "status": "generated_by_ci_pending_visual_acceptance",
+      "status": "blocked_replacement_required",
       "required": true,
       "license_record": "res://assets/world/golden_hour_district/LICENSE.md",
       "acceptance": [
         "coherent_art_direction",
-        "collision_reviewed",
+        "architecture_and_street_detail_reviewed",
         "pbr_materials",
         "lighting_reviewed",
+        "collision_reviewed",
         "mobile_lods",
         "android_profiled"
-      ]
+      ],
+      "acceptance_evidence": []
     }
   ],
   "policy": {
     "legacy_prototypes_runtime_enabled": false,
     "placeholder_hero_allowed": false,
     "greybox_world_allowed_as_final": false,
-    "unlicensed_assets_allowed": false
+    "unlicensed_assets_allowed": false,
+    "procedural_blockout_generator_approved_for_final_art": false,
+    "asset_visual_review_required_before_approval": true,
+    "license_evidence_required_before_approval": true
   }
 }

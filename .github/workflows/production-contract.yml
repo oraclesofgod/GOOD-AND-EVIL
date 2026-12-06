@@ -1,0 +1,39 @@
+name: Production Contract Guard
+
+on:
+  pull_request:
+    branches:
+      - "production/visual-foundation-reset"
+    paths:
+      - "README.md"
+      - "docs/**"
+      - "game/assets/**"
+      - "game/tools/**"
+      - "game/**/*.gd"
+      - "game/**/*.tscn"
+      - ".github/workflows/**"
+  push:
+    branches:
+      - "production/visual-foundation-reset"
+    paths:
+      - "README.md"
+      - "docs/**"
+      - "game/assets/**"
+      - "game/tools/**"
+      - "game/**/*.gd"
+      - "game/**/*.tscn"
+      - ".github/workflows/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  contract:
+    name: Enforce production asset and freeze rules
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Validate production contract
+        run: python3 game/tools/validate_production_contract.py
