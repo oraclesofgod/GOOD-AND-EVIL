@@ -30,12 +30,15 @@ jobs:
 
       - name: Install Blender
         run: |
-          sudo apt-get update
-          sudo apt-get install -y blender
+          curl --fail --location --retry 5 --retry-all-errors --user-agent "GOOD-AND-EVIL-CI/1.0" \
+            https://download.blender.org/release/Blender4.4/blender-4.4.1-linux-x64.tar.xz \
+            --output /tmp/blender.tar.xz
+          tar -xf /tmp/blender.tar.xz -C /tmp
+          echo "/tmp/blender-4.4.1-linux-x64" >> "$GITHUB_PATH"
 
       - name: Render actual GLB model
         run: |
-          blender --background --python game/tools/render_hero_review.py -- \
+          /tmp/blender-4.4.1-linux-x64/blender --background --python game/tools/render_hero_review.py -- \
             game/assets/hero/good_and_evil_hero.glb .build/hero-review
 
       - name: Upload visual review
