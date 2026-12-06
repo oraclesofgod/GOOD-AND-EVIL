@@ -293,38 +293,80 @@ def build_building(templates, collection, cx, cy, front_rotation, variation=0, n
                           (2.48, 0.12, 0.34), collection, fascia_mat, 0.025)
         fascia.rotation_euler.z = front_rotation
 
-def build_church(templates, collection, cx, cy):
-    # A compact contemporary church assembled from the same real facade kit.
-    front_rotation = math.pi
-    build_building(templates, collection, cx, cy, front_rotation, 0, "ChurchNave")
 
-    # Bell tower rises from the front-left corner; all wall sections are source modules.
-    tower_x = cx - 3.0
-    tower_y = cy - 3.0
-    for z in (7.5, 10.5):
-        add_module(templates, "wall_window_centered_large_01", f"ChurchTower_Front_{z}",
-                   tower_x, tower_y, 0.0, 1.5, z, collection, front_rotation)
-        add_module(templates, "window_centered_large_01", f"ChurchTower_Glazing_{z}",
-                   tower_x, tower_y, 0.0, 1.5, z, collection, front_rotation)
-        add_module(templates, "wall_standard_standard_01", f"ChurchTower_Back_{z}",
-                   tower_x, tower_y, 0.0, -1.5, z, collection, front_rotation + math.pi)
-        add_module(templates, "wall_standard_standard_01", f"ChurchTower_SideA_{z}",
-                   tower_x, tower_y, -1.5, 0.0, z, collection, front_rotation + math.pi/2)
-        add_module(templates, "wall_standard_standard_01", f"ChurchTower_SideB_{z}",
-                   tower_x, tower_y, 1.5, 0.0, z, collection, front_rotation - math.pi/2)
+def duplicate_full_facade(source_objects, collection, cx, cy, front_rotation, variation, name,
+                          scale=(0.38, 0.80, 0.50)):
+    # The Poly Haven asset is an authored 51.5m-wide complete facade made from
+    # 147 interdependent parts. Reuse the complete authored scene as a unit;
+    # selecting isolated wall/window pieces was producing disconnected shells.
+    bpy.context.view_layer.update()
+    palette = [
+        (0.70, 0.65, 0.56, 1.0),
+        (0.56, 0.62, 0.62, 1.0),
+        (0.74, 0.71, 0.63, 1.0),
+        (0.49, 0.56, 0.59, 1.0),
+    ]
+    facade_color = palette[variation % len(palette)]
+    transform = (
+        Matrix.Translation(Vector((cx, cy, 0.0)))
+        @ Matrix.Rotation(front_rotation, 4, "Z")
+        @ Matrix.Diagonal(Vector((scale[0], scale[1], scale[2], 1.0)))
+    )
+    root = bpy.data.objects.new(f"{name}_AuthoredFacadeRoot", None)
+    collection.objects.link(root)
+    root.matrix_world = transform
+    material_cache = {}
+    for source in source_objects:
+        duplicate = source.copy()
+        if source.data is not None:
+            duplicate.data = source.data.copy()
+        duplicate.name = f"{name}_{source.name}"
+        collection.objects.link(duplicate)
+        duplicate.parent = root
+        duplicate.matrix_world = transform @ source.matrix_world
+        if duplicate.type == "MESH":
+            for slot_index, material in enumerate(duplicate.data.materials):
+                if material is None or "plaster" not in material.name.lower():
+                    continue
+                cache_key = material.name
+                if cache_key not in material_cache:
+                    variant = material.copy()
+                    variant.name = f"{name}_{material.name}"
+                    variant.diffuse_color = facade_color
+                    variant.use_nodes = True
+                    shader = variant.node_tree.nodes.get("Principled BSDF") if variant.node_tree else None
+                    if shader is not None:
+                        shader.inputs["Base Color"].default_value = facade_color
+                    material_cache[cache_key] = variant
+                duplicate.data.materials[slot_index] = material_cache[cache_key]
+    # A restrained base plinth visually anchors the facade to the pavement.
+    plinth_mat = bpy.data.materials.get("FacadePlinth") or make_material(
+        "FacadePlinth", (0.19, 0.22, 0.24), 0.78
+    )
+    make_box(f"{name}_Plinth", (cx, cy, 0.12), (19.8, 5.8, 0.24), collection, plinth_mat, 0.04)
 
+
+def build_church(facade_objects, collection, cx, cy):
+    # Use the complete authored facade as a coherent church nave, then add
+    # a distinctive bell-tower silhouette and cross as project-authored pieces.
+    duplicate_full_facade(
+        facade_objects, collection, cx, cy, math.pi, 2, "ChurchNave",
+        scale=(0.30, 0.78, 0.58),
+    )
     roof_mat = make_material("ChurchSlateRoof", (0.10,0.13,0.17), 0.42, 0.05)
     trim_mat = make_material("ChurchCrossWhite", (0.92,0.94,0.96), 0.48, 0.0)
-    bpy.ops.mesh.primitive_cone_add(vertices=12, radius1=1.75, radius2=0.08, depth=4.5,
-                                   location=(tower_x, tower_y, 14.0))
+    tower_x = cx - 4.5
+    tower_y = cy - 2.4
+    bpy.ops.mesh.primitive_cone_add(vertices=12, radius1=1.35, radius2=0.06, depth=3.8,
+                                   location=(tower_x, tower_y, 11.0))
     spire = bpy.context.object
     spire.name = "ChurchSpire"
     for col in list(spire.users_collection):
         col.objects.unlink(spire)
     collection.objects.link(spire)
     spire.data.materials.append(roof_mat)
-    create_cross("ChurchTowerCross", (tower_x, tower_y - 0.05, 16.35), 0.22, 1.05, 0.12, collection, trim_mat)
-    create_cross("ChurchFacadeCross", (cx, cy - 4.62, 5.2), 0.28, 1.4, 0.14, collection, trim_mat)
+    create_cross("ChurchTowerCross", (tower_x, tower_y - 0.05, 13.1), 0.20, 0.95, 0.12, collection, trim_mat)
+    create_cross("ChurchFacadeCross", (cx, cy - 3.1, 6.3), 0.24, 1.25, 0.12, collection, trim_mat)
 
 def configure_world(hdri_path: Path):
     world = bpy.data.worlds.new("Golden Hour District World")
@@ -461,19 +503,19 @@ def build(variant: str):
         make_box(f"LaneDash_{x}", (x,4.0,0.028), (4.0,0.09,0.016), build_collection, white, 0.01)
         make_box(f"LaneDashOpposite_{x}", (x,-4.0,0.028), (4.0,0.09,0.016), build_collection, white, 0.01)
 
-    house_x = [-32.0,-16.0,0.0,16.0,32.0] if mobile else [-38.0,-19.0,0.0,19.0,38.0]
+    house_x = [-36.0,-12.0,12.0,36.0]
     for side_index, side in enumerate((-1.0,1.0)):
         for index, x in enumerate(house_x):
             # Buildings face the street; every wall/window/door is a source-kit mesh.
             front_rotation = 0.0 if side < 0 else math.pi
-            build_building(
-                templates, build_collection, x, side*16.0, front_rotation,
-                (index + side_index) % len(VARIATIONS),
+            duplicate_full_facade(
+                facade_objects, build_collection, x, side*16.0, front_rotation,
+                (index + side_index) % 4,
                 f"Residential_{side_index}_{index}",
             )
 
     # A custom church landmark at the existing mission/checkpoint location.
-    build_church(templates, build_collection, 47.0, 26.0)
+    build_church(facade_objects, build_collection, 47.0, 26.0)
     make_plane("ChurchPlaza", (47.0,19.5,0.09), 18.0, 6.0, build_collection, pavers, 9, 3)
 
     # Repeated real street lamps with warm emissive bulbs.
