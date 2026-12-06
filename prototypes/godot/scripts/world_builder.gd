@@ -103,11 +103,33 @@ func _tree(x: float, z: float) -> void:
     add_child(crown_body)
 
 func _make_street_lights() -> void:
+    var imported_lamp := _polyhaven_model_scene("street_lamp_01")
     for side in [-1.0, 1.0]:
         for z in range(-100, 25, 28):
-            _box("Streetlight pole", Vector3(side * 8.8, 3.0, z), Vector3(0.12, 6.0, 0.12), Color(0.13, 0.15, 0.16))
-            _box("Streetlight arm", Vector3(side * 8.25, 5.85, z), Vector3(1.15, 0.12, 0.12), Color(0.13, 0.15, 0.16))
-            _box("Lamp", Vector3(side * 7.7, 5.75, z), Vector3(0.42, 0.13, 0.35), Color(0.94, 0.78, 0.47))
+            if imported_lamp != null:
+                var fixture := imported_lamp.instantiate()
+                fixture.name = "PolyHaven Street Lamp"
+                fixture.position = Vector3(side * 8.8, 0.0, z)
+                add_child(fixture)
+            else:
+                # Local-editor fallback; CI supplies and validates the real CC0 model.
+                _box("Streetlight pole", Vector3(side * 8.8, 3.0, z), Vector3(0.12, 6.0, 0.12), Color(0.13, 0.15, 0.16))
+                _box("Streetlight arm", Vector3(side * 8.25, 5.85, z), Vector3(1.15, 0.12, 0.12), Color(0.13, 0.15, 0.16))
+                _box("Lamp", Vector3(side * 7.7, 5.75, z), Vector3(0.42, 0.13, 0.35), Color(0.94, 0.78, 0.47))
+
+func _polyhaven_model_scene(asset_id: String) -> PackedScene:
+    var manifest_file := FileAccess.open("res://assets/polyhaven/manifest.json", FileAccess.READ)
+    if manifest_file == null:
+        return null
+    var manifest: Variant = JSON.parse_string(manifest_file.get_as_text())
+    if not manifest is Dictionary:
+        return null
+    var models: Dictionary = manifest.get("models", {})
+    var model: Dictionary = models.get(asset_id, {})
+    var relative_path := str(model.get("url", ""))
+    if relative_path.is_empty():
+        return null
+    return load("res://assets/polyhaven/" + relative_path) as PackedScene
 
 func _box(label: String, position: Vector3, size: Vector3, color: Color, solid: bool = false) -> MeshInstance3D:
     var node := MeshInstance3D.new()
