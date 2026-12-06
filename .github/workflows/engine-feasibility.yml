@@ -73,6 +73,9 @@ jobs:
             prototypes/threejs/public/assets/polyhaven/manifest.json
             prototypes/threejs/public/assets/polyhaven/street_lamp_01/**
             prototypes/threejs/public/assets/polyhaven/modular_urban_apartments_facade/**
+            prototypes/threejs/public/assets/polyhaven/asphalt_02/**
+            prototypes/threejs/public/assets/polyhaven/concrete_floor_01/**
+            prototypes/threejs/public/assets/polyhaven/plastered_wall_03/**
           if-no-files-found: error
           retention-days: 7
       - name: Build production preview
