@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - "production/visual-foundation-reset"
+      - "upgrade/district-envelope-density"
     paths:
       - "game/world-source/**"
       - "game/tools/build_first_district.py"
@@ -26,7 +27,7 @@ jobs:
       - name: Check out project
         uses: actions/checkout@v4
         with:
-          ref: production/visual-foundation-reset
+          ref: ${{ github.ref }}
           fetch-depth: 0
 
       - name: Cache licensed Poly Haven source assets
@@ -116,7 +117,7 @@ jobs:
             echo "Generated district assets are unchanged."
           else
             git commit -m "Build asset-based first living district"
-            git fetch origin production/visual-foundation-reset
+            git fetch origin "${GITHUB_REF_NAME}"
             git rebase FETCH_HEAD
-            git push origin HEAD:production/visual-foundation-reset
+            git push origin "HEAD:${GITHUB_REF_NAME}"
           fi

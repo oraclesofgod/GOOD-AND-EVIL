@@ -261,12 +261,32 @@ def build_building(templates, collection, cx, cy, front_rotation, variation=0, n
             add_facade_module(templates, "wall_standard_standard_01", f"{name}_SideB_{floor_z}_{index}",
                        cx, cy, 4.5, dy, floor_z, collection, front_rotation - math.pi/2, facade_mat)
 
-    # Side and rear elevations remain assembled from the authored modular wall kit.
+    # Close the building envelope with continuous side and rear masonry.
+    # The source kit supplies detailed street-facing doors/windows; these
+    # authored shell walls eliminate the exposed module backs and open gaps.
+    shell_mat = find_material("modular_urban_apartments_facade_plaster")
+    for side in (-1.0, 1.0):
+        center = local_to_world(cx, cy, side * 4.39, 0.0, 3.0, front_rotation)
+        wall = make_box(f"{name}_SideShell_{side}", center,
+                        (0.24, 9.0, 6.0), collection, shell_mat, 0.035)
+        wall.rotation_euler.z = front_rotation
+    rear_center = local_to_world(cx, cy, 0.0, -4.39, 3.0, front_rotation)
+    rear = make_box(f"{name}_RearShell", rear_center,
+                    (9.0, 0.24, 6.0), collection, shell_mat, 0.035)
+    rear.rotation_euler.z = front_rotation
 
-    # Real floor and roof slabs keep the facade modules visually coherent.
-    slab_mat = find_material("modular_urban_apartments_facade_plaster")
-    for level, z in enumerate((0.02, 3.0, 6.0)):
-        make_box(f"{name}_Slab_{level}", (cx, cy, z), (9.0, 9.0, 0.18), collection, slab_mat)
+    # A continuous roof cap gives every block a finished silhouette from
+    # elevated cameras and prevents the facade modules reading as loose walls.
+    roof_mat = make_material(f"{name}_Roof", (0.16, 0.19, 0.21), 0.78, 0.02)
+    roof_center = local_to_world(cx, cy, 0.0, 0.0, 6.16, front_rotation)
+    roof = make_box(f"{name}_RoofCap", roof_center,
+                    (9.35, 9.35, 0.32), collection, roof_mat, 0.06)
+    roof.rotation_euler.z = front_rotation
+
+    # Floor datum and upper-floor slab remain inside the closed shell.
+    for level, z in enumerate((0.02, 3.0)):
+        make_box(f"{name}_Slab_{level}", (cx, cy, z),
+                 (8.9, 8.9, 0.14), collection, shell_mat)
 
     # Church masonry is a light stone finish, distinct from residential blocks.
     if name == "ChurchNave":
@@ -537,8 +557,8 @@ def build(variant: str):
                        variation=variation, name=name, shopfronts=True)
         building_specs.append((cx,cy))
 
-    row_x = [-36.0,-12.0,12.0,36.0] if not mobile else [-30.0,0.0,30.0]
-    inner_positive_x = [-36.0,-12.0,12.0] if not mobile else [-30.0,0.0]
+    row_x = [-36.0,-24.0,-12.0,0.0,12.0,24.0,36.0] if not mobile else [-30.0,-15.0,0.0,15.0,30.0]
+    inner_positive_x = [-36.0,-24.0,-12.0,0.0,12.0,24.0] if not mobile else [-30.0,-15.0,0.0,15.0]
 
     # Original central street frontage.
     for side_index, (y, rotation) in enumerate([(-16.0,0.0),(16.0,math.pi)]):
