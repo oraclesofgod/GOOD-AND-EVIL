@@ -10,7 +10,7 @@ import json
 import math
 import sys
 from pathlib import Path
-from mathutils import Vector, Quaternion
+from mathutils import Vector
 
 args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 if len(args) < 3:
@@ -118,23 +118,28 @@ def create_cross(name, center, width, height, thickness, collection, material, r
     make_box(name + "_horizontal", place(0,height*0.12), (height*0.62, thickness, width), collection, material, 0.035)
 
 def duplicate_module(template, name, position, collection, rotation_z=0.0, scale=1.0):
-    # Poly Haven's glTF kit stores important orientation and scale on parent
-    # nodes. Copying only template.location/rotation/scale drops that parent
-    # transform and scatters the facade pieces. Bake the full world transform
-    # into each detached instance before applying the district placement.
+    # Preserve the source node's complete transform relative to its imported
+    # glTF scene root. The mesh kit uses nested nodes; decomposing matrix_world
+    # loses parent-space offsets/shear and detaching only the mesh scatters
+    # facade pieces. Bake the root-relative matrix into a private mesh copy.
     bpy.context.view_layer.update()
-    _source_location, source_rotation, source_scale = template.matrix_world.decompose()
+    source_root = template
+    while source_root.parent is not None:
+        source_root = source_root.parent
+    root_inverse = source_root.matrix_world.inverted_safe()
+    relative_transform = root_inverse @ template.matrix_world
+
     obj = template.copy()
     if template.data:
-        obj.data = template.data
+        obj.data = template.data.copy()
+        obj.data.transform(relative_transform)
+        obj.data.update()
     obj.name = name
     collection.objects.link(obj)
     obj.parent = None
     obj.location = Vector(position)
-    obj.rotation_mode = "QUATERNION"
-    yaw = Quaternion((0.0, 0.0, 1.0), rotation_z)
-    obj.rotation_quaternion = yaw @ source_rotation
-    obj.scale = source_scale * scale
+    obj.rotation_euler = (0.0, 0.0, rotation_z)
+    obj.scale = (scale, scale, scale)
     return obj
 
 def local_to_world(cx, cy, dx, dy, z, rotation):
