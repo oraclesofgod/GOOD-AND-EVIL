@@ -20,7 +20,7 @@ except Exception:
     scene.render.engine = "BLENDER_EEVEE"
 scene.render.resolution_x = 1280
 scene.render.resolution_y = 720
-scene.render.resolution_percentage = 100
+scene.render.resolution_percentage = 55
 scene.render.image_settings.file_format = "PNG"
 scene.render.film_transparent = False
 scene.view_settings.view_transform = "AgX"
@@ -85,7 +85,7 @@ def cube(name, location, dimensions, mat, bevel=0.0, rotation=(0, 0, 0)):
         mod.width = bevel
         mod.segments = 3
         mod.profile = 0.5
-        normal = obj.modifiers.new("Weighted corner normals", "WEIGHTED_NORMAL")
+
     return obj
 
 def sphere(name, location, scale, mat, segments=16, rings=10):
@@ -215,7 +215,7 @@ def add_palm(x, y, height=8.5, seed=0):
     for i in range(3):
         cylinder("Palm | segmented trunk", points[i], points[i+1], 0.34-i*0.055, trunk_mat, 10, 0.29-i*0.05)
     crown = Vector(points[-1])
-    frond_count = 6 if MOBILE else 9
+    frond_count = 5 if MOBILE else 7
     for i in range(frond_count):
         angle = (math.tau*i/frond_count) + seed*0.31
         length = 3.4 if MOBILE else 4.0
@@ -224,14 +224,22 @@ def add_palm(x, y, height=8.5, seed=0):
         mid = crown + direction*(length*0.55) + Vector((0,0,0.25))
         cylinder("Palm | frond spine", crown, mid, 0.055, foliage_light, 7, 0.035)
         cylinder("Palm | frond spine", mid, tip, 0.035, foliage, 7, 0.008)
-        for leaf_index in range(7 if MOBILE else 10):
-            t = 0.22 + leaf_index*0.075
+        # Combine leaflets into one mesh per frond to keep the scene light.
+        leaf_vertices = []
+        leaf_faces = []
+        side_vec = Vector((-direction.y, direction.x, 0))
+        leaf_count = 4 if MOBILE else 6
+        for leaf_index in range(leaf_count):
+            t = 0.24 + leaf_index*0.105
             base = crown.lerp(tip, t)
-            side_vec = Vector((-direction.y, direction.x, 0))
-            drop = 0.45 + 0.35*t
+            drop = 0.42 + 0.38*t
             for sign in (-1,1):
-                leaf_end = base + side_vec*(sign*(0.38+0.22*t)) + Vector((0,0,-drop))
-                cylinder("Palm | tapered leaf", base, leaf_end, 0.045, foliage_light if leaf_index%3==0 else foliage, 5, 0.006)
+                end = base + side_vec*(sign*(0.34+0.20*t)) + Vector((0,0,-drop))
+                mid_leaf = base.lerp(end, 0.48) + Vector((0,0,0.045))
+                start_index = len(leaf_vertices)
+                leaf_vertices.extend([tuple(base), tuple(mid_leaf), tuple(end)])
+                leaf_faces.append((start_index, start_index+1, start_index+2))
+        mesh_object("Palm | combined leaflets", leaf_vertices, leaf_faces, foliage_light)
 
 def add_tree(x, y, scale=1.0):
     cylinder("Street tree | trunk", (x,y,0), (x,y,3.1*scale), 0.22*scale, trunk_mat, 10, 0.13*scale)
@@ -423,9 +431,6 @@ merge_by_material()
 
 os.makedirs(os.path.dirname(OUTPUT) or ".", exist_ok=True)
 os.makedirs(os.path.dirname(PREVIEW) or ".", exist_ok=True)
-scene.render.filepath = PREVIEW
-bpy.ops.render.render(write_still=True)
-
 bpy.ops.object.select_all(action="DESELECT")
 for obj in scene.objects:
     if obj.type in {"MESH","LIGHT"}:
@@ -441,3 +446,11 @@ bpy.ops.export_scene.gltf(
     export_image_format="AUTO"
 )
 print("GOOD AND EVIL district exported:", OUTPUT, "mobile=", MOBILE)
+# The GLB is written before the optional, reduced-resolution preview render.
+try:
+    scene.render.filepath = PREVIEW
+    if hasattr(scene, "eevee"):
+        scene.eevee.taa_render_samples = 8
+    bpy.ops.render.render(write_still=True)
+except Exception as error:
+    print("District preview render skipped:", str(error))
