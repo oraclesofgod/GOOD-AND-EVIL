@@ -36,6 +36,7 @@ func _load_approved_model() -> void:
 		return
 
 	add_child(_model)
+	_align_model_feet_to_origin()
 	_animation_player = _find_animation_player(_model)
 	if _animation_player == null:
 		push_error("Hero GLB contains no AnimationPlayer. Export a rigged character with animations.")
@@ -123,3 +124,23 @@ func _on_animation_finished(animation_name: StringName) -> void:
 	if _social_action_locked and String(_clips.get("wave", "")) == String(animation_name):
 		_social_action_locked = false
 		_active_action = ""
+
+## Aligns the lowest authored mesh vertex with the character controller's
+## floor plane. This prevents imported rig-origin offsets from burying shoes.
+## Slope adaptation still depends on the authored foot rig and is validated
+## separately; this is a reliable baseline, not a substitute for foot IK.
+func _align_model_feet_to_origin() -> void:
+	var lowest_y := INF
+	var meshes := _model.find_children("*", "MeshInstance3D", true, false)
+	for item in meshes:
+		var mesh_instance := item as MeshInstance3D
+		if mesh_instance == null or mesh_instance.mesh == null:
+			continue
+		var bounds := mesh_instance.get_aabb()
+		for x in [bounds.position.x, bounds.end.x]:
+			for y in [bounds.position.y, bounds.end.y]:
+				for z in [bounds.position.z, bounds.end.z]:
+					var point_in_visual_space := to_local(mesh_instance.to_global(Vector3(x, y, z)))
+					lowest_y = minf(lowest_y, point_in_visual_space.y)
+	if is_finite(lowest_y):
+		_model.position.y -= lowest_y
