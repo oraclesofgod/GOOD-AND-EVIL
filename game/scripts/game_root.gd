@@ -29,6 +29,12 @@ func _ready() -> void:
 	var hud := GoodAndEvilObjectiveHUD.new()
 	hud.name = "ObjectiveHUD"
 	add_child(hud)
+	if GoodAndEvilSaveService.checkpoint().is_empty():
+		director.mission_completed.connect(_on_mission_completed)
+		director.start_mission("FIRST LIGHT", "A new day begins in the district.", "Reach the church landmark", 1)
+
+func _on_mission_completed(_title: String) -> void:
+	GoodAndEvilSaveService.add_depths(25)
 
 func _load_authored_scene(scene: PackedScene, anchor: Node3D, instance_name: String) -> Node:
 	if scene == null:

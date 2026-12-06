@@ -22,6 +22,7 @@ func _ready() -> void:
 	_district.name = "GoldenHourDistrict"
 	add_child(_district)
 	_build_static_collision()
+	_create_landmark_trigger()
 
 func _build_static_collision() -> void:
 	var ground := StaticBody3D.new()
@@ -50,3 +51,29 @@ func _add_building_collision(center: Vector3, dimensions: Vector3) -> void:
 	box.size = dimensions
 	shape.shape = box
 	body.add_child(shape)
+
+func _create_landmark_trigger() -> void:
+	var trigger := Area3D.new()
+	trigger.name = "ChurchLandmarkTrigger"
+	trigger.position = Vector3(47.0, 1.0, -26.0)
+	trigger.collision_layer = 0
+	trigger.collision_mask = 1
+	trigger.monitoring = true
+	add_child(trigger)
+	var shape := CollisionShape3D.new()
+	var sphere := SphereShape3D.new()
+	sphere.radius = 4.2
+	shape.shape = sphere
+	trigger.add_child(shape)
+	trigger.body_entered.connect(_on_landmark_body_entered)
+
+func _on_landmark_body_entered(body: Node3D) -> void:
+	if not body.is_in_group("player"):
+		return
+	if GoodAndEvilSaveService.checkpoint() == "church_landmark":
+		return
+	GoodAndEvilSaveService.set_checkpoint("church_landmark")
+	GoodAndEvilSaveService.set_spawn_transform(Transform3D(Basis.IDENTITY, Vector3(40.0, 0.15, -26.0)))
+	var director := get_tree().get_first_node_in_group("mission_director") as GoodAndEvilMissionDirector
+	if director != null:
+		director.add_objective_progress()

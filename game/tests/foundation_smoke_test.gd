@@ -121,21 +121,26 @@ func _run_test() -> void:
 		await process_frame
 		quit(1)
 		return
-	director.start_mission("First Steps", "Explore the district", "Reach the landmark", 2)
-	director.add_objective_progress()
-	if director.objective_progress != 1 or not director.mission_active:
-		push_error("Mission objective progression failed.")
+	if not director.mission_active or String(director.active_mission.get("title","")) != "FIRST LIGHT":
+		push_error("The first district mission did not start.")
 		root.queue_free()
 		await process_frame
 		quit(1)
 		return
-	director.add_objective_progress()
-	if director.mission_active:
-		push_error("Mission did not complete at its target.")
+	world_instance._on_landmark_body_entered(hero)
+	if director.mission_active or GoodAndEvilSaveService.checkpoint() != "church_landmark":
+		push_error("The church landmark mission or checkpoint did not complete.")
 		root.queue_free()
 		await process_frame
 		quit(1)
 		return
+	if GoodAndEvilSaveService.depths() < 25:
+		push_error("The first mission reward was not recorded.")
+		root.queue_free()
+		await process_frame
+		quit(1)
+		return
+
 	print("GOOD AND EVIL | runtime: rigged hero, animations, emblem, generated district, collision, mobile controls and mission HUD PASS")
 	root.queue_free()
 	await process_frame
