@@ -9,7 +9,7 @@ var _district: Node3D
 func _ready() -> void:
 	var selected_path := mobile_district_path if OS.has_feature("android") or OS.has_feature("ios") or OS.has_feature("web") else desktop_district_path
 	if not ResourceLoader.exists(selected_path):
-		push_warning("The authored golden-hour district has not been generated yet: %s" % selected_path)
+		push_warning("The authored first district has not been generated yet: %s" % selected_path)
 		return
 	var packed := load(selected_path) as PackedScene
 	if packed == null:
@@ -19,27 +19,53 @@ func _ready() -> void:
 	if _district == null:
 		push_error("District root must be Node3D.")
 		return
-	_district.name = "GoldenHourDistrict"
+	_district.name = "FirstLivingDistrict"
 	add_child(_district)
 	_build_static_collision()
 	_create_landmark_trigger()
 
 func _build_static_collision() -> void:
+	# The visual terrain is a continuous 320 m field. The collision field now
+	# matches it, so the player cannot walk off the old 120 x 60 m street slab.
 	var ground := StaticBody3D.new()
-	ground.name = "DistrictGroundCollision"
+	ground.name = "ContinuousDistrictGroundCollision"
 	add_child(ground)
 	var ground_shape := CollisionShape3D.new()
 	var ground_box := BoxShape3D.new()
-	ground_box.size = Vector3(120.0, 0.5, 60.0)
+	ground_box.size = Vector3(320.0, 0.5, 320.0)
 	ground_shape.shape = ground_box
 	ground.position = Vector3(0.0, -0.22, 0.0)
 	ground.add_child(ground_shape)
 
-	var house_x_positions: Array[float] = [-36.0, -12.0, 12.0, 36.0]
-	for side in [-1.0, 1.0]:
-		for x in house_x_positions:
-			_add_building_collision(Vector3(x, 4.7, -side * 16.0), Vector3(20.0, 9.6, 6.2))
-	_add_building_collision(Vector3(47.0, 5.0, -26.0), Vector3(16.0, 10.2, 6.4))
+	# Keep the collision footprints aligned with the authored building layout.
+	var mobile := OS.has_feature("android") or OS.has_feature("ios") or OS.has_feature("web")
+	var row_x: Array[float] = [-36.0, -12.0, 12.0, 36.0]
+	var inner_positive_x: Array[float] = [-36.0, -12.0, 12.0]
+	if mobile:
+		row_x = [-30.0, 0.0, 30.0]
+		inner_positive_x = [-30.0, 0.0]
+
+	var building_positions: Array[Vector2] = []
+	for x in row_x:
+		building_positions.append(Vector2(x, -16.0))
+		building_positions.append(Vector2(x, 16.0))
+		building_positions.append(Vector2(x, -32.0))
+		building_positions.append(Vector2(x, -64.0))
+		building_positions.append(Vector2(x, 64.0))
+	for x in inner_positive_x:
+		building_positions.append(Vector2(x, 32.0))
+	for x in [-76.0, 76.0]:
+		for y in [-24.0, 24.0]:
+			building_positions.append(Vector2(x, y))
+
+	for position in building_positions:
+		_add_building_collision(
+			Vector3(position.x, 3.1, -position.y),
+			Vector3(9.6, 6.2, 9.6)
+		)
+
+	# Church nave collision matches the actual two-storey authored shell.
+	_add_building_collision(Vector3(47.0, 3.1, -26.0), Vector3(9.6, 6.2, 9.6))
 
 func _add_building_collision(center: Vector3, dimensions: Vector3) -> void:
 	var body := StaticBody3D.new()
