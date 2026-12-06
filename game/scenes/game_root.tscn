@@ -2,10 +2,12 @@
 
 [ext_resource type="Script" path="res://scripts/game_root.gd" id="1_root"]
 [ext_resource type="PackedScene" path="res://scenes/hero.tscn" id="2_hero"]
+[ext_resource type="PackedScene" path="res://scenes/mobile_controls.tscn" id="3_mobile"]
 
 [node name="GoodAndEvil" type="Node3D"]
 script = ExtResource("1_root")
 hero_scene = ExtResource("2_hero")
+presentation_scene = ExtResource("3_mobile")
 
 [node name="World" type="Node3D" parent="."]
 unique_name_in_owner = true
