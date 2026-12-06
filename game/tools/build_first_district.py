@@ -224,7 +224,7 @@ def build_church(templates, collection, cx, cy):
 
     # Bell tower rises from the front-left corner; all wall sections are source modules.
     tower_x = cx - 3.0
-    tower_y = cy - 1.5
+    tower_y = cy - 3.0
     for z in (7.5, 10.5):
         add_module(templates, "wall_window_centered_large_01", f"ChurchTower_Front_{z}",
                    tower_x, tower_y, 0.0, 1.5, z, collection, front_rotation)
@@ -264,9 +264,12 @@ def configure_world(hdri_path: Path):
 
 def render_preview(output_path: Path):
     scene = bpy.context.scene
-    scene.render.engine = "BLENDER_EEVEE_NEXT"
-    scene.render.resolution_x = 1920
-    scene.render.resolution_y = 1080
+    scene.render.engine = "CYCLES"
+    scene.cycles.device = "CPU"
+    scene.cycles.samples = 12
+    scene.cycles.use_denoising = True
+    scene.render.resolution_x = 1440
+    scene.render.resolution_y = 810
     scene.render.resolution_percentage = 100
     scene.render.image_settings.file_format = "PNG"
     scene.render.image_settings.color_mode = "RGBA"
