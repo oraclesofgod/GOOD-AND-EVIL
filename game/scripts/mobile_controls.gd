@@ -8,6 +8,7 @@ var _joystick: GoodAndEvilMobileJoystick
 var _camera_pad: GoodAndEvilMobileCameraPad
 var _run_button: Button
 var _jump_button: Button
+var _interact_button: Button
 
 func _ready() -> void:
 	_hero = get_node_or_null(hero_path) as GoodAndEvilHeroController
@@ -56,6 +57,10 @@ func _build_controls() -> void:
 	_jump_button = _make_action_button("JUMP", Vector2(-124.0, -104.0), Vector2(92.0, 92.0))
 	_jump_button.button_down.connect(_hero.request_mobile_jump)
 	layer.add_child(_jump_button)
+
+	_interact_button = _make_action_button("USE", Vector2(-198.0, -220.0), Vector2(76.0, 76.0))
+	_interact_button.button_down.connect(_hero.try_interact)
+	layer.add_child(_interact_button)
 
 func _make_action_button(caption: String, offset: Vector2, dimensions: Vector2) -> Button:
 	var button := Button.new()

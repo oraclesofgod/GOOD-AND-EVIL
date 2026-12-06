@@ -70,7 +70,30 @@ func _run_test() -> void:
 		quit(1)
 		return
 
-	print("GOOD AND EVIL | headless runtime: hero, camera, joystick, camera-look pad, run, jump and controller links PASS")
+	var director := root.get_node_or_null("MissionDirector") as GoodAndEvilMissionDirector
+	var hud := root.get_node_or_null("ObjectiveHUD") as GoodAndEvilObjectiveHUD
+	if director == null or hud == null:
+		push_error("Mission director or objective HUD failed to initialize.")
+		root.queue_free()
+		await process_frame
+		quit(1)
+		return
+	director.start_mission("First Steps", "Explore the district", "Reach the landmark", 2)
+	director.add_objective_progress()
+	if director.objective_progress != 1 or not director.mission_active:
+		push_error("Mission objective progression failed.")
+		root.queue_free()
+		await process_frame
+		quit(1)
+		return
+	director.add_objective_progress()
+	if director.mission_active:
+		push_error("Mission did not complete at its target.")
+		root.queue_free()
+		await process_frame
+		quit(1)
+		return
+	print("GOOD AND EVIL | runtime: hero, mobile controls, mission progression and objective HUD PASS")
 	root.queue_free()
 	await process_frame
 	quit(0)

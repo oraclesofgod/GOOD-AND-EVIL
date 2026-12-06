@@ -24,11 +24,13 @@ var camera_pitch: float = -0.12
 var camera_look_delta: Vector2 = Vector2.ZERO
 var is_running: bool = false
 var mobile_jump_requested: bool = false
+signal interaction_target_changed(label: String)
 var _visual_root: Node3D
 var _animation_tree: AnimationTree
 var _camera_rig: Node3D
 
 func _ready() -> void:
+	add_to_group("player")
 	_visual_root = get_node_or_null(visual_root_path) as Node3D
 	_animation_tree = get_node_or_null(animation_tree_path) as AnimationTree if not animation_tree_path.is_empty() else null
 	_camera_rig = get_node_or_null(camera_rig_path) as Node3D
@@ -48,6 +50,23 @@ func set_mobile_run(active: bool) -> void:
 
 func request_mobile_jump() -> void:
 	mobile_jump_requested = true
+
+func try_interact() -> bool:
+	var camera := get_viewport().get_camera_3d()
+	if camera == null:
+		return false
+	var origin := camera.global_position
+	var query := PhysicsRayQueryParameters3D.create(origin, origin - camera.global_basis.z * 3.2)
+	query.exclude = [get_rid()]
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	if hit.is_empty():
+		return false
+	var target := hit.collider as Node
+	while target != null and not target.has_method("interact"):
+		target = target.get_parent()
+	if target == null:
+		return false
+	return bool(target.call("interact", self))
 
 func _physics_process(delta: float) -> void:
 	var input_vector := move_input

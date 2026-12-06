@@ -14,9 +14,16 @@ class_name GoodAndEvilGameRoot
 @onready var presentation_anchor: Marker3D = %PresentationAnchor
 
 func _ready() -> void:
+	var director := GoodAndEvilMissionDirector.new()
+	director.name = "MissionDirector"
+	director.add_to_group("mission_director")
+	add_child(director)
 	_load_authored_scene(world_scene, world_anchor, "World")
 	_load_authored_scene(hero_scene, hero_anchor, "Hero")
 	_load_authored_scene(presentation_scene, presentation_anchor, "Presentation")
+	var hud := GoodAndEvilObjectiveHUD.new()
+	hud.name = "ObjectiveHUD"
+	add_child(hud)
 
 func _load_authored_scene(scene: PackedScene, anchor: Node3D, instance_name: String) -> Node:
 	if scene == null:
