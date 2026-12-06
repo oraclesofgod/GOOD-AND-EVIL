@@ -17,7 +17,6 @@ on:
       - "game/project.godot"
       - "game/update/**"
       - ".github/workflows/android-build.yml"
-  push:
     tags:
       - "v*"
   workflow_dispatch:
