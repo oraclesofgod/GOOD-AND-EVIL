@@ -106,13 +106,26 @@ jobs:
           cp .build/out/desktop/good_and_evil_hero.glb game/assets/hero/good_and_evil_hero.glb
           cp .build/out/mobile/good_and_evil_hero.glb game/assets/hero/good_and_evil_hero_mobile.glb
 
-      - name: Upload generated candidate for review
+      - name: Install Blender for six-angle visual review
+        run: |
+          curl --fail --location --retry 5 --retry-all-errors --user-agent "GOOD-AND-EVIL-CI/1.0" \
+            https://download.blender.org/release/Blender4.4/blender-4.4.1-linux-x64.tar.xz \
+            --output /tmp/blender.tar.xz
+          tar -xf /tmp/blender.tar.xz -C /tmp
+
+      - name: Render actual generated protagonist
+        run: |
+          /tmp/blender-4.4.1-linux-x64/blender --background --python game/tools/render_hero_review.py -- \
+            game/assets/hero/good_and_evil_hero.glb .build/hero-review
+
+      - name: Upload generated model and visual review
         uses: actions/upload-artifact@v4
         with:
           name: good-and-evil-protagonist-candidate
           path: |
             game/assets/hero/good_and_evil_hero.glb
             game/assets/hero/good_and_evil_hero_mobile.glb
+            .build/hero-review/
           if-no-files-found: error
           retention-days: 14
 
