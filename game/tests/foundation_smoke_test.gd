@@ -2,38 +2,46 @@ extends SceneTree
 
 func _initialize() -> void:
 	var packed := load("res://scenes/game_root.tscn") as PackedScene
-	if packed == null:
-		push_error("Clean game root scene could not be loaded.")
+	var hero_packed := load("res://scenes/hero.tscn") as PackedScene
+	if packed == null or hero_packed == null:
+		push_error("Clean game root or production hero scene could not be loaded.")
 		quit(1)
 		return
 
 	var root := packed.instantiate()
-	if not root is Node3D:
-		push_error("Game root must be a Node3D composition root.")
+	var hero := hero_packed.instantiate()
+	if not root is Node3D or not hero is CharacterBody3D:
+		push_error("Production root or hero scene has an invalid root type.")
 		quit(1)
 		return
 
+	var hero_visual := hero.get_node_or_null("VisualRoot")
+	var camera := hero.get_node_or_null("CameraRig/ShoulderPivot/SpringArm3D/Camera3D")
 	var world_anchor := root.get_node_or_null("World/HeroAnchor")
 	var district_anchor := root.get_node_or_null("World/WorldAnchor")
 	var presentation_anchor := root.get_node_or_null("PresentationAnchor")
-	if world_anchor == null or district_anchor == null or presentation_anchor == null:
-		push_error("Clean scene composition anchors are missing.")
+	if hero_visual == null or camera == null or world_anchor == null or district_anchor == null or presentation_anchor == null:
+		push_error("Production hero rig or clean scene composition anchors are missing.")
 		root.free()
+		hero.free()
 		quit(1)
 		return
 
-	if root.find_child("PlayerController", true, false) != null:
-		push_error("Legacy prototype player controller must not enter the clean project.")
+	if hero.find_child("MeshInstance3D", true, false) != null:
+		push_error("Do not insert a primitive or placeholder hero mesh; attach the approved authored character asset.")
 		root.free()
+		hero.free()
 		quit(1)
 		return
 
-	if root.find_child("WorldBuilder", true, false) != null:
-		push_error("Legacy procedural world builder must not enter the clean project.")
+	if root.find_child("PlayerController", true, false) != null or root.find_child("WorldBuilder", true, false) != null:
+		push_error("Legacy prototype controller or world builder must not enter the clean project.")
 		root.free()
+		hero.free()
 		quit(1)
 		return
 
-	print("GOOD AND EVIL | clean production project loads; authored-scene boundaries present; no legacy prototype controller or world builder: PASS")
+	print("GOOD AND EVIL | clean project, dedicated hero controller, shoulder camera rig, authored-asset boundary and no legacy prototype systems: PASS")
 	root.free()
+	hero.free()
 	quit(0)
