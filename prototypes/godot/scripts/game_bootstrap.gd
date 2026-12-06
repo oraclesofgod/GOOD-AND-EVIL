@@ -45,7 +45,7 @@ func _build_hud() -> void:
     layer.add_child(root)
 
     var mission := Label.new()
-    mission.text = "◆  MAIN MISSION\n     Meet the contact at the church"
+    mission.text = "DISTRICT 01\nOPEN WORLD EXPLORATION"
     mission.position = Vector2(28, 24)
     mission.add_theme_font_size_override("font_size", 19)
     mission.add_theme_color_override("font_color", Color(1.0, 0.88, 0.36))
