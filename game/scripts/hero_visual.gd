@@ -16,7 +16,7 @@ var _active_action: String = ""
 var _social_action_locked: bool = false
 
 func _ready() -> void:
-	if OS.has_feature("android") or OS.has_feature("ios"):
+	if OS.has_feature("android") or OS.has_feature("ios") or OS.has_feature("web"):
 		model_path = mobile_model_path
 	_load_approved_model()
 
