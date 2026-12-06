@@ -46,12 +46,18 @@ func _run_test() -> void:
 		quit(1)
 		return
 
-	hero.set_mobile_move_vector(Vector2(0.0, -1.0))
+	mobile._on_move_vector(Vector2(0.0, -1.0))
 	hero.set_mobile_run(true)
 	hero.request_mobile_jump()
 	hero.add_mobile_camera_delta(Vector2(12.0, -6.0))
-	if hero.move_input != Vector2(0.0, -1.0) or not hero.is_running or not hero.mobile_jump_requested or hero.camera_look_delta != Vector2(12.0, -6.0):
-		push_error("Mobile control commands are not reaching the hero controller.")
+	if hero.move_input != Vector2(0.0, -1.0):
+		push_error("An upward mobile joystick drag must map to forward movement.")
+		root.queue_free()
+		await process_frame
+		quit(1)
+		return
+	if not hero.is_running or not hero.mobile_jump_requested or hero.camera_look_delta != Vector2(12.0, -6.0):
+		push_error("Mobile run, jump or camera commands are not reaching the hero controller.")
 		root.queue_free()
 		await process_frame
 		quit(1)
