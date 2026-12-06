@@ -8,6 +8,7 @@ on:
       - "game/assets/hero/*.glb"
       - "game/assets/world/golden_hour_district/*.glb"
       - "game/export_presets.cfg"
+      - "game/project.godot"
       - ".github/workflows/android-build.yml"
   workflow_dispatch:
 
