@@ -136,7 +136,7 @@ func play_social_action(action_id: String = "wave") -> bool:
 	return true
 
 func _on_animation_finished(animation_name: StringName) -> void:
-	if _social_action_locked and String(_clips.get("wave", "")) == String(animation_name):
+	if _social_action_locked and String(_clips.get(_active_action, "")) == String(animation_name):
 		_social_action_locked = false
 		_active_action = ""
 
