@@ -24,14 +24,14 @@ func _make_environment() -> void:
     sky.sky_material = sky_material
     resource.sky = sky
     resource.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-    resource.ambient_light_energy = 0.65
+    resource.ambient_light_energy = 0.48
     resource.tonemap_mode = Environment.TONE_MAPPER_FILMIC
     environment.environment = resource
     add_child(environment)
 
     var sun := DirectionalLight3D.new()
     sun.rotation_degrees = Vector3(-42.0, -28.0, 0.0)
-    sun.light_energy = 1.35
+    sun.light_energy = 1.05
     sun.shadow_enabled = true
     add_child(sun)
 
@@ -40,7 +40,7 @@ func _make_ground() -> void:
 
 func _make_road() -> void:
     var asphalt := _box("Asphalt avenue", Vector3(0, 0.01, -38), Vector3(ROAD_WIDTH, 0.12, ROAD_LENGTH), Color(0.075, 0.085, 0.095))
-    var asphalt_material := _polyhaven_texture_material("asphalt_02", Vector3(8.0, 8.0, 1.0))
+    var asphalt_material := _polyhaven_texture_material("asphalt_02", Vector3(4.0, 6.0, 1.0))
     if asphalt_material != null:
         asphalt.material_override = asphalt_material
         asphalt.add_to_group("polyhaven_pbr_surface")
@@ -200,6 +200,13 @@ func _polyhaven_texture_material(asset_id: String, uv_scale: Vector3) -> Standar
     material.albedo_texture = load(base_path + diffuse_file) as Texture2D
     material.normal_enabled = true
     material.normal_texture = load(base_path + normal_file) as Texture2D
+    material.normal_scale = 0.32 if asset_id == "asphalt_02" else 0.48
+    if asset_id == "asphalt_02":
+        material.albedo_color = Color(0.62, 0.62, 0.62)
+    elif asset_id == "concrete_floor_01":
+        material.albedo_color = Color(0.78, 0.78, 0.74)
+    else:
+        material.albedo_color = Color(0.82, 0.80, 0.76)
     material.roughness_texture = load(base_path + roughness_file) as Texture2D
     var ao_file := str(maps.get("ao", ""))
     if not ao_file.is_empty():
