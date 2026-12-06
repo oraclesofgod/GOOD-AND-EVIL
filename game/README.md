@@ -14,12 +14,16 @@ This directory is the new game project. It is deliberately separate from prototy
 - Shoulder camera rig and explicit authored-asset VisualRoot.
 - Touch movement joystick, camera-look surface, hold-to-run and jump controls.
 - Asset manifest and production asset acceptance pipeline.
-- Automated headless import and foundation smoke test.
+- Mission director with objective progression and completion/failure signals.
+- World interaction targets with a camera raycast and contextual mobile/keyboard action.
+- Persistent Depths, collectible records and checkpoint transforms.
+- Runtime objective HUD displaying mission state and Depths.
+- Automated headless import and gameplay-system smoke test.
 
 ## Remaining production blockers
 - Final original rigged hero model, textures, LODs and animation set.
 - Authored, coherent district environment and traffic/pedestrian content.
-- Final presentation/HUD, mission systems, audio and gameplay loop.
+- Final art-directed presentation, authored mission content, audio and complete gameplay loop.
 - Android device profiling and visual acceptance.
 
 The project is not a completed game milestone until the hero and environment are integrated, tested in motion and validated on a representative Android device.

@@ -19,8 +19,13 @@ func _ready() -> void:
 	director.add_to_group("mission_director")
 	add_child(director)
 	_load_authored_scene(world_scene, world_anchor, "World")
-	_load_authored_scene(hero_scene, hero_anchor, "Hero")
+	var hero := _load_authored_scene(hero_scene, hero_anchor, "Hero") as GoodAndEvilHeroController
+	if hero != null and not GoodAndEvilSaveService.checkpoint().is_empty():
+		hero.global_transform = GoodAndEvilSaveService.spawn_transform()
 	_load_authored_scene(presentation_scene, presentation_anchor, "Presentation")
+	var prompt := GoodAndEvilInteractionPrompt.new()
+	prompt.name = "InteractionPrompt"
+	add_child(prompt)
 	var hud := GoodAndEvilObjectiveHUD.new()
 	hud.name = "ObjectiveHUD"
 	add_child(hud)

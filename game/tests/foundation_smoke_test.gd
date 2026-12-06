@@ -70,9 +70,10 @@ func _run_test() -> void:
 		quit(1)
 		return
 
+	var prompt := root.get_node_or_null("InteractionPrompt") as GoodAndEvilInteractionPrompt
 	var director := root.get_node_or_null("MissionDirector") as GoodAndEvilMissionDirector
 	var hud := root.get_node_or_null("ObjectiveHUD") as GoodAndEvilObjectiveHUD
-	if director == null or hud == null:
+	if director == null or hud == null or prompt == null:
 		push_error("Mission director or objective HUD failed to initialize.")
 		root.queue_free()
 		await process_frame

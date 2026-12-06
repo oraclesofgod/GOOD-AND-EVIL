@@ -25,6 +25,7 @@ var camera_look_delta: Vector2 = Vector2.ZERO
 var is_running: bool = false
 var mobile_jump_requested: bool = false
 signal interaction_target_changed(label: String)
+var _current_interactable: Node
 var _visual_root: Node3D
 var _animation_tree: AnimationTree
 var _camera_rig: Node3D
@@ -51,24 +52,40 @@ func set_mobile_run(active: bool) -> void:
 func request_mobile_jump() -> void:
 	mobile_jump_requested = true
 
-func try_interact() -> bool:
+func _find_interactable() -> Node:
 	var camera := get_viewport().get_camera_3d()
 	if camera == null:
-		return false
+		return null
 	var origin := camera.global_position
 	var query := PhysicsRayQueryParameters3D.create(origin, origin - camera.global_basis.z * 3.2)
 	query.exclude = [get_rid()]
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
 	if hit.is_empty():
-		return false
+		return null
 	var target := hit.collider as Node
 	while target != null and not target.has_method("interact"):
 		target = target.get_parent()
+	return target
+
+func _update_interaction_target() -> void:
+	var target := _find_interactable()
+	if target == _current_interactable:
+		return
+	_current_interactable = target
+	if target != null and target.has_method("get_interaction_label"):
+		interaction_target_changed.emit(String(target.call("get_interaction_label")))
+	else:
+		interaction_target_changed.emit("")
+
+func try_interact() -> bool:
+	var target := _find_interactable()
 	if target == null:
 		return false
 	return bool(target.call("interact", self))
 
 func _physics_process(delta: float) -> void:
+	if Input.is_action_just_pressed("interact"):
+		try_interact()
 	var input_vector := move_input
 	if input_vector == Vector2.ZERO:
 		input_vector = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
@@ -100,6 +117,7 @@ func _physics_process(delta: float) -> void:
 
 	_update_animation()
 	_update_camera(delta)
+	_update_interaction_target()
 
 func _update_animation() -> void:
 	var planar_speed := Vector2(velocity.x, velocity.z).length()
