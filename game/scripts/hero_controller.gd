@@ -27,6 +27,7 @@ var mobile_jump_requested: bool = false
 signal interaction_target_changed(label: String)
 signal vehicle_mode_changed(active: bool)
 var _current_interactable: Node
+var _current_interaction_label: String = ""
 var _visual_root: Node3D
 var _animation_tree: AnimationTree
 var _camera_rig: Node3D
@@ -91,13 +92,12 @@ func _find_interactable() -> Node:
 
 func _update_interaction_target() -> void:
 	var target := _find_interactable()
-	if target == _current_interactable:
+	var next_label := String(target.call("get_interaction_label")) if target != null and target.has_method("get_interaction_label") else ""
+	if target == _current_interactable and next_label == _current_interaction_label:
 		return
 	_current_interactable = target
-	if target != null and target.has_method("get_interaction_label"):
-		interaction_target_changed.emit(String(target.call("get_interaction_label")))
-	else:
-		interaction_target_changed.emit("")
+	_current_interaction_label = next_label
+	interaction_target_changed.emit(next_label)
 
 func try_interact() -> bool:
 	var target := _find_interactable()
