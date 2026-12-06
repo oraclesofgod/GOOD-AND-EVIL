@@ -110,7 +110,7 @@ func _run_scene_test() -> void:
         behind_target_rejected = str(player.get("interaction_prompt")).is_empty()
     print("TEST proximity_prompt_and_interaction=", interaction_verified)
     print("TEST interaction_requires_facing=", behind_target_rejected)
-    valid = valid and interaction_verified and behind_target_rejected    valid = valid and interaction_verified
+    valid = valid and interaction_verified and behind_target_rejected
     valid = valid and character_scene != null
     valid = valid and character_meshes > 0
     valid = valid and pbr_material_surfaces >= 15
