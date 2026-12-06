@@ -16,6 +16,7 @@ var running := false
 var jump_requested := false
 var camera_pivot: Node3D
 var camera: Camera3D
+var character_animation_player: AnimationPlayer
 
 func _ready() -> void:
     name = "Player"
@@ -24,29 +25,39 @@ func _ready() -> void:
     Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func _build_character() -> void:
-    var capsule := CapsuleMesh.new()
-    capsule.radius = 0.38
-    capsule.height = 1.82
-    var body_mesh := MeshInstance3D.new()
-    body_mesh.name = "Body"
-    body_mesh.mesh = capsule
-    body_mesh.position.y = 0.91
-    var material := StandardMaterial3D.new()
-    material.albedo_color = Color(0.055, 0.075, 0.09)
-    material.roughness = 0.78
-    body_mesh.material_override = material
-    add_child(body_mesh)
+    var character_scene := load("res://assets/characters/player-casual-man.glb") as PackedScene
+    if character_scene != null:
+        var character_visual := character_scene.instantiate()
+        character_visual.name = "CharacterVisual"
+        add_child(character_visual)
+        character_animation_player = _find_animation_player(character_visual)
+        if character_animation_player != null and character_animation_player.has_animation("Idle"):
+            character_animation_player.play("Idle")
+    else:
+        # Keep a clear fallback for local development if the licensed asset bundle is unavailable.
+        var capsule := CapsuleMesh.new()
+        capsule.radius = 0.38
+        capsule.height = 1.82
+        var body_mesh := MeshInstance3D.new()
+        body_mesh.name = "Body"
+        body_mesh.mesh = capsule
+        body_mesh.position.y = 0.91
+        var material := StandardMaterial3D.new()
+        material.albedo_color = Color(0.055, 0.075, 0.09)
+        material.roughness = 0.78
+        body_mesh.material_override = material
+        add_child(body_mesh)
 
-    var head := MeshInstance3D.new()
-    var head_mesh := SphereMesh.new()
-    head_mesh.radius = 0.22
-    head_mesh.height = 0.44
-    head.mesh = head_mesh
-    head.position.y = 1.88
-    var skin := StandardMaterial3D.new()
-    skin.albedo_color = Color(0.35, 0.22, 0.15)
-    head.material_override = skin
-    add_child(head)
+        var head := MeshInstance3D.new()
+        var head_mesh := SphereMesh.new()
+        head_mesh.radius = 0.22
+        head_mesh.height = 0.44
+        head.mesh = head_mesh
+        head.position.y = 1.88
+        var skin := StandardMaterial3D.new()
+        skin.albedo_color = Color(0.35, 0.22, 0.15)
+        head.material_override = skin
+        add_child(head)
 
     var collision := CollisionShape3D.new()
     collision.name = "CollisionShape3D"
@@ -56,6 +67,24 @@ func _build_character() -> void:
     collision.shape = shape
     collision.position.y = 0.91
     add_child(collision)
+
+func _find_animation_player(node: Node) -> AnimationPlayer:
+    if node is AnimationPlayer:
+        return node as AnimationPlayer
+    for child in node.get_children():
+        var found := _find_animation_player(child)
+        if found != null:
+            return found
+    return null
+
+func _update_character_animation(is_moving: bool, speed: float) -> void:
+    if character_animation_player == null:
+        return
+    var animation_name := "Idle"
+    if is_moving:
+        animation_name = "Run" if speed > walk_speed + 0.1 else "Walk"
+    if character_animation_player.has_animation(animation_name) and character_animation_player.current_animation != animation_name:
+        character_animation_player.play(animation_name, 0.16)
 
 func _build_camera() -> void:
     camera_pivot = Node3D.new()
@@ -92,6 +121,7 @@ func _physics_process(delta: float) -> void:
         velocity.y = jump_velocity
     jump_requested = false
     move_and_slide()
+    _update_character_animation(direction.length() > 0.08, speed)
 
     if direction.length() > 0.08:
         rotation.y = lerp_angle(rotation.y, atan2(-direction.x, -direction.z), delta * 10.0)
