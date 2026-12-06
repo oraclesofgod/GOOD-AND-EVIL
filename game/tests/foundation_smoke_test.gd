@@ -31,6 +31,14 @@ func _run_test() -> void:
 		quit(1)
 		return
 
+	var hero_visual := hero.get_node_or_null("VisualRoot") as GoodAndEvilHeroVisual
+	if hero_visual == null or hero_visual.model_path != "res://assets/hero/good_and_evil_hero.glb":
+		push_error("The hero scene is not wired to the approved GLB asset intake path.")
+		root.queue_free()
+		await process_frame
+		quit(1)
+		return
+
 	if touch_layer.get_node_or_null("MovementJoystick") == null or touch_layer.get_node_or_null("CameraLookArea") == null or touch_layer.get_node_or_null("RUN") == null or touch_layer.get_node_or_null("JUMP") == null:
 		push_error("A required mobile control is missing.")
 		root.queue_free()
