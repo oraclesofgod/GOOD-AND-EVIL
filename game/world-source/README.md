@@ -1,0 +1,26 @@
+# First Living District — production asset intake
+
+The environment target is a believable, contemporary residential/civic street with real architectural detail, proper roads and pavements, lighting, vegetation, vehicles and a distant skyline. This is not a greybox or primitive-building exercise.
+
+## Initial CC0 source shortlist
+
+- **Modular Urban Apartments Facade** — the primary architecture source for a contemporary mid-rise block. 118,215 source triangles; CC0. The kit is modular, so it must be assembled into actual buildings, not dropped into the level as a scattered parts display.
+- **Street Lamp 01** — detailed 3.9 m outdoor lamp; 31k source triangles; CC0.
+- **Joburg Central Sunset** — warm dusk HDRI for lighting tests only. It is not world geometry and must not be shown as the entire game backdrop.
+- **Asphalt 01** — PBR road surface.
+- **Concrete Pavers 02** — PBR sidewalk surface.
+
+Every source is licensed CC0 by Poly Haven. The exact asset metadata and downloaded file hashes are retained by the intake script. Poly Haven's public API is used under its published terms.
+
+## Intake and assembly gates
+
+1. Download only the selected 2K source variants where available, retaining the original source metadata and checksums.
+2. Inspect the imported object and material names, actual dimensions, mesh counts and component layout.
+3. Assemble the facade modules into coherent buildings with real openings, floors, rooflines and ground-level storefronts.
+4. Compose the street with road lanes, curbs, sidewalks, crossings, drains, street furniture, vegetation and a landmark.
+5. Apply PBR materials and warm evening lighting; keep the HDRI as lighting rather than a fake 2D city.
+6. Generate collision, navigation and mobile LODs.
+7. Run Godot import checks and Android performance tests.
+8. Visually inspect the running scene before changing any asset status to approved.
+
+The asset list is a source shortlist, not a claim that the district has been built or approved. Do not use the old procedural blockout generator.

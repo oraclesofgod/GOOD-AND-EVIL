@@ -1,0 +1,42 @@
+name: Prepare First District Source Assets
+
+on:
+  push:
+    branches:
+      - "production/visual-foundation-reset"
+    paths:
+      - "game/world-source/**"
+      - ".github/workflows/prepare-world-assets.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: world-source-intake-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  intake:
+    name: Download and inspect licensed district source assets
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - name: Check out project
+        uses: actions/checkout@v4
+        with:
+          ref: production/visual-foundation-reset
+
+      - name: Download pinned CC0 source assets
+        run: python3 game/world-source/fetch_polyhaven_assets.py .build/world-source
+
+      - name: Inspect imported glTF package metadata
+        run: python3 game/world-source/inspect_polyhaven_assets.py .build/world-source
+
+      - name: Preserve asset provenance and inspection
+        uses: actions/upload-artifact@v4
+        with:
+          name: good-and-evil-world-source-intake
+          path: .build/world-source/
+          if-no-files-found: error
+          retention-days: 7

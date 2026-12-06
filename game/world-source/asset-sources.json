@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "project": "GOOD AND EVIL",
+  "district": "First Living District",
+  "status": "source_intake_pending_visual_assembly",
+  "assets": [
+    {
+      "id": "modular_urban_apartments_facade",
+      "provider": "Poly Haven",
+      "type": "model",
+      "format": "glTF",
+      "license": "CC0 1.0",
+      "author": "James Ray Cock",
+      "source": "https://polyhaven.com/a/modular_urban_apartments_facade",
+      "role": "primary contemporary apartment facade modules",
+      "source_triangle_count": 118215,
+      "status": "candidate_pending_import_and_layout_review"
+    },
+    {
+      "id": "street_lamp_01",
+      "provider": "Poly Haven",
+      "type": "model",
+      "format": "glTF",
+      "license": "CC0 1.0",
+      "author": "Josh Dean",
+      "source": "https://polyhaven.com/a/street_lamp_01",
+      "role": "street lighting prop",
+      "source_triangle_count": 31000,
+      "status": "candidate_pending_import_and_mobile_lod"
+    },
+    {
+      "id": "sunset_jhbcentral",
+      "provider": "Poly Haven",
+      "type": "hdri",
+      "format": "HDR",
+      "license": "CC0 1.0",
+      "author": "Greg Zaal; Dimitrios Savva",
+      "source": "https://polyhaven.com/a/sunset_jhbcentral",
+      "role": "warm sunset environment lighting; not a substitute for world geometry",
+      "status": "candidate_pending_lighting_review"
+    },
+    {
+      "id": "asphalt_01",
+      "provider": "Poly Haven",
+      "type": "texture",
+      "format": "glTF material package",
+      "license": "CC0 1.0",
+      "author": "Charlotte Baglioni; Dario Barresi",
+      "source": "https://polyhaven.com/a/asphalt_01",
+      "role": "road PBR material",
+      "status": "candidate_pending_material_review"
+    },
+    {
+      "id": "concrete_pavers_02",
+      "provider": "Poly Haven",
+      "type": "texture",
+      "format": "glTF material package",
+      "license": "CC0 1.0",
+      "author": "Amal Kumar",
+      "source": "https://polyhaven.com/a/concrete_pavers_02",
+      "role": "sidewalk PBR material",
+      "status": "candidate_pending_material_review"
+    }
+  ],
+  "policy": {
+    "primitive_buildings_allowed": false,
+    "unreviewed_assets_allowed": false,
+    "unlicensed_assets_allowed": false,
+    "source_assets_must_be_optimized_for_android": true,
+    "visual_review_required_before_approval": true,
+    "license_evidence_required_before_approval": true,
+    "preserve_high_quality_source_assets": true,
+    "generate_mobile_lods_from_approved_sources": true
+  }
+}
