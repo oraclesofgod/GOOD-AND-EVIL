@@ -3,6 +3,21 @@ extends SceneTree
 func _initialize() -> void:
     call_deferred("_run_scene_test")
 
+func _inspect_character(node: Node) -> Dictionary:
+    var result := {"meshes": 0, "skeletons": 0, "animations": 0}
+    if node is MeshInstance3D:
+        result.meshes += 1
+    if node is Skeleton3D:
+        result.skeletons += 1
+    if node is AnimationPlayer:
+        result.animations += node.get_animation_list().size()
+    for child in node.get_children():
+        var child_result := _inspect_character(child)
+        result.meshes += child_result.meshes
+        result.skeletons += child_result.skeletons
+        result.animations += child_result.animations
+    return result
+
 func _run_scene_test() -> void:
     var packed := load("res://scenes/main.tscn") as PackedScene
     if packed == null:
@@ -22,6 +37,18 @@ func _run_scene_test() -> void:
     valid = valid and player.get_node_or_null("CameraPivot/Camera3D") != null
     valid = valid and player.get_node_or_null("CollisionShape3D") != null
     valid = valid and game.get_node_or_null("MobileHUD") != null
+    var character_scene := load("res://assets/characters/player-casual-man.glb") as PackedScene
+    var character_meshes := 0
+    var character_skeletons := 0
+    var character_animations := 0
+    if character_scene != null:
+        var character_instance := character_scene.instantiate()
+        var character_metrics := _inspect_character(character_instance)
+        character_meshes = character_metrics.meshes
+        character_skeletons = character_metrics.skeletons
+        character_animations = character_metrics.animations
+        print("CHARACTER meshes=", character_meshes, " skeletons=", character_skeletons, " animations=", character_animations)
+        character_instance.free()
     var solid_world_objects := 0
     var imported_lamp_models := game.get_tree().get_nodes_in_group("polyhaven_street_lamp").size()
     var imported_facade_pieces := game.get_tree().get_nodes_in_group("polyhaven_facade_piece").size()
@@ -40,11 +67,13 @@ func _run_scene_test() -> void:
     valid = valid and solid_world_objects >= 30
     valid = valid and imported_lamp_models >= 8
     valid = valid and imported_facade_pieces >= 90
+    valid = valid and character_scene != null
+    valid = valid and character_meshes > 0
     valid = valid and pbr_material_surfaces >= 15
     valid = valid and loaded_pbr_texture_sets >= 15
     if not valid:
         push_error("Native scene is missing a required player, camera, district or HUD node")
         quit(1)
         return
-    print("GOOD AND EVIL | native scene, player, camera, collisions, HUD, CC0 architecture, models and PBR surfaces: PASS")
+    print("GOOD AND EVIL | native scene, player, camera, collisions, HUD, CC0 architecture, PBR surfaces and imported character: PASS")
     quit(0)
