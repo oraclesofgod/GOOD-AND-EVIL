@@ -475,7 +475,7 @@ def build(variant: str):
 
     # A continuous ground field replaces the narrow, isolated street platform.
     # Roads, sidewalks and buildings sit on the same ground datum.
-    make_plane("DistrictTerrainBase", (0,0,-0.03), 320.0, 320.0,
+    make_plane("DistrictTerrainBase", (0,0,-0.03), 600.0, 600.0,
                build_collection, grass_mat, 160, 160)
 
     horizontal_roads = [-48.0, 0.0, 48.0]
@@ -667,7 +667,7 @@ def build(variant: str):
         "horizontal_roads": 3,
         "vertical_roads": 2,
         "intersections": 6,
-        "continuous_ground_meters": 320,
+        "continuous_ground_meters": 600,
         "street_lamps": len(lamp_positions),
         "trees": len(tree_positions),
         "church_landmark": True,
