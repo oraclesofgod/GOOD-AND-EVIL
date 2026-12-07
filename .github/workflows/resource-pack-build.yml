@@ -54,6 +54,69 @@ jobs:
           sha256sum "$GITHUB_WORKSPACE/build/district_patch.pck" | tee "$GITHUB_WORKSPACE/build/district_patch.sha256"
           stat --printf='PCK_BYTES=%s\n' "$GITHUB_WORKSPACE/build/district_patch.pck" | tee "$GITHUB_WORKSPACE/build/resource-pack-size.txt"
 
+      - name: Mount and validate exported district patch
+        run: |
+          set -euo pipefail
+          cat > game/tests/resource_pack_validation.gd <<'GDSCRIPT'
+          extends SceneTree
+
+          func _initialize() -> void:
+            call_deferred("_validate_patch")
+
+          func _validate_patch() -> void:
+            var args := OS.get_cmdline_user_args()
+            if args.is_empty():
+              push_error("Patch validation requires the exported PCK path.")
+              quit(1)
+              return
+            if not ProjectSettings.load_resource_pack(args[0], true):
+              push_error("Godot could not mount the exported district PCK.")
+              quit(1)
+              return
+
+            var scene_path := "res://assets/world/golden_hour_district/district_mobile.glb"
+            var manifest_path := "res://assets/world/golden_hour_district/district_manifest_mobile.json"
+            if not FileAccess.file_exists(scene_path):
+              push_error("Mobile district GLB is missing from the mounted patch.")
+              quit(1)
+              return
+            if not FileAccess.file_exists(manifest_path):
+              push_error("Mobile district manifest is missing from the mounted patch.")
+              quit(1)
+              return
+
+            var district := load(scene_path) as PackedScene
+            if district == null:
+              push_error("Mobile district GLB did not load as a PackedScene.")
+              quit(1)
+              return
+            var instance := district.instantiate()
+            if not instance is Node3D:
+              push_error("Mobile district root is not Node3D.")
+              quit(1)
+              return
+            if instance.get_child_count() == 0:
+              push_error("Mobile district scene contains no visible scene children.")
+              quit(1)
+              return
+
+            var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(manifest_path))
+            if not parsed is Dictionary:
+              push_error("Mobile district manifest is invalid JSON.")
+              quit(1)
+              return
+            var buildings: Variant = parsed.get("building_positions", [])
+            if not buildings is Array or buildings.is_empty():
+              push_error("Mobile district manifest has no building positions.")
+              quit(1)
+              return
+
+            print("PASS: district PCK mounted; mobile GLB loaded; %d root children; %d building positions." % [instance.get_child_count(), buildings.size()])
+            instance.free()
+            quit(0)
+          GDSCRIPT
+          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --path game --script res://tests/resource_pack_validation.gd -- "$GITHUB_WORKSPACE/build/district_patch.pck" 2>&1 | tee "$GITHUB_WORKSPACE/build/resource-pack-validation.log"
+
       - name: Upload district pack and diagnostics
         uses: actions/upload-artifact@v4
         with:
@@ -63,5 +126,6 @@ jobs:
             build/district_patch.sha256
             build/resource-pack-size.txt
             build/resource-pack-export.log
+            build/resource-pack-validation.log
           if-no-files-found: error
           retention-days: 30
