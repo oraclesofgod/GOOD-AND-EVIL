@@ -30,11 +30,13 @@ func _run() -> void:
 	var expected_walkable := (manifest.get("walkable_surfaces", []) as Array).size()
 	var expected_lamps := (manifest.get("street_lamp_positions", []) as Array).size()
 	var expected_trees := (manifest.get("tree_positions", []) as Array).size()
+	var expected_props := (manifest.get("prop_colliders", []) as Array).size()
 	var building_count := 0
 	var curb_count := 0
 	var walkable_count := 0
 	var lamp_count := 0
 	var tree_count := 0
+	var prop_count := 0
 	for child in world.get_children():
 		if child.name.begins_with("BuildingCollision"):
 			building_count += 1
@@ -46,6 +48,8 @@ func _run() -> void:
 			lamp_count += 1
 		elif child.name.begins_with("TreeTrunkCollision"):
 			tree_count += 1
+		elif child.name.begins_with("StreetPropCollision"):
+			prop_count += 1
 
 	if world.get_node_or_null("ContinuousDistrictGroundCollision") == null:
 		push_error("District runtime test: continuous ground collision is missing.")
@@ -75,8 +79,12 @@ func _run() -> void:
 		push_error("District runtime test: tree collision count %d != %d." % [tree_count, expected_trees])
 		quit(1)
 		return
+	if prop_count != expected_props:
+		push_error("District runtime test: prop collision count %d != %d." % [prop_count, expected_props])
+		quit(1)
+		return
 
-	print("PASS district runtime: %d buildings, %d curbs, %d walkable surfaces, %d lamps, %d tree trunks, continuous ground and landmark trigger" % [
-		building_count, curb_count, walkable_count, lamp_count, tree_count
+	print("PASS district runtime: %d buildings, %d curbs, %d walkable surfaces, %d lamps, %d trees, %d props, continuous ground and landmark trigger" % [
+		building_count, curb_count, walkable_count, lamp_count, tree_count, prop_count
 	])
 	quit(0)
