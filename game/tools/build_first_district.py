@@ -570,41 +570,30 @@ def export_glb(path: Path, collection):
     print(f"Exported {path} ({path.stat().st_size:,} bytes)")
 
 def optimise_texture_memory(mobile: bool):
-    # Preserve the same authored texture detail in both platform exports.
-    # Runtime GPU compression and mip selection are platform responsibilities.
-    maximum_dimension = 1024
-    compressed_dir = OUT / ("textures_mobile" if mobile else "textures_desktop")
-    compressed_dir.mkdir(parents=True, exist_ok=True)
-    for index, image in enumerate(list(bpy.data.images)):
+    """Preserve source texture resolution and authored image data.
+
+    Mobile performance must be solved with measured runtime texture compression,
+    mipmaps, LODs, streaming and device profiling—not by destructively resizing
+    the source textures during district generation.
+    """
+    total_bytes = 0
+    image_count = 0
+    for image in bpy.data.images:
         if image.source != "FILE":
             continue
-        width, height = image.size
-        if width <= 0 or height <= 0:
-            continue
-        longest = max(width, height)
-        if longest > maximum_dimension:
-            scale = maximum_dimension / float(longest)
-            new_width = max(1, int(round(width * scale)))
-            new_height = max(1, int(round(height * scale)))
-            image.scale(new_width, new_height)
-            print(f"Optimised texture {image.name}: {width}x{height} -> {new_width}x{new_height}")
-
-        # Preserve alpha-bearing foliage maps; JPEG destroys their cutout mask.
-        alpha_sensitive = "alpha" in image.name.lower() or "leaves_diff" in image.name.lower()
-        if alpha_sensitive:
-            if image.file_format != "PNG":
-                safe_name = "".join(ch if ch.isalnum() or ch in "-_" else "_" for ch in image.name)[:80]
-                image.filepath_raw = str(compressed_dir / (str(index).zfill(3) + "_" + safe_name + ".png"))
-                image.file_format = "PNG"
-                image.save()
-            print("Preserved alpha texture " + image.name + " (" + str(image.channels) + " channels)")
-            continue
-        safe_name = "".join(ch if ch.isalnum() or ch in "-_" else "_" for ch in image.name)[:80]
-        target = compressed_dir / f"{index:03d}_{safe_name}.jpg"
-        image.filepath_raw = str(target)
-        image.file_format = "JPEG"
-        image.save()
-        print(f"Compressed opaque texture {image.name} -> {target.name}")
+        image_count += 1
+        try:
+            total_bytes += Path(bpy.path.abspath(image.filepath)).stat().st_size
+        except (OSError, ValueError):
+            pass
+        print(
+            f"Preserving authored texture {image.name}: "
+            f"{image.size[0]}x{image.size[1]} ({image.file_format})"
+        )
+    print(
+        f"INFO texture policy: preserved {image_count} source images "
+        f"({total_bytes:,} source bytes); no destructive resize or re-encode."
+    )
 
 def build(variant: str):
     reset()
