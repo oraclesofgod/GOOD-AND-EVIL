@@ -582,6 +582,7 @@ def build(variant: str):
 
     # The church remains a recognisable destination inside the northern block.
     build_church(facade_objects, build_collection, 47.0, 26.0)
+    building_specs.append((47.0, 26.0))
     make_plane("ChurchPlaza", (47.0,19.5,0.09), 18.0, 6.0,
                build_collection, pavers, 9, 3)
 
@@ -656,7 +657,13 @@ def build(variant: str):
     manifest = {
         "variant": variant,
         "texture_max_dimension": 768 if mobile else 1024,
-        "buildings": len(building_specs) + 1,
+        "buildings": len(building_specs),
+        "building_positions": [
+            {"x": round(float(position[0]), 3), "y": round(float(position[1]), 3)}
+            for position in building_specs
+        ],
+        "building_footprint_meters": [9.6, 9.6],
+        "building_collision_height_meters": 6.2,
         "horizontal_roads": 3,
         "vertical_roads": 2,
         "intersections": 6,
