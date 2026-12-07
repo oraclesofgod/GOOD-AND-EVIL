@@ -1,9 +1,8 @@
 extends SceneTree
 
 ## Candidate-project import test.
-## This test deliberately does not require a hero or district asset to exist:
-## those assets are currently blocked pending visual and licence approval.
-## The test verifies that authored project scenes and scripts parse/load.
+## This test verifies that the authored project scenes and production scripts
+## parse and load. District geometry and collision are covered by a separate runtime test.
 
 const REQUIRED_SCENES := [
 	"res://scenes/game_root.tscn",
