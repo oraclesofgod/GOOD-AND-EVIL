@@ -2,7 +2,7 @@ extends Node3D
 class_name GoodAndEvilDistrictRuntime
 
 @export_file("*.glb") var desktop_district_path: String = "res://assets/world/golden_hour_district/district.glb"
-@export_file("*.glb") var mobile_district_path: String = "res://assets/world/golden_hour_district/district.glb"
+@export_file("*.glb") var mobile_district_path: String = "res://assets/world/golden_hour_district/district_mobile.glb"
 @export_file("*.json") var desktop_manifest_path: String = "res://assets/world/golden_hour_district/district_manifest_desktop.json"
 @export_file("*.json") var mobile_manifest_path: String = "res://assets/world/golden_hour_district/district_manifest_mobile.json"
 
