@@ -46,7 +46,7 @@ review_root.location = Vector((-center.x, -center.y, -minimum.z))
 target = Vector((0.0, 0.0, height * 0.52))
 scene.render.engine = "CYCLES"
 scene.cycles.device = "CPU"
-scene.cycles.samples = 16
+scene.cycles.samples = 48
 scene.cycles.use_denoising = False  # Ubuntu's packaged Blender may be built without OpenImageDenoiser
 scene.render.resolution_x = 1024
 scene.render.resolution_y = 1024
@@ -105,20 +105,22 @@ def render_view(label, offset):
 for label, offset in views.items():
     render_view(label, offset)
 
+available_actions = [a.name for a in bpy.data.actions]
 animation_records = []
 if armatures:
     armature = armatures[0]
-    for action_name in ("Idle", "Walk", "Run", "Wave"):
-        action = next((a for a in bpy.data.actions if a.name == action_name or a.name.startswith(action_name + ".")), None)
-        if action is None:
+    for action_name in ("idle", "walk", "run", "wave"):
+        matches = [a for a in bpy.data.actions if action_name in a.name.lower()]
+        if not matches:
             continue
+        action = matches[0]
         armature.animation_data_create()
         armature.animation_data.action = action
         first, last = map(int, action.frame_range)
         frame = max(first, min(last, (first + last) // 2))
         scene.frame_set(frame)
-        render_view(f"pose_{action_name.lower().replace(' ', '_')}", views["front_three_quarter"])
-        animation_records.append({"name": action_name, "frame": frame, "range": [first, last]})
+        render_view(f"pose_{action_name}", views["front_three_quarter"])
+        animation_records.append({"requested_clip": action_name, "matched_action": action.name, "frame": frame, "range": [first, last]})
 
 (out / "review_manifest.json").write_text(json.dumps({
     "source": source.name,
@@ -126,6 +128,6 @@ if armatures:
     "armature_count": len(armatures),
     "bounds_m": [round(width, 3), round(depth, 3), round(height, 3)],
     "rendered_views": list(views),
-    "animation_poses": animation_records,
+    "animation_poses": animation_records,\n    "available_actions": available_actions,
 }, indent=2), encoding="utf-8")
 print("Hero visual review renders complete:", out)
