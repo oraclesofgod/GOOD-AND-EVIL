@@ -18,7 +18,7 @@ def read_glb(path: Path):
         offset += 8
         chunk = data[offset:offset + chunk_length]
         offset += chunk_length
-        if chunk_type == 0x4E4F4E4A:
+        if chunk_type == 0x4E4F534A:
             return json.loads(chunk.decode("utf-8").rstrip(" \\x00")), len(data)
     raise SystemExit(f"FAIL {path}: JSON chunk missing")
 
