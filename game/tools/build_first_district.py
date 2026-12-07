@@ -578,9 +578,12 @@ def build(variant: str):
         make_plane(f"Road_Asphalt_EW_{road_index}", (0,road_y,0.0),
                    road_length, 14.0, build_collection, asphalt, 88, 7)
         for side in (-1.0,1.0):
+            sidewalk_center = (0.0,road_y+side*9.0,0.08)
             make_plane(f"Sidewalk_EW_{road_index}_{side}",
-                       (0,road_y+side*9.0,0.08), road_length, 3.5,
+                       sidewalk_center, road_length, 3.5,
                        build_collection, pavers, 88, 1.75)
+            walkable_surfaces.append({"x":sidewalk_center[0],"y":sidewalk_center[1],
+                                      "top_z":0.08,"dimensions":[road_length,3.5,0.10]})
             make_plane(f"GreenVerge_EW_{road_index}_{side}",
                        (0,road_y+side*11.4,0.03), road_length, 1.1,
                        build_collection, grass_mat, 88, 1)
@@ -611,9 +614,12 @@ def build(variant: str):
                        (road_x,segment_y,0.0), 14.0, segment_length,
                        build_collection, asphalt, 7, segment_length/2.0)
             for side in (-1.0,1.0):
+                sidewalk_center = (road_x+side*9.0,segment_y,0.09)
                 make_plane(f"Sidewalk_NS_{road_index}_{segment_index}_{side}",
-                           (road_x+side*9.0,segment_y,0.09), 3.5, segment_length,
+                           sidewalk_center, 3.5, segment_length,
                            build_collection, pavers, 1.75, segment_length/2.0)
+                walkable_surfaces.append({"x":sidewalk_center[0],"y":sidewalk_center[1],
+                                          "top_z":0.09,"dimensions":[3.5,segment_length,0.10]})
                 make_plane(f"GreenVerge_NS_{road_index}_{segment_index}_{side}",
                            (road_x+side*11.4,segment_y,0.03), 1.1, segment_length,
                            build_collection, grass_mat, 1, segment_length/2.0)
@@ -651,6 +657,7 @@ def build(variant: str):
     # isolated road with repeated façades on a platform.
     building_specs = []
     curb_segments = []
+    walkable_surfaces = []
 
     def place_residence(cx, cy, rotation, variation, name):
         build_building(facade_objects, build_collection, cx, cy, rotation,
@@ -662,14 +669,17 @@ def build(variant: str):
 
     # Paved frontage walks connect the sidewalk/verge to the building entrances.
     for side in (-1.0,1.0):
-        make_plane(f"FrontWalk_Central_{side}", (0.0,side*12.75,0.09),
-                   road_length, 1.6, build_collection, pavers, 88, 0.8)
-        make_plane(f"FrontWalk_Inner_{side}", (0.0,side*35.3,0.09),
-                   road_length, 1.6, build_collection, pavers, 88, 0.8)
-        make_plane(f"FrontWalk_Outer_{side}", (0.0,side*60.7,0.09),
-                   road_length, 1.6, build_collection, pavers, 88, 0.8)
-        make_plane(f"FrontWalk_CrossStreet_{side}", (side*69.725,0.0,0.09),
-                   3.55, road_length, build_collection, pavers, 1.8, 88)
+        front_walks = [
+            (f"FrontWalk_Central_{side}", (0.0,side*12.75,0.09), road_length, 1.6),
+            (f"FrontWalk_Inner_{side}", (0.0,side*35.3,0.09), road_length, 1.6),
+            (f"FrontWalk_Outer_{side}", (0.0,side*60.7,0.09), road_length, 1.6),
+            (f"FrontWalk_CrossStreet_{side}", (side*69.725,0.0,0.09), 3.55, road_length),
+        ]
+        for walk_name, walk_center, walk_length, walk_width in front_walks:
+            make_plane(walk_name, walk_center, walk_length, walk_width,
+                       build_collection, pavers, walk_length/2.0, walk_width/2.0)
+            walkable_surfaces.append({"x":walk_center[0],"y":walk_center[1],
+                                      "top_z":0.09,"dimensions":[walk_length,walk_width,0.10]})
 
     # Original central street frontage.
     for side_index, (y, rotation) in enumerate([(-18.0,0.0),(18.0,math.pi)]):
@@ -696,6 +706,7 @@ def build(variant: str):
     building_specs.append((47.0, 26.0))
     make_plane("ChurchPlaza", (47.0,19.5,0.09), 18.0, 6.0,
                build_collection, pavers, 9, 3)
+    walkable_surfaces.append({"x":47.0,"y":19.5,"top_z":0.09,"dimensions":[18.0,6.0,0.10]})
 
     # Repeated street lamps follow the actual grid, not just one frontage.
     lamp_positions = []
@@ -824,6 +835,7 @@ def build(variant: str):
         "building_footprint_meters": [9.6, 9.6],
         "building_collision_height_meters": 6.8,
         "curb_segments": curb_segments,
+        "walkable_surfaces": walkable_surfaces,
         "street_lamp_positions": [
             {"x": round(float(x),3), "y": round(float(y),3)}
             for x,y,_rotation in lamp_positions
