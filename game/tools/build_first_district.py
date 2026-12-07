@@ -175,7 +175,10 @@ def duplicate_module(template, name, position, collection, rotation_z=0.0, scale
         duplicate = source.copy()
         if source.data is not None:
             # Linked mesh data keeps repeated architectural modules compact in GLB.
-            duplicate.data = source.data
+                        # Give each assembled instance its own mesh datablock. Shared mesh data lets
+            # object-linked facade tints overwrite sibling instances when slots are
+            # promoted to DATA during spatial batching.
+            duplicate.data = source.data.copy()
         duplicate.name = name if index == 0 else f"{name}_{source.name}"
         collection.objects.link(duplicate)
         duplicate.parent = instance_root
