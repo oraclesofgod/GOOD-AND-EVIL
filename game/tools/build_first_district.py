@@ -513,10 +513,9 @@ def export_glb(path: Path, collection):
     print(f"Exported {path} ({path.stat().st_size:,} bytes)")
 
 def optimise_texture_memory(mobile: bool):
-    # Mobile district textures are capped at 768 px; desktop remains 1K.
-    # Re-encode opaque PBR maps as JPEG before glTF export. Blender's exporter
-    # can otherwise preserve large PNG source payloads despite image scaling.
-    maximum_dimension = 768 if mobile else 1024
+    # Preserve the same authored texture detail in both platform exports.
+    # Runtime GPU compression and mip selection are platform responsibilities.
+    maximum_dimension = 1024
     compressed_dir = OUT / ("textures_mobile" if mobile else "textures_desktop")
     compressed_dir.mkdir(parents=True, exist_ok=True)
     for index, image in enumerate(list(bpy.data.images)):
@@ -571,7 +570,9 @@ def build(variant: str):
     templates = facade_objects + lamp_objects + tree_objects
     # Use a mobile-friendly source tree mesh while retaining its photographed material.
     decimate = tree.modifiers.new("District vegetation LOD", "DECIMATE")
-    decimate.ratio = 0.015 if mobile else 0.035
+    # Preserve the authored silhouette in both exports until device profiling
+    # justifies a dedicated, silhouette-aware LOD chain.
+    decimate.ratio = 0.035
     bpy.context.view_layer.objects.active = tree
     tree.select_set(True)
     bpy.ops.object.modifier_apply(modifier=decimate.name)
@@ -684,8 +685,9 @@ def build(variant: str):
                        variation=variation, name=name, shopfronts=True)
         building_specs.append((cx,cy))
 
-    row_x = [-36.0,-24.0,-12.0,0.0,12.0,24.0,36.0] if not mobile else [-30.0,-15.0,0.0,15.0,30.0]
-    inner_positive_x = [-36.0,-24.0,-12.0,0.0,12.0,24.0] if not mobile else [-30.0,-15.0,0.0,15.0]
+    # Desktop and mobile retain identical authored city composition.
+    row_x = [-36.0,-24.0,-12.0,0.0,12.0,24.0,36.0]
+    inner_positive_x = [-36.0,-24.0,-12.0,0.0,12.0,24.0]
 
     # Paved frontage walks connect the sidewalk/verge to the building entrances.
     for side in (-1.0,1.0):
@@ -736,8 +738,6 @@ def build(variant: str):
     for x in vertical_roads:
         for y in (-72.0,0.0,72.0):
             lamp_positions.extend([(x-9.5,y,0.0),(x+9.5,y,math.pi)])
-    if mobile:
-        lamp_positions = lamp_positions[::2]
     for index, (x,y,rotation) in enumerate(lamp_positions):
         duplicate_module(lamp, f"StreetLamp_{index}", (x,y,0.0),
                          build_collection, rotation_z=rotation)
@@ -747,10 +747,8 @@ def build(variant: str):
     for y in (-60.0,-12.0,12.0,60.0):
         for x in (-70.0,-20.0,20.0,70.0):
             tree_positions.append((x,y))
-    if mobile:
-        tree_positions = tree_positions[::2]
     for index, (x,y) in enumerate(tree_positions):
-        scale = (0.78 if mobile else 0.98) * (0.92 + (index % 4) * 0.055)
+        scale = 0.98 * (0.92 + (index % 4) * 0.055)
         rotation = math.radians((index * 53) % 360)
         duplicate_module(tree, f"StreetTree_{index}", (x,y,0.0),
                          build_collection, rotation_z=rotation, scale=scale)
@@ -874,7 +872,7 @@ def build(variant: str):
     manifest = {
         "variant": variant,
         "pipeline_version": DISTRICT_PIPELINE_VERSION,
-        "texture_max_dimension": 768 if mobile else 1024,
+        "texture_max_dimension": 1024,
         "buildings": len(building_specs),
         "building_positions": [
             {"x": round(float(position[0]), 3), "y": round(float(position[1]), 3)}
