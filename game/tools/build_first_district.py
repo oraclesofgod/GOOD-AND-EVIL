@@ -185,6 +185,17 @@ def duplicate_module(template, name, position, collection, rotation_z=0.0, scale
         else:
             relative_to_module = source_inverse @ source.matrix_world
             duplicate.matrix_world = instance_root.matrix_world @ relative_to_module
+        if duplicate.type == "MESH":
+            fallback = fallback_module_material(template.name, source.name)
+            if len(duplicate.data.materials) == 0:
+                duplicate.data.materials.append(fallback)
+            else:
+                for slot_index in range(len(duplicate.data.materials)):
+                    if duplicate.data.materials[slot_index] is None:
+                        duplicate.data.materials[slot_index] = fallback
+            for slot in duplicate.material_slots:
+                if slot.material is not None:
+                    slot.link = "DATA"
 
     return root_copy
 
