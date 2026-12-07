@@ -1,0 +1,48 @@
+name: Visual Asset Acceptance Review
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  review-hero:
+    name: Render desktop and mobile protagonist reviews
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out review branch
+        uses: actions/checkout@v4
+
+      - name: Install Blender
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender
+
+      - name: Verify candidate assets and provenance records
+        run: |
+          test -s game/assets/hero/good_and_evil_hero.glb
+          test -s game/assets/hero/good_and_evil_hero_mobile.glb
+          test -s game/assets/hero/LICENSE.md
+          mkdir -p build/visual-review/desktop build/visual-review/mobile
+
+      - name: Render desktop protagonist review
+        run: |
+          blender --background --python game/tools/render_hero_review.py -- \
+            game/assets/hero/good_and_evil_hero.glb \
+            build/visual-review/desktop
+
+      - name: Render mobile protagonist review
+        run: |
+          blender --background --python game/tools/render_hero_review.py -- \
+            game/assets/hero/good_and_evil_hero_mobile.glb \
+            build/visual-review/mobile
+
+      - name: Publish visual review evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: GOOD-AND-EVIL-Protagonist-Visual-Review
+          path: build/visual-review/
+          if-no-files-found: error
+          retention-days: 14
