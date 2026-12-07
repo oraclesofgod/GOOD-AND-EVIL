@@ -161,8 +161,9 @@ jobs:
           # The mobile and desktop exports are currently byte-identical. Runtime
           # deliberately loads the single canonical district.glb; do not overwrite
           # the legacy district_mobile.glb and leave a dirty tracked file behind.
-          # Force-add the canonical binary so Git LFS applies even when the file
-          # was previously tracked before its LFS attribute was introduced.
+          # Re-index the generated binary so the LFS clean filter writes a pointer
+          # even if an older branch revision tracked this path as a normal Git blob.
+          git rm --cached --ignore-unmatch game/assets/world/golden_hour_district/district.glb
           git add -f game/assets/world/golden_hour_district/district.glb
           git lfs ls-files | grep -F "game/assets/world/golden_hour_district/district.glb"
           git status --short
