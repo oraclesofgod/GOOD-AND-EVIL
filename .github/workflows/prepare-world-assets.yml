@@ -12,6 +12,8 @@ on:
       - "game/tools/convert_hdr_to_exr.py"
       - "game/tools/validate_district_glb.py"
       - "game/scripts/world_runtime.gd"
+      - "game/scenes/world.tscn"
+      - "game/assets/world/golden_hour_district/environment.tres"
       - "game/tests/**"
       - ".github/workflows/prepare-world-assets.yml"
   workflow_dispatch:
