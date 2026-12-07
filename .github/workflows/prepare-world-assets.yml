@@ -97,7 +97,7 @@ jobs:
               assert data.get("building_footprint_meters") == [9.6, 9.6], f"{variant}: unexpected footprint"
               assert data.get("building_collision_height_meters", 0) > 0, f"{variant}: invalid collision height"
               assert all(isinstance(p.get("x"), (int, float)) and isinstance(p.get("y"), (int, float)) for p in positions), f"{variant}: invalid coordinates"
-              assert data.get("intersections") == 6 and data.get("continuous_ground_meters") == 320, f"{variant}: district layout incomplete"
+              assert data.get("intersections") == 6 and data.get("continuous_ground_meters") == 600, f"{variant}: district layout incomplete"
               print(f"PASS {variant} manifest: {len(positions)} collision-aligned building footprints")
           PY
 
