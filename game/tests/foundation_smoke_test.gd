@@ -23,6 +23,7 @@ const REQUIRED_SCRIPTS := [
 	"res://scripts/mobile_joystick.gd",
 	"res://scripts/objective_hud.gd",
 	"res://scripts/save_service.gd",
+	"res://scripts/update_checker.gd",
 	"res://scripts/world_checkpoint.gd",
 	"res://scripts/world_collectible.gd",
 	"res://scripts/world_interactable.gd",
