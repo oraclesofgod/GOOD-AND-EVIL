@@ -8,6 +8,7 @@ from __future__ import annotations
 import bpy
 import json
 import math
+import random
 import sys
 from pathlib import Path
 from mathutils import Matrix, Vector
@@ -261,19 +262,10 @@ def build_building(templates, collection, cx, cy, front_rotation, variation=0, n
             add_facade_module(templates, "wall_standard_standard_01", f"{name}_SideB_{floor_z}_{index}",
                        cx, cy, 4.5, dy, floor_z, collection, front_rotation - math.pi/2, facade_mat)
 
-    # Close the building envelope with continuous side and rear masonry.
-    # The source kit supplies detailed street-facing doors/windows; these
-    # authored shell walls eliminate the exposed module backs and open gaps.
+    # The authored side and rear wall modules already close the building shell.
+    # Do not overlay a second set of solid boxes: that creates duplicate faces,
+    # z-fighting and visually oversized blank walls.
     shell_mat = find_material("modular_urban_apartments_facade_plaster")
-    for side in (-1.0, 1.0):
-        center = local_to_world(cx, cy, side * 4.39, 0.0, 3.0, front_rotation)
-        wall = make_box(f"{name}_SideShell_{side}", center,
-                        (0.24, 9.0, 6.0), collection, shell_mat, 0.035)
-        wall.rotation_euler.z = front_rotation
-    rear_center = local_to_world(cx, cy, 0.0, -4.39, 3.0, front_rotation)
-    rear = make_box(f"{name}_RearShell", rear_center,
-                    (9.0, 0.24, 6.0), collection, shell_mat, 0.035)
-    rear.rotation_euler.z = front_rotation
 
     # A continuous roof cap gives every block a finished silhouette from
     # elevated cameras and prevents the facade modules reading as loose walls.
@@ -293,10 +285,20 @@ def build_building(templates, collection, cx, cy, front_rotation, variation=0, n
         facade_mat.diffuse_color = (0.79, 0.76, 0.68, 1.0)
         facade_mat.node_tree.nodes.get("Principled BSDF").inputs["Base Color"].default_value = (0.79, 0.76, 0.68, 1.0)
 
-    # Facade base and cornice details from the same architectural kit.
+    # Ground-floor plinth detail; the roof cap is finished with a clean,
+    # continuous parapet rather than repeating the source kit's saw-tooth cornice.
     for index, dx in enumerate(xs):
         add_module(templates, "base_standard_01", f"{name}_Base_{index}", cx, cy, dx, front_y, 0.38, collection, front_rotation)
-        add_module(templates, "cornice_standard_standard_01", f"{name}_Cornice_{index}", cx, cy, dx, front_y, 6.0, collection, front_rotation)
+    parapet_mat = make_material(f"{name}_Parapet", (0.30, 0.33, 0.35), 0.76, 0.04)
+    for side in (-1.0, 1.0):
+        center = local_to_world(cx, cy, 0.0, side * 4.56, 6.47, front_rotation)
+        parapet = make_box(f"{name}_Parapet_FrontBack_{side}", center,
+                           (9.15, 0.18, 0.30), collection, parapet_mat, 0.025)
+        parapet.rotation_euler.z = front_rotation
+        center = local_to_world(cx, cy, side * 4.56, 0.0, 6.47, front_rotation)
+        parapet = make_box(f"{name}_Parapet_Sides_{side}", center,
+                           (0.18, 9.15, 0.30), collection, parapet_mat, 0.025)
+        parapet.rotation_euler.z = front_rotation
 
     if shopfronts:
         # Ground-floor shopfronts give the street a lived-in rhythm instead of
@@ -394,17 +396,19 @@ def render_preview(output_path: Path):
 
     # A second, human-scale view checks that the new street furniture and
     # complete building shells still read correctly from the player camera.
-    camera.location = (18.0, -34.0, 10.0)
-    target = Vector((0.0, 8.0, 3.2))
+    # Human-scale camera is placed on the actual east-west carriageway and
+    # looks along the street, not from behind a building into its rear wall.
+    camera.location = (-34.0, 0.0, 2.1)
+    target = Vector((34.0, 0.0, 2.1))
     camera.rotation_euler = (target - camera.location).to_track_quat("-Z", "Y").to_euler()
-    camera.data.lens = 44
+    camera.data.lens = 48
     scene.render.filepath = str(output_path.with_name(output_path.stem + "_street.png"))
     bpy.ops.render.render(write_still=True)
 
 def export_glb(path: Path, collection):
     bpy.ops.object.select_all(action="DESELECT")
     for obj in collection.objects:
-        if obj.type in {"MESH", "EMPTY"}:
+        if obj.type == "MESH":
             obj.select_set(True)
     bpy.context.view_layer.objects.active = next((o for o in collection.objects if o.type == "MESH"), None)
     bpy.ops.export_scene.gltf(
@@ -445,6 +449,7 @@ def build(variant: str):
     build_collection = create_collection("GOOD_AND_EVIL_First_Living_District")
 
     facade_objects = import_gltf(SOURCE / "modular_urban_apartments_facade" / "modular_urban_apartments_facade_2k.gltf")
+    grass_objects = import_gltf(SOURCE / "grass_ground" / "grass_ground_2k.gltf")
     lamp_objects = import_gltf(SOURCE / "street_lamp_01" / "street_lamp_01_2k.gltf")
     tree_objects = import_gltf(SOURCE / "island_tree_02" / "island_tree_02_2k.gltf")
     asphalt_objects = import_gltf(SOURCE / "asphalt_01" / "asphalt_01_2k.gltf")
@@ -454,6 +459,7 @@ def build(variant: str):
 
     asphalt = find_material("asphalt_01")
     pavers = find_material("concrete_pavers_02")
+    grass_ground = find_material("grass_ground")
     plaster = find_material("modular_urban_apartments_facade_plaster")
     lamp = find_object(lamp_objects, "street_lamp_01")
     tree = find_object(tree_objects, "island_tree_02_LOD0")
@@ -476,7 +482,7 @@ def build(variant: str):
     # A continuous ground field replaces the narrow, isolated street platform.
     # Roads, sidewalks and buildings sit on the same ground datum.
     make_plane("DistrictTerrainBase", (0,0,-0.03), 600.0, 600.0,
-               build_collection, grass_mat, 160, 160)
+               build_collection, grass_ground, 160, 160)
 
     horizontal_roads = [-48.0, 0.0, 48.0]
     vertical_roads = [-56.0, 56.0]
@@ -561,22 +567,22 @@ def build(variant: str):
     inner_positive_x = [-36.0,-24.0,-12.0,0.0,12.0,24.0] if not mobile else [-30.0,-15.0,0.0,15.0]
 
     # Original central street frontage.
-    for side_index, (y, rotation) in enumerate([(-16.0,0.0),(16.0,math.pi)]):
+    for side_index, (y, rotation) in enumerate([(-18.0,0.0),(18.0,math.pi)]):
         for index, x in enumerate(row_x):
             place_residence(x,y,rotation,(index+side_index)%4,
                             f"CentralStreet_{side_index}_{index}")
 
     # Inner and outer frontages around the two parallel streets.
     for index, x in enumerate(inner_positive_x):
-        place_residence(x,32.0,0.0,(index+1)%4,f"NorthInner_{index}")
+        place_residence(x,30.0,0.0,(index+1)%4,f"NorthInner_{index}")
     for index, x in enumerate(row_x):
-        place_residence(x,-32.0,math.pi,(index+2)%4,f"SouthInner_{index}")
-        place_residence(x,64.0,math.pi,(index+3)%4,f"NorthOuter_{index}")
-        place_residence(x,-64.0,0.0,index%4,f"SouthOuter_{index}")
+        place_residence(x,-30.0,math.pi,(index+2)%4,f"SouthInner_{index}")
+        place_residence(x,66.0,math.pi,(index+3)%4,f"NorthOuter_{index}")
+        place_residence(x,-66.0,0.0,index%4,f"SouthOuter_{index}")
 
     # Complete corner buildings turn the two cross streets into real blocks.
     for side_index, (x, rotation) in enumerate([(-76.0,-math.pi/2),(76.0,math.pi/2)]):
-        for index, y in enumerate([-24.0,24.0]):
+        for index, y in enumerate([-72.0,-24.0,24.0,72.0]):
             place_residence(x,y,rotation,(index+side_index+1)%4,
                             f"CrossStreet_{side_index}_{index}")
 
@@ -644,7 +650,7 @@ def build(variant: str):
     # Retain the sunset HDRI for the Godot WorldEnvironment and for this preview.
     # Keep all imported source-kit display objects hidden; only their duplicated,
     # assembled pieces are visible in the rendered district.
-    source_objects = templates + asphalt_objects + paver_objects
+    source_objects = templates + asphalt_objects + paver_objects + grass_objects
     for obj in source_objects:
         if obj.name in bpy.data.objects:
             obj.hide_render = True
