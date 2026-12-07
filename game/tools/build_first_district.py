@@ -462,6 +462,17 @@ def batch_static_geometry(collection):
     terrain = next((obj for obj in collection.objects if obj.name == "DistrictTerrainBase"), None)
     meshes = [obj for obj in list(collection.objects) if obj.type == "MESH" and obj != terrain]
     for obj in meshes:
+        # Promote object-linked glTF material slots to mesh data before Join.
+        # Otherwise Blender can silently discard authored facade, lamp and
+        # foliage PBR materials when batching the district.
+        for slot_index, slot in enumerate(obj.material_slots):
+            material = slot.material
+            if material is None:
+                continue
+            while len(obj.data.materials) <= slot_index:
+                obj.data.materials.append(None)
+            obj.data.materials[slot_index] = material
+            slot.link = "DATA"
         world = obj.matrix_world.copy()
         obj.parent = None
         obj.matrix_world = world
@@ -513,7 +524,8 @@ def export_glb(path: Path, collection):
         export_texcoords=True,
         export_normals=True,
         export_materials="EXPORT",
-        export_image_format="JPEG",
+        # AUTO preserves alpha-bearing foliage cutouts as PNG.
+        export_image_format="AUTO",
         export_image_quality=85,
         export_cameras=False,
         export_lights=False,
@@ -541,9 +553,15 @@ def optimise_texture_memory(mobile: bool):
             image.scale(new_width, new_height)
             print(f"Optimised texture {image.name}: {width}x{height} -> {new_width}x{new_height}")
 
-        # Preserve the foliage cutout texture's alpha channel. The remaining
-        # imported PBR maps are opaque and safe to encode as JPEG.
-        if "alpha" in image.name.lower():
+        # Preserve alpha-bearing foliage maps; JPEG destroys their cutout mask.
+        alpha_sensitive = image.channels >= 4 or any(token in image.name.lower() for token in ("alpha", "leaf", "leaves"))
+        if alpha_sensitive:
+            if image.file_format != "PNG":
+                safe_name = "".join(ch if ch.isalnum() or ch in "-_" else "_" for ch in image.name)[:80]
+                image.filepath_raw = str(compressed_dir / (str(index).zfill(3) + "_" + safe_name + ".png"))
+                image.file_format = "PNG"
+                image.save()
+            print("Preserved alpha texture " + image.name + " (" + str(image.channels) + " channels)")
             continue
         safe_name = "".join(ch if ch.isalnum() or ch in "-_" else "_" for ch in image.name)[:80]
         target = compressed_dir / f"{index:03d}_{safe_name}.jpg"
