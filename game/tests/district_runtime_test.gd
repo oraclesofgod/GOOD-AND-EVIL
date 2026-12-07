@@ -1,0 +1,74 @@
+extends SceneTree
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+func _run() -> void:
+	var packed := load("res://scenes/world.tscn") as PackedScene
+	if packed == null:
+		push_error("District runtime test: world scene failed to load.")
+		quit(1)
+		return
+	var world := packed.instantiate()
+	root.add_child(world)
+	await process_frame
+	await process_frame
+
+	var manifest_path := "res://assets/world/golden_hour_district/district_manifest_desktop.json"
+	if not FileAccess.file_exists(manifest_path):
+		push_error("District runtime test: desktop manifest is missing.")
+		quit(1)
+		return
+	var manifest: Variant = JSON.parse_string(FileAccess.get_file_as_string(manifest_path))
+	if not manifest is Dictionary:
+		push_error("District runtime test: desktop manifest is invalid.")
+		quit(1)
+		return
+
+	var expected_buildings := (manifest.get("building_positions", []) as Array).size()
+	var expected_curbs := (manifest.get("curb_segments", []) as Array).size()
+	var expected_lamps := (manifest.get("street_lamp_positions", []) as Array).size()
+	var expected_trees := (manifest.get("tree_positions", []) as Array).size()
+	var building_count := 0
+	var curb_count := 0
+	var lamp_count := 0
+	var tree_count := 0
+	for child in world.get_children():
+		if child.name == "BuildingCollision":
+			building_count += 1
+		elif child.name == "CurbCollision":
+			curb_count += 1
+		elif child.name == "StreetLampCollision":
+			lamp_count += 1
+		elif child.name == "TreeTrunkCollision":
+			tree_count += 1
+
+	if world.get_node_or_null("ContinuousDistrictGroundCollision") == null:
+		push_error("District runtime test: continuous ground collision is missing.")
+		quit(1)
+		return
+	if world.get_node_or_null("ChurchLandmarkTrigger") == null:
+		push_error("District runtime test: church landmark trigger is missing.")
+		quit(1)
+		return
+	if building_count != expected_buildings:
+		push_error("District runtime test: building collision count %d != %d." % [building_count, expected_buildings])
+		quit(1)
+		return
+	if curb_count != expected_curbs:
+		push_error("District runtime test: curb collision count %d != %d." % [curb_count, expected_curbs])
+		quit(1)
+		return
+	if lamp_count != expected_lamps:
+		push_error("District runtime test: lamp collision count %d != %d." % [lamp_count, expected_lamps])
+		quit(1)
+		return
+	if tree_count != expected_trees:
+		push_error("District runtime test: tree collision count %d != %d." % [tree_count, expected_trees])
+		quit(1)
+		return
+
+	print("PASS district runtime: %d buildings, %d curbs, %d lamps, %d tree trunks, continuous ground and landmark trigger" % [
+		building_count, curb_count, lamp_count, tree_count
+	])
+	quit(0)
