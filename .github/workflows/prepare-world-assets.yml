@@ -38,6 +38,29 @@ jobs:
           fetch-depth: 0
           lfs: true
 
+      - name: Migrate legacy district GLB into Git LFS
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git lfs install
+          DISTRICT="game/assets/world/golden_hour_district/district.glb"
+          if git show "HEAD:${DISTRICT}" 2>/dev/null | grep -q "^version https://git-lfs.github.com/spec/v1$"; then
+            echo "Canonical district GLB is already stored as an LFS pointer."
+          else
+            # The legacy branch stores this path as a normal Git blob even though
+            # .gitattributes now requires LFS. Migrate it before generation so the
+            # worktree is clean and future rebases do not hit pointer mismatches.
+            git rm --cached --ignore-unmatch "${DISTRICT}"
+            git add -f "${DISTRICT}"
+            git show ":${DISTRICT}" | grep -q "^version https://git-lfs.github.com/spec/v1$"
+            git commit -m "Migrate canonical district GLB to Git LFS"
+            git lfs push origin HEAD
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
+          git status --short
+          git diff --quiet
+
       - name: Cache licensed Poly Haven source assets
         uses: actions/cache@v4
         with:
