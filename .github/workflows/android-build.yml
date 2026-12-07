@@ -44,13 +44,14 @@ jobs:
           ref: ${{ github.ref }}
           lfs: true
 
-      - name: Verify mobile runtime assets on selected branch
+      - name: Verify Android uses the authored mobile district
         run: |
+          set -euo pipefail
           test -s game/assets/hero/good_and_evil_hero_mobile.glb
-          # Desktop and mobile currently share the same validated district GLB.
-          # The legacy district_mobile.glb is not loaded by world_runtime.gd.
-          test -s game/assets/world/golden_hour_district/district.glb
-          echo "Mobile protagonist and canonical shared district assets are present on ${GITHUB_REF_NAME}."
+          test -s game/assets/world/golden_hour_district/district_mobile.glb
+          grep -q 'district_mobile.glb' game/scripts/world_runtime.gd
+          grep -q 'district.glb,res://assets/world/golden_hour_district/district_manifest_desktop.json' game/export_presets.cfg
+          echo "Android is configured to load and package the authored mobile district on ${GITHUB_REF_NAME}."
 
       - name: Set up Java 17
         uses: actions/setup-java@v4
@@ -153,6 +154,8 @@ jobs:
           "$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$APK"
           "$BUILD_TOOLS/aapt" dump badging "$APK" | tee "$GITHUB_WORKSPACE/build/android-badging.txt"
           grep -q "package: name='com.elohims.goodandevil'" "$GITHUB_WORKSPACE/build/android-badging.txt"
+          grep -q "versionCode='4'" "$GITHUB_WORKSPACE/build/android-badging.txt"
+          stat --printf='APK_BYTES=%s\\n' "$APK" | tee "$GITHUB_WORKSPACE/build/android-apk-size.txt"
 
       - name: Preserve Android export diagnostics
         if: always()
@@ -167,7 +170,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: GOOD-AND-EVIL-Android-APK
-          path: build/GOOD_AND_EVIL.apk
+          path: |
+            build/GOOD_AND_EVIL.apk
+            build/android-apk-size.txt
           if-no-files-found: error
           retention-days: 30
 
