@@ -5,6 +5,7 @@ on:
     branches:
       - "production/visual-foundation-reset"
       - "upgrade/district-envelope-density"
+      - "milestone/01-city-environment"
     paths:
       - "game/world-source/**"
       - "game/tools/build_first_district.py"
@@ -60,6 +61,8 @@ jobs:
           mkdir -p game/assets/world/golden_hour_district
           cp .build/district-output/district.glb game/assets/world/golden_hour_district/district.glb
           cp .build/district-output/district_mobile.glb game/assets/world/golden_hour_district/district_mobile.glb
+          cp .build/district-output/district_manifest_desktop.json game/assets/world/golden_hour_district/district_manifest_desktop.json
+          cp .build/district-output/district_manifest_mobile.json game/assets/world/golden_hour_district/district_manifest_mobile.json
           cp .build/world-source/sunset_jhbcentral/sunset_jhbcentral_2k.hdr game/assets/world/golden_hour_district/sunset_jhbcentral_2k.hdr
 
       - name: Download pinned Godot editor
@@ -112,7 +115,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add game/assets/world/golden_hour_district/district.glb game/assets/world/golden_hour_district/district_mobile.glb game/assets/world/golden_hour_district/sunset_jhbcentral_2k.hdr
+          git add game/assets/world/golden_hour_district/district.glb game/assets/world/golden_hour_district/district_mobile.glb game/assets/world/golden_hour_district/district_manifest_desktop.json game/assets/world/golden_hour_district/district_manifest_mobile.json game/assets/world/golden_hour_district/sunset_jhbcentral_2k.hdr
           if git diff --cached --quiet; then
             echo "Generated district assets are unchanged."
           else
