@@ -46,7 +46,9 @@ jobs:
 
       - name: Install pinned Blender with Draco-capable glTF support
         run: |
-          curl -L --fail --retry 3 https://download.blender.org/release/Blender4.4/blender-4.4.1-linux-x64.tar.xz -o /tmp/blender-4.4.1-linux-x64.tar.xz
+          if ! curl --fail --location --retry 3 --retry-all-errors --user-agent "GOOD-AND-EVIL-CI/1.0" https://download.blender.org/release/Blender4.4/blender-4.4.1-linux-x64.tar.xz -o /tmp/blender-4.4.1-linux-x64.tar.xz; then
+            curl --fail --location --retry 5 --retry-all-errors --user-agent "GOOD-AND-EVIL-CI/1.0" https://mirror.blender.org/release/Blender4.4/blender-4.4.1-linux-x64.tar.xz -o /tmp/blender-4.4.1-linux-x64.tar.xz
+          fi
           tar -xf /tmp/blender-4.4.1-linux-x64.tar.xz -C /tmp
           echo "/tmp/blender-4.4.1-linux-x64" >> "$GITHUB_PATH"
           /tmp/blender-4.4.1-linux-x64/blender --background --python-expr "import bpy, numpy; print('Blender', bpy.app.version_string, 'NumPy', numpy.__version__)"
