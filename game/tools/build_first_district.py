@@ -382,15 +382,22 @@ def build_church(facade_objects, collection, cx, cy):
     trim_mat = make_material("ChurchCrossWhite", (0.92,0.94,0.96), 0.48, 0.0)
     tower_x = cx - 4.5
     tower_y = cy - 2.4
-    bpy.ops.mesh.primitive_cone_add(vertices=12, radius1=1.35, radius2=0.06, depth=3.8,
-                                   location=(tower_x, tower_y, 11.0))
+    # Seat the spire directly on the nave roof. The 3.8 m cone's base
+    # aligns with the 6.63 m roof datum; the cross overlaps the cone tip so
+    # neither component appears to float in the gameplay camera.
+    spire_height = 3.8
+    roof_top = 6.63
+    spire_center_z = roof_top + spire_height * 0.5
+    bpy.ops.mesh.primitive_cone_add(vertices=12, radius1=1.35, radius2=0.06, depth=spire_height,
+                                   location=(tower_x, tower_y, spire_center_z))
     spire = bpy.context.object
     spire.name = "ChurchSpire"
     for col in list(spire.users_collection):
         col.objects.unlink(spire)
     collection.objects.link(spire)
     spire.data.materials.append(roof_mat)
-    create_cross("ChurchTowerCross", (tower_x, tower_y - 0.05, 13.1), 0.20, 0.95, 0.12, collection, trim_mat)
+    create_cross("ChurchTowerCross", (tower_x, tower_y - 0.05, roof_top + spire_height - 0.12),
+                 0.20, 0.95, 0.12, collection, trim_mat)
     create_cross("ChurchFacadeCross", (cx, cy - 3.1, 6.3), 0.24, 1.25, 0.12, collection, trim_mat)
 
 def configure_world(hdri_path: Path):
