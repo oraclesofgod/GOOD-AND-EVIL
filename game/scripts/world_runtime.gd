@@ -34,7 +34,7 @@ func _build_static_collision(manifest_path: String) -> void:
 	add_child(ground)
 	var ground_shape := CollisionShape3D.new()
 	var ground_box := BoxShape3D.new()
-	ground_box.size = Vector3(320.0, 0.5, 320.0)
+	ground_box.size = Vector3(600.0, 0.5, 600.0)
 	ground_shape.shape = ground_box
 	ground.position = Vector3(0.0, -0.25, 0.0)
 	ground.add_child(ground_shape)
