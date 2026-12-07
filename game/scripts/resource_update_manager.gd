@@ -30,9 +30,8 @@ func _ready() -> void:
 func _mount_installed_pack() -> void:
 	if not FileAccess.file_exists(PACK_PATH):
 		return
-	var error := ProjectSettings.load_resource_pack(PACK_PATH, true)
-	if error != OK:
-		push_error("Installed district patch could not be mounted: %s" % error_string(error))
+	if not ProjectSettings.load_resource_pack(PACK_PATH, true):
+		push_error("Installed district patch could not be mounted.")
 	else:
 		print("GOOD AND EVIL | mounted installed district resource patch")
 
@@ -145,8 +144,7 @@ func _finish_pack_download() -> void:
 		push_error("District patch integrity check failed; existing game assets were left unchanged.")
 		return
 	# Validate the PCK before touching the currently installed pack.
-	var validation_error := ProjectSettings.load_resource_pack(temp_absolute, true)
-	if validation_error != OK:
+	if not ProjectSettings.load_resource_pack(temp_absolute, true):
 		DirAccess.remove_absolute(temp_absolute)
 		push_error("Downloaded district patch is not a mountable Godot resource pack; existing assets were preserved.")
 		return
