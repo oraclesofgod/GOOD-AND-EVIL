@@ -128,6 +128,7 @@ if armatures:
     "armature_count": len(armatures),
     "bounds_m": [round(width, 3), round(depth, 3), round(height, 3)],
     "rendered_views": list(views),
-    "animation_poses": animation_records,\n    "available_actions": available_actions,
+    "animation_poses": animation_records,
+    "available_actions": available_actions,
 }, indent=2), encoding="utf-8")
 print("Hero visual review renders complete:", out)
