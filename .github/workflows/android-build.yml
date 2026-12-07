@@ -170,3 +170,5 @@ jobs:
           path: build/GOOD_AND_EVIL.apk
           if-no-files-found: error
           retention-days: 30
+
+# Rebuild the installable APK after the lossless first-district asset commit.
