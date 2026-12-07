@@ -61,6 +61,65 @@ func _build_static_collision(manifest_path: String) -> void:
 			Vector3(float(footprint[0]), collision_height, float(footprint[1]))
 		)
 
+
+	var curb_segments: Variant = parsed.get("curb_segments", [])
+	if curb_segments is Array:
+		for segment in curb_segments:
+			if not segment is Dictionary:
+				continue
+			var dimensions: Variant = segment.get("dimensions", [])
+			if not dimensions is Array or dimensions.size() != 3:
+				continue
+			var height := float(dimensions[2])
+			_add_box_collision(
+				"CurbCollision",
+				Vector3(float(segment.get("x", 0.0)), height * 0.5, -float(segment.get("y", 0.0))),
+				Vector3(float(dimensions[0]), height, float(dimensions[1]))
+			)
+
+	var lamp_positions: Variant = parsed.get("street_lamp_positions", [])
+	if lamp_positions is Array:
+		for item in lamp_positions:
+			if item is Dictionary:
+				_add_cylinder_collision(
+					"StreetLampCollision",
+					Vector3(float(item.get("x", 0.0)), 1.95, -float(item.get("y", 0.0))),
+					0.13, 3.9
+				)
+
+	var tree_positions: Variant = parsed.get("tree_positions", [])
+	if tree_positions is Array:
+		for item in tree_positions:
+			if item is Dictionary:
+				_add_cylinder_collision(
+					"TreeTrunkCollision",
+					Vector3(float(item.get("x", 0.0)), 1.5, -float(item.get("y", 0.0))),
+					0.32, 3.0
+				)
+
+func _add_box_collision(collision_name: String, center: Vector3, dimensions: Vector3) -> void:
+	var body := StaticBody3D.new()
+	body.name = collision_name
+	body.position = center
+	add_child(body)
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = dimensions
+	shape.shape = box
+	body.add_child(shape)
+
+func _add_cylinder_collision(collision_name: String, center: Vector3, radius: float, height: float) -> void:
+	var body := StaticBody3D.new()
+	body.name = collision_name
+	body.position = center
+	add_child(body)
+	var shape := CollisionShape3D.new()
+	var cylinder := CylinderShape3D.new()
+	cylinder.radius = radius
+	cylinder.height = height
+	shape.shape = cylinder
+	body.add_child(shape)
+
 func _add_building_collision(center: Vector3, dimensions: Vector3) -> void:
 	var body := StaticBody3D.new()
 	body.name = "BuildingCollision"
