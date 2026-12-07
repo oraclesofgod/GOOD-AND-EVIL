@@ -34,13 +34,13 @@ func _run() -> void:
 	var lamp_count := 0
 	var tree_count := 0
 	for child in world.get_children():
-		if child.name == "BuildingCollision":
+		if child.name.begins_with("BuildingCollision"):
 			building_count += 1
-		elif child.name == "CurbCollision":
+		elif child.name.begins_with("CurbCollision"):
 			curb_count += 1
-		elif child.name == "StreetLampCollision":
+		elif child.name.begins_with("StreetLampCollision"):
 			lamp_count += 1
-		elif child.name == "TreeTrunkCollision":
+		elif child.name.begins_with("TreeTrunkCollision"):
 			tree_count += 1
 
 	if world.get_node_or_null("ContinuousDistrictGroundCollision") == null:
