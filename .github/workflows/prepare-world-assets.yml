@@ -9,6 +9,7 @@ on:
     paths:
       - "game/world-source/**"
       - "game/tools/build_first_district.py"
+      - "game/tools/convert_hdr_to_exr.py"
       - "game/tools/validate_district_glb.py"
       - "game/scripts/world_runtime.gd"
       - "game/tests/**"
@@ -70,7 +71,8 @@ jobs:
           cp .build/district-output/district_mobile.glb game/assets/world/golden_hour_district/district_mobile.glb
           cp .build/district-output/district_manifest_desktop.json game/assets/world/golden_hour_district/district_manifest_desktop.json
           cp .build/district-output/district_manifest_mobile.json game/assets/world/golden_hour_district/district_manifest_mobile.json
-          cp .build/world-source/sunset_jhbcentral/sunset_jhbcentral_2k.hdr game/assets/world/golden_hour_district/sunset_jhbcentral_2k.hdr
+          blender --background --python-exit-code 1 --python game/tools/convert_hdr_to_exr.py -- .build/world-source/sunset_jhbcentral/sunset_jhbcentral_2k.hdr game/assets/world/golden_hour_district/sunset_jhbcentral_2k.exr
+          test -s game/assets/world/golden_hour_district/sunset_jhbcentral_2k.exr
 
       - name: Download pinned Godot editor
         run: |
@@ -87,10 +89,10 @@ jobs:
 
       - name: Import district and validate game scenes
         run: |
-          xvfb-run -a /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --editor --path game --quit --rendering-driver opengl3
-          xvfb-run -a /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --path game --script res://tests/foundation_smoke_test.gd --rendering-driver opengl3
-          xvfb-run -a /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --path game --script res://tests/district_runtime_test.gd --rendering-driver opengl3
-          xvfb-run -a /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --path game --script res://tests/capture_world_visual.gd --rendering-driver opengl3
+          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --editor --path game --quit --audio-driver Dummy
+          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --path game --script res://tests/foundation_smoke_test.gd --audio-driver Dummy
+          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --path game --script res://tests/district_runtime_test.gd --audio-driver Dummy
+          xvfb-run -a /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --path game --script res://tests/capture_world_visual.gd --rendering-method gl_compatibility --audio-driver Dummy
           cp /tmp/good-and-evil-street.png .build/district-output/gameplay_street.png
           cp /tmp/good-and-evil-cross-street.png .build/district-output/gameplay_cross_street.png
 
@@ -105,6 +107,7 @@ jobs:
               data = json.loads(path.read_text())
               positions = data.get("building_positions")
               assert isinstance(positions, list) and len(positions) == data.get("buildings", -1), f"{variant}: building count mismatch"
+              assert data.get("pipeline_version") == "m1.3", f"{variant}: unexpected generator version"
               assert data.get("building_footprint_meters") == [9.6, 9.6], f"{variant}: unexpected footprint"
               assert data.get("building_collision_height_meters", 0) >= 6.8, f"{variant}: invalid collision height"
               assert all(isinstance(p.get("x"), (int, float)) and isinstance(p.get("y"), (int, float)) for p in positions), f"{variant}: invalid coordinates"
@@ -135,7 +138,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add game/assets/world/golden_hour_district/district.glb game/assets/world/golden_hour_district/district_mobile.glb game/assets/world/golden_hour_district/district_manifest_desktop.json game/assets/world/golden_hour_district/district_manifest_mobile.json game/assets/world/golden_hour_district/sunset_jhbcentral_2k.hdr
+          git add game/assets/world/golden_hour_district/district.glb game/assets/world/golden_hour_district/district_mobile.glb game/assets/world/golden_hour_district/district_manifest_desktop.json game/assets/world/golden_hour_district/district_manifest_mobile.json game/assets/world/golden_hour_district/sunset_jhbcentral_2k.exr
           if git diff --cached --quiet; then
             echo "Generated district assets are unchanged."
           else
