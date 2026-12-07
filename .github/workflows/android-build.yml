@@ -17,6 +17,7 @@ on:
       - ".gitattributes"
       - "game/assets/branding/**"
       - "game/scripts/**"
+      - "game/update/**"
       - "game/scenes/**"
       - "game/tests/**"
       - "game/export_presets.cfg"
