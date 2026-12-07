@@ -666,16 +666,26 @@ def build(variant: str):
                          (road_x-4.0,y,0.028),(0.09,4.0,0.016),
                          build_collection, white, 0.01)
 
-    # Proper zebra crossings at all six intersections.
+    # Four correctly positioned zebra crossings at every junction. Each
+    # crossing sits on an approach edge, not through the centre of the junction.
+    # Bars span the pedestrian path (6.2 m); repeated stripes cover the full
+    # 14 m carriageway width with a small margin at each kerb.
     for road_x in vertical_roads:
         for road_y in horizontal_roads:
-            for stripe in range(-4,5):
-                make_box(f"Crosswalk_EW_{road_x}_{road_y}_{stripe}",
-                         (road_x+stripe*0.8,road_y,0.038),
-                         (0.52,6.2,0.02), build_collection, white, 0.018)
-                make_box(f"Crosswalk_NS_{road_x}_{road_y}_{stripe}",
-                         (road_x,road_y+stripe*0.8,0.039),
-                         (6.2,0.52,0.02), build_collection, white, 0.018)
+            for side in (-1.0, 1.0):
+                # Cross the east-west carriageway on the west/east approaches.
+                crosswalk_x = road_x + side * 10.1
+                for stripe in range(-8, 9):
+                    make_box(f"Crosswalk_EW_{road_x}_{road_y}_{side}_{stripe}",
+                             (crosswalk_x, road_y + stripe * 0.8, 0.038),
+                             (6.2, 0.52, 0.02), build_collection, white, 0.018)
+
+                # Cross the north-south carriageway on the south/north approaches.
+                crosswalk_y = road_y + side * 10.1
+                for stripe in range(-8, 9):
+                    make_box(f"Crosswalk_NS_{road_x}_{road_y}_{side}_{stripe}",
+                             (road_x + stripe * 0.8, crosswalk_y, 0.038),
+                             (0.52, 6.2, 0.02), build_collection, white, 0.018)
 
     # The first district now has a connected block pattern instead of one
     # isolated road with repeated façades on a platform.
