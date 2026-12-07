@@ -27,6 +27,11 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y blender
 
+      - name: Install Blender Python dependencies
+        run: |
+          blender --background --python-expr "import ensurepip; ensurepip.bootstrap()"
+          blender --background --python-expr "import subprocess, sys; subprocess.check_call([sys.executable, '-m', 'pip', 'install', '--upgrade', 'pip', 'numpy'])"
+
       - name: Verify candidate assets and provenance records
         run: |
           test -s game/assets/hero/good_and_evil_hero.glb
