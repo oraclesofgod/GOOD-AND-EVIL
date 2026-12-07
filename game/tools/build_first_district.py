@@ -590,7 +590,7 @@ def optimise_texture_memory(mobile: bool):
             print(f"Optimised texture {image.name}: {width}x{height} -> {new_width}x{new_height}")
 
         # Preserve alpha-bearing foliage maps; JPEG destroys their cutout mask.
-        alpha_sensitive = image.channels >= 4 or any(token in image.name.lower() for token in ("alpha", "leaf", "leaves"))
+        alpha_sensitive = "alpha" in image.name.lower() or "leaves_diff" in image.name.lower()
         if alpha_sensitive:
             if image.file_format != "PNG":
                 safe_name = "".join(ch if ch.isalnum() or ch in "-_" else "_" for ch in image.name)[:80]
@@ -940,6 +940,14 @@ def build(variant: str):
     batch_static_geometry(build_collection)
     configure_world(SOURCE / "sunset_jhbcentral" / "sunset_jhbcentral_2k.hdr")
     render_preview(OUT / f"district_preview_{variant}.png")
+
+    # Fail before export if authored PBR materials were lost during assembly.
+    used_materials = {slot.material.name.lower() for obj in build_collection.objects
+                      if obj.type == "MESH" for slot in obj.material_slots if slot.material is not None}
+    for required in ("modular_urban_apartments_facade", "island_tree_02", "street_lamp_01"):
+        if not any(required in name for name in used_materials):
+            raise RuntimeError("Authored source material was lost before GLB export: " + required)
+    print("PASS authored PBR material inventory: " + str(len(used_materials)) + " materials")
 
     export_glb(OUT / ("district_mobile.glb" if mobile else "district.glb"), build_collection)
     manifest = {
