@@ -46,8 +46,10 @@ jobs:
       - name: Verify mobile runtime assets on selected branch
         run: |
           test -s game/assets/hero/good_and_evil_hero_mobile.glb
-          test -s game/assets/world/golden_hour_district/district_mobile.glb
-          echo "Mobile protagonist and district assets are present on ${GITHUB_REF_NAME}."
+          # Desktop and mobile currently share the same validated district GLB.
+          # The legacy district_mobile.glb is not loaded by world_runtime.gd.
+          test -s game/assets/world/golden_hour_district/district.glb
+          echo "Mobile protagonist and canonical shared district assets are present on ${GITHUB_REF_NAME}."
 
       - name: Set up Java 17
         uses: actions/setup-java@v4
