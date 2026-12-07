@@ -1,6 +1,13 @@
 name: Visual Asset Acceptance Review
 
 on:
+  push:
+    branches:
+      - "review/visual-asset-acceptance"
+    paths:
+      - "game/assets/hero/**"
+      - "game/tools/render_hero_review.py"
+      - ".github/workflows/visual-asset-review.yml"
   workflow_dispatch:
 
 permissions:
