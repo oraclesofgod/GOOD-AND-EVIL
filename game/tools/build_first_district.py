@@ -126,7 +126,6 @@ def duplicate_module(template, name, position, collection, rotation_z=0.0, scale
     # Duplicate the complete authored module hierarchy. Several Poly Haven
     # facade modules are Empty roots with multiple child meshes; copying only
     # the root mesh silently drops doors, glazing, trim and wall sections.
-    bpy.context.view_layer.update()
     source_scene_root = template
     while source_scene_root.parent is not None:
         source_scene_root = source_scene_root.parent
@@ -538,6 +537,9 @@ def build(variant: str):
     grass_objects = import_gltf(SOURCE / "grass_ground" / "grass_ground_2k.gltf")
     lamp_objects = import_gltf(SOURCE / "street_lamp_01" / "street_lamp_01_2k.gltf")
     tree_objects = import_gltf(SOURCE / "island_tree_02" / "island_tree_02_2k.gltf")
+    # Source-kit transforms are static after import; evaluate them once rather than
+    # forcing a full dependency-graph update for every duplicated facade module.
+    bpy.context.view_layer.update()
     asphalt_objects = import_gltf(SOURCE / "asphalt_01" / "asphalt_01_2k.gltf")
     paver_objects = import_gltf(SOURCE / "concrete_pavers_02" / "concrete_pavers_02_2k.gltf")
 
