@@ -55,12 +55,12 @@ jobs:
           ldconfig -p | grep -m1 "libGL.so.1"
       - name: Build high-detail desktop district
         run: |
-          blender --background --python game/tools/build_first_district.py -- \
+          blender --background --python-exit-code 1 --python game/tools/build_first_district.py -- \
             .build/world-source .build/district-output desktop
 
       - name: Build optimised mobile district
         run: |
-          blender --background --python game/tools/build_first_district.py -- \
+          blender --background --python-exit-code 1 --python game/tools/build_first_district.py -- \
             .build/world-source .build/district-output mobile
 
       - name: Install authored district and environment source
