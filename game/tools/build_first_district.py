@@ -658,6 +658,7 @@ def build(variant: str):
     building_specs = []
     curb_segments = []
     walkable_surfaces = []
+    prop_colliders = []
 
     def place_residence(cx, cy, rotation, variation, name):
         build_building(facade_objects, build_collection, cx, cy, rotation,
@@ -735,6 +736,58 @@ def build(variant: str):
         duplicate_module(tree, f"StreetTree_{index}", (x,y,0.0),
                          build_collection, rotation_z=rotation, scale=scale)
 
+    bench_wood = make_material("StreetBenchWood", (0.34,0.20,0.11), 0.78)
+    bench_metal = make_material("StreetBenchMetal", (0.10,0.13,0.15), 0.58, 0.48)
+    bin_metal = make_material("StreetBinMetal", (0.16,0.19,0.21), 0.62, 0.38)
+
+    def add_bench(index, x, y, rotation):
+        seat_center = local_to_world(x,y,0.0,0.0,0.48,rotation)
+        seat = make_box(f"StreetBench_{index}_Seat", seat_center,
+                        (1.65,0.48,0.12), build_collection, bench_wood, 0.035)
+        seat.rotation_euler.z = rotation
+        back_center = local_to_world(x,y,0.0,-0.19,0.91,rotation)
+        back = make_box(f"StreetBench_{index}_Back", back_center,
+                        (1.65,0.10,0.72), build_collection, bench_wood, 0.035)
+        back.rotation_euler.z = rotation
+        for leg_index, dx in enumerate((-0.64,0.64)):
+            leg_center = local_to_world(x,y,dx,0.0,0.24,rotation)
+            leg = make_box(f"StreetBench_{index}_Leg_{leg_index}", leg_center,
+                           (0.12,0.42,0.48), build_collection, bench_metal, 0.025)
+            leg.rotation_euler.z = rotation
+        if abs(math.sin(rotation)) > 0.5:
+            dimensions = [0.65,1.8,1.0]
+        else:
+            dimensions = [1.8,0.65,1.0]
+        prop_colliders.append({"x":x,"y":y,"dimensions":dimensions})
+
+    def add_trash_bin(index, x, y):
+        make_box(f"StreetBin_{index}_Body", (x,y,0.45),
+                 (0.44,0.44,0.90), build_collection, bin_metal, 0.045)
+        make_box(f"StreetBin_{index}_Lid", (x,y,0.93),
+                 (0.50,0.50,0.08), build_collection, bench_metal, 0.025)
+        prop_colliders.append({"x":x,"y":y,"dimensions":[0.52,0.52,1.0]})
+
+    prop_index = 0
+    for road_y in horizontal_roads:
+        for side in (-1.0,1.0):
+            for x in (-42.0,42.0):
+                add_bench(prop_index, x, road_y + side*9.0, math.pi if side > 0 else 0.0)
+                prop_index += 1
+            add_trash_bin(prop_index, -12.0, road_y + side*9.0)
+            prop_index += 1
+            add_trash_bin(prop_index, 12.0, road_y + side*9.0)
+            prop_index += 1
+    for road_x in vertical_roads:
+        for side in (-1.0,1.0):
+            for y in (-36.0,36.0):
+                add_bench(prop_index, road_x + side*9.0, y,
+                          -math.pi/2 if side < 0 else math.pi/2)
+                prop_index += 1
+            add_trash_bin(prop_index, road_x + side*9.0, -12.0)
+            prop_index += 1
+            add_trash_bin(prop_index, road_x + side*9.0, 12.0)
+            prop_index += 1
+
     # A restrained skyline gives the district a believable city beyond its
     # playable blocks; its distant geometry is intentionally low-detail.
     skyline_concrete = make_material("DistantTowerConcrete",(0.20,0.24,0.29),0.78,0.08)
@@ -807,8 +860,9 @@ def build(variant: str):
 
     # Church approach planters and a clear plaza edge.
     for side in (-1.0,1.0):
-        make_box(f"ChurchPlanter_{side}", (47.0 + side*7.0, -26.0, 0.32),
+        make_box(f"ChurchPlanter_{side}", (47.0 + side*7.0, 26.0, 0.32),
                  (0.65,12.0,0.64), build_collection, curb_mat, 0.08)
+        prop_colliders.append({"x":47.0 + side*7.0,"y":26.0,"dimensions":[0.65,12.0,0.64]})
 
     # Retain the sunset HDRI for the Godot WorldEnvironment and for this preview.
     # Keep all imported source-kit display objects hidden; only their duplicated,
@@ -836,6 +890,7 @@ def build(variant: str):
         "building_collision_height_meters": 6.8,
         "curb_segments": curb_segments,
         "walkable_surfaces": walkable_surfaces,
+        "prop_colliders": prop_colliders,
         "street_lamp_positions": [
             {"x": round(float(x),3), "y": round(float(y),3)}
             for x,y,_rotation in lamp_positions
