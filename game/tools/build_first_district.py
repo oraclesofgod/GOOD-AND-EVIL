@@ -448,6 +448,48 @@ def render_preview(output_path: Path):
     scene.render.filepath = str(output_path.with_name(output_path.stem + "_street.png"))
     bpy.ops.render.render(write_still=True)
 
+def batch_static_geometry(collection):
+    """Merge static meshes into spatial cells to control draw calls on phones."""
+    terrain = next((obj for obj in collection.objects if obj.name == "DistrictTerrainBase"), None)
+    meshes = [obj for obj in list(collection.objects) if obj.type == "MESH" and obj != terrain]
+    for obj in meshes:
+        world = obj.matrix_world.copy()
+        obj.parent = None
+        obj.matrix_world = world
+    for obj in list(collection.objects):
+        if obj.type == "EMPTY":
+            bpy.data.objects.remove(obj, do_unlink=True)
+    chunks = {}
+    for obj in meshes:
+        corners = [obj.matrix_world @ Vector(corner) for corner in obj.bound_box]
+        center = sum(corners, Vector()) / max(len(corners), 1)
+        key = (math.floor(center.x / 48.0), math.floor(center.y / 48.0))
+        chunks.setdefault(key, []).append(obj)
+    for key, objects in sorted(chunks.items()):
+        if len(objects) < 2:
+            continue
+        bpy.ops.object.select_all(action="DESELECT")
+        for obj in objects:
+            obj.select_set(True)
+        bpy.context.view_layer.objects.active = objects[0]
+        bpy.ops.object.join()
+        merged = bpy.context.view_layer.objects.active
+        merged.name = "DistrictBatch_" + str(key[0]) + "_" + str(key[1])
+        mesh = merged.data
+        unique_materials = []
+        remap = {}
+        for index, material in enumerate(list(mesh.materials)):
+            if material not in unique_materials:
+                unique_materials.append(material)
+            remap[index] = unique_materials.index(material)
+        for polygon in mesh.polygons:
+            polygon.material_index = remap.get(polygon.material_index, 0)
+        mesh.materials.clear()
+        for material in unique_materials:
+            mesh.materials.append(material)
+    bpy.context.view_layer.update()
+
+
 def export_glb(path: Path, collection):
     bpy.ops.object.select_all(action="DESELECT")
     for obj in collection.objects:
@@ -699,6 +741,7 @@ def build(variant: str):
             obj.hide_render = True
             obj.hide_viewport = True
 
+    batch_static_geometry(build_collection)
     configure_world(SOURCE / "sunset_jhbcentral" / "sunset_jhbcentral_2k.hdr")
     render_preview(OUT / f"district_preview_{variant}.png")
 
