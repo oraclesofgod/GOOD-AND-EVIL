@@ -6,9 +6,15 @@ on:
       - "production/visual-foundation-reset"
       - "upgrade/mobile-first-control-foundation"
       - "fix/persistent-android-signing"
+      - "milestone/01-city-environment"
     paths:
       - "game/assets/hero/*.glb"
       - "game/assets/world/golden_hour_district/*.glb"
+      - "game/assets/world/golden_hour_district/environment.tres"
+      - "game/world-source/**"
+      - "game/tools/build_first_district.py"
+      - "game/tools/convert_hdr_to_exr.py"
+      - ".gitattributes"
       - "game/assets/branding/**"
       - "game/scripts/**"
       - "game/scenes/**"
@@ -35,6 +41,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: ${{ github.ref }}
+          lfs: true
 
       - name: Verify mobile runtime assets on selected branch
         run: |
