@@ -47,6 +47,32 @@ def find_material(name: str):
             return material
     raise RuntimeError(f"Required source material not found: {name}")
 
+def find_material_fragment(fragment: str):
+    token = fragment.lower()
+    for material in bpy.data.materials:
+        name = material.name.lower()
+        if name == token or name.startswith(token + "."):
+            return material
+    for material in bpy.data.materials:
+        name = material.name.lower()
+        if token in name and not name.startswith("districttint_"):
+            return material
+    raise RuntimeError("Required source material fragment not found: " + fragment)
+
+def fallback_module_material(template_name: str, mesh_name: str):
+    key = (template_name + " " + mesh_name).lower()
+    if "island_tree_02" in key or "tree" in key:
+        if "leaf" in key or "leaves" in key:
+            return find_material_fragment("island_tree_02_leaves")
+        return find_material_fragment("island_tree_02_branches")
+    if "street_lamp_01" in key or "streetlamp" in key:
+        return find_material_fragment("street_lamp_01")
+    if any(token in key for token in ("window", "door", "opening", "objects")):
+        return find_material_fragment("modular_urban_apartments_facade_objects")
+    if any(token in key for token in ("trim", "base", "parapet")):
+        return find_material_fragment("modular_urban_apartments_facade_trim_01")
+    return find_material_fragment("modular_urban_apartments_facade_plaster")
+
 def make_material(name, color, roughness=0.65, metallic=0.0, emission=None):
     existing = bpy.data.materials.get(name)
     if existing is not None:
