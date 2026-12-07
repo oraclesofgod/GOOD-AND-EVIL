@@ -70,6 +70,14 @@ jobs:
           blender --background --python-exit-code 1 --python game/tools/build_first_district.py -- \
             .build/world-source .build/district-output mobile
 
+      - name: Rebase clean build workspace onto latest branch
+        run: |
+          # Rebase before copying generated binaries into tracked paths. Once the
+          # canonical GLB is converted to an LFS pointer, rebasing against the old
+          # ordinary Git blob would create a binary/pointer conflict.
+          git fetch origin "${GITHUB_REF_NAME}"
+          git rebase FETCH_HEAD
+
       - name: Install authored district and environment source
         run: |
           mkdir -p game/assets/world/golden_hour_district
@@ -171,13 +179,11 @@ jobs:
             echo "Generated district assets are unchanged."
           else
             git commit -m "Build asset-based first living district"
-            # Godot's headless import and visual-capture steps can leave generated
-            # editor/import files in the disposable runner worktree. Preserve the
-            # committed district payload, but remove those transient changes before
-            # rebasing the just-created asset commit onto the latest branch head.
-            git stash push --include-untracked -m "discard transient Godot validation outputs"
-            git fetch origin "${GITHUB_REF_NAME}"
-            git rebase FETCH_HEAD
+            # Godot's validation outputs are untracked and are intentionally not
+            # staged. The clean workspace was rebased before installing generated
+            # binaries, so do not rebase again after replacing the normal Git blob
+            # with its LFS pointer.
+            git show :game/assets/world/golden_hour_district/district.glb | grep -q "^version https://git-lfs.github.com/spec/v1$"
             # Upload LFS objects explicitly before publishing the branch ref.
             git lfs push origin HEAD
             git push origin "HEAD:${GITHUB_REF_NAME}"
