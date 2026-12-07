@@ -584,9 +584,14 @@ def build(variant: str):
             make_plane(f"GreenVerge_EW_{road_index}_{side}",
                        (0,road_y+side*11.4,0.03), road_length, 1.1,
                        build_collection, grass_mat, 88, 1)
-            make_box(f"Curb_EW_{road_index}_{side}",
-                     (0,road_y+side*7.15,0.14),
-                     (road_length,0.28,0.28), build_collection, curb_mat, 0.06)
+            for curb_index, (start_x, end_x) in enumerate([(-88.0,-63.0),(-49.0,49.0),(63.0,88.0)]):
+                curb_length = end_x - start_x
+                curb_center = ((start_x + end_x) * 0.5, road_y + side * 7.15, 0.08)
+                make_box(f"Curb_EW_{road_index}_{side}_{curb_index}",
+                         curb_center, (curb_length,0.24,0.16),
+                         build_collection, curb_mat, 0.035)
+                curb_segments.append({"x":curb_center[0],"y":curb_center[1],
+                                      "dimensions":[curb_length,0.24,0.16]})
         make_box(f"CenterLine_EW_{road_index}", (0,road_y,0.025),
                  (road_length,0.11,0.018), build_collection, yellow, 0.015)
         for x in range(-84,85,12):
@@ -612,9 +617,12 @@ def build(variant: str):
                 make_plane(f"GreenVerge_NS_{road_index}_{segment_index}_{side}",
                            (road_x+side*11.4,segment_y,0.03), 1.1, segment_length,
                            build_collection, grass_mat, 1, segment_length/2.0)
+                curb_center = (road_x+side*7.15,segment_y,0.08)
                 make_box(f"Curb_NS_{road_index}_{segment_index}_{side}",
-                         (road_x+side*7.15,segment_y,0.15),
-                         (0.28,segment_length,0.28), build_collection, curb_mat, 0.06)
+                         curb_center, (0.24,segment_length,0.16),
+                         build_collection, curb_mat, 0.035)
+                curb_segments.append({"x":curb_center[0],"y":curb_center[1],
+                                      "dimensions":[0.24,segment_length,0.16]})
             make_box(f"CenterLine_NS_{road_index}_{segment_index}",
                      (road_x,segment_y,0.025),(0.11,segment_length,0.018),
                      build_collection, yellow, 0.015)
@@ -642,6 +650,7 @@ def build(variant: str):
     # The first district now has a connected block pattern instead of one
     # isolated road with repeated façades on a platform.
     building_specs = []
+    curb_segments = []
 
     def place_residence(cx, cy, rotation, variation, name):
         build_building(facade_objects, build_collection, cx, cy, rotation,
@@ -650,6 +659,17 @@ def build(variant: str):
 
     row_x = [-36.0,-24.0,-12.0,0.0,12.0,24.0,36.0] if not mobile else [-30.0,-15.0,0.0,15.0,30.0]
     inner_positive_x = [-36.0,-24.0,-12.0,0.0,12.0,24.0] if not mobile else [-30.0,-15.0,0.0,15.0]
+
+    # Paved frontage walks connect the sidewalk/verge to the building entrances.
+    for side in (-1.0,1.0):
+        make_plane(f"FrontWalk_Central_{side}", (0.0,side*12.75,0.09),
+                   road_length, 1.6, build_collection, pavers, 88, 0.8)
+        make_plane(f"FrontWalk_Inner_{side}", (0.0,side*35.3,0.09),
+                   road_length, 1.6, build_collection, pavers, 88, 0.8)
+        make_plane(f"FrontWalk_Outer_{side}", (0.0,side*60.7,0.09),
+                   road_length, 1.6, build_collection, pavers, 88, 0.8)
+        make_plane(f"FrontWalk_CrossStreet_{side}", (side*69.725,0.0,0.09),
+                   3.55, road_length, build_collection, pavers, 1.8, 88)
 
     # Original central street frontage.
     for side_index, (y, rotation) in enumerate([(-18.0,0.0),(18.0,math.pi)]):
@@ -755,7 +775,16 @@ def build(variant: str):
             for position in building_specs
         ],
         "building_footprint_meters": [9.6, 9.6],
-        "building_collision_height_meters": 6.2,
+        "building_collision_height_meters": 6.8,
+        "curb_segments": curb_segments,
+        "street_lamp_positions": [
+            {"x": round(float(x),3), "y": round(float(y),3)}
+            for x,y,_rotation in lamp_positions
+        ],
+        "tree_positions": [
+            {"x": round(float(x),3), "y": round(float(y),3)}
+            for x,y in tree_positions
+        ],
         "horizontal_roads": 3,
         "vertical_roads": 2,
         "intersections": 6,
@@ -769,6 +798,7 @@ def build(variant: str):
             "island_tree_02",
             "asphalt_01",
             "concrete_pavers_02",
+            "grass_ground",
             "sunset_jhbcentral",
         ],
     }
