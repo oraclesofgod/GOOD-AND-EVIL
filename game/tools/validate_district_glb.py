@@ -66,6 +66,9 @@ def validate(path: Path, mobile: bool) -> tuple[int, int, int]:
     triangle_budget = 650_000 if mobile else 900_000
     if triangles > triangle_budget:
         raise SystemExit(f"FAIL {path}: {triangles:,} triangles exceeds {triangle_budget:,}")
+    minimum_triangles = 70_000 if mobile else 120_000
+    if triangles < minimum_triangles:
+        raise SystemExit(f"FAIL {path}: only {triangles:,} triangles; expected at least {minimum_triangles:,}")
     for texture in textures:
         source = texture.get("source")
         if source is None or source < 0 or source >= len(images):
