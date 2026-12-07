@@ -81,6 +81,15 @@ def main() -> None:
     root = Path("game/assets/world/golden_hour_district")
     desktop = validate(root / "district.glb", mobile=False)
     mobile = validate(root / "district_mobile.glb", mobile=True)
+    desktop_manifest = json.loads((root / "district_manifest_desktop.json").read_text())
+    mobile_manifest = json.loads((root / "district_manifest_mobile.json").read_text())
+    for field in ("building_positions", "street_lamp_positions", "tree_positions"):
+        if desktop_manifest.get(field) != mobile_manifest.get(field):
+            raise SystemExit(f"FAIL desktop/mobile composition mismatch in {field}")
+    for field in ("buildings", "street_lamps", "trees", "intersections", "continuous_ground_meters"):
+        if desktop_manifest.get(field) != mobile_manifest.get(field):
+            raise SystemExit(f"FAIL desktop/mobile manifest mismatch in {field}")
+    print("PASS desktop/mobile district placement and population are identical.")
     print("INFO GLB byte size and triangle count are diagnostics, not arbitrary visual-quality gates.")
     if mobile[1] != desktop[1]:
         print("WARN desktop/mobile geometry counts differ; investigate intentional visual parity.")
