@@ -44,11 +44,12 @@ jobs:
       - name: Download pinned CC0 source assets
         run: python3 game/world-source/fetch_polyhaven_assets.py .build/world-source
 
-      - name: Install Blender and its glTF Python dependency
+      - name: Install pinned Blender with Draco-capable glTF support
         run: |
-          sudo apt-get update
-          sudo apt-get install -y blender python3-numpy
-          blender --background --python-expr "import bpy, numpy; print('Blender', bpy.app.version_string, 'NumPy', numpy.__version__)"
+          curl -L --fail --retry 3 https://download.blender.org/release/Blender4.4/blender-4.4.1-linux-x64.tar.xz -o /tmp/blender-4.4.1-linux-x64.tar.xz
+          tar -xf /tmp/blender-4.4.1-linux-x64.tar.xz -C /tmp
+          echo "/tmp/blender-4.4.1-linux-x64" >> "$GITHUB_PATH"
+          /tmp/blender-4.4.1-linux-x64/blender --background --python-expr "import bpy, numpy; print('Blender', bpy.app.version_string, 'NumPy', numpy.__version__)"
 
       - name: Verify Linux OpenGL review dependencies
         run: |
