@@ -1,0 +1,96 @@
+#!/usr/bin/env python3
+"""Structural and mobile-budget checks for the generated district GLBs."""
+from __future__ import annotations
+
+import json
+import struct
+import sys
+from pathlib import Path
+
+
+def read_glb(path: Path) -> tuple[dict, int]:
+    data = path.read_bytes()
+    if len(data) < 20 or data[:4] != b"glTF":
+        raise SystemExit(f"FAIL {path}: invalid GLB header")
+    version, declared = struct.unpack_from("<II", data, 4)
+    if version != 2 or declared != len(data):
+        raise SystemExit(f"FAIL {path}: invalid GLB v2 length/version")
+    offset = 12
+    document = None
+    while offset < len(data):
+        chunk_length, chunk_type = struct.unpack_from("<II", data, offset)
+        offset += 8
+        chunk = data[offset:offset + chunk_length]
+        offset += chunk_length
+        if chunk_type == 0x4E4F534A:
+            document = json.loads(chunk.decode("utf-8").rstrip(" \x00"))
+            break
+    if document is None:
+        raise SystemExit(f"FAIL {path}: JSON chunk missing")
+    return document, len(data)
+
+
+def triangle_count(document: dict) -> int:
+    accessors = document.get("accessors", [])
+    total = 0
+    for mesh in document.get("meshes", []):
+        for primitive in mesh.get("primitives", []):
+            index = primitive.get("indices")
+            if index is not None:
+                total += int(accessors[index].get("count", 0)) // 3
+            else:
+                position = primitive.get("attributes", {}).get("POSITION")
+                if position is not None:
+                    total += int(accessors[position].get("count", 0)) // 3
+    return total
+
+
+def validate(path: Path, mobile: bool) -> tuple[int, int, int]:
+    document, byte_size = read_glb(path)
+    asset = document.get("asset", {})
+    nodes = document.get("nodes", [])
+    meshes = document.get("meshes", [])
+    materials = document.get("materials", [])
+    images = document.get("images", [])
+    textures = document.get("textures", [])
+    triangles = triangle_count(document)
+
+    if asset.get("version") != "2.0":
+        raise SystemExit(f"FAIL {path}: glTF asset version is not 2.0")
+    if not nodes or not meshes or not materials or not images or not textures:
+        raise SystemExit(f"FAIL {path}: geometry or PBR material/texture data is missing")
+    if len(nodes) > 320 or len(meshes) > 240:
+        raise SystemExit(f"FAIL {path}: unbatched scene ({len(nodes)} nodes, {len(meshes)} meshes)")
+    if len(materials) > 120 or len(images) > 60:
+        raise SystemExit(f"FAIL {path}: unexpected material/texture growth")
+    triangle_budget = 650_000 if mobile else 900_000
+    if triangles > triangle_budget:
+        raise SystemExit(f"FAIL {path}: {triangles:,} triangles exceeds {triangle_budget:,}")
+    for texture in textures:
+        source = texture.get("source")
+        if source is None or source < 0 or source >= len(images):
+            raise SystemExit(f"FAIL {path}: texture points to a missing image")
+    for image in images:
+        if "bufferView" not in image and not str(image.get("uri", "")).startswith("data:"):
+            raise SystemExit(f"FAIL {path}: external image reference is not embedded")
+    print(
+        f"PASS {path.name}: {byte_size:,} bytes | {len(nodes)} nodes | "
+        f"{len(meshes)} meshes | {triangles:,} triangles | "
+        f"{len(materials)} materials | {len(images)} embedded images"
+    )
+    return byte_size, triangles, len(meshes)
+
+
+def main() -> None:
+    root = Path("game/assets/world/golden_hour_district")
+    desktop = validate(root / "district.glb", mobile=False)
+    mobile = validate(root / "district_mobile.glb", mobile=True)
+    if mobile[0] >= desktop[0]:
+        raise SystemExit("FAIL mobile GLB is not smaller than desktop GLB")
+    if mobile[1] >= desktop[1]:
+        raise SystemExit("FAIL mobile GLB does not reduce triangle count")
+    print("PASS mobile asset budget is lower than desktop")
+
+
+if __name__ == "__main__":
+    main()
