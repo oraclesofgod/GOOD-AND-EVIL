@@ -268,11 +268,13 @@ def build_building(templates, collection, cx, cy, front_rotation, variation=0, n
 
     # A controlled architectural palette replaces the source kit's uniform
     # brown plaster while preserving its detailed window and door inserts.
+    # Keep masonry in a grounded mid-value range. The previous near-white
+    # palette clipped under the runtime directional sun and erased plaster detail.
     facade_palette = [
-        (1.00, 0.92, 0.82),
-        (0.86, 0.93, 1.00),
-        (0.88, 1.00, 0.88),
-        (1.00, 0.92, 0.84),
+        (0.68, 0.60, 0.50),
+        (0.54, 0.62, 0.66),
+        (0.56, 0.65, 0.54),
+        (0.70, 0.61, 0.51),
     ]
     facade_color = facade_palette[variation % len(facade_palette)]
     facade_mat = bpy.data.materials.get(f"{name}_FacadeFinish") or make_material(
