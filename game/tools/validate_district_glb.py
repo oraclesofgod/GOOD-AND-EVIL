@@ -54,6 +54,9 @@ def validate(path: Path, mobile: bool) -> tuple[int, int, int]:
     images = document.get("images", [])
     textures = document.get("textures", [])
     triangles = triangle_count(document)
+    maximum_bytes = 120_000_000 if not mobile else 80_000_000
+    if byte_size > maximum_bytes:
+        raise SystemExit(f"FAIL {path}: {byte_size:,} bytes exceeds {maximum_bytes:,}-byte texture/asset budget")
 
     if asset.get("version") != "2.0":
         raise SystemExit(f"FAIL {path}: glTF asset version is not 2.0")
