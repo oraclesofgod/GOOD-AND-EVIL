@@ -261,18 +261,10 @@ def _tinted_source_material(source, tint):
         bsdf = mat.node_tree.nodes.get("Principled BSDF")
         base = bsdf.inputs.get("Base Color") if bsdf else None
         if base is not None:
-            incoming = next((link for link in mat.node_tree.links if link.to_socket == base), None)
-            if incoming is not None:
-                source_socket = incoming.from_socket
-                mat.node_tree.links.remove(incoming)
-                multiply = mat.node_tree.nodes.new("ShaderNodeMixRGB")
-                multiply.blend_type = "MULTIPLY"
-                multiply.inputs[0].default_value = 1.0
-                multiply.inputs[2].default_value = (*tint, 1.0)
-                mat.node_tree.links.new(source_socket, multiply.inputs[1])
-                mat.node_tree.links.new(multiply.outputs["Color"], base)
-            else:
-                base.default_value = (*tint, 1.0)
+            # Keep the source image texture directly connected. The glTF exporter
+            # represents the tint as baseColorFactor; an inserted MixRGB node is
+            # not a reliably exportable glTF material graph.
+            base.default_value = (*tint, 1.0)
     TINTED_MATERIAL_CACHE[key] = mat
     return mat
 
@@ -293,8 +285,15 @@ def add_facade_module(templates, source_name, label, cx, cy, dx, dy, z, collecti
             if "plaster" in source.name.lower() or "objects" in source.name.lower():
                 slot.link = "OBJECT"
                 slot.material = _tinted_source_material(source, tint)
-        if len(candidate.data.materials) == 0:
-            candidate.data.materials.append(material)
+        # Null imported slots are replaced with the textured plaster source,
+        # never with the flat colour-only fallback material.
+        if not any(slot.material is not None for slot in candidate.material_slots):
+            fallback = _tinted_source_material(find_material("modular_urban_apartments_facade_plaster"), tint)
+            if len(candidate.data.materials) == 0:
+                candidate.data.materials.append(fallback)
+            else:
+                for slot_index in range(len(candidate.data.materials)):
+                    candidate.data.materials[slot_index] = fallback
     return obj
 
 def build_building(templates, collection, cx, cy, front_rotation, variation=0, name="ResidentialBlock", shopfronts=True):
