@@ -132,7 +132,7 @@ func _finish_pack_download() -> void:
 		push_error("Downloaded district patch could not be read.")
 		return
 	var hashing := HashingContext.new()
-	if hashing.start(HashingContext.HASH_SHA256) != OK:
+	if not hashing.start(HashingContext.HASH_SHA256):
 		file.close()
 		push_error("Could not initialize patch integrity verification.")
 		return
