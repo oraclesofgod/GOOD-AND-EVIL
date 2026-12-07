@@ -77,6 +77,22 @@ func _build_static_collision(manifest_path: String) -> void:
 				Vector3(float(dimensions[0]), height, float(dimensions[1]))
 			)
 
+	var walkable_surfaces: Variant = parsed.get("walkable_surfaces", [])
+	if walkable_surfaces is Array:
+		for surface in walkable_surfaces:
+			if not surface is Dictionary:
+				continue
+			var dimensions: Variant = surface.get("dimensions", [])
+			if not dimensions is Array or dimensions.size() != 3:
+				continue
+			var thickness := float(dimensions[2])
+			var top_z := float(surface.get("top_z", 0.08))
+			_add_box_collision(
+				"WalkableSurfaceCollision",
+				Vector3(float(surface.get("x", 0.0)), top_z - thickness * 0.5, -float(surface.get("y", 0.0))),
+				Vector3(float(dimensions[0]), thickness, float(dimensions[1]))
+			)
+
 	var lamp_positions: Variant = parsed.get("street_lamp_positions", [])
 	if lamp_positions is Array:
 		for item in lamp_positions:
