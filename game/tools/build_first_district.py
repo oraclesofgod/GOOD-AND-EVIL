@@ -755,9 +755,9 @@ def build(variant: str):
                            (0.12,0.42,0.48), build_collection, bench_metal, 0.025)
             leg.rotation_euler.z = rotation
         if abs(math.sin(rotation)) > 0.5:
-            dimensions = [0.65,1.8,1.0]
+            dimensions = [0.65,1.8,1.3]
         else:
-            dimensions = [1.8,0.65,1.0]
+            dimensions = [1.8,0.65,1.3]
         prop_colliders.append({"x":x,"y":y,"dimensions":dimensions})
 
     def add_trash_bin(index, x, y):
