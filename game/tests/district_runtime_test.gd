@@ -27,10 +27,12 @@ func _run() -> void:
 
 	var expected_buildings := (manifest.get("building_positions", []) as Array).size()
 	var expected_curbs := (manifest.get("curb_segments", []) as Array).size()
+	var expected_walkable := (manifest.get("walkable_surfaces", []) as Array).size()
 	var expected_lamps := (manifest.get("street_lamp_positions", []) as Array).size()
 	var expected_trees := (manifest.get("tree_positions", []) as Array).size()
 	var building_count := 0
 	var curb_count := 0
+	var walkable_count := 0
 	var lamp_count := 0
 	var tree_count := 0
 	for child in world.get_children():
@@ -38,6 +40,8 @@ func _run() -> void:
 			building_count += 1
 		elif child.name.begins_with("CurbCollision"):
 			curb_count += 1
+		elif child.name.begins_with("WalkableSurfaceCollision"):
+			walkable_count += 1
 		elif child.name.begins_with("StreetLampCollision"):
 			lamp_count += 1
 		elif child.name.begins_with("TreeTrunkCollision"):
@@ -57,6 +61,10 @@ func _run() -> void:
 		return
 	if curb_count != expected_curbs:
 		push_error("District runtime test: curb collision count %d != %d." % [curb_count, expected_curbs])
+		quit(1)
+		return
+	if walkable_count != expected_walkable:
+		push_error("District runtime test: walkable surface collision count %d != %d." % [walkable_count, expected_walkable])
 		quit(1)
 		return
 	if lamp_count != expected_lamps:
