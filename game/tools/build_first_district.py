@@ -572,6 +572,8 @@ def build(variant: str):
     horizontal_roads = [-48.0, 0.0, 48.0]
     vertical_roads = [-56.0, 56.0]
     road_length = 176.0
+    curb_segments = []
+    walkable_surfaces = []
 
     # Three connected east-west streets with PBR sidewalks and raised kerbs.
     for road_index, road_y in enumerate(horizontal_roads):
@@ -656,8 +658,6 @@ def build(variant: str):
     # The first district now has a connected block pattern instead of one
     # isolated road with repeated façades on a platform.
     building_specs = []
-    curb_segments = []
-    walkable_surfaces = []
     prop_colliders = []
 
     def place_residence(cx, cy, rotation, variation, name):
