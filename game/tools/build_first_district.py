@@ -212,12 +212,52 @@ VARIATIONS = [
     },
 ]
 
+TINTED_MATERIAL_CACHE = {}
+
+def _tinted_source_material(source, tint):
+    key = (source.name, tuple(round(float(v), 3) for v in tint))
+    if key in TINTED_MATERIAL_CACHE:
+        return TINTED_MATERIAL_CACHE[key]
+    mat = source.copy()
+    mat.name = "DistrictTint_" + source.name + "_" + str(len(TINTED_MATERIAL_CACHE))
+    if mat.use_nodes and mat.node_tree is not None:
+        bsdf = mat.node_tree.nodes.get("Principled BSDF")
+        base = bsdf.inputs.get("Base Color") if bsdf else None
+        if base is not None:
+            incoming = next((link for link in mat.node_tree.links if link.to_socket == base), None)
+            if incoming is not None:
+                source_socket = incoming.from_socket
+                mat.node_tree.links.remove(incoming)
+                multiply = mat.node_tree.nodes.new("ShaderNodeMixRGB")
+                multiply.blend_type = "MULTIPLY"
+                multiply.inputs[0].default_value = 1.0
+                multiply.inputs[2].default_value = (*tint, 1.0)
+                mat.node_tree.links.new(source_socket, multiply.inputs[1])
+                mat.node_tree.links.new(multiply.outputs["Color"], base)
+            else:
+                base.default_value = (*tint, 1.0)
+    TINTED_MATERIAL_CACHE[key] = mat
+    return mat
+
+
 def add_facade_module(templates, source_name, label, cx, cy, dx, dy, z, collection, rotation, material):
     obj = add_module(templates, source_name, label, cx, cy, dx, dy, z, collection, rotation)
-    # Preserve the source asset's physically based materials and texture maps.
-    # Only supply the district palette when a source mesh has no material.
-    if obj.type == "MESH" and len(obj.data.materials) == 0:
-        obj.data.materials.append(material)
+    tint = tuple(float(v) for v in material.diffuse_color[:3])
+    # Tint only masonry/plaster layers; keep glazing and metal trim intact.
+    for candidate in collection.objects:
+        if candidate.name != label and not candidate.name.startswith(label + "_"):
+            continue
+        if candidate.type != "MESH":
+            continue
+        for slot in candidate.material_slots:
+            source = slot.material
+            if source is None:
+                continue
+            if "plaster" in source.name.lower() or "objects" in source.name.lower():
+                slot.link = "OBJECT"
+                slot.material = _tinted_source_material(source, tint)
+        if len(candidate.data.materials) == 0:
+            candidate.data.materials.append(material)
     return obj
 
 def build_building(templates, collection, cx, cy, front_rotation, variation=0, name="ResidentialBlock", shopfronts=True):
