@@ -74,7 +74,6 @@ jobs:
         run: |
           mkdir -p game/assets/world/golden_hour_district
           cp .build/district-output/district.glb game/assets/world/golden_hour_district/district.glb
-          cp .build/district-output/district_mobile.glb game/assets/world/golden_hour_district/district_mobile.glb
           cp .build/district-output/district_manifest_desktop.json game/assets/world/golden_hour_district/district_manifest_desktop.json
           cp .build/district-output/district_manifest_mobile.json game/assets/world/golden_hour_district/district_manifest_mobile.json
           blender --background --python-exit-code 1 --python game/tools/convert_hdr_to_exr.py -- .build/world-source/sunset_jhbcentral/sunset_jhbcentral_2k.hdr game/assets/world/golden_hour_district/sunset_jhbcentral_2k.exr
@@ -158,7 +157,15 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git lfs install
-          git add .gitattributes game/assets/world/golden_hour_district/district.glb game/assets/world/golden_hour_district/district_manifest_desktop.json game/assets/world/golden_hour_district/district_manifest_mobile.json game/assets/world/golden_hour_district/sunset_jhbcentral_2k.exr
+          git add .gitattributes game/assets/world/golden_hour_district/district_manifest_desktop.json game/assets/world/golden_hour_district/district_manifest_mobile.json game/assets/world/golden_hour_district/sunset_jhbcentral_2k.exr
+          # The mobile and desktop exports are currently byte-identical. Runtime
+          # deliberately loads the single canonical district.glb; do not overwrite
+          # the legacy district_mobile.glb and leave a dirty tracked file behind.
+          # Force-add the canonical binary so Git LFS applies even when the file
+          # was previously tracked before its LFS attribute was introduced.
+          git add -f game/assets/world/golden_hour_district/district.glb
+          git lfs ls-files | grep -F "game/assets/world/golden_hour_district/district.glb"
+          git status --short
           if git diff --cached --quiet; then
             echo "Generated district assets are unchanged."
           else
