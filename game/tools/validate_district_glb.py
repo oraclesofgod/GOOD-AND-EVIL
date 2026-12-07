@@ -79,8 +79,12 @@ def validate(path: Path, mobile: bool) -> tuple[int, int, int]:
 
 def main() -> None:
     root = Path("game/assets/world/golden_hour_district")
+    generated = Path(".build/district-output")
     desktop = validate(root / "district.glb", mobile=False)
-    mobile = validate(root / "district_mobile.glb", mobile=True)
+    # Runtime intentionally uses one canonical GLB for both platforms. Validate
+    # the fresh mobile export in the build workspace instead of the obsolete,
+    # unbatched district_mobile.glb retained from an earlier pipeline.
+    mobile = validate(generated / "district_mobile.glb", mobile=True)
     desktop_manifest = json.loads((root / "district_manifest_desktop.json").read_text())
     mobile_manifest = json.loads((root / "district_manifest_mobile.json").read_text())
     for field in ("building_positions", "street_lamp_positions", "tree_positions"):
