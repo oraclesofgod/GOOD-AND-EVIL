@@ -1,7 +1,7 @@
 {
   "variant": "mobile",
-  "pipeline_version": "m1.3",
-  "texture_max_dimension": 1024,
+  "pipeline_version": "m1.4",
+  "texture_policy": "preserve_source_resolution_and_format",
   "buildings": 50,
   "building_positions": [
     {
