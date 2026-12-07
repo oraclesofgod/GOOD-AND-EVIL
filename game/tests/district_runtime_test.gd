@@ -76,7 +76,7 @@ func _run() -> void:
 		quit(1)
 		return
 
-	print("PASS district runtime: %d buildings, %d curbs, %d lamps, %d tree trunks, continuous ground and landmark trigger" % [
-		building_count, curb_count, lamp_count, tree_count
+	print("PASS district runtime: %d buildings, %d curbs, %d walkable surfaces, %d lamps, %d tree trunks, continuous ground and landmark trigger" % [
+		building_count, curb_count, walkable_count, lamp_count, tree_count
 	])
 	quit(0)
