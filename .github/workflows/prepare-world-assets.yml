@@ -93,14 +93,6 @@ jobs:
           blender --background --python-exit-code 1 --python game/tools/build_first_district.py -- \
             .build/world-source .build/district-output mobile
 
-      - name: Rebase clean build workspace onto latest branch
-        run: |
-          # Rebase before copying generated binaries into tracked paths. Once the
-          # canonical GLB is converted to an LFS pointer, rebasing against the old
-          # ordinary Git blob would create a binary/pointer conflict.
-          git fetch origin "${GITHUB_REF_NAME}"
-          git rebase FETCH_HEAD
-
       - name: Install authored district and environment source
         run: |
           mkdir -p game/assets/world/golden_hour_district
