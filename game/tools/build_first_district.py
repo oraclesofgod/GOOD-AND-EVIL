@@ -407,11 +407,11 @@ def render_preview(output_path: Path):
     scene = bpy.context.scene
     scene.render.engine = "CYCLES"
     scene.cycles.device = "CPU"
-    scene.cycles.samples = 48
+    scene.cycles.samples = 16
     # Ubuntu's packaged Blender is built without OpenImageDenoiser; keep CPU previews deterministic.
     scene.cycles.use_denoising = False
-    scene.render.resolution_x = 1440
-    scene.render.resolution_y = 810
+    scene.render.resolution_x = 1280
+    scene.render.resolution_y = 720
     scene.render.resolution_percentage = 100
     scene.render.image_settings.file_format = "PNG"
     scene.render.image_settings.color_mode = "RGBA"
@@ -829,14 +829,14 @@ def build(variant: str):
         for side in (-1.0,1.0):
             make_box(f"SkylineGlassFront_{tower_index}_{side}",
                      (x,y+side*(depth/2.0+0.035),panel_center_z),
-                     (width*0.78,0.07,panel_height),build_collection,skyline_glass,0.025)
+                     (width*0.78,0.07,panel_height),build_collection,skyline_glass,0.0)
             make_box(f"SkylineGlassSide_{tower_index}_{side}",
                      (x+side*(width/2.0+0.035),y,panel_center_z),
                      (0.07,depth*0.78,panel_height),build_collection,skyline_glass,0.025)
             for mullion in (-1.0,0.0,1.0):
                 make_box(f"SkylineMullionFront_{tower_index}_{side}_{mullion}",
                          (x+mullion*width*0.22,y+side*(depth/2.0+0.08),panel_center_z),
-                         (0.07,0.10,panel_height),build_collection,skyline_trim,0.012)
+                         (0.07,0.10,panel_height),build_collection,skyline_trim,0.0)
                 make_box(f"SkylineMullionSide_{tower_index}_{side}_{mullion}",
                          (x+side*(width/2.0+0.08),y+mullion*depth*0.22,panel_center_z),
                          (0.10,0.07,panel_height),build_collection,skyline_trim,0.012)
@@ -845,7 +845,7 @@ def build(variant: str):
             z = 2.5 + floor * (panel_height / floors)
             make_box(f"SkylineFloorBand_{tower_index}_{floor}_A",
                      (x,y-depth/2.0-0.09,z),(width*0.82,0.10,0.09),
-                     build_collection,skyline_trim,0.01)
+                     build_collection,skyline_trim,0.0)
             make_box(f"SkylineFloorBand_{tower_index}_{floor}_B",
                      (x,y+depth/2.0+0.09,z),(width*0.82,0.10,0.09),
                      build_collection,skyline_trim,0.01)
