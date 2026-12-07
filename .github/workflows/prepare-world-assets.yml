@@ -9,9 +9,6 @@ on:
       - "game/world-source/**"
       - "game/tools/build_first_district.py"
       - ".github/workflows/prepare-world-assets.yml"
-  pull_request:
-    branches:
-      - "review/visual-asset-acceptance"
   workflow_dispatch:
 
 permissions:
