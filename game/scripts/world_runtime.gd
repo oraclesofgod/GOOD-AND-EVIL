@@ -99,7 +99,7 @@ func _build_static_collision(manifest_path: String) -> void:
 
 func _add_box_collision(collision_name: String, center: Vector3, dimensions: Vector3) -> void:
 	var body := StaticBody3D.new()
-	body.name = collision_name
+	body.name = collision_name + "_" + str(get_child_count())
 	body.position = center
 	add_child(body)
 	var shape := CollisionShape3D.new()
@@ -122,7 +122,7 @@ func _add_cylinder_collision(collision_name: String, center: Vector3, radius: fl
 
 func _add_building_collision(center: Vector3, dimensions: Vector3) -> void:
 	var body := StaticBody3D.new()
-	body.name = "BuildingCollision"
+	body.name = "BuildingCollision_" + str(get_child_count())
 	body.position = center
 	add_child(body)
 	var shape := CollisionShape3D.new()
