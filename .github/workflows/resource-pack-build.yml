@@ -1,0 +1,67 @@
+name: Build District Resource Pack
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - "milestone/01-city-environment"
+    paths:
+      - "game/assets/world/golden_hour_district/district.glb"
+      - "game/assets/world/golden_hour_district/district_manifest_desktop.json"
+      - "game/assets/world/golden_hour_district/district_manifest_mobile.json"
+      - "game/export_presets.cfg"
+      - "game/scripts/resource_update_manager.gd"
+      - ".github/workflows/resource-pack-build.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: district-resource-pack-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  export:
+    name: Export and inspect district-only PCK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - name: Check out game source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+          lfs: true
+
+      - name: Install Godot 4.4.1 and Android export templates
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 4 https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip -o /tmp/godot.zip
+          curl --fail --location --retry 4 https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_export_templates.tpz -o /tmp/templates.tpz
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          mkdir -p "$HOME/.local/share/godot/export_templates/4.4.1.stable"
+          unzip -q /tmp/templates.tpz -d /tmp/templates
+          cp -a /tmp/templates/templates/. "$HOME/.local/share/godot/export_templates/4.4.1.stable/"
+          chmod +x /tmp/godot/Godot_v4.4.1-stable_linux.x86_64
+
+      - name: Import project and export district-only PCK
+        run: |
+          set -euo pipefail
+          mkdir -p "$GITHUB_WORKSPACE/build"
+          GODOT=/tmp/godot/Godot_v4.4.1-stable_linux.x86_64
+          "$GODOT" --headless --editor --path game --quit
+          "$GODOT" --headless --verbose --path game --export-pack "Android District Patch" "$GITHUB_WORKSPACE/build/district_patch.pck" 2>&1 | tee "$GITHUB_WORKSPACE/build/resource-pack-export.log"
+          test -s "$GITHUB_WORKSPACE/build/district_patch.pck"
+          sha256sum "$GITHUB_WORKSPACE/build/district_patch.pck" | tee "$GITHUB_WORKSPACE/build/district_patch.sha256"
+          stat --printf='PCK_BYTES=%s\n' "$GITHUB_WORKSPACE/build/district_patch.pck" | tee "$GITHUB_WORKSPACE/build/resource-pack-size.txt"
+
+      - name: Upload district pack and diagnostics
+        uses: actions/upload-artifact@v4
+        with:
+          name: GOOD-AND-EVIL-District-Resource-Pack
+          path: |
+            build/district_patch.pck
+            build/district_patch.sha256
+            build/resource-pack-size.txt
+            build/resource-pack-export.log
+          if-no-files-found: error
+          retention-days: 30
