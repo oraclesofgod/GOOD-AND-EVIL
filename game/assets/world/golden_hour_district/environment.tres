@@ -1,9 +1,9 @@
 [gd_resource type="Environment" load_steps=4 format=3]
 
-[ext_resource type="Texture2D" path="res://assets/world/golden_hour_district/sunset_jhbcentral_2k.hdr" id="1_hdr"]
+[ext_resource type="Texture2D" path="res://assets/world/golden_hour_district/sunset_jhbcentral_2k.exr" id="1_exr"]
 
 [sub_resource type="PanoramaSkyMaterial" id="PanoramaSkyMaterial_sunset"]
-panorama = ExtResource("1_hdr")
+panorama = ExtResource("1_exr")
 energy_multiplier = 0.72
 
 [sub_resource type="Sky" id="Sky_sunset"]
