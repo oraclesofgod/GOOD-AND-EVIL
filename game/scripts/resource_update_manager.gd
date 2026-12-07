@@ -144,17 +144,37 @@ func _finish_pack_download() -> void:
 		DirAccess.remove_absolute(temp_absolute)
 		push_error("District patch integrity check failed; existing game assets were left unchanged.")
 		return
-	var final_absolute := ProjectSettings.globalize_path(PACK_PATH)
-	if FileAccess.file_exists(PACK_PATH):
-		DirAccess.remove_absolute(final_absolute)
-	var rename_error := DirAccess.rename_absolute(temp_absolute, final_absolute)
-	if rename_error != OK:
-		push_error("Verified patch could not be installed: %s" % error_string(rename_error))
+	# Validate the PCK before touching the currently installed pack.
+	var validation_error := ProjectSettings.load_resource_pack(temp_absolute, true)
+	if validation_error != OK:
+		DirAccess.remove_absolute(temp_absolute)
+		push_error("Downloaded district patch is not a mountable Godot resource pack; existing assets were preserved.")
 		return
+	var final_absolute := ProjectSettings.globalize_path(PACK_PATH)
+	var backup_absolute := final_absolute + ".previous"
+	var had_previous := FileAccess.file_exists(PACK_PATH)
+	if FileAccess.file_exists(backup_absolute):
+		DirAccess.remove_absolute(backup_absolute)
+	if had_previous:
+		var backup_error := DirAccess.rename_absolute(final_absolute, backup_absolute)
+		if backup_error != OK:
+			DirAccess.remove_absolute(temp_absolute)
+			push_error("Existing district patch could not be safely backed up: %s" % error_string(backup_error))
+			return
+	var install_error := DirAccess.rename_absolute(temp_absolute, final_absolute)
+	if install_error != OK:
+		if had_previous:
+			DirAccess.rename_absolute(backup_absolute, final_absolute)
+		push_error("Verified patch could not be installed; previous patch restored: %s" % error_string(install_error))
+		return
+	if had_previous and FileAccess.file_exists(backup_absolute):
+		DirAccess.remove_absolute(backup_absolute)
 	var state := ConfigFile.new()
 	state.set_value("patch", "version", int(_manifest.get("patch_version", 0)))
 	state.set_value("patch", "sha256", actual_hash)
-	state.save(STATE_PATH)
+	var state_error := state.save(STATE_PATH)
+	if state_error != OK:
+		push_error("Patch installed, but its version record could not be saved: %s" % error_string(state_error))
 	_show_restart_notice()
 
 func _installed_patch_version() -> int:
