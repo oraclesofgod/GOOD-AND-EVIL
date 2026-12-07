@@ -1,4 +1,5 @@
 name: Prepare First District Source Assets
+# Rebuild the authored district whenever the generator's instance-material isolation changes.
 
 on:
   push:
