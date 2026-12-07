@@ -95,11 +95,11 @@ func _build_static_collision(manifest_path: String) -> void:
 
 	var lamp_positions: Variant = parsed.get("street_lamp_positions", [])
 	if lamp_positions is Array:
-		for item in lamp_positions:
-			if item is Dictionary:
+		for lamp_item in lamp_positions:
+			if lamp_item is Dictionary:
 				_add_cylinder_collision(
 					"StreetLampCollision",
-					Vector3(float(item.get("x", 0.0)), 1.95, -float(item.get("y", 0.0))),
+					Vector3(float(lamp_item.get("x", 0.0)), 1.95, -float(lamp_item.get("y", 0.0))),
 					0.13, 3.9
 				)
 
@@ -120,11 +120,11 @@ func _build_static_collision(manifest_path: String) -> void:
 
 	var tree_positions: Variant = parsed.get("tree_positions", [])
 	if tree_positions is Array:
-		for item in tree_positions:
-			if item is Dictionary:
+		for tree_item in tree_positions:
+			if tree_item is Dictionary:
 				_add_cylinder_collision(
 					"TreeTrunkCollision",
-					Vector3(float(item.get("x", 0.0)), 1.5, -float(item.get("y", 0.0))),
+					Vector3(float(tree_item.get("x", 0.0)), 1.5, -float(tree_item.get("y", 0.0))),
 					0.32, 3.0
 				)
 
