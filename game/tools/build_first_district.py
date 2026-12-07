@@ -504,7 +504,7 @@ def export_glb(path: Path, collection):
         export_texcoords=True,
         export_normals=True,
         export_materials="EXPORT",
-        export_image_format="JPEG",
+        export_image_format="AUTO",
         export_image_quality=85,
         export_cameras=False,
         export_lights=False,
@@ -513,21 +513,36 @@ def export_glb(path: Path, collection):
     print(f"Exported {path} ({path.stat().st_size:,} bytes)")
 
 def optimise_texture_memory(mobile: bool):
-    # Mobile district textures are capped at 1K to keep the install and GPU
-    # memory footprint practical without reducing desktop source quality.
+    # Mobile district textures are capped at 768 px; desktop remains 1K.
+    # Re-encode opaque PBR maps as JPEG before glTF export. Blender's exporter
+    # can otherwise preserve large PNG source payloads despite image scaling.
     maximum_dimension = 768 if mobile else 1024
-    for image in list(bpy.data.images):
+    compressed_dir = OUT / ("textures_mobile" if mobile else "textures_desktop")
+    compressed_dir.mkdir(parents=True, exist_ok=True)
+    for index, image in enumerate(list(bpy.data.images)):
         if image.source != "FILE":
             continue
         width, height = image.size
-        longest = max(width, height)
-        if longest <= maximum_dimension or width <= 0 or height <= 0:
+        if width <= 0 or height <= 0:
             continue
-        scale = maximum_dimension / float(longest)
-        new_width = max(1, int(round(width * scale)))
-        new_height = max(1, int(round(height * scale)))
-        image.scale(new_width, new_height)
-        print(f"Optimised texture {image.name}: {width}x{height} -> {new_width}x{new_height}")
+        longest = max(width, height)
+        if longest > maximum_dimension:
+            scale = maximum_dimension / float(longest)
+            new_width = max(1, int(round(width * scale)))
+            new_height = max(1, int(round(height * scale)))
+            image.scale(new_width, new_height)
+            print(f"Optimised texture {image.name}: {width}x{height} -> {new_width}x{new_height}")
+
+        # Preserve the foliage cutout texture's alpha channel. The remaining
+        # imported PBR maps are opaque and safe to encode as JPEG.
+        if "alpha" in image.name.lower():
+            continue
+        safe_name = "".join(ch if ch.isalnum() or ch in "-_" else "_" for ch in image.name)[:80]
+        target = compressed_dir / f"{index:03d}_{safe_name}.jpg"
+        image.filepath_raw = str(target)
+        image.file_format = "JPEG"
+        image.save()
+        print(f"Compressed opaque texture {image.name} -> {target.name}")
 
 def build(variant: str):
     reset()
