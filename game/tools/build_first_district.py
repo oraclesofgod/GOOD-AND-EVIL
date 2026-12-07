@@ -19,6 +19,7 @@ if len(args) < 3:
 SOURCE = Path(args[0]).resolve()
 OUT = Path(args[1]).resolve()
 VARIANT = args[2].lower()
+DISTRICT_PIPELINE_VERSION = "m1.2"
 MOBILE = VARIANT == "mobile"
 if VARIANT not in {"desktop", "mobile"}:
     raise SystemExit("Variant must be desktop or mobile")
@@ -880,6 +881,7 @@ def build(variant: str):
     export_glb(OUT / ("district_mobile.glb" if mobile else "district.glb"), build_collection)
     manifest = {
         "variant": variant,
+        "pipeline_version": DISTRICT_PIPELINE_VERSION,
         "texture_max_dimension": 768 if mobile else 1024,
         "buildings": len(building_specs),
         "building_positions": [
