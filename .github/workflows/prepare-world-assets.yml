@@ -5,7 +5,6 @@ on:
     branches:
       - "production/visual-foundation-reset"
       - "upgrade/district-envelope-density"
-      - "milestone/01-city-environment"
     paths:
       - "game/world-source/**"
       - "game/tools/build_first_district.py"
