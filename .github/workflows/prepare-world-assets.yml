@@ -124,6 +124,19 @@ jobs:
               print(f"PASS {variant} manifest: {len(positions)} buildings, {len(data['curb_segments'])} curbs, {data['street_lamps']} lamps and {data['trees']} trees")
           PY
 
+      - name: Upload district diagnostics before budget gate
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: good-and-evil-first-district-diagnostics
+          path: |
+            .build/district-output/
+            game/assets/world/golden_hour_district/district_manifest_desktop.json
+            game/assets/world/golden_hour_district/district_manifest_mobile.json
+            .build/world-source/intake_receipts.json
+          if-no-files-found: warn
+          retention-days: 14
+
       - name: Validate runtime GLB outputs
         run: python3 game/tools/validate_district_glb.py
 
