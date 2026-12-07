@@ -58,6 +58,13 @@ def validate(path: Path, mobile: bool) -> tuple[int, int, int]:
         raise SystemExit(f"FAIL {path}: glTF asset version is not 2.0")
     if not nodes or not meshes or not materials or not images or not textures:
         raise SystemExit(f"FAIL {path}: geometry or PBR material/texture data is missing")
+    material_names = [str(material.get("name", "")).lower() for material in materials]
+    for required in ("modular_urban_apartments_facade", "island_tree_02", "street_lamp_01"):
+        if not any(required in name for name in material_names):
+            raise SystemExit(f"FAIL {path}: authored source material missing: {required}")
+    image_names = [str(image.get("name", "")).lower() for image in images]
+    if not any(("leaves" in name or "leaf" in name or "alpha" in name) for name in image_names):
+        raise SystemExit(f"FAIL {path}: foliage cutout texture missing; trees would export without leaves")
     if len(nodes) > 320 or len(meshes) > 240:
         raise SystemExit(f"FAIL {path}: unbatched scene ({len(nodes)} nodes, {len(meshes)} meshes)")
     if len(materials) > 120 or len(images) > 60:
