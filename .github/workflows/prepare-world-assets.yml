@@ -105,6 +105,7 @@ jobs:
               assert data.get("building_collision_height_meters", 0) >= 6.8, f"{variant}: invalid collision height"
               assert all(isinstance(p.get("x"), (int, float)) and isinstance(p.get("y"), (int, float)) for p in positions), f"{variant}: invalid coordinates"
               assert len(data.get("curb_segments", [])) >= 30, f"{variant}: curb collision data missing"
+              assert len(data.get("walkable_surfaces", [])) >= 30, f"{variant}: sidewalk collision data missing"
               assert len(data.get("street_lamp_positions", [])) == data.get("street_lamps"), f"{variant}: lamp collision data mismatch"
               assert len(data.get("tree_positions", [])) == data.get("trees"), f"{variant}: tree collision data mismatch"
               assert "grass_ground" in data.get("source_assets", []), f"{variant}: terrain texture provenance missing"
