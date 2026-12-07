@@ -3,11 +3,15 @@ class_name GoodAndEvilDistrictRuntime
 
 @export_file("*.glb") var desktop_district_path: String = "res://assets/world/golden_hour_district/district.glb"
 @export_file("*.glb") var mobile_district_path: String = "res://assets/world/golden_hour_district/district_mobile.glb"
+@export_file("*.json") var desktop_manifest_path: String = "res://assets/world/golden_hour_district/district_manifest_desktop.json"
+@export_file("*.json") var mobile_manifest_path: String = "res://assets/world/golden_hour_district/district_manifest_mobile.json"
 
 var _district: Node3D
 
 func _ready() -> void:
-	var selected_path := mobile_district_path if OS.has_feature("android") or OS.has_feature("ios") or OS.has_feature("web") else desktop_district_path
+	var mobile := OS.has_feature("android") or OS.has_feature("ios") or OS.has_feature("web")
+	var selected_path := mobile_district_path if mobile else desktop_district_path
+	var manifest_path := mobile_manifest_path if mobile else desktop_manifest_path
 	if not ResourceLoader.exists(selected_path):
 		push_warning("The authored first district has not been generated yet: %s" % selected_path)
 		return
@@ -21,12 +25,10 @@ func _ready() -> void:
 		return
 	_district.name = "FirstLivingDistrict"
 	add_child(_district)
-	_build_static_collision()
+	_build_static_collision(manifest_path)
 	_create_landmark_trigger()
 
-func _build_static_collision() -> void:
-	# The visual terrain is a continuous 320 m field. The collision field now
-	# matches it, so the player cannot walk off the old 120 x 60 m street slab.
+func _build_static_collision(manifest_path: String) -> void:
 	var ground := StaticBody3D.new()
 	ground.name = "ContinuousDistrictGroundCollision"
 	add_child(ground)
@@ -37,35 +39,27 @@ func _build_static_collision() -> void:
 	ground.position = Vector3(0.0, -0.25, 0.0)
 	ground.add_child(ground_shape)
 
-	# Keep the collision footprints aligned with the authored building layout.
-	var mobile := OS.has_feature("android") or OS.has_feature("ios") or OS.has_feature("web")
-	var row_x: Array[float] = [-36.0, -12.0, 12.0, 36.0]
-	var inner_positive_x: Array[float] = [-36.0, -12.0, 12.0]
-	if mobile:
-		row_x = [-30.0, 0.0, 30.0]
-		inner_positive_x = [-30.0, 0.0]
-
-	var building_positions: Array[Vector2] = []
-	for x in row_x:
-		building_positions.append(Vector2(x, -16.0))
-		building_positions.append(Vector2(x, 16.0))
-		building_positions.append(Vector2(x, -32.0))
-		building_positions.append(Vector2(x, -64.0))
-		building_positions.append(Vector2(x, 64.0))
-	for x in inner_positive_x:
-		building_positions.append(Vector2(x, 32.0))
-	for x in [-76.0, 76.0]:
-		for y in [-24.0, 24.0]:
-			building_positions.append(Vector2(x, y))
-
-	for position in building_positions:
+	if not FileAccess.file_exists(manifest_path):
+		push_error("District collision manifest missing: %s" % manifest_path)
+		return
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(manifest_path))
+	if not parsed is Dictionary:
+		push_error("District collision manifest is invalid: %s" % manifest_path)
+		return
+	var positions: Variant = parsed.get("building_positions", [])
+	var footprint: Variant = parsed.get("building_footprint_meters", [9.6, 9.6])
+	var collision_height := float(parsed.get("building_collision_height_meters", 6.2))
+	if not positions is Array or not footprint is Array or footprint.size() != 2:
+		push_error("District collision manifest has invalid building geometry.")
+		return
+	for item in positions:
+		if not item is Dictionary or not item.has("x") or not item.has("y"):
+			push_error("District collision manifest contains an invalid building position.")
+			return
 		_add_building_collision(
-			Vector3(position.x, 3.1, -position.y),
-			Vector3(9.6, 6.2, 9.6)
+			Vector3(float(item["x"]), collision_height * 0.5, -float(item["y"])),
+			Vector3(float(footprint[0]), collision_height, float(footprint[1]))
 		)
-
-	# Church nave collision matches the actual two-storey authored shell.
-	_add_building_collision(Vector3(47.0, 3.1, -26.0), Vector3(9.6, 6.2, 9.6))
 
 func _add_building_collision(center: Vector3, dimensions: Vector3) -> void:
 	var body := StaticBody3D.new()
