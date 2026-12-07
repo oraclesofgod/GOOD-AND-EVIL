@@ -19,7 +19,7 @@ if len(args) < 3:
 SOURCE = Path(args[0]).resolve()
 OUT = Path(args[1]).resolve()
 VARIANT = args[2].lower()
-DISTRICT_PIPELINE_VERSION = "m1.3"
+DISTRICT_PIPELINE_VERSION = "m1.4"
 MOBILE = VARIANT == "mobile"
 if VARIANT not in {"desktop", "mobile"}:
     raise SystemExit("Variant must be desktop or mobile")
@@ -497,64 +497,29 @@ def render_preview(output_path: Path):
     bpy.ops.render.render(write_still=True)
 
 def batch_static_geometry(collection):
-    """Merge visible static meshes into spatial cells to control draw calls on phones."""
-    # Imported glTF visibility flags can propagate to instances; Blender may then
-    # silently omit those meshes from join/export while their materials remain present.
-    for obj in list(collection.objects):
-        if obj.type == "MESH":
-            obj.hide_viewport = False
-            obj.hide_render = False
-            obj.hide_set(False)
-            obj.select_set(False)
-    terrain = next((obj for obj in collection.objects if obj.name == "DistrictTerrainBase"), None)
-    meshes = [obj for obj in list(collection.objects) if obj.type == "MESH" and obj != terrain]
-    for obj in meshes:
-        # Promote object-linked glTF material slots to mesh data before Join.
-        # Otherwise Blender can silently discard authored facade, lamp and
-        # foliage PBR materials when batching the district.
-        for slot_index, slot in enumerate(obj.material_slots):
-            material = slot.material
-            if material is None:
-                continue
-            while len(obj.data.materials) <= slot_index:
-                obj.data.materials.append(None)
-            obj.data.materials[slot_index] = material
-            slot.link = "DATA"
+    """Preserve every authored mesh; no lossy merge or geometry reduction."""
+    mesh_objects = [obj for obj in list(collection.objects) if obj.type == 'MESH']
+    for obj in mesh_objects:
+        obj.hide_viewport = False
+        obj.hide_render = False
+        obj.hide_set(False)
+        obj.select_set(False)
         world = obj.matrix_world.copy()
         obj.parent = None
         obj.matrix_world = world
+        for slot_index, slot in enumerate(obj.material_slots):
+            if slot.material is None:
+                continue
+            while len(obj.data.materials) <= slot_index:
+                obj.data.materials.append(None)
+            obj.data.materials[slot_index] = slot.material
+            slot.link = 'DATA'
     for obj in list(collection.objects):
-        if obj.type == "EMPTY":
+        if obj.type == 'EMPTY':
             bpy.data.objects.remove(obj, do_unlink=True)
-    chunks = {}
-    for obj in meshes:
-        corners = [obj.matrix_world @ Vector(corner) for corner in obj.bound_box]
-        center = sum(corners, Vector()) / max(len(corners), 1)
-        key = (math.floor(center.x / 48.0), math.floor(center.y / 48.0))
-        chunks.setdefault(key, []).append(obj)
-    for key, objects in sorted(chunks.items()):
-        if len(objects) < 2:
-            continue
-        bpy.ops.object.select_all(action="DESELECT")
-        for obj in objects:
-            obj.select_set(True)
-        bpy.context.view_layer.objects.active = objects[0]
-        bpy.ops.object.join()
-        merged = bpy.context.view_layer.objects.active
-        merged.name = "DistrictBatch_" + str(key[0]) + "_" + str(key[1])
-        mesh = merged.data
-        unique_materials = []
-        remap = {}
-        for index, material in enumerate(list(mesh.materials)):
-            if material not in unique_materials:
-                unique_materials.append(material)
-            remap[index] = unique_materials.index(material)
-        for polygon in mesh.polygons:
-            polygon.material_index = remap.get(polygon.material_index, 0)
-        mesh.materials.clear()
-        for material in unique_materials:
-            mesh.materials.append(material)
     bpy.context.view_layer.update()
+    retained = len([obj for obj in collection.objects if obj.type == 'MESH'])
+    print(f'PASS lossless geometry preparation: {retained} mesh objects retained; no joining or asset reduction.')
 
 
 def export_glb(path: Path, collection):
@@ -639,15 +604,7 @@ def build(variant: str):
     tree = find_object(tree_objects, "island_tree_02_LOD0")
 
     templates = facade_objects + lamp_objects + tree_objects
-    # Use a mobile-friendly source tree mesh while retaining its photographed material.
-    decimate = tree.modifiers.new("District vegetation LOD", "DECIMATE")
-    # Preserve the authored silhouette in both exports until device profiling
-    # justifies a dedicated, silhouette-aware LOD chain.
-    decimate.ratio = 0.035
-    bpy.context.view_layer.objects.active = tree
-    tree.select_set(True)
-    bpy.ops.object.modifier_apply(modifier=decimate.name)
-    tree.select_set(False)
+    # Preserve the complete authored tree mesh in both variants; no decimation.
 
     white = make_material("RoadMarkings", (0.92,0.91,0.84), 0.62)
     yellow = make_material("CenterLinePaint", (0.91,0.67,0.19), 0.55)
@@ -961,7 +918,7 @@ def build(variant: str):
     manifest = {
         "variant": variant,
         "pipeline_version": DISTRICT_PIPELINE_VERSION,
-        "texture_max_dimension": 1024,
+        "texture_policy": "preserve_source_resolution_and_format",
         "buildings": len(building_specs),
         "building_positions": [
             {"x": round(float(position[0]), 3), "y": round(float(position[1]), 3)}
