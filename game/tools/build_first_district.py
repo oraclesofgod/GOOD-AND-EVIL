@@ -719,8 +719,10 @@ def build(variant: str):
     if mobile:
         tree_positions = tree_positions[::2]
     for index, (x,y) in enumerate(tree_positions):
+        scale = (0.78 if mobile else 0.98) * (0.92 + (index % 4) * 0.055)
+        rotation = math.radians((index * 53) % 360)
         duplicate_module(tree, f"StreetTree_{index}", (x,y,0.0),
-                         build_collection, scale=0.58 if mobile else 0.68)
+                         build_collection, rotation_z=rotation, scale=scale)
 
     # A restrained skyline gives the district a believable city beyond its
     # playable blocks; its distant geometry is intentionally low-detail.
