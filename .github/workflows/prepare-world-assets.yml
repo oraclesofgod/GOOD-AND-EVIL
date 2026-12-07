@@ -170,7 +170,14 @@ jobs:
             echo "Generated district assets are unchanged."
           else
             git commit -m "Build asset-based first living district"
+            # Godot's headless import and visual-capture steps can leave generated
+            # editor/import files in the disposable runner worktree. Preserve the
+            # committed district payload, but remove those transient changes before
+            # rebasing the just-created asset commit onto the latest branch head.
+            git stash push --include-untracked -m "discard transient Godot validation outputs"
             git fetch origin "${GITHUB_REF_NAME}"
             git rebase FETCH_HEAD
+            # Upload LFS objects explicitly before publishing the branch ref.
+            git lfs push origin HEAD
             git push origin "HEAD:${GITHUB_REF_NAME}"
           fi
