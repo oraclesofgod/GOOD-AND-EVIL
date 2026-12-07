@@ -44,14 +44,14 @@ jobs:
           ref: ${{ github.ref }}
           lfs: true
 
-      - name: Verify Android uses the authored mobile district
+      - name: Verify full-fidelity district assets on selected branch
         run: |
           set -euo pipefail
           test -s game/assets/hero/good_and_evil_hero_mobile.glb
-          test -s game/assets/world/golden_hour_district/district_mobile.glb
-          grep -q 'district_mobile.glb' game/scripts/world_runtime.gd
-          grep -q 'district.glb,res://assets/world/golden_hour_district/district_manifest_desktop.json' game/export_presets.cfg
-          echo "Android is configured to load and package the authored mobile district on ${GITHUB_REF_NAME}."
+          test -s game/assets/world/golden_hour_district/district.glb
+          grep -q 'district.glb' game/scripts/world_runtime.gd
+          grep -q 'texture_policy' game/assets/world/golden_hour_district/district_manifest_mobile.json
+          echo "Android is configured to use the canonical full-fidelity district assets on ${GITHUB_REF_NAME}."
 
       - name: Set up Java 17
         uses: actions/setup-java@v4
