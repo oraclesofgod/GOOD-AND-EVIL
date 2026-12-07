@@ -103,6 +103,21 @@ func _build_static_collision(manifest_path: String) -> void:
 					0.13, 3.9
 				)
 
+	var prop_colliders: Variant = parsed.get("prop_colliders", [])
+	if prop_colliders is Array:
+		for prop in prop_colliders:
+			if not prop is Dictionary:
+				continue
+			var dimensions: Variant = prop.get("dimensions", [])
+			if not dimensions is Array or dimensions.size() != 3:
+				continue
+			var height := float(dimensions[2])
+			_add_box_collision(
+				"StreetPropCollision",
+				Vector3(float(prop.get("x", 0.0)), height * 0.5, -float(prop.get("y", 0.0))),
+				Vector3(float(dimensions[0]), height, float(dimensions[1]))
+			)
+
 	var tree_positions: Variant = parsed.get("tree_positions", [])
 	if tree_positions is Array:
 		for item in tree_positions:
