@@ -18,12 +18,12 @@ target.parent.mkdir(parents=True, exist_ok=True)
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 image = bpy.data.images.load(str(source), check_existing=False)
-image.file_format = "OPEN_EXR"
-image.color_mode = "RGB"
-image.color_depth = "16"
-image.exr_codec = "ZIP"
-image.filepath_raw = str(target)
-image.save()
+scene = bpy.context.scene
+scene.render.image_settings.file_format = "OPEN_EXR"
+scene.render.image_settings.color_mode = "RGB"
+scene.render.image_settings.color_depth = "16"
+scene.render.image_settings.exr_codec = "ZIP"
+image.save_render(str(target), scene=scene)
 
 if not target.is_file() or target.stat().st_size < 1024:
     raise SystemExit("OpenEXR conversion failed or produced an empty file")
