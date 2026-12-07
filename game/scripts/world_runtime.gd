@@ -48,7 +48,7 @@ func _build_static_collision(manifest_path: String) -> void:
 		return
 	var positions: Variant = parsed.get("building_positions", [])
 	var footprint: Variant = parsed.get("building_footprint_meters", [9.6, 9.6])
-	var collision_height := float(parsed.get("building_collision_height_meters", 6.2))
+	var collision_height := float(parsed.get("building_collision_height_meters", 6.8))
 	if not positions is Array or not footprint is Array or footprint.size() != 2:
 		push_error("District collision manifest has invalid building geometry.")
 		return
@@ -141,7 +141,7 @@ func _add_box_collision(collision_name: String, center: Vector3, dimensions: Vec
 
 func _add_cylinder_collision(collision_name: String, center: Vector3, radius: float, height: float) -> void:
 	var body := StaticBody3D.new()
-	body.name = collision_name
+	body.name = collision_name + "_" + str(get_child_count())
 	body.position = center
 	add_child(body)
 	var shape := CollisionShape3D.new()
