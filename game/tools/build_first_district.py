@@ -726,26 +726,71 @@ def build(variant: str):
     # playable blocks; its distant geometry is intentionally low-detail.
     skyline_concrete = make_material("DistantTowerConcrete",(0.20,0.24,0.29),0.78,0.08)
     skyline_glass = make_material("DistantTowerGlass",(0.035,0.075,0.11),0.22,0.28)
-    skyline_specs = [
-        (-118,-112,34,16,18),(-78,-126,24,14,16),(-22,-126,43,18,18),
-        (42,-128,29,16,18),(104,-112,48,20,20),
-        (-118,108,42,18,20),(-48,126,30,16,18),(30,126,52,20,20),
-        (108,110,36,18,20),
+    skyline_specs = []
+    skyline_rng = random.Random(20261207)
+    # Two deterministic rings of varied mid/high-rise blocks replace the
+    # isolated placeholder towers and give the playable district a real skyline.
+    for ring_count, radius_range, height_range in [
+        (12, (132.0, 158.0), (16.0, 30.0)),
+        (18, (168.0, 232.0), (28.0, 68.0)),
+    ]:
+        for index in range(ring_count):
+            angle = (2.0 * math.pi * index / ring_count) + skyline_rng.uniform(-0.055, 0.055)
+            radius = skyline_rng.uniform(*radius_range)
+            x = round(math.cos(angle) * radius, 2)
+            y = round(math.sin(angle) * radius, 2)
+            height = round(skyline_rng.uniform(*height_range), 2)
+            width = round(skyline_rng.uniform(12.0, 22.0), 2)
+            depth = round(skyline_rng.uniform(12.0, 22.0), 2)
+            skyline_specs.append((x, y, height, width, depth))
+
+    skyline_concrete = [
+        make_material("DistantTowerConcrete_0", (0.20,0.24,0.29), 0.78, 0.08),
+        make_material("DistantTowerConcrete_1", (0.31,0.31,0.30), 0.82, 0.03),
+        make_material("DistantTowerConcrete_2", (0.38,0.34,0.29), 0.8, 0.02),
     ]
+    skyline_glass = make_material("DistantTowerGlass", (0.035,0.075,0.11), 0.22, 0.28)
+    skyline_trim = make_material("DistantTowerTrim", (0.12,0.15,0.18), 0.64, 0.12)
     for tower_index,(x,y,height,width,depth) in enumerate(skyline_specs):
+        concrete = skyline_concrete[tower_index % len(skyline_concrete)]
         make_box(f"SkylineTower_{tower_index}",(x,y,height/2.0),
-                 (width,depth,height),build_collection,skyline_concrete,0.16)
-        floors = max(3,int(height/3.2))
-        columns = max(2,int(width/3.8))
-        for floor in range(floors):
-            for column in range(columns):
-                wx = x-width/2.0+1.8+column*3.6
-                wz = 2.0+floor*3.1
-                make_box(f"SkylineWindow_{tower_index}_{floor}_{column}",
-                         (wx,y-depth/2.0-0.035,wz),(1.25,0.06,1.55),
-                         build_collection,skyline_glass,0.025)
-        make_box(f"SkylineRoofCap_{tower_index}",(x,y,height+0.25),
-                 (width+0.5,depth+0.5,0.5),build_collection,curb_mat,0.08)
+                 (width,depth,height),build_collection,concrete,0.12)
+        panel_height = max(8.0, height - 5.0)
+        panel_center_z = 2.5 + panel_height * 0.5
+        # Four continuous glazed faces with restrained mullions read as
+        # contemporary offices from gameplay distance without thousands of
+        # individual window objects.
+        for side in (-1.0,1.0):
+            make_box(f"SkylineGlassFront_{tower_index}_{side}",
+                     (x,y+side*(depth/2.0+0.035),panel_center_z),
+                     (width*0.78,0.07,panel_height),build_collection,skyline_glass,0.025)
+            make_box(f"SkylineGlassSide_{tower_index}_{side}",
+                     (x+side*(width/2.0+0.035),y,panel_center_z),
+                     (0.07,depth*0.78,panel_height),build_collection,skyline_glass,0.025)
+            for mullion in (-1.0,0.0,1.0):
+                make_box(f"SkylineMullionFront_{tower_index}_{side}_{mullion}",
+                         (x+mullion*width*0.22,y+side*(depth/2.0+0.08),panel_center_z),
+                         (0.07,0.10,panel_height),build_collection,skyline_trim,0.012)
+                make_box(f"SkylineMullionSide_{tower_index}_{side}_{mullion}",
+                         (x+side*(width/2.0+0.08),y+mullion*depth*0.22,panel_center_z),
+                         (0.10,0.07,panel_height),build_collection,skyline_trim,0.012)
+        floors = max(3,int(height/4.0))
+        for floor in range(1,floors):
+            z = 2.5 + floor * (panel_height / floors)
+            make_box(f"SkylineFloorBand_{tower_index}_{floor}_A",
+                     (x,y-depth/2.0-0.09,z),(width*0.82,0.10,0.09),
+                     build_collection,skyline_trim,0.01)
+            make_box(f"SkylineFloorBand_{tower_index}_{floor}_B",
+                     (x,y+depth/2.0+0.09,z),(width*0.82,0.10,0.09),
+                     build_collection,skyline_trim,0.01)
+            make_box(f"SkylineFloorBand_{tower_index}_{floor}_C",
+                     (x-width/2.0-0.09,y,z),(0.10,depth*0.82,0.09),
+                     build_collection,skyline_trim,0.01)
+            make_box(f"SkylineFloorBand_{tower_index}_{floor}_D",
+                     (x+width/2.0+0.09,y,z),(0.10,depth*0.82,0.09),
+                     build_collection,skyline_trim,0.01)
+        make_box(f"SkylineRoofCap_{tower_index}",(x,y,height+0.20),
+                 (width+0.45,depth+0.45,0.40),build_collection,curb_mat,0.06)
 
     # Church approach planters and a clear plaza edge.
     for side in (-1.0,1.0):
