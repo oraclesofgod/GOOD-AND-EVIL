@@ -47,6 +47,9 @@ def find_material(name: str):
     raise RuntimeError(f"Required source material not found: {name}")
 
 def make_material(name, color, roughness=0.65, metallic=0.0, emission=None):
+    existing = bpy.data.materials.get(name)
+    if existing is not None:
+        return existing
     mat = bpy.data.materials.new(name)
     mat.diffuse_color = (*color, 1.0)
     mat.use_nodes = True
@@ -226,10 +229,10 @@ def build_building(templates, collection, cx, cy, front_rotation, variation=0, n
     # A controlled architectural palette replaces the source kit's uniform
     # brown plaster while preserving its detailed window and door inserts.
     facade_palette = [
-        (0.70, 0.65, 0.56),
-        (0.56, 0.62, 0.62),
-        (0.74, 0.71, 0.63),
-        (0.49, 0.56, 0.59),
+        (1.00, 0.92, 0.82),
+        (0.86, 0.93, 1.00),
+        (0.88, 1.00, 0.88),
+        (1.00, 0.92, 0.84),
     ]
     facade_color = facade_palette[variation % len(facade_palette)]
     facade_mat = bpy.data.materials.get(f"{name}_FacadeFinish") or make_material(
@@ -269,7 +272,7 @@ def build_building(templates, collection, cx, cy, front_rotation, variation=0, n
 
     # A continuous roof cap gives every block a finished silhouette from
     # elevated cameras and prevents the facade modules reading as loose walls.
-    roof_mat = make_material(f"{name}_Roof", (0.16, 0.19, 0.21), 0.78, 0.02)
+    roof_mat = make_material(f"UrbanRoof_{variation % 4}", (0.16 + 0.015 * (variation % 4), 0.19, 0.21), 0.78, 0.02)
     roof_center = local_to_world(cx, cy, 0.0, 0.0, 6.16, front_rotation)
     roof = make_box(f"{name}_RoofCap", roof_center,
                     (9.35, 9.35, 0.32), collection, roof_mat, 0.06)
@@ -289,7 +292,7 @@ def build_building(templates, collection, cx, cy, front_rotation, variation=0, n
     # continuous parapet rather than repeating the source kit's saw-tooth cornice.
     for index, dx in enumerate(xs):
         add_module(templates, "base_standard_01", f"{name}_Base_{index}", cx, cy, dx, front_y, 0.38, collection, front_rotation)
-    parapet_mat = make_material(f"{name}_Parapet", (0.30, 0.33, 0.35), 0.76, 0.04)
+    parapet_mat = make_material("UrbanParapet", (0.30, 0.33, 0.35), 0.76, 0.04)
     for side in (-1.0, 1.0):
         center = local_to_world(cx, cy, 0.0, side * 4.56, 6.47, front_rotation)
         parapet = make_box(f"{name}_Parapet_FrontBack_{side}", center,
