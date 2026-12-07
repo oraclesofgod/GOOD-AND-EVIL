@@ -494,7 +494,15 @@ def render_preview(output_path: Path):
     bpy.ops.render.render(write_still=True)
 
 def batch_static_geometry(collection):
-    """Merge static meshes into spatial cells to control draw calls on phones."""
+    """Merge visible static meshes into spatial cells to control draw calls on phones."""
+    # Imported glTF visibility flags can propagate to instances; Blender may then
+    # silently omit those meshes from join/export while their materials remain present.
+    for obj in list(collection.objects):
+        if obj.type == "MESH":
+            obj.hide_viewport = False
+            obj.hide_render = False
+            obj.hide_set(False)
+            obj.select_set(False)
     terrain = next((obj for obj in collection.objects if obj.name == "DistrictTerrainBase"), None)
     meshes = [obj for obj in list(collection.objects) if obj.type == "MESH" and obj != terrain]
     for obj in meshes:
@@ -547,10 +555,18 @@ def batch_static_geometry(collection):
 
 
 def export_glb(path: Path, collection):
+    # Reassert visibility at the final export boundary against imported glTF flags.
+    export_meshes = [obj for obj in collection.objects if obj.type == "MESH"]
+    for obj in export_meshes:
+        obj.hide_viewport = False
+        obj.hide_render = False
+        obj.hide_set(False)
+        obj.select_set(False)
     bpy.ops.object.select_all(action="DESELECT")
-    for obj in collection.objects:
-        if obj.type == "MESH":
-            obj.select_set(True)
+    for obj in export_meshes:
+        obj.select_set(True)
+    if len(export_meshes) < 40:
+        raise RuntimeError(f"District export contains only {len(export_meshes)} meshes; expected buildings, lamps, trees, roads and street furniture.")
     bpy.context.view_layer.objects.active = next((o for o in collection.objects if o.type == "MESH"), None)
     bpy.ops.export_scene.gltf(
         filepath=str(path),
