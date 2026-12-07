@@ -67,14 +67,14 @@ func _build_static_collision(manifest_path: String) -> void:
 		for segment in curb_segments:
 			if not segment is Dictionary:
 				continue
-			var dimensions: Variant = segment.get("dimensions", [])
-			if not dimensions is Array or dimensions.size() != 3:
+			var curb_dimensions: Variant = segment.get("dimensions", [])
+			if not curb_dimensions is Array or curb_dimensions.size() != 3:
 				continue
-			var height := float(dimensions[2])
+			var curb_height := float(curb_dimensions[2])
 			_add_box_collision(
 				"CurbCollision",
-				Vector3(float(segment.get("x", 0.0)), height * 0.5, -float(segment.get("y", 0.0))),
-				Vector3(float(dimensions[0]), height, float(dimensions[1]))
+				Vector3(float(segment.get("x", 0.0)), curb_height * 0.5, -float(segment.get("y", 0.0))),
+				Vector3(float(curb_dimensions[0]), curb_height, float(curb_dimensions[1]))
 			)
 
 	var walkable_surfaces: Variant = parsed.get("walkable_surfaces", [])
@@ -82,15 +82,15 @@ func _build_static_collision(manifest_path: String) -> void:
 		for surface in walkable_surfaces:
 			if not surface is Dictionary:
 				continue
-			var dimensions: Variant = surface.get("dimensions", [])
-			if not dimensions is Array or dimensions.size() != 3:
+			var walkable_dimensions: Variant = surface.get("dimensions", [])
+			if not walkable_dimensions is Array or walkable_dimensions.size() != 3:
 				continue
-			var thickness := float(dimensions[2])
+			var thickness := float(walkable_dimensions[2])
 			var top_z := float(surface.get("top_z", 0.08))
 			_add_box_collision(
 				"WalkableSurfaceCollision",
 				Vector3(float(surface.get("x", 0.0)), top_z - thickness * 0.5, -float(surface.get("y", 0.0))),
-				Vector3(float(dimensions[0]), thickness, float(dimensions[1]))
+				Vector3(float(walkable_dimensions[0]), thickness, float(walkable_dimensions[1]))
 			)
 
 	var lamp_positions: Variant = parsed.get("street_lamp_positions", [])
@@ -108,14 +108,14 @@ func _build_static_collision(manifest_path: String) -> void:
 		for prop in prop_colliders:
 			if not prop is Dictionary:
 				continue
-			var dimensions: Variant = prop.get("dimensions", [])
-			if not dimensions is Array or dimensions.size() != 3:
+			var prop_dimensions: Variant = prop.get("dimensions", [])
+			if not prop_dimensions is Array or prop_dimensions.size() != 3:
 				continue
-			var height := float(dimensions[2])
+			var prop_height := float(prop_dimensions[2])
 			_add_box_collision(
 				"StreetPropCollision",
-				Vector3(float(prop.get("x", 0.0)), height * 0.5, -float(prop.get("y", 0.0))),
-				Vector3(float(dimensions[0]), height, float(dimensions[1]))
+				Vector3(float(prop.get("x", 0.0)), prop_height * 0.5, -float(prop.get("y", 0.0))),
+				Vector3(float(prop_dimensions[0]), prop_height, float(prop_dimensions[1]))
 			)
 
 	var tree_positions: Variant = parsed.get("tree_positions", [])
