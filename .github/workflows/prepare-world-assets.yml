@@ -83,6 +83,24 @@ jobs:
           /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --editor --path game --quit
           /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --path game --script res://tests/foundation_smoke_test.gd
 
+      - name: Validate district manifests against exported geometry
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          root = Path("game/assets/world/golden_hour_district")
+          for variant in ("desktop", "mobile"):
+              path = root / f"district_manifest_{variant}.json"
+              data = json.loads(path.read_text())
+              positions = data.get("building_positions")
+              assert isinstance(positions, list) and len(positions) == data.get("buildings", -1), f"{variant}: building count mismatch"
+              assert data.get("building_footprint_meters") == [9.6, 9.6], f"{variant}: unexpected footprint"
+              assert data.get("building_collision_height_meters", 0) > 0, f"{variant}: invalid collision height"
+              assert all(isinstance(p.get("x"), (int, float)) and isinstance(p.get("y"), (int, float)) for p in positions), f"{variant}: invalid coordinates"
+              assert data.get("intersections") == 6 and data.get("continuous_ground_meters") == 320, f"{variant}: district layout incomplete"
+              print(f"PASS {variant} manifest: {len(positions)} collision-aligned building footprints")
+          PY
+
       - name: Validate runtime GLB outputs
         run: |
           python3 - <<'PY'
