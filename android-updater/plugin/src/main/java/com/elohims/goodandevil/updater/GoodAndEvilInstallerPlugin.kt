@@ -1,6 +1,9 @@
 package com.elohims.goodandevil.updater
 
+import android.content.Context
 import android.content.Intent
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
@@ -12,6 +15,20 @@ import java.io.File
 
 class GoodAndEvilInstallerPlugin(godot: Godot) : GodotPlugin(godot) {
     override fun getPluginName(): String = "GoodAndEvilInstaller"
+
+    @UsedByGodot
+    fun getNetworkStatus(): String {
+        val manager = activity.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+        val network = manager.activeNetwork ?: return "Offline"
+        val capabilities = manager.getNetworkCapabilities(network) ?: return "Offline"
+        val transport = when {
+            capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> "Wi-Fi"
+            capabilities.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> "Mobile data"
+            capabilities.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) -> "Ethernet"
+            else -> "Network connected"
+        }
+        return if (capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)) "$transport · Internet available" else "$transport · Limited connection"
+    }
 
     @UsedByGodot
     fun canInstallPackages(): Boolean =
