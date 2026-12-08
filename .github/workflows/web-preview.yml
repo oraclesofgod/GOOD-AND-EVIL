@@ -47,6 +47,39 @@ jobs:
           /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --editor --path game --quit
           /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --path game --script res://tests/foundation_smoke_test.gd
 
+      - name: Select mobile runtime assets for browser preview
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          path = Path("game/export_presets.cfg")
+          config = path.read_text()
+          pattern = r'(?ms)^\\[preset\\.2\\]\\n.*?(?=^\\[preset\\.2\\.options\\])'
+          match = re.search(pattern, config)
+          if not match:
+              raise SystemExit("Web Preview export preset was not found")
+          section = '''[preset.2]
+          name="Web Preview"
+          platform="Web"
+          runnable=true
+          dedicated_server=false
+          custom_features=""
+          export_filter="selected_scenes"
+          export_files=PackedStringArray("res://scenes/game_root.tscn")
+          include_filter="assets/hero/good_and_evil_hero_mobile.glb,assets/world/golden_hour_district/district_mobile.glb,assets/world/golden_hour_district/district_manifest_mobile.json"
+          exclude_filter="assets/hero/good_and_evil_hero.glb,assets/world/golden_hour_district/district.glb,assets/world/golden_hour_district/district_manifest_desktop.json"
+          export_path="../web-preview/index.html"
+          encryption_include_filters=""
+          encryption_exclude_filters=""
+          encrypt_pck=false
+          encrypt_directory=false
+
+          '''
+          path.write_text(config[:match.start()] + section + config[match.end():])
+          PY
+
       - name: Export Web build
         run: |
           set -euo pipefail
