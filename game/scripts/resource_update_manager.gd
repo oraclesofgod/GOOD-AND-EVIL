@@ -10,6 +10,7 @@ const PACK_PATH := UPDATE_DIR + "/district_patch.pck"
 const TEMP_PACK_PATH := UPDATE_DIR + "/district_patch.download"
 const STATE_PATH := UPDATE_DIR + "/installed_patch.cfg"
 const REQUEST_TIMEOUT := 600.0
+const BASE_PATCH_VERSION := 1
 
 var _request: HTTPRequest
 var _manifest: Dictionary = {}
@@ -291,8 +292,9 @@ func _finish_pack_download() -> void:
 func _installed_patch_version() -> int:
 	var state := ConfigFile.new()
 	if state.load(STATE_PATH) != OK:
-		return 0
-	return int(state.get_value("patch", "version", 0))
+		# The current base APK already contains district patch v1.
+		return BASE_PATCH_VERSION
+	return maxi(BASE_PATCH_VERSION, int(state.get_value("patch", "version", BASE_PATCH_VERSION)))
 
 func _show_restart_notice() -> void:
 	var dialog := AcceptDialog.new()
