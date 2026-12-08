@@ -4,9 +4,9 @@ Status: **SOURCE AUDIT / EVALUATION — NO HERO OR DISTRICT ASSET APPROVED**
 
 ## Character: reject false equivalence
 
-The legacy Three.js asset fetcher downloads “Casual Man” from vinish.dev. The source page describes it as a 13,816-triangle, 17-bone rigged model with painted face and idle/walk/run clips, under CC BY 4.0. Its licence requires credit.
+The former browser prototype referenced a “Casual Man” model from vinish.dev, described by its source page as a 13,816-triangle, 17-bone rigged model under CC BY 4.0. That prototype and its fetch script have been removed from the active branch.
 
-This is a potentially useful background-NPC test asset, but it is not automatically suitable for the lead protagonist. It does not arrive as the approved custom hoodie/denim/cross character and its face/material detail must be judged in the actual game. The old fetch script is not proof that the current hero GLBs derive from it.
+No current provenance evidence establishes that the protagonist GLBs derive from that model. Do not transfer its licence or attribution record to the current hero assets. The current hero provenance is documented separately in `game/assets/hero/LICENSE.md`.
 
 Source: https://vinish.dev/free-3d-models/people
 
