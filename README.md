@@ -62,7 +62,7 @@ Godot is the current native-engine candidate in the clean `game/` project. It is
 - `main`: preserved; not the active rebuild work area.
 - `production/rebuild-foundation`: preserved as the earlier clean-rebuild attempt; frozen for reference.
 - `production/visual-foundation-reset`: active working branch for the visual foundation reset.
-- `prototypes/threejs/` and `prototypes/godot/`: frozen references only; not production runtime sources.
+- The former browser and legacy Godot prototypes have been removed from this active branch. Their historical commits remain recoverable through Git history.
 
 Do not merge the reset branch into `main` until the visual, gameplay, licence, and Android acceptance gates are met.
 
