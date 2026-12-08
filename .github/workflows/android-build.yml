@@ -174,8 +174,10 @@ jobs:
           MANIFEST="$GITHUB_WORKSPACE/build/android-merged-manifest.xml"
           grep -Fq 'updater.fileprovider' "$MANIFEST" || { echo "::error::Updater provider authority not found"; exit 1; }
           grep -Fq 'GoodAndEvilUpdateFileProvider' "$MANIFEST" || { echo "::error::Dedicated updater provider class not found"; exit 1; }
-          grep -Fq 'good_and_evil_file_paths' "$MANIFEST" || { echo "::error::Updater file-path XML resource not found"; exit 1; }
-          echo "Verified dedicated updater FileProvider class, authority and resource in the final APK manifest."
+          # aapt/apkanalyzer resolves compiled XML resource references to numeric IDs
+          # (for example @ref/0x7f0e0001), so verify the original resource in the APK ZIP.
+          unzip -Z1 "$APK" | grep -Fxq 'res/xml/good_and_evil_file_paths.xml' || { echo "::error::Updater file-path XML resource missing from APK"; exit 1; }
+          echo "Verified dedicated updater FileProvider class, authority and packaged XML resource."
 
       - name: Preserve Android export diagnostics
         if: always()
