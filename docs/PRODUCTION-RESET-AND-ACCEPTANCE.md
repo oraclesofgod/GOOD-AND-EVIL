@@ -16,7 +16,7 @@ This reset does not erase history. It separates experimental work from the produ
 2. Freeze `production/rebuild-foundation` as historical work. Do not use it as the active work branch.
 3. Keep `game/` on this reset branch as a candidate native project only. Its code may be salvaged after review; its current visuals are not approved.
 4. Disable the previous CI workflow that generated the district from `build_golden_hour_district.py`. That generator creates a blockout-style environment and is not an approved final-art pipeline.
-5. Do not delete existing assets, branches, or commits during this reset. Preserve provenance and rollback options.
+5. Preserve source assets, branches, and commit history needed for provenance and rollback. Remove obsolete runtime prototypes from the active branch rather than keeping them beside the production game.
 
 ## What the repository audit actually found
 
