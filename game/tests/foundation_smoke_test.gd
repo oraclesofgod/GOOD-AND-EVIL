@@ -107,5 +107,5 @@ func _run_test() -> void:
 		return
 
 	print("GOOD AND EVIL | candidate scene and script import: PASS")
-	print("Visual hero/district assets remain blocked and are not falsely tested as approved.")
+	print("Hero and district assets are present; visual and physical-device acceptance remain pending.")
 	quit(0)
