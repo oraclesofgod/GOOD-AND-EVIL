@@ -4,9 +4,9 @@ This document records decisions that constrain early development. Update it when
 
 ## 1. Source of truth
 
-**Decision:** GitHub is the source of truth. The repository's `main` branch is the canonical work field.
+**Decision:** GitHub is the source of truth. The active implementation branch is `milestone/01-city-environment`; `main` is preserved and is not the current working branch.
 
-**Consequences:** All project changes are committed here. Lovable is not an editing or commit surface. Vercel is not part of the initial workflow.
+**Consequences:** All project changes are committed to the active game branch. Lovable and Vercel are not part of the current native-game workflow.
 
 ## 2. Independent game boundary
 
@@ -26,15 +26,15 @@ This document records decisions that constrain early development. Update it when
 - Design controls, camera, interface, loading, memory use, thermal behaviour, battery use, and world streaming around mobile from the beginning.
 - Use device capability tiers so visual quality and performance adapt responsibly across phones; do not assume every phone can run the same settings.
 - The quality target is a convincing, immersive 3D experience—not merely a game that launches on a phone.
-- Browser previews are useful for iteration, but they do not replace native-device performance tests.
+- Browser previews are not part of the production runtime and do not replace native-device performance tests.
 - Engine selection must account for Android and iOS export paths, real-device profiling, and long-term PC support.
 - Test the First Living District on representative Android and iPhone hardware before declaring the mobile experience ready.
 
-## 4. Engine selection is open
+## 4. Engine decision
 
-**Status:** Not decided.
+**Status:** Godot 4.4.1 is the current native game runtime.
 
-Godot and a browser-based Three.js approach are candidates for a measured feasibility comparison. The decision criteria are:
+The browser-based Three.js prototype has been retired and removed from the active branch. The game is built and packaged from `game/` as a native Godot project. Android is the immediate delivery target; desktop and iOS require their own platform acceptance before release. The decision criteria are:
 - Native Android and iOS build feasibility and real-device performance.
 - Achievable third-person 3D presentation.
 - World interaction and character-controller quality.
