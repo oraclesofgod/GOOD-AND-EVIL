@@ -170,7 +170,8 @@ jobs:
           test -x "$APKANALYZER"
           "$APKANALYZER" manifest print "$APK" > "$GITHUB_WORKSPACE/build/android-merged-manifest.xml"
           grep -q 'androidx.core.content.FileProvider' "$GITHUB_WORKSPACE/build/android-merged-manifest.xml"
-          grep -q 'com.elohims.goodandevil.fileprovider' "$GITHUB_WORKSPACE/build/android-merged-manifest.xml"
+          grep -q 'com.elohims.goodandevil.updater.fileprovider' "$GITHUB_WORKSPACE/build/android-merged-manifest.xml"
+          grep -q 'com.elohims.goodandevil.updater.GoodAndEvilUpdateFileProvider' "$GITHUB_WORKSPACE/build/android-merged-manifest.xml"
           grep -q 'good_and_evil_file_paths' "$GITHUB_WORKSPACE/build/android-merged-manifest.xml"
           echo "Verified FileProvider class, authority and resource in the final APK manifest."
 
