@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths xmlns:android="http://schemas.android.com/apk/res/android">
-    <files-path name="game_updates" path="app_userdata/GOOD AND EVIL/updates/" />
+    <!-- Godot 4.4.1 maps Android user:// directly to Context.getFilesDir(). -->
+    <files-path name="game_updates" path="updates/" />
 </paths>
