@@ -65,7 +65,7 @@ for path in GAME.rglob("*"):
     except (UnicodeDecodeError, OSError):
         continue
     require("prototypes/threejs" not in source and "prototypes/godot" not in source,
-            f"legacy prototype runtime reference found in {path.relative_to(ROOT)}")
+            f"legacy prototype reference found in {path.relative_to(ROOT)}")
 
 active_workflows = ROOT / ".github" / "workflows"
 if active_workflows.exists():

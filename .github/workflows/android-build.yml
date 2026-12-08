@@ -6,20 +6,28 @@ on:
       - "production/visual-foundation-reset"
       - "upgrade/mobile-first-control-foundation"
       - "fix/persistent-android-signing"
+      - "milestone/01-city-environment"
     paths:
       - "game/assets/hero/*.glb"
       - "game/assets/world/golden_hour_district/*.glb"
+      - "game/assets/world/golden_hour_district/environment.tres"
+      - "game/world-source/**"
+      - "!game/world-source/README.md"
+      - "game/tools/build_first_district.py"
+      - "game/tools/convert_hdr_to_exr.py"
+      - ".gitattributes"
       - "game/assets/branding/**"
       - "game/scripts/**"
+      - "!game/scripts/update_checker.gd"
       - "game/scenes/**"
       - "game/tests/**"
+      - "!game/tests/foundation_smoke_test.gd"
       - "game/export_presets.cfg"
       - "game/project.godot"
-      - ".github/workflows/android-build.yml"
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: android-apk-${{ github.ref }}
@@ -35,12 +43,16 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: ${{ github.ref }}
+          lfs: true
 
-      - name: Verify mobile runtime assets on selected branch
+      - name: Verify full-fidelity district assets on selected branch
         run: |
+          set -euo pipefail
           test -s game/assets/hero/good_and_evil_hero_mobile.glb
-          test -s game/assets/world/golden_hour_district/district_mobile.glb
-          echo "Mobile protagonist and district assets are present on ${GITHUB_REF_NAME}."
+          test -s game/assets/world/golden_hour_district/district.glb
+          grep -q 'district.glb' game/scripts/world_runtime.gd
+          grep -q 'texture_policy' game/assets/world/golden_hour_district/district_manifest_mobile.json
+          echo "Android is configured to use the canonical full-fidelity district assets on ${GITHUB_REF_NAME}."
 
       - name: Set up Java 17
         uses: actions/setup-java@v4
@@ -140,9 +152,23 @@ jobs:
           file "$APK"
           unzip -t "$APK"
           BUILD_TOOLS="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
-          "$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$APK"
+          "$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$APK" 2>&1 | tee "$GITHUB_WORKSPACE/build/android-signing.txt"
           "$BUILD_TOOLS/aapt" dump badging "$APK" | tee "$GITHUB_WORKSPACE/build/android-badging.txt"
           grep -q "package: name='com.elohims.goodandevil'" "$GITHUB_WORKSPACE/build/android-badging.txt"
+          grep -q "versionCode='7'" "$GITHUB_WORKSPACE/build/android-badging.txt"
+          grep -q "versionName='0.1.5'" "$GITHUB_WORKSPACE/build/android-badging.txt"
+          grep -q "certificate SHA-256 digest: eaa8606cbf5d0e9f6b455dd3a833565bdad287b7ebd3921f5e700cb7848f777a" "$GITHUB_WORKSPACE/build/android-signing.txt"
+          # Android must not ship the 677 MB desktop district GLB or desktop hero.
+          if unzip -Z1 "$APK" | grep -E '(^|/)district\\.glb|(^|/)good_and_evil_hero\\.glb'; then
+            echo "::error::Desktop-only GLB assets leaked into the Android APK."
+            exit 1
+          fi
+          APK_BYTES="$(stat -c%s "$APK")"
+          echo "APK_BYTES=$APK_BYTES" | tee "$GITHUB_WORKSPACE/build/android-apk-size.txt"
+          if [ "$APK_BYTES" -ge 300000000 ]; then
+            echo "::error::Android APK exceeds the 300 MB mobile release ceiling."
+            exit 1
+          fi
 
       - name: Preserve Android export diagnostics
         if: always()
@@ -153,10 +179,23 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+      - name: Publish direct APK download
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-apk-v0.1.5-${{ github.run_number }}
+          name: GOOD AND EVIL Android APK 0.1.5 (build ${{ github.run_number }})
+          files: build/GOOD_AND_EVIL.apk
+          generate_release_notes: false
+          make_latest: false
+
       - name: Upload installable Android APK
         uses: actions/upload-artifact@v4
         with:
           name: GOOD-AND-EVIL-Android-APK
-          path: build/GOOD_AND_EVIL.apk
+          path: |
+            build/GOOD_AND_EVIL.apk
+            build/android-apk-size.txt
           if-no-files-found: error
           retention-days: 30
+
+# Rebuild the installable APK after the lossless first-district asset commit.

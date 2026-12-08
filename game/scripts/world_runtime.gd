@@ -3,11 +3,15 @@ class_name GoodAndEvilDistrictRuntime
 
 @export_file("*.glb") var desktop_district_path: String = "res://assets/world/golden_hour_district/district.glb"
 @export_file("*.glb") var mobile_district_path: String = "res://assets/world/golden_hour_district/district_mobile.glb"
+@export_file("*.json") var desktop_manifest_path: String = "res://assets/world/golden_hour_district/district_manifest_desktop.json"
+@export_file("*.json") var mobile_manifest_path: String = "res://assets/world/golden_hour_district/district_manifest_mobile.json"
 
 var _district: Node3D
 
 func _ready() -> void:
-	var selected_path := mobile_district_path if OS.has_feature("android") or OS.has_feature("ios") or OS.has_feature("web") else desktop_district_path
+	var mobile := OS.has_feature("android") or OS.has_feature("ios") or OS.has_feature("web")
+	var selected_path := mobile_district_path if mobile else desktop_district_path
+	var manifest_path := mobile_manifest_path if mobile else desktop_manifest_path
 	if not ResourceLoader.exists(selected_path):
 		push_warning("The authored first district has not been generated yet: %s" % selected_path)
 		return
@@ -21,55 +25,135 @@ func _ready() -> void:
 		return
 	_district.name = "FirstLivingDistrict"
 	add_child(_district)
-	_build_static_collision()
+	_build_static_collision(manifest_path)
 	_create_landmark_trigger()
 
-func _build_static_collision() -> void:
-	# The visual terrain is a continuous 320 m field. The collision field now
-	# matches it, so the player cannot walk off the old 120 x 60 m street slab.
+func _build_static_collision(manifest_path: String) -> void:
 	var ground := StaticBody3D.new()
 	ground.name = "ContinuousDistrictGroundCollision"
 	add_child(ground)
 	var ground_shape := CollisionShape3D.new()
 	var ground_box := BoxShape3D.new()
-	ground_box.size = Vector3(320.0, 0.5, 320.0)
+	ground_box.size = Vector3(600.0, 0.5, 600.0)
 	ground_shape.shape = ground_box
 	ground.position = Vector3(0.0, -0.25, 0.0)
 	ground.add_child(ground_shape)
 
-	# Keep the collision footprints aligned with the authored building layout.
-	var mobile := OS.has_feature("android") or OS.has_feature("ios") or OS.has_feature("web")
-	var row_x: Array[float] = [-36.0, -12.0, 12.0, 36.0]
-	var inner_positive_x: Array[float] = [-36.0, -12.0, 12.0]
-	if mobile:
-		row_x = [-30.0, 0.0, 30.0]
-		inner_positive_x = [-30.0, 0.0]
-
-	var building_positions: Array[Vector2] = []
-	for x in row_x:
-		building_positions.append(Vector2(x, -16.0))
-		building_positions.append(Vector2(x, 16.0))
-		building_positions.append(Vector2(x, -32.0))
-		building_positions.append(Vector2(x, -64.0))
-		building_positions.append(Vector2(x, 64.0))
-	for x in inner_positive_x:
-		building_positions.append(Vector2(x, 32.0))
-	for x in [-76.0, 76.0]:
-		for y in [-24.0, 24.0]:
-			building_positions.append(Vector2(x, y))
-
-	for position in building_positions:
+	if not FileAccess.file_exists(manifest_path):
+		push_error("District collision manifest missing: %s" % manifest_path)
+		return
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(manifest_path))
+	if not parsed is Dictionary:
+		push_error("District collision manifest is invalid: %s" % manifest_path)
+		return
+	var positions: Variant = parsed.get("building_positions", [])
+	var footprint: Variant = parsed.get("building_footprint_meters", [9.6, 9.6])
+	var collision_height := float(parsed.get("building_collision_height_meters", 6.8))
+	if not positions is Array or not footprint is Array or footprint.size() != 2:
+		push_error("District collision manifest has invalid building geometry.")
+		return
+	for item in positions:
+		if not item is Dictionary or not item.has("x") or not item.has("y"):
+			push_error("District collision manifest contains an invalid building position.")
+			return
 		_add_building_collision(
-			Vector3(position.x, 3.1, -position.y),
-			Vector3(9.6, 6.2, 9.6)
+			Vector3(float(item["x"]), collision_height * 0.5, -float(item["y"])),
+			Vector3(float(footprint[0]), collision_height, float(footprint[1]))
 		)
 
-	# Church nave collision matches the actual two-storey authored shell.
-	_add_building_collision(Vector3(47.0, 3.1, -26.0), Vector3(9.6, 6.2, 9.6))
+
+	var curb_segments: Variant = parsed.get("curb_segments", [])
+	if curb_segments is Array:
+		for segment in curb_segments:
+			if not segment is Dictionary:
+				continue
+			var curb_dimensions: Variant = segment.get("dimensions", [])
+			if not curb_dimensions is Array or curb_dimensions.size() != 3:
+				continue
+			var curb_height := float(curb_dimensions[2])
+			_add_box_collision(
+				"CurbCollision",
+				Vector3(float(segment.get("x", 0.0)), curb_height * 0.5, -float(segment.get("y", 0.0))),
+				Vector3(float(curb_dimensions[0]), curb_height, float(curb_dimensions[1]))
+			)
+
+	var walkable_surfaces: Variant = parsed.get("walkable_surfaces", [])
+	if walkable_surfaces is Array:
+		for surface in walkable_surfaces:
+			if not surface is Dictionary:
+				continue
+			var walkable_dimensions: Variant = surface.get("dimensions", [])
+			if not walkable_dimensions is Array or walkable_dimensions.size() != 3:
+				continue
+			var thickness := float(walkable_dimensions[2])
+			var top_z := float(surface.get("top_z", 0.08))
+			_add_box_collision(
+				"WalkableSurfaceCollision",
+				Vector3(float(surface.get("x", 0.0)), top_z - thickness * 0.5, -float(surface.get("y", 0.0))),
+				Vector3(float(walkable_dimensions[0]), thickness, float(walkable_dimensions[1]))
+			)
+
+	var lamp_positions: Variant = parsed.get("street_lamp_positions", [])
+	if lamp_positions is Array:
+		for lamp_item in lamp_positions:
+			if lamp_item is Dictionary:
+				_add_cylinder_collision(
+					"StreetLampCollision",
+					Vector3(float(lamp_item.get("x", 0.0)), 1.95, -float(lamp_item.get("y", 0.0))),
+					0.13, 3.9
+				)
+
+	var prop_colliders: Variant = parsed.get("prop_colliders", [])
+	if prop_colliders is Array:
+		for prop in prop_colliders:
+			if not prop is Dictionary:
+				continue
+			var prop_dimensions: Variant = prop.get("dimensions", [])
+			if not prop_dimensions is Array or prop_dimensions.size() != 3:
+				continue
+			var prop_height := float(prop_dimensions[2])
+			_add_box_collision(
+				"StreetPropCollision",
+				Vector3(float(prop.get("x", 0.0)), prop_height * 0.5, -float(prop.get("y", 0.0))),
+				Vector3(float(prop_dimensions[0]), prop_height, float(prop_dimensions[1]))
+			)
+
+	var tree_positions: Variant = parsed.get("tree_positions", [])
+	if tree_positions is Array:
+		for tree_item in tree_positions:
+			if tree_item is Dictionary:
+				_add_cylinder_collision(
+					"TreeTrunkCollision",
+					Vector3(float(tree_item.get("x", 0.0)), 1.5, -float(tree_item.get("y", 0.0))),
+					0.32, 3.0
+				)
+
+func _add_box_collision(collision_name: String, center: Vector3, dimensions: Vector3) -> void:
+	var body := StaticBody3D.new()
+	body.name = collision_name + "_" + str(get_child_count())
+	body.position = center
+	add_child(body)
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = dimensions
+	shape.shape = box
+	body.add_child(shape)
+
+func _add_cylinder_collision(collision_name: String, center: Vector3, radius: float, height: float) -> void:
+	var body := StaticBody3D.new()
+	body.name = collision_name + "_" + str(get_child_count())
+	body.position = center
+	add_child(body)
+	var shape := CollisionShape3D.new()
+	var cylinder := CylinderShape3D.new()
+	cylinder.radius = radius
+	cylinder.height = height
+	shape.shape = cylinder
+	body.add_child(shape)
 
 func _add_building_collision(center: Vector3, dimensions: Vector3) -> void:
 	var body := StaticBody3D.new()
-	body.name = "BuildingCollision"
+	body.name = "BuildingCollision_" + str(get_child_count())
 	body.position = center
 	add_child(body)
 	var shape := CollisionShape3D.new()

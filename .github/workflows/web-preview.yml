@@ -1,0 +1,113 @@
+name: Build and publish GOOD AND EVIL browser preview
+
+on:
+  push:
+    branches:
+      - milestone/01-city-environment
+    paths:
+      - "game/**"
+      - ".github/workflows/web-preview.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: good-and-evil-web-preview
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Export browser preview
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out game source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+          lfs: true
+
+      - name: Install Godot 4.4.1 and Web export templates
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 4 https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip -o /tmp/godot.zip
+          curl --fail --location --retry 4 https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_export_templates.tpz -o /tmp/templates.tpz
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          mkdir -p "$HOME/.local/share/godot/export_templates/4.4.1.stable"
+          unzip -q /tmp/templates.tpz -d /tmp/templates
+          cp -a /tmp/templates/templates/. "$HOME/.local/share/godot/export_templates/4.4.1.stable/"
+          chmod +x /tmp/godot/Godot_v4.4.1-stable_linux.x86_64
+
+      - name: Import project and validate scenes
+        run: |
+          set -euo pipefail
+          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --editor --path game --quit
+          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --path game --script res://tests/foundation_smoke_test.gd
+
+      - name: Select mobile runtime assets for browser preview
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          path = Path("game/export_presets.cfg")
+          config = path.read_text()
+          pattern = r'(?ms)^\[preset\.2\]\n.*?(?=^\[preset\.2\.options\])'
+          match = re.search(pattern, config)
+          if not match:
+              raise SystemExit("Web Preview export preset was not found")
+          section = '''[preset.2]
+          name="Web Preview"
+          platform="Web"
+          runnable=true
+          dedicated_server=false
+          custom_features=""
+          export_filter="selected_scenes"
+          export_files=PackedStringArray("res://scenes/game_root.tscn")
+          include_filter="assets/hero/good_and_evil_hero_mobile.glb,assets/world/golden_hour_district/district_mobile.glb,assets/world/golden_hour_district/district_manifest_mobile.json"
+          exclude_filter="assets/hero/good_and_evil_hero.glb,assets/world/golden_hour_district/district.glb,assets/world/golden_hour_district/district_manifest_desktop.json"
+          export_path="../web-preview/index.html"
+          encryption_include_filters=""
+          encryption_exclude_filters=""
+          encrypt_pck=false
+          encrypt_directory=false
+
+          '''
+          config = config[:match.start()] + section + config[match.end():]
+          config = config.replace(
+              "vram_texture_compression/for_mobile=false",
+              "vram_texture_compression/for_mobile=true"
+          )
+          path.write_text(config)
+          PY
+
+      - name: Export Web build
+        run: |
+          set -euo pipefail
+          mkdir -p web-preview
+          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --path game --export-release "Web Preview" "$GITHUB_WORKSPACE/web-preview/index.html"
+          test -s web-preview/index.html
+          test -s web-preview/index.wasm
+          test -s web-preview/index.pck
+          find web-preview -maxdepth 1 -type f -printf '%f %s bytes\n'
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: web-preview
+
+  deploy:
+    name: Publish browser preview
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

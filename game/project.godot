@@ -1,5 +1,5 @@
 ; GOOD AND EVIL — clean production project
-; This is a new project root. The prototypes/ directory is retained only for reference.
+; Native Godot game project. Legacy browser prototypes are retired.
 config_version=5
 
 [application]
@@ -11,6 +11,9 @@ config/features=PackedStringArray("4.4", "GL Compatibility")
 boot_splash/bg_color=Color(0.027, 0.035, 0.047, 1)
 boot_splash/show_image=false
 boot_splash/fullsize=true
+
+[autoload]
+ResourceUpdateManager="*res://scripts/resource_update_manager.gd"
 
 [display]
 window/size/viewport_width=1920

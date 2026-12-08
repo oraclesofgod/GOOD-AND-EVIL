@@ -1,9 +1,8 @@
 extends SceneTree
 
 ## Candidate-project import test.
-## This test deliberately does not require a hero or district asset to exist:
-## those assets are currently blocked pending visual and licence approval.
-## The test verifies that authored project scenes and scripts parse/load.
+## This test verifies that the authored project scenes and production scripts
+## parse and load. District geometry and collision are covered by a separate runtime test.
 
 const REQUIRED_SCENES := [
 	"res://scenes/game_root.tscn",
@@ -23,6 +22,7 @@ const REQUIRED_SCRIPTS := [
 	"res://scripts/mobile_joystick.gd",
 	"res://scripts/objective_hud.gd",
 	"res://scripts/save_service.gd",
+	"res://scripts/resource_update_manager.gd",
 	"res://scripts/world_checkpoint.gd",
 	"res://scripts/world_collectible.gd",
 	"res://scripts/world_interactable.gd",
@@ -36,6 +36,12 @@ func _initialize() -> void:
 
 func _run_test() -> void:
 	var errors: Array[String] = []
+
+	# The resource-pack updater is the single supported in-app update path.
+	if not ProjectSettings.has_setting("autoload/ResourceUpdateManager"):
+		errors.append("ResourceUpdateManager autoload is not registered")
+	elif str(ProjectSettings.get_setting("autoload/ResourceUpdateManager")) != "*res://scripts/resource_update_manager.gd":
+		errors.append("ResourceUpdateManager autoload points to an unexpected script")
 
 	for scene_path in REQUIRED_SCENES:
 		var packed := load(scene_path) as PackedScene
@@ -101,5 +107,5 @@ func _run_test() -> void:
 		return
 
 	print("GOOD AND EVIL | candidate scene and script import: PASS")
-	print("Visual hero/district assets remain blocked and are not falsely tested as approved.")
+	print("Hero and district assets are present; visual and physical-device acceptance remain pending.")
 	quit(0)

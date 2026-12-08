@@ -49,7 +49,7 @@ Build and review these groups as one coherent set:
 
 **Gate A — asset audit:** shortlist and inspect the complete coherent asset family; record source, licence, file size, triangle count, texture dimensions, scale and intended LOD.
 
-**Gate B — hero block:** replace the current stylized houses and trees in one complete street block. Review the actual browser build at gameplay camera distance, not isolated asset previews.
+**Gate B — hero block:** review the generated modular architecture, trees and street dressing in one complete native Godot street block. Review at gameplay camera distance, not isolated asset previews.
 
 **Gate C — material and lighting pass:** tune exposure, surface response, shadows and atmospheric depth against the whole block. Avoid adding post-processing that hides weak assets.
 
@@ -61,4 +61,4 @@ A gate is not complete because the code compiles. It requires visual inspection 
 
 ## Current known gap
 
-The current browser district still uses lightweight stylized Kenney houses and trees. Existing terrain, sky, road detail, character grounding, collision footprints and camera controls are a useful gameplay foundation, but they do not meet the approved realism target. Do not describe them as photorealistic or as the finished district.
+The native Godot project now contains desktop and mobile district GLBs assembled from the recorded Poly Haven source assets, plus matching collision manifests. The assets passed structural import checks, but the complete running scene has not yet passed visual acceptance or physical-device review. Do not describe the district as photorealistic or as a finished, accepted milestone until that review is complete.

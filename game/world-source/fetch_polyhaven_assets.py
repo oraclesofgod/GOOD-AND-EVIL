@@ -22,6 +22,7 @@ ASSETS = {
     "sunset_jhbcentral": ("hdri", "hdri", "hdr"),
     "asphalt_01": ("texture", "gltf", "gltf"),
     "concrete_pavers_02": ("texture", "gltf", "gltf"),
+    "grass_ground": ("texture", "gltf", "gltf"),
 }
 
 def request_json(url: str):
