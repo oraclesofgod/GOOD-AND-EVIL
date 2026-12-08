@@ -1,6 +1,6 @@
 {
   "version_code": 7,
   "version_name": "0.1.5",
-  "release_notes": "One-time base update. Includes the mobile Golden Hour District and the verified in-app resource updater. Future district content updates can be delivered as small resource patches.",
+  "release_notes": "ONE-TIME MIGRATION: the old v0.1.1 app was signed with a temporary key, so Android cannot install this as an in-place update. Back up anything you need, uninstall the old app, then install this APK. This build uses the permanent signing key and includes the mobile district plus the resource updater; future compatible updates can install without uninstalling.",
   "download_url": "https://github.com/oraclesofgod/GOOD-AND-EVIL/releases/download/android-apk-v0.1.5-71/GOOD_AND_EVIL.apk"
 }
