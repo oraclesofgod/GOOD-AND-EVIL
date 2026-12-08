@@ -1,6 +1,9 @@
 {
-  "version_code": 7,
-  "version_name": "0.1.5",
-  "release_notes": "RECOVERED GAMEPLAY BUILD: Restores the verified 0.1.1 recovery-baseline game content, with the persistent Android signing identity and repaired update detection. This build is intended to replace the earlier 0.1.5 package. Your existing Build #74 uses the same signing certificate, so Android should allow an in-place update. Back up your progress before installing.",
-  "download_url": "https://github.com/oraclesofgod/GOOD-AND-EVIL/releases/download/android-apk-v0.1.5-recovery-75/GOOD_AND_EVIL.apk"
+  "version_code": 8,
+  "version_name": "0.1.6",
+  "mandatory": true,
+  "release_notes": "MANDATORY UPDATE: Introduces the native in-app updater, download progress and data reporting, SHA-256 package verification, and secure Android installer hand-off. Preserves the recovered gameplay baseline.",
+  "file_size_bytes": 168184222,
+  "sha256": "4e83b74a3b6d700d0affbbaed7b75384f282da7d1d03a43ca2f74b9134eaa376",
+  "download_url": "https://github.com/oraclesofgod/GOOD-AND-EVIL/releases/download/android-apk-v0.1.6-updater-91/GOOD_AND_EVIL.apk"
 }
