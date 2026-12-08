@@ -6,5 +6,15 @@
         <meta-data
             android:name="org.godotengine.plugin.v2.GoodAndEvilInstaller"
             android:value="com.elohims.goodandevil.updater.GoodAndEvilInstallerPlugin" />
+
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/good_and_evil_file_paths" />
+        </provider>
     </application>
 </manifest>
