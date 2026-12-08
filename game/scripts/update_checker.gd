@@ -94,6 +94,9 @@ func _on_manifest_received(result: int, response_code: int, _headers: PackedStri
 	if _expected_sha256.length() != 64 or _expected_size <= 0:
 		_manifest_unavailable("The update package is missing its integrity information.")
 		return
+	# A successful retry must replace the RETRY action, not leave both handlers connected.
+	if _action_button.pressed.is_connected(_retry_manifest):
+		_action_button.pressed.disconnect(_retry_manifest)
 	_show_panel("Update required", "Version %s is available. You must install this update before continuing." % _latest_name)
 	_status_label.text = "UPDATE REQUIRED"
 	_action_button.disabled = false
