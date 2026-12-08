@@ -14,6 +14,7 @@ const REQUEST_TIMEOUT := 1800.0
 var _request: HTTPRequest
 var _manifest: Dictionary = {}
 var _downloading := false
+var _error_dialog: ConfirmationDialog
 
 func _enter_tree() -> void:
 	_mount_installed_pack()
@@ -40,16 +41,24 @@ func _check_for_patch() -> void:
 		return
 	var error := _request.request(MANIFEST_URL, PackedStringArray(["Cache-Control: no-cache"]))
 	if error != OK:
-		push_warning("Resource update check could not start: %s" % error_string(error))
+		_show_update_error("The update check could not start.\nGodot error: %s" % error_string(error))
 
 func _on_request_completed(result: int, response_code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
 	if result != HTTPRequest.RESULT_SUCCESS or response_code != 200:
+		var detail := "Update request failed.\nNetwork result: %d\nHTTP status: %d" % [result, response_code]
+		if _downloading:
+			_downloading = false
+			_request.download_file = ""
+			_show_update_error("District patch download failed.\n" + detail)
+		else:
+			_show_update_error("Could not check for the district update.\n" + detail)
 		return
 	if _downloading:
 		_finish_pack_download()
 		return
 	var parsed: Variant = JSON.parse_string(body.get_string_from_utf8())
 	if not parsed is Dictionary:
+		_show_update_error("GitHub responded, but the update manifest is not valid JSON.")
 		return
 	_manifest = parsed
 	var remote_version := int(_manifest.get("patch_version", 0))
@@ -58,12 +67,39 @@ func _on_request_completed(result: int, response_code: int, _headers: PackedStri
 	var url := str(_manifest.get("download_url", ""))
 	var expected_hash := str(_manifest.get("sha256", "")).to_lower()
 	if not url.begins_with("https://github.com/oraclesofgod/GOOD-AND-EVIL/releases/download/"):
-		push_warning("Resource patch URL is not an approved project release URL.")
+		_show_update_error("The update manifest contains an unapproved patch URL.")
 		return
 	if expected_hash.length() != 64 or not expected_hash.is_valid_hex_number(false):
-		push_warning("Resource patch manifest has an invalid SHA-256.")
+		_show_update_error("The update manifest contains an invalid SHA-256 checksum.")
 		return
 	_show_patch_notice(remote_version, str(_manifest.get("release_notes", "District content update.")))
+
+func _show_update_error(message: String) -> void:
+	push_error("GOOD AND EVIL updater: " + message)
+	if is_instance_valid(_error_dialog):
+		_error_dialog.queue_free()
+	_error_dialog = ConfirmationDialog.new()
+	_error_dialog.title = "Update check failed"
+	_error_dialog.dialog_text = message + "\n\nCheck your connection and retry. Your game and saved progress are unchanged."
+	_error_dialog.add_button("Retry", true, "retry")
+	_error_dialog.custom_action.connect(func(action: String) -> void:
+		if action == "retry":
+			_error_dialog.queue_free()
+			_error_dialog = null
+			_check_for_patch()
+	)
+	_error_dialog.confirmed.connect(func() -> void:
+		if is_instance_valid(_error_dialog):
+			_error_dialog.queue_free()
+			_error_dialog = null
+	)
+	_error_dialog.canceled.connect(func() -> void:
+		if is_instance_valid(_error_dialog):
+			_error_dialog.queue_free()
+			_error_dialog = null
+	)
+	add_child(_error_dialog)
+	_error_dialog.popup_centered()
 
 func _show_patch_notice(version: int, notes: String) -> void:
 	var layer := CanvasLayer.new()
