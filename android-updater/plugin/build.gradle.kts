@@ -19,7 +19,7 @@ android {
 }
 dependencies {
     implementation("org.godotengine:godot:4.4.1.stable")
-    implementation("androidx.core:core:1.15.0")
+    implementation("androidx.core:core:1.13.1")
 }
 tasks.register<Copy>("copyDebugAar") {
     dependsOn("assembleDebug")
