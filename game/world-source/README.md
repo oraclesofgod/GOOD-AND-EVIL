@@ -24,4 +24,4 @@ Every source is licensed CC0 by Poly Haven. Exact source metadata and file hashe
 7. Run Godot import checks and Android performance tests.
 8. Visually inspect the running scene before changing any asset status to approved.
 
-The asset list is a source shortlist, not a claim that the district has been built or approved. Do not use the old procedural blockout generator.
+The source assets above are now assembled into desktop and mobile district GLBs with matching manifests. The mobile PCK has passed structural mount/content validation. This is not visual or device acceptance: inspect the running native scene before changing the district's status to approved. The retired primitive blockout generator is no longer part of the active branch.
