@@ -5,34 +5,49 @@ Last updated: 2026-12-08
 ## Source of truth
 
 - Repository: `oraclesofgod/GOOD-AND-EVIL`
-- Active work branch: `milestone/01-city-environment`
+- Active game branch: `milestone/01-city-environment`
 - Native project: `game/` (Godot 4.4.1)
-- The former Chrome/Three.js prototype and legacy Godot prototype have been removed from this active branch. Their history remains in Git.
+- The browser/Three.js prototype and legacy Godot prototype have been removed from the active branch and default branch. The default `main` branch now serves only the compatibility README and legacy Android update manifest.
 
-## Current deliverables
+## Verified deliverables
 
-- Desktop and mobile Golden Hour District GLB assets and matching manifests are present in the native project.
+- Desktop and mobile Golden Hour District GLBs and matching manifests are present in the native project.
 - Desktop and mobile protagonist GLBs are present; visual quality and animation acceptance remain open.
-- The Android district resource pack (patch v1) was exported, mounted and structurally validated. It contains the mobile district scene and manifest, with 50 building positions. Published PCK size: 23,978,224 bytes.
-- Android APK build 68 exported successfully as package `com.elohims.goodandevil`, version `0.1.3`, version code `5`, signed with the persistent project certificate.
-- APK build 68 is 860,935,538 bytes (approximately 821 MiB). It has not been installed over the user's existing app or verified on a physical Android device. It is not an acceptable update download.
+- District resource patch v1 was exported, mounted and structurally validated. It contains the mobile district scene and manifest, with 50 building positions. Published PCK size: 23,978,224 bytes.
+- Android APK v0.1.5, version code 7, was built and published in release `android-apk-v0.1.5-71`.
+- APK size: 255,517,011 bytes (approximately 243.6 MiB). Package: `com.elohims.goodandevil`. The persistent signing certificate SHA-256 is `eaa8606cbf5d0e9f6b455dd3a833565bdad287b7ebd3921f5e700cb7848f777a`.
+- CI verified Godot project import and smoke test, APK ZIP integrity, package identity, version code/name, signing certificate and exclusion of desktop-only GLBs. Physical-device installation and gameplay have not yet been verified.
 
-## Update architecture and diagnosis
+## Update failure — diagnosed
 
-- `ResourceUpdateManager` is the only update manager registered in `game/project.godot`. It checks the resource-pack manifest and installs a verified PCK into the app's user data directory without modifying save data.
-- The separate `update_checker.gd` is not registered as an autoload. It points to a stale manifest on a different branch and is not the active update path.
-- The published resource-pack manifest advertises patch v1 and its SHA-256. The PCK itself passed the headless Godot mount and content checks.
-- The updater has not yet been exercised end-to-end on the user's phone. A successful CI export is not proof that the in-app download completed on-device.
+The last app version confirmed installed on the user's phone was v0.1.1 / version code 2.
+
+That old app's `GoodAndEvilUpdateChecker`:
+- Fetches `https://raw.githubusercontent.com/oraclesofgod/GOOD-AND-EVIL/main/game/update/update_manifest.json`.
+- Silently ignores non-200 responses. The manifest was missing from `main`, so the update check had no usable release information.
+- Opens a full APK URL in the browser; it cannot install a PCK resource patch.
+
+The old v0.1.1 APK was signed with a temporary per-build Android Debug certificate. The v0.1.5 APK uses the persistent project certificate. These certificates differ, so Android will reject an in-place update. The old private debug key was generated on an ephemeral CI runner and was not retained; it cannot be reused to sign a compatible update.
+
+The legacy manifest has now been restored on `main` and points to v0.1.5. Its release notes explicitly warn that the old app must be uninstalled before the new APK is installed. Uninstalling clears local app data.
+
+## New update architecture
+
+- `ResourceUpdateManager` is the sole in-app updater in the current native project.
+- It checks the resource-pack manifest, downloads to app-private storage, verifies SHA-256, mounts the PCK and preserves saved progress.
+- The v0.1.5 base APK already contains district patch v1; the updater records base patch version 1 so it does not ask the user to download the same 23 MB content again.
+- Download, checksum, mount and install failures now produce user-visible error dialogs.
+- Future content-only updates can be delivered as PCK resource patches. Code or engine changes still require a new APK.
 
 ## Milestone 1 disposition
 
-**The district resource patch is prepared and structurally validated. Milestone 1 as a playable, visually accepted game milestone is not complete.**
+**The district asset patch and bootstrap APK are built and published. Milestone 1 as a visually accepted, playable game milestone is not complete.**
 
-Remaining acceptance work includes:
-1. Verify the patch updater from the currently installed Android app, including download, checksum, install and restart.
-2. Confirm the complete mobile district is visible in the actual Android runtime.
-3. Review the protagonist, locomotion, camera and touch controls in-game.
+Remaining acceptance work:
+1. Complete the one-time migration from the legacy v0.1.1 app to v0.1.5.
+2. Verify the mobile district in the actual Android runtime.
+3. Review protagonist appearance, animation, locomotion, camera and touch controls in-game.
 4. Verify collisions, interactions, save/load and the first playable encounter.
-5. Complete a real-device stability and performance review.
+5. Complete real-device stability and performance review.
 
-Do not publish the 821 MiB APK as the update. The resource patch is the intended small-content update path when the installed app contains the compatible resource updater.
+Do not label Milestone 1 complete until the actual Android game passes these acceptance gates.
