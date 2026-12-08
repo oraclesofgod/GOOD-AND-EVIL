@@ -52,10 +52,8 @@ for asset in assets:
             require(bool(runtime_path) and (GAME / runtime_path).is_file(),
                     f"{asset_id}: approved asset is missing {runtime_key}: {runtime_path}")
 
-require((ROOT / "prototypes" / "threejs" / "FROZEN.md").is_file(),
-        "Three.js prototype must remain explicitly frozen")
-require((ROOT / "prototypes" / "godot" / "FROZEN.md").is_file(),
-        "legacy Godot prototype must remain explicitly frozen")
+require(not (ROOT / "prototypes").exists(),
+        "legacy browser/Godot prototypes must be removed from the active branch")
 require((ROOT / "docs" / "PRODUCTION-RESET-AND-ACCEPTANCE.md").is_file(),
         "production reset contract is missing")
 
@@ -82,4 +80,4 @@ if errors:
     sys.exit(1)
 
 print("GOOD AND EVIL production contract: PASS")
-print(f"Checked {len(assets)} asset records, frozen prototype markers, licence records, and active workflow references.")
+print(f"Checked {len(assets)} asset records, prototype removal, licence records, and active workflow references.")
