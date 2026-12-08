@@ -77,7 +77,12 @@ jobs:
           encrypt_directory=false
 
           '''
-          path.write_text(config[:match.start()] + section + config[match.end():])
+          config = config[:match.start()] + section + config[match.end():]
+          config = config.replace(
+              "vram_texture_compression/for_mobile=false",
+              "vram_texture_compression/for_mobile=true"
+          )
+          path.write_text(config)
           PY
 
       - name: Export Web build
