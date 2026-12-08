@@ -149,7 +149,8 @@ func _refresh_download_progress() -> void:
 	if _download_size > 0:
 		_progress.value = clampf(float(_downloaded_bytes) / float(_download_size) * 100.0, 0.0, 100.0)
 	_details_label.text = "%s of %s downloaded" % [_format_bytes(_downloaded_bytes), _format_bytes(_expected_size)]
-	_data_label.text = "Data used: %s    Required: %s" % [_format_bytes(_downloaded_bytes), _format_bytes(_expected_size)]
+	var remaining := maxi(0, _expected_size - _downloaded_bytes)
+	_data_label.text = "Data used: %s    Required: %s    Remaining: %s" % [_format_bytes(_downloaded_bytes), _format_bytes(_expected_size), _format_bytes(remaining)]
 	_speed_label.text = "Download speed: %s/s" % _format_bytes(int(speed))
 	var network_status := "Checking connection"
 	if Engine.has_singleton("GoodAndEvilInstaller"):
@@ -185,7 +186,10 @@ func _on_download_completed(result: int, response_code: int, _headers: PackedStr
 	_network_label.text = "Download complete"
 	_action_button.disabled = false
 	_action_button.text = "CONTINUE TO INSTALL"
-	_action_button.pressed.connect(_launch_android_installer)
+	if _action_button.pressed.is_connected(_begin_download):
+		_action_button.pressed.disconnect(_begin_download)
+	if not _action_button.pressed.is_connected(_launch_android_installer):
+		_action_button.pressed.connect(_launch_android_installer)
 
 func _launch_android_installer() -> void:
 	if not Engine.has_singleton("GoodAndEvilInstaller"):
