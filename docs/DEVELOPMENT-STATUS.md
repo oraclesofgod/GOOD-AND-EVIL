@@ -1,57 +1,38 @@
 # Development Status
 
-Last updated: 2026-12-06
+Last updated: 2026-12-08
 
-## Repository and workflow
+## Source of truth
 
 - Repository: `oraclesofgod/GOOD-AND-EVIL`
-- Canonical branch: `main`; GitHub is the source of truth.
-- Vercel is intentionally not connected. Lovable is not used for editing or commits.
-- GitHub Pages preview: https://oraclesofgod.github.io/GOOD-AND-EVIL/
+- Active work branch: `milestone/01-city-environment`
+- Native project: `game/` (Godot 4.4.1)
+- The former Chrome/Three.js prototype and legacy Godot prototype have been removed from this active branch. Their history remains in Git.
 
-## Current disposition
+## Current deliverables
 
-**The cloud feasibility prototype is operational and its latest automated checks pass. The game is not complete, and the visual acceptance target has not been met.**
+- Desktop and mobile Golden Hour District GLB assets and matching manifests are present in the native project.
+- Desktop and mobile protagonist GLBs are present; visual quality and animation acceptance remain open.
+- The Android district resource pack (patch v1) was exported, mounted and structurally validated. It contains the mobile district scene and manifest, with 50 building positions. Published PCK size: 23,978,224 bytes.
+- Android APK build 68 exported successfully as package `com.elohims.goodandevil`, version `0.1.3`, version code `5`, signed with the persistent project certificate.
+- APK build 68 is 860,935,538 bytes (approximately 821 MiB). It has not been installed over the user's existing app or verified on a physical Android device. It is not an acceptable update download.
 
-Do not describe this as a finished game, a finished district, a photorealistic result, or a mobile-device-approved release. The approved visual target remains a cohesive, realistic open-world district with convincing architecture, people, vehicles, vegetation, materials, and atmosphere.
+## Update architecture and diagnosis
 
-## Verified latest revision
+- `ResourceUpdateManager` is the only update manager registered in `game/project.godot`. It checks the resource-pack manifest and installs a verified PCK into the app's user data directory without modifying save data.
+- The separate `update_checker.gd` is not registered as an autoload. It points to a stale manifest on a different branch and is not the active update path.
+- The published resource-pack manifest advertises patch v1 and its SHA-256. The PCK itself passed the headless Godot mount and content checks.
+- The updater has not yet been exercised end-to-end on the user's phone. A successful CI export is not proof that the in-app download completed on-device.
 
-- Branch: `main`
-- Commit: `d08d14fd13084a2336c0a98f841a3a0072f43550`
-- Workflow #102: https://github.com/oraclesofgod/GOOD-AND-EVIL/actions/runs/47553876694
-- Workflow result: **success**
-- Godot 4 headless import and smoke test: passed.
-- Three.js production build and browser runtime/mobile orientation tests: passed.
-- Poly Haven asset acquisition: passed.
-- GitHub Pages deployment: passed.
-- Visual-verification screenshot artifact: `good-and-evil-visual-verification` (run #102).
+## Milestone 1 disposition
 
-The screenshot was inspected after the workflow completed. It confirms a functioning landscape browser scene, third-person player, touch HUD, avenue, sidewalks, street furniture, buildings, and distant skyline. It also confirms the visual gap: the player and NPCs remain stylized game-ready models; buildings and vehicles remain visibly simplified; tree forms and the overall street composition are not yet at the approved realism level. Automated tests establish runtime behaviour, not visual quality.
+**The district resource patch is prepared and structurally validated. Milestone 1 as a playable, visually accepted game milestone is not complete.**
 
-## Current prototype capabilities
+Remaining acceptance work includes:
+1. Verify the patch updater from the currently installed Android app, including download, checksum, install and restart.
+2. Confirm the complete mobile district is visible in the actual Android runtime.
+3. Review the protagonist, locomotion, camera and touch controls in-game.
+4. Verify collisions, interactions, save/load and the first playable encounter.
+5. Complete a real-device stability and performance review.
 
-- Third-person follow camera and player character.
-- Keyboard and touch movement, drag-to-look, pinch-to-zoom, desktop mouse-wheel zoom, and run control.
-- Landscape-first mobile presentation with portrait rotation guidance.
-- Ground alignment and initial house/tree movement blockers with wall sliding.
-- Procedural contemporary district layout, street furniture, road details, vehicles, vegetation, and distant skyline.
-- Rigged Casual Man player/NPC asset with animation support and four ambient pedestrian instances.
-- Poly Haven pipeline currently imports two model assets (street lamp and modular apartment facade), three PBR texture sets, and one HDR environment.
-- Runtime diagnostics and Playwright browser checks for startup, camera zoom, spawn orientation, collision attempt, mobile orientation, and expected scene entities.
-
-## Outstanding work — release blockers
-
-1. Replace the procedural hero architecture with a coherent family of detailed, licensed building assets; establish believable variation and street frontage.
-2. Replace simplified vehicles with properly proportioned, detailed vehicle assets.
-3. Upgrade vegetation and street dressing to a consistent high-quality asset family; retain mobile budgets and useful LODs.
-4. Improve character fidelity, animation quality, pedestrian variety, and believable movement/interaction.
-5. Rework materials, lighting, shadows, reflections, atmosphere, and composition as one art-directed scene.
-6. Expand collision coverage beyond the initial house/tree blockers: terrain, fences, street furniture, vehicles, NPCs, and relevant dynamic objects.
-7. Test on actual Android and iPhone hardware for touch feel, frame pacing, memory, heat, battery, and loading.
-8. Compare the Godot project and Three.js prototype against the same visual/gameplay criteria before selecting a production engine.
-9. Build and verify a complete vertical slice: polished movement, camera, a coherent district, purposeful interactions, a narrative encounter, local save/load, and target-device performance.
-
-## Acceptance rule
-
-A feature is complete only when it exists in the repository, automated checks pass, visual quality has been inspected, and applicable real-device criteria are met. Passing CI is not proof of visual completion or physical-device performance. Do not send this prototype as the finished preview; keep the next review gated on a material visual transformation, not another small procedural-detail pass.
+Do not publish the 821 MiB APK as the update. The resource patch is the intended small-content update path when the installed app contains the compatible resource updater.
