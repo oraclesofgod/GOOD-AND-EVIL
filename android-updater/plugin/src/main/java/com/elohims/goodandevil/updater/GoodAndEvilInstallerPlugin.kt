@@ -14,10 +14,9 @@ class GoodAndEvilInstallerPlugin(godot: Godot) : GodotPlugin(godot) {
     override fun getPluginName(): String = "GoodAndEvilInstaller"
 
     @UsedByGodot
-    fun canInstallPackages(): Boolean {
-        return Build.VERSION.SDK_INT < Build.VERSION_CODES.O ||
+    fun canInstallPackages(): Boolean =
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.O ||
             activity.packageManager.canRequestPackageInstalls()
-    }
 
     @UsedByGodot
     fun openInstallPermissionSettings() {
@@ -36,13 +35,10 @@ class GoodAndEvilInstallerPlugin(godot: Godot) : GodotPlugin(godot) {
     fun installApk(absolutePath: String): Boolean {
         val apk = File(absolutePath)
         if (!apk.exists() || !apk.isFile || apk.length() <= 0L) return false
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
-            !activity.packageManager.canRequestPackageInstalls()
-        ) {
+        if (!canInstallPackages()) {
             openInstallPermissionSettings()
             return false
         }
-
         val uri = FileProvider.getUriForFile(
             activity,
             "${activity.packageName}.fileprovider",
