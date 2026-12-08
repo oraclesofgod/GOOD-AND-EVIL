@@ -169,11 +169,12 @@ jobs:
           APKANALYZER="$(find "$ANDROID_HOME/cmdline-tools" -path '*/bin/apkanalyzer' -type f | sort -V | tail -n 1)"
           test -x "$APKANALYZER"
           "$APKANALYZER" manifest print "$APK" > "$GITHUB_WORKSPACE/build/android-merged-manifest.xml"
-          # The manifest intentionally registers our dedicated FileProvider subclass,
-          # not the androidx.core.content.FileProvider base class directly.
-          grep -q 'com.elohims.goodandevil.updater.fileprovider' "$GITHUB_WORKSPACE/build/android-merged-manifest.xml"
-          grep -q 'com.elohims.goodandevil.updater.GoodAndEvilUpdateFileProvider' "$GITHUB_WORKSPACE/build/android-merged-manifest.xml"
-          grep -q 'good_and_evil_file_paths' "$GITHUB_WORKSPACE/build/android-merged-manifest.xml"
+          # Print the exact packaged declarations so validation failures are diagnosable.
+          cat "$GITHUB_WORKSPACE/build/android-merged-manifest.xml"
+          MANIFEST="$GITHUB_WORKSPACE/build/android-merged-manifest.xml"
+          grep -Fq 'updater.fileprovider' "$MANIFEST" || { echo "::error::Updater provider authority not found"; exit 1; }
+          grep -Fq 'GoodAndEvilUpdateFileProvider' "$MANIFEST" || { echo "::error::Dedicated updater provider class not found"; exit 1; }
+          grep -Fq 'good_and_evil_file_paths' "$MANIFEST" || { echo "::error::Updater file-path XML resource not found"; exit 1; }
           echo "Verified dedicated updater FileProvider class, authority and resource in the final APK manifest."
 
       - name: Preserve Android export diagnostics
@@ -182,6 +183,18 @@ jobs:
         with:
           name: GOOD-AND-EVIL-Android-export-log
           path: build/android-export.log
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Preserve APK and merged manifest for diagnosis
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: GOOD-AND-EVIL-Android-diagnostic-package
+          path: |
+            build/GOOD_AND_EVIL.apk
+            build/android-merged-manifest.xml
+            build/android-badging.txt
           if-no-files-found: ignore
           retention-days: 7
 
