@@ -85,7 +85,7 @@ class GoodAndEvilInstallerPlugin(godot: Godot) : GodotPlugin(godot) {
         return try {
             val uri = FileProvider.getUriForFile(
                 host,
-                "${host.packageName}.fileprovider",
+                "${host.packageName}.updater.fileprovider",
                 apk
             )
             host.runOnUiThread {
