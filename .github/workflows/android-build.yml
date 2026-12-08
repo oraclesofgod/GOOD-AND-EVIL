@@ -164,9 +164,13 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Publish Android APK release
-        if: startsWith(github.ref, 'refs/tags/')
+      - name: Publish recovered Android APK prerelease
+        if: contains(github.event.head_commit.message, '[publish-recovery-release]')
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: android-apk-v0.1.5-recovery-75
+          target_commitish: ${{ github.sha }}
+          name: GOOD AND EVIL Android APK 0.1.5 — recovered source build 75
+          prerelease: true
           generate_release_notes: true
           files: build/GOOD_AND_EVIL.apk
