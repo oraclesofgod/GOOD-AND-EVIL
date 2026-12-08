@@ -9,6 +9,7 @@ on:
       - "milestone/01-city-environment"
     paths:
       - "game/world-source/**"
+      - "!game/world-source/README.md"
       - "game/tools/build_first_district.py"
       - "game/tools/convert_hdr_to_exr.py"
       - "game/tools/validate_district_glb.py"
@@ -16,7 +17,6 @@ on:
       - "game/scenes/world.tscn"
       - "game/assets/world/golden_hour_district/environment.tres"
       - "game/tests/**"
-      - ".github/workflows/prepare-world-assets.yml"
   workflow_dispatch:
 
 permissions:
