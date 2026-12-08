@@ -1,0 +1,78 @@
+name: Publish Validated District Patch
+
+on:
+  push:
+    branches:
+      - "milestone/01-city-environment"
+    paths:
+      - ".github/workflows/publish-district-patch.yml"
+
+permissions:
+  actions: read
+  contents: write
+
+concurrency:
+  group: publish-district-patch-v1
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Publish previously validated district patch
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out the validated source revision
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+          lfs: true
+
+      - name: Download the already validated patch artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: GOOD-AND-EVIL-District-Resource-Pack
+          path: build
+          repository: ${{ github.repository }}
+          run-id: 47948947255
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Verify artifact integrity and publish release asset
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          test -s build/district_patch.pck
+          EXPECTED="$(awk '{print $1}' build/district_patch.sha256)"
+          ACTUAL="$(sha256sum build/district_patch.pck | awk '{print $1}')"
+          test "$EXPECTED" = "$ACTUAL"
+          test "$(cat build/resource-pack-size.txt)" = "PCK_BYTES=$(stat -c%s build/district_patch.pck)"
+          TAG="district-patch-v1"
+          gh release create "$TAG" build/district_patch.pck \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "GOOD AND EVIL - District Resource Patch 1" \
+            --notes "Validated Android district resource patch. Existing game save data is not modified."
+          DOWNLOAD_URL="https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/district_patch.pck"
+          export ACTUAL DOWNLOAD_URL
+          python3 - <<'PY'
+          import json, os
+          path = "game/update/resource_pack_manifest.json"
+          with open(path, encoding="utf-8") as f:
+              manifest = json.load(f)
+          manifest["patch_version"] = 1
+          manifest["release_notes"] = "Restores the mobile Golden Hour District buildings and environment assets."
+          manifest["download_url"] = os.environ["DOWNLOAD_URL"]
+          manifest["sha256"] = os.environ["ACTUAL"]
+          with open(path, "w", encoding="utf-8") as f:
+              json.dump(manifest, f, indent=2)
+              f.write("\\n")
+          PY
+
+      - name: Publish the update manifest to the game branch
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add game/update/resource_pack_manifest.json
+          git commit -m "Publish validated district resource patch v1"
+          git push origin "HEAD:milestone/01-city-environment"
