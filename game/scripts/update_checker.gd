@@ -1,18 +1,21 @@
 extends Node
 class_name GoodAndEvilUpdateChecker
 
-## Checks a public release manifest and presents a user-controlled update prompt.
-## Android itself remains responsible for confirming and installing the downloaded APK.
+## Detects published Android builds and presents an explicit update prompt.
+## The current hand-off opens the release URL; Android's package installer
+## still requires user confirmation. This is not a silent/self-installing updater.
 
-const MANIFEST_URL := "https://raw.githubusercontent.com/oraclesofgod/GOOD-AND-EVIL/fix/in-app-update-detector-integration/game/update/update_manifest.json"
-const STARTUP_DELAY_SECONDS := 12.0
+const MANIFEST_URL := "https://raw.githubusercontent.com/oraclesofgod/GOOD-AND-EVIL/main/game/update/update_manifest.json"
+const STARTUP_DELAY_SECONDS := 8.0
 const CHECK_INTERVAL_SECONDS := 21600.0
-const REQUEST_TIMEOUT_SECONDS := 15.0
+const REQUEST_TIMEOUT_SECONDS := 20.0
+const RELEASE_URL_PREFIX := "https://github.com/oraclesofgod/GOOD-AND-EVIL/releases/"
 
 var _http: HTTPRequest
 var _timer: Timer
 var _notice_shown := false
-var _current_version_code: int = int(ProjectSettings.get_setting("application/config/update_version_code", 2))
+var _request_in_flight := false
+var _current_version_code: int = int(ProjectSettings.get_setting("application/config/update_version_code", 0))
 
 func _ready() -> void:
 	if OS.get_name() != "Android":
@@ -20,6 +23,7 @@ func _ready() -> void:
 
 	_http = HTTPRequest.new()
 	_http.timeout = REQUEST_TIMEOUT_SECONDS
+	_http.use_threads = true
 	add_child(_http)
 	_http.request_completed.connect(_on_manifest_received)
 
@@ -33,16 +37,17 @@ func _ready() -> void:
 	_timer.start()
 
 func _check_for_update() -> void:
-	if _http == null or _http.get_http_client_status() != HTTPClient.STATUS_DISCONNECTED:
+	if _http == null or _request_in_flight or _notice_shown:
 		return
-
+	_request_in_flight = true
 	var error := _http.request(
 		MANIFEST_URL,
-		PackedStringArray(["Cache-Control: no-cache"]),
+		PackedStringArray(["Cache-Control: no-cache", "Pragma: no-cache"]),
 		HTTPClient.METHOD_GET
 	)
 	if error != OK:
-		push_warning("GOOD AND EVIL update check could not start: %s" % error_string(error))
+		_request_in_flight = false
+		push_warning("GOOD AND EVIL updater: request could not start: %s" % error_string(error))
 
 func _on_manifest_received(
 	result: int,
@@ -50,23 +55,37 @@ func _on_manifest_received(
 	_headers: PackedStringArray,
 	body: PackedByteArray
 ) -> void:
-	if result != HTTPRequest.RESULT_SUCCESS or response_code != 200:
+	_request_in_flight = false
+	if result != HTTPRequest.RESULT_SUCCESS:
+		push_warning("GOOD AND EVIL updater: manifest network request failed (result %d)." % result)
+		return
+	if response_code != 200:
+		push_warning("GOOD AND EVIL updater: manifest returned HTTP %d." % response_code)
 		return
 
 	var parsed: Variant = JSON.parse_string(body.get_string_from_utf8())
 	if typeof(parsed) != TYPE_DICTIONARY:
+		push_warning("GOOD AND EVIL updater: manifest is not a valid JSON object.")
+		return
+
+	if not parsed.has("version_code") or not parsed.has("version_name") or not parsed.has("download_url"):
+		push_warning("GOOD AND EVIL updater: manifest is missing required fields.")
 		return
 
 	var latest_code := int(parsed.get("version_code", 0))
-	if latest_code <= _current_version_code or _notice_shown:
+	if latest_code <= 0:
+		push_warning("GOOD AND EVIL updater: manifest version_code is invalid.")
+		return
+	if latest_code <= _current_version_code:
+		return
+
+	var download_url := str(parsed.get("download_url", ""))
+	if not download_url.begins_with(RELEASE_URL_PREFIX):
+		push_warning("GOOD AND EVIL updater: refusing an untrusted download URL.")
 		return
 
 	var version_name := str(parsed.get("version_name", "New version"))
 	var release_notes := str(parsed.get("release_notes", "Performance and gameplay improvements."))
-	var download_url := str(parsed.get("download_url", ""))
-	if not download_url.begins_with("https://github.com/oraclesofgod/GOOD-AND-EVIL/releases/"):
-		return
-
 	_notice_shown = true
 	_show_update_notice(version_name, release_notes, download_url)
 
@@ -135,8 +154,8 @@ func _show_update_notice(version_name: String, release_notes: String, download_u
 	actions.add_child(later)
 
 	var update := Button.new()
-	update.text = "Get update"
-	update.custom_minimum_size = Vector2(144, 48)
+	update.text = "Download update"
+	update.custom_minimum_size = Vector2(160, 48)
 	update.pressed.connect(func() -> void:
 		OS.shell_open(download_url)
 		layer.queue_free()
