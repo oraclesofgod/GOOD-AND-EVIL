@@ -15,7 +15,7 @@ This reset does not erase history. It separates experimental work from the produ
 1. Freeze `prototypes/threejs/` and `prototypes/godot/`. They remain available for reference, but no new production features are to be added there.
 2. Freeze `production/rebuild-foundation` as historical work. Do not use it as the active work branch.
 3. Keep `game/` on this reset branch as a candidate native project only. Its code may be salvaged after review; its current visuals are not approved.
-4. Disable the previous CI workflow that generated the district from `build_golden_hour_district.py`. That generator creates a blockout-style environment and is not an approved final-art pipeline.
+4. The obsolete primitive blockout generator and its frozen marker have been removed from the active branch. The current authored-district pipeline is `game/tools/build_first_district.py`.
 5. Preserve source assets, branches, and commit history needed for provenance and rollback. Remove obsolete runtime prototypes from the active branch rather than keeping them beside the production game.
 
 ## What the repository audit actually found
