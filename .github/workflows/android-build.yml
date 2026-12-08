@@ -63,7 +63,7 @@ jobs:
 
       - name: Install Android build tools
         run: |
-          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0" "cmdline-tools;latest" "cmake;3.10.2.4988404" "ndk;23.2.8568313"
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0" "cmdline-tools;latest"
           yes | sdkmanager --licenses
 
       - name: Set up Gradle for the native Android installer plugin
