@@ -26,7 +26,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: android-apk-${{ github.ref }}
@@ -165,6 +165,15 @@ jobs:
           path: build/android-export.log
           if-no-files-found: ignore
           retention-days: 7
+
+      - name: Publish direct APK download
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-apk-v4-${{ github.run_number }}
+          name: GOOD AND EVIL Android APK v4 (build ${{ github.run_number }})
+          files: build/GOOD_AND_EVIL.apk
+          generate_release_notes: false
+          make_latest: false
 
       - name: Upload installable Android APK
         uses: actions/upload-artifact@v4
