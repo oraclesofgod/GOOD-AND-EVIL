@@ -2,7 +2,7 @@
 
 Status: **CANDIDATE — NOT VISUALLY APPROVED**
 
-This directory contains the clean Godot candidate carried into the production visual reset. It is not yet the accepted production foundation and it is not a completed playable district.
+This directory contains the current Godot native game project. It is the active implementation, but its visual and gameplay acceptance gates are still open.
 
 ## What exists
 
@@ -10,8 +10,8 @@ This directory contains the clean Godot candidate carried into the production vi
 - Third-person character controller and shoulder-camera rig.
 - Mobile joystick, camera-look, run and jump input scenes.
 - Interaction prompt, mission director, objective HUD and local save service.
-- A GLB visual loader designed to receive a separately approved rigged character.
-- A district loader designed to receive a separately approved authored environment.
+- A GLB visual loader with desktop and mobile protagonist assets present, pending visual and animation approval.
+- A district loader with desktop and mobile Golden Hour District GLBs and matching collision manifests present, pending in-game visual and device approval.
 
 These are candidate systems. They still require import, runtime, gameplay and Android verification.
 
@@ -24,11 +24,11 @@ These are candidate systems. They still require import, runtime, gameplay and An
 - A verified Android package or Pixel 6a performance result.
 - A complete playable narrative encounter.
 
-The current hero GLBs remain **pending**. The district runtime GLBs are not present. A missing model intentionally leaves the visual root empty; the physics capsule is collision only and must never be shown as the protagonist.
+The current hero GLBs remain **pending visual and animation approval**. The district GLBs are present and structurally validated, but the running environment has not passed visual or physical-device acceptance. A missing hero model intentionally leaves the visual root empty; the physics capsule is collision only and must never be shown as the protagonist.
 
 ## Frozen material
 
-- The earlier engine-feasibility workflow is archived on this branch; it must not build or publish the old prototype.
+- The former browser-based and legacy Godot prototypes have been removed from the active branch. The native Godot project is the sole active game runtime.
 
 ## Development rule
 
