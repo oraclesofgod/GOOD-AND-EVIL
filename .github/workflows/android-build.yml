@@ -9,6 +9,7 @@ on:
       - "fix/in-app-update-detector-integration"
       - "fix/reliable-in-app-updater"
       - "feature/mandatory-in-app-updater"
+      - "fix/android-fileprovider-mobile-validation"
     tags:
       - "v*"
     paths:
