@@ -48,19 +48,13 @@ jobs:
           /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --editor --path . --quit
           /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --path . --script res://tests/foundation_smoke_test.gd
 
-      - name: Configure Web export preset for mobile preview
+      - name: Add temporary Web export preset
         working-directory: source/game
         run: |
           set -euo pipefail
-          python3 - <<'PY'
-          from pathlib import Path
-          import re
+          cat >> export_presets.cfg <<'PRESET'
 
-          path = Path("export_presets.cfg")
-          config = path.read_text() if path.exists() else ""
-          if "[preset.2]" not in config:
-              config += '\n'
-          section = '''[preset.2]
+          [preset.1]
           name="Web Preview"
           platform="Web"
           runnable=true
@@ -75,7 +69,7 @@ jobs:
           encrypt_pck=false
           encrypt_directory=false
 
-          [preset.2.options]
+          [preset.1.options]
           custom_template/debug=""
           custom_template/release=""
           variant/extensions_support=false
@@ -91,21 +85,7 @@ jobs:
           progressive_web_app/offline_page=""
           progressive_web_app/display=1
           progressive_web_app/orientation=0
-          progressive_web_app/icon_144x144=""
-          progressive_web_app/icon_180x180=""
-          progressive_web_app/icon_512x512=""
-          progressive_web_app/background_color=Color(0, 0, 0, 1)
-          '''
-          if "[preset.2]" in config:
-              config = re.sub(r'(?ms)^\[preset\.2\]\n.*?(?=^\[preset\.2\.options\])', section.split('[preset.2.options]')[0], config)
-              if "[preset.2.options]" in config:
-                  config = re.sub(r'(?ms)^\[preset\.2\.options\]\n.*?(?=^\[preset\.3\]|\Z)', section.split('[preset.2.options]\n',1)[1], config)
-              else:
-                  config += section.split('[preset.2.options]\n',1)[1]
-          else:
-              config += section
-          path.write_text(config)
-          PY
+          PRESET
 
       - name: Export recovered Web build
         working-directory: source/game
