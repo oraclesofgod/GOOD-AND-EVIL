@@ -18,7 +18,8 @@ class GoodAndEvilInstallerPlugin(godot: Godot) : GodotPlugin(godot) {
 
     @UsedByGodot
     fun getNetworkStatus(): String {
-        val manager = activity.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+        val host = activity ?: return "Network status unavailable"
+        val manager = host.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
         val network = manager.activeNetwork ?: return "Offline"
         val capabilities = manager.getNetworkCapabilities(network) ?: return "Offline"
         val transport = when {
@@ -31,43 +32,49 @@ class GoodAndEvilInstallerPlugin(godot: Godot) : GodotPlugin(godot) {
     }
 
     @UsedByGodot
-    fun canInstallPackages(): Boolean =
-        Build.VERSION.SDK_INT < Build.VERSION_CODES.O ||
-            activity.packageManager.canRequestPackageInstalls()
+    fun canInstallPackages(): Boolean {
+        val host = activity ?: return false
+        return Build.VERSION.SDK_INT < Build.VERSION_CODES.O ||
+            host.packageManager.canRequestPackageInstalls()
+    }
 
     @UsedByGodot
     fun openInstallPermissionSettings() {
+        val host = activity ?: return
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            runOnHostThread {
+            host.runOnUiThread {
                 val intent = Intent(
                     Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                    Uri.parse("package:${activity.packageName}")
+                    Uri.parse("package:${host.packageName}")
                 )
-                activity.startActivity(intent)
+                host.startActivity(intent)
             }
         }
     }
 
     @UsedByGodot
     fun installApk(absolutePath: String): Boolean {
+        val host = activity ?: return false
         val apk = File(absolutePath)
         if (!apk.exists() || !apk.isFile || apk.length() <= 0L) return false
-        if (!canInstallPackages()) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+            !host.packageManager.canRequestPackageInstalls()
+        ) {
             openInstallPermissionSettings()
             return false
         }
         val uri = FileProvider.getUriForFile(
-            activity,
-            "${activity.packageName}.fileprovider",
+            host,
+            "${host.packageName}.fileprovider",
             apk
         )
-        runOnHostThread {
+        host.runOnUiThread {
             val intent = Intent(Intent.ACTION_VIEW).apply {
                 setDataAndType(uri, "application/vnd.android.package-archive")
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
-            activity.startActivity(intent)
+            host.startActivity(intent)
         }
         return true
     }
