@@ -52,7 +52,7 @@ These sources are not automatically approved for the hero or premium close-up en
 - Never accept a lower-quality substitute simply to make the build run.
 
 ## Asset retirement policy
-- prototypes/threejs/ and prototypes/godot/ remain archived references only.
-- Nothing from those folders is mounted into the new runtime.
-- Do not delete historical source files during this rebuild. First prove they are unused, then mark them archived or remove them in a separate reviewed cleanup. This preserves rollback and useful reference material.
+- The former browser and legacy Godot prototypes have been removed from the active branch after confirming they are not runtime dependencies.
+- Their commit history remains available for recovery; neither prototype is mounted by the native game.
+- Preserve production source assets and provenance. Retire obsolete generators and experiments from the active branch rather than keeping them beside the runtime project.
 - New assets enter the clean game/assets/ tree only after review and approval.
