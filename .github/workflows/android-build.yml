@@ -161,6 +161,18 @@ jobs:
           "$BUILD_TOOLS/aapt" dump badging "$APK" | tee "$GITHUB_WORKSPACE/build/android-badging.txt"
           grep -q "package: name='com.elohims.goodandevil'" "$GITHUB_WORKSPACE/build/android-badging.txt"
 
+      - name: Verify merged Android installer manifest
+        run: |
+          set -euo pipefail
+          APK="$GITHUB_WORKSPACE/build/GOOD_AND_EVIL.apk"
+          APKANALYZER="$(find "$ANDROID_HOME/cmdline-tools" -path '*/bin/apkanalyzer' -type f | sort -V | tail -n 1)"
+          test -x "$APKANALYZER"
+          "$APKANALYZER" manifest print "$APK" > "$GITHUB_WORKSPACE/build/android-merged-manifest.xml"
+          grep -q 'androidx.core.content.FileProvider' "$GITHUB_WORKSPACE/build/android-merged-manifest.xml"
+          grep -q 'com.elohims.goodandevil.fileprovider' "$GITHUB_WORKSPACE/build/android-merged-manifest.xml"
+          grep -q 'good_and_evil_file_paths' "$GITHUB_WORKSPACE/build/android-merged-manifest.xml"
+          echo "Verified FileProvider class, authority and resource in the final APK manifest."
+
       - name: Preserve Android export diagnostics
         if: always()
         uses: actions/upload-artifact@v4
