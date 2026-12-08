@@ -14,6 +14,9 @@ import org.godotengine.godot.plugin.UsedByGodot
 import java.io.File
 
 class GoodAndEvilInstallerPlugin(godot: Godot) : GodotPlugin(godot) {
+    @Volatile
+    private var lastInstallError: String = ""
+
     override fun getPluginName(): String = "GoodAndEvilInstaller"
 
     @UsedByGodot
@@ -39,43 +42,68 @@ class GoodAndEvilInstallerPlugin(godot: Godot) : GodotPlugin(godot) {
     }
 
     @UsedByGodot
+    fun getLastInstallError(): String = lastInstallError
+
+    @UsedByGodot
     fun openInstallPermissionSettings() {
         val host = activity ?: return
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             host.runOnUiThread {
-                val intent = Intent(
-                    Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                    Uri.parse("package:${host.packageName}")
-                )
-                host.startActivity(intent)
+                try {
+                    val intent = Intent(
+                        Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                        Uri.parse("package:${host.packageName}")
+                    )
+                    host.startActivity(intent)
+                } catch (error: Exception) {
+                    lastInstallError = "Could not open install permission settings: ${error.javaClass.simpleName}: ${error.message}"
+                }
             }
         }
     }
 
     @UsedByGodot
     fun installApk(absolutePath: String): Boolean {
-        val host = activity ?: return false
+        lastInstallError = ""
+        val host = activity ?: run {
+            lastInstallError = "Android activity is unavailable."
+            return false
+        }
         val apk = File(absolutePath)
-        if (!apk.exists() || !apk.isFile || apk.length() <= 0L) return false
+        if (!apk.exists() || !apk.isFile || apk.length() <= 0L) {
+            lastInstallError = "Downloaded APK is missing or empty: $absolutePath"
+            return false
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
             !host.packageManager.canRequestPackageInstalls()
         ) {
+            lastInstallError = "This app has not been granted permission to install packages."
             openInstallPermissionSettings()
             return false
         }
-        val uri = FileProvider.getUriForFile(
-            host,
-            "${host.packageName}.fileprovider",
-            apk
-        )
-        host.runOnUiThread {
-            val intent = Intent(Intent.ACTION_VIEW).apply {
-                setDataAndType(uri, "application/vnd.android.package-archive")
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+
+        return try {
+            val uri = FileProvider.getUriForFile(
+                host,
+                "${host.packageName}.fileprovider",
+                apk
+            )
+            host.runOnUiThread {
+                try {
+                    val intent = Intent(Intent.ACTION_VIEW).apply {
+                        setDataAndType(uri, "application/vnd.android.package-archive")
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }
+                    host.startActivity(intent)
+                } catch (error: Exception) {
+                    lastInstallError = "Android installer could not be opened: ${error.javaClass.simpleName}: ${error.message}"
+                }
             }
-            host.startActivity(intent)
+            true
+        } catch (error: Exception) {
+            lastInstallError = "Could not prepare APK for installation: ${error.javaClass.simpleName}: ${error.message}"
+            false
         }
-        return true
     }
 }
