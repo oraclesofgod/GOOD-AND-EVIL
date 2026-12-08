@@ -2,8 +2,7 @@ extends Node3D
 class_name GoodAndEvilGameRoot
 
 ## Clean production entry point.
-## Final hero, world, camera and HUD are loaded as authored scenes;
-## no legacy prototype nodes or primitive fallback characters are instantiated.
+## Gameplay is not instantiated until the Android update gate grants access.
 
 @export var hero_scene: PackedScene
 @export var world_scene: PackedScene = preload("res://scenes/world.tscn")
@@ -13,11 +12,18 @@ class_name GoodAndEvilGameRoot
 @onready var hero_anchor: Marker3D = %HeroAnchor
 @onready var presentation_anchor: Marker3D = %PresentationAnchor
 
+var _gameplay_started := false
+
 func _ready() -> void:
 	var update_checker := GoodAndEvilUpdateChecker.new()
 	update_checker.name = "UpdateChecker"
+	update_checker.access_granted.connect(_start_gameplay, CONNECT_ONE_SHOT)
 	add_child(update_checker)
 
+func _start_gameplay() -> void:
+	if _gameplay_started:
+		return
+	_gameplay_started = true
 	var director := GoodAndEvilMissionDirector.new()
 	director.name = "MissionDirector"
 	director.add_to_group("mission_director")
