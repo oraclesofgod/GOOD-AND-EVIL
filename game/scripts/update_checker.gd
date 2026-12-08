@@ -33,6 +33,18 @@ var _downloaded_bytes := 0
 var _download_size := 0
 var _downloading := false
 var _access_resolved := false
+var _install_launch_pending := false
+var _install_poll_timer: Timer
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_RESUMED and _install_launch_pending:
+		_install_launch_pending = false
+		if _install_poll_timer:
+			_install_poll_timer.stop()
+		_action_button.disabled = false
+		_action_button.text = "CHECK INSTALLATION / RETRY"
+		_status_label.text = "RETURNED FROM ANDROID INSTALLER"
+		_details_label.text = "If Android completed the update, the game will restart with the new version. If you cancelled installation, you can retry."
 
 func _ready() -> void:
 	if OS.get_name() != "Android":
@@ -219,6 +231,33 @@ func _launch_android_installer() -> void:
 			install_error = str(installer.getLastInstallError())
 		_details_label.text = "Android could not open the installer. %s" % (install_error if not install_error.is_empty() else "Check installation permission and retry.")
 		_action_button.text = "RETRY INSTALLATION"
+		return
+	# installApk posts startActivity to Android UI thread, so true means queued,
+	# not that the system installer has definitely opened. Watch for async errors
+	# and restore the retry action if the player returns from Android installer.
+	_install_launch_pending = true
+	if _install_poll_timer == null:
+		_install_poll_timer = Timer.new()
+		_install_poll_timer.wait_time = 0.5
+		_install_poll_timer.timeout.connect(_poll_installer_error)
+		add_child(_install_poll_timer)
+	_install_poll_timer.start()
+
+func _poll_installer_error() -> void:
+	if not _install_launch_pending or not Engine.has_singleton("GoodAndEvilInstaller"):
+		return
+	var installer: Object = Engine.get_singleton("GoodAndEvilInstaller")
+	if not installer.has_method("getLastInstallError"):
+		return
+	var install_error := str(installer.getLastInstallError())
+	if install_error.is_empty():
+		return
+	_install_launch_pending = false
+	_install_poll_timer.stop()
+	_action_button.disabled = false
+	_action_button.text = "RETRY INSTALLATION"
+	_status_label.text = "INSTALLATION COULD NOT START"
+	_details_label.text = "Android could not open the installer. %s" % install_error
 
 func _download_failed(message: String) -> void:
 	_downloading = false
