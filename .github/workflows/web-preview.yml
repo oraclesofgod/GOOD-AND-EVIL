@@ -56,7 +56,7 @@ jobs:
 
           path = Path("game/export_presets.cfg")
           config = path.read_text()
-          pattern = r'(?ms)^\\[preset\\.2\\]\\n.*?(?=^\\[preset\\.2\\.options\\])'
+          pattern = r'(?ms)^\[preset\.2\]\n.*?(?=^\[preset\.2\.options\])'
           match = re.search(pattern, config)
           if not match:
               raise SystemExit("Web Preview export preset was not found")
