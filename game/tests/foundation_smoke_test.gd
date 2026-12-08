@@ -22,7 +22,6 @@ const REQUIRED_SCRIPTS := [
 	"res://scripts/mobile_joystick.gd",
 	"res://scripts/objective_hud.gd",
 	"res://scripts/save_service.gd",
-	"res://scripts/update_checker.gd",
 	"res://scripts/resource_update_manager.gd",
 	"res://scripts/world_checkpoint.gd",
 	"res://scripts/world_collectible.gd",
@@ -37,6 +36,12 @@ func _initialize() -> void:
 
 func _run_test() -> void:
 	var errors: Array[String] = []
+
+	# The resource-pack updater is the single supported in-app update path.
+	if not ProjectSettings.has_setting("autoload/ResourceUpdateManager"):
+		errors.append("ResourceUpdateManager autoload is not registered")
+	elif str(ProjectSettings.get_setting("autoload/ResourceUpdateManager")) != "*res://scripts/resource_update_manager.gd":
+		errors.append("ResourceUpdateManager autoload points to an unexpected script")
 
 	for scene_path in REQUIRED_SCENES:
 		var packed := load(scene_path) as PackedScene
