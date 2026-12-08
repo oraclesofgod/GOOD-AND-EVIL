@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - "production/visual-foundation-reset"
+      - "upgrade/mobile-first-control-foundation"
     paths:
       - "game/assets/hero/*.glb"
       - "game/assets/world/golden_hour_district/*.glb"
@@ -32,22 +33,13 @@ jobs:
       - name: Check out game source
         uses: actions/checkout@v4
         with:
-          ref: production/visual-foundation-reset
+          ref: ${{ github.ref }}
 
-      - name: Wait for generated hero and district assets
+      - name: Verify mobile runtime assets on selected branch
         run: |
-          for attempt in $(seq 1 25); do
-            git fetch origin production/visual-foundation-reset
-            git reset --hard FETCH_HEAD
-            if test -s game/assets/hero/good_and_evil_hero_mobile.glb && test -s game/assets/world/golden_hour_district/district_mobile.glb; then
-              echo "Both mobile runtime assets are present."
-              exit 0
-            fi
-            echo "Waiting for protagonist and district generation ($attempt/25)..."
-            sleep 60
-          done
-          echo "Required production assets were not generated in time." >&2
-          exit 1
+          test -s game/assets/hero/good_and_evil_hero_mobile.glb
+          test -s game/assets/world/golden_hour_district/district_mobile.glb
+          echo "Mobile protagonist and district assets are present on ${GITHUB_REF_NAME}."
 
       - name: Set up Java 17
         uses: actions/setup-java@v4

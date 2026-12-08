@@ -40,6 +40,8 @@ func _load_approved_model() -> void:
 		push_error("Hero GLB contains no AnimationPlayer. Export a rigged character with animations.")
 		return
 	_index_clips()
+	_configure_locomotion_loops()
+	_animation_player.stop()
 	_animation_player.animation_finished.connect(_on_animation_finished)
 	if _clips.is_empty():
 		push_error("Hero GLB has no recognized core clips. Required: idle, walk, run and wave.")
@@ -61,7 +63,11 @@ func _index_clips() -> void:
 	_clips.clear()
 	for clip_name in _animation_player.get_animation_list():
 		var normalized := String(clip_name).to_lower().replace("-", "_").replace(" ", "_")
-		if normalized.contains("idle") and not _clips.has("idle"):
+		if normalized == "idle" and not _clips.has("idle"):
+			_clips["idle"] = clip_name
+		elif normalized.contains("crouch") and normalized.contains("idle") and not _clips.has("crouch_idle"):
+			_clips["crouch_idle"] = clip_name
+		elif normalized.contains("idle") and not _clips.has("idle"):
 			_clips["idle"] = clip_name
 		elif normalized.contains("walk") and not _clips.has("walk"):
 			_clips["walk"] = clip_name
@@ -89,6 +95,22 @@ func _index_clips() -> void:
 			_clips["pickup"] = clip_name
 		elif normalized.contains("sit") and not _clips.has("sit"):
 			_clips["sit"] = clip_name
+
+func _configure_locomotion_loops() -> void:
+	# Imported glTF clips do not reliably carry loop intent. Without explicit
+	# looping, an idle/walk/run clip can stop on its final pose and leave the
+	# character frozen in a bent or crouched posture.
+	for action in ["idle", "crouch_idle", "walk", "run", "fall"]:
+		if not _clips.has(action):
+			continue
+		var animation := _animation_player.get_animation(_clips[action])
+		if animation != null:
+			animation.loop_mode = Animation.LOOP_LINEAR
+	if _clips.has("jump"):
+		var jump_animation := _animation_player.get_animation(_clips["jump"])
+		if jump_animation != null:
+			jump_animation.loop_mode = Animation.LOOP_NONE
+
 
 func set_motion_state(planar_speed: float, grounded: bool, vertical_speed: float, running: bool) -> void:
 	if _animation_player == null or _social_action_locked:
