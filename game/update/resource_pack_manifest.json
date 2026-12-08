@@ -1,6 +1,6 @@
 {
-  "patch_version": 0,
-  "release_notes": "No district resource patch has been published yet.",
-  "download_url": "",
-  "sha256": ""
+  "patch_version": 1,
+  "release_notes": "Restores the mobile Golden Hour District buildings and environment assets.",
+  "download_url": "https://github.com/oraclesofgod/GOOD-AND-EVIL/releases/download/district-patch-v1/district_patch.pck",
+  "sha256": "ea1bf314c91d731215e47ae0ade95293a2d5a5bef220865aa556b3b39067d0fa"
 }
