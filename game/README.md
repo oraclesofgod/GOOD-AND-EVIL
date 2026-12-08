@@ -29,7 +29,6 @@ The current hero GLBs remain **pending**. The district runtime GLBs are not pres
 ## Frozen material
 
 - `game/tools/build_golden_hour_district.py` is a historical blockout generator. It uses primitive geometry to assemble a district and is not approved for final art.
-- `prototypes/threejs/` and `prototypes/godot/` are frozen historical experiments.
 - The earlier engine-feasibility workflow is archived on this branch; it must not build or publish the old prototype.
 
 ## Development rule
