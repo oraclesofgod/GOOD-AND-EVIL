@@ -1,11 +1,10 @@
 ; GOOD AND EVIL — clean production project
-; This is a new project root. The prototypes/ directory is retained only for reference.
+; Native Godot game project. Legacy browser prototypes are retired.
 config_version=5
 
 [application]
 config/name="GOOD AND EVIL"
 config/description="A third-person narrative simulation about choices and consequence."
-config/update_version_code=3
 config/icon="res://assets/branding/good_and_evil_icon.svg"
 run/main_scene="res://scenes/game_root.tscn"
 config/features=PackedStringArray("4.4", "GL Compatibility")
