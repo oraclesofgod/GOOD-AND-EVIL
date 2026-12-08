@@ -1,7 +1,7 @@
 {
   "schema_version": 3,
   "project": "GOOD AND EVIL",
-  "runtime": "Godot 4.4+ candidate; pending engine acceptance",
+  "runtime": "Godot 4.4.1 native project; Android-first delivery",
   "preferred_scene_format": "glTF 2.0 binary (.glb)",
   "assets": [
     {
@@ -29,7 +29,7 @@
       "category": "environment",
       "runtime_path": "res://assets/world/golden_hour_district/district.glb",
       "mobile_runtime_path": "res://assets/world/golden_hour_district/district_mobile.glb",
-      "status": "blocked_replacement_required",
+      "status": "pending_visual_and_device_review",
       "required": true,
       "license_record": "res://assets/world/golden_hour_district/LICENSE.md",
       "acceptance": [
