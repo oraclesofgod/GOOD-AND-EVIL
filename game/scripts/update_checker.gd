@@ -1,163 +1,297 @@
 extends Node
 class_name GoodAndEvilUpdateChecker
 
-## Detects published Android builds and presents an explicit update prompt.
-## The current hand-off opens the release URL; Android's package installer
-## still requires user confirmation. This is not a silent/self-installing updater.
+## Mandatory Android updater. The game world is not created until access is granted.
+signal access_granted
 
 const MANIFEST_URL := "https://raw.githubusercontent.com/oraclesofgod/GOOD-AND-EVIL/main/game/update/update_manifest.json"
-const STARTUP_DELAY_SECONDS := 8.0
-const CHECK_INTERVAL_SECONDS := 21600.0
-const REQUEST_TIMEOUT_SECONDS := 20.0
-const RELEASE_URL_PREFIX := "https://github.com/oraclesofgod/GOOD-AND-EVIL/releases/"
+const RELEASE_URL_PREFIX := "https://github.com/oraclesofgod/GOOD-AND-EVIL/releases/download/"
+const REQUEST_TIMEOUT := 60.0
+const DOWNLOAD_PATH := "user://updates/GOOD_AND_EVIL.apk"
 
-var _http: HTTPRequest
-var _timer: Timer
-var _notice_shown := false
-var _request_in_flight := false
-var _current_version_code: int = int(ProjectSettings.get_setting("application/config/update_version_code", 0))
+var _manifest_request: HTTPRequest
+var _download_request: HTTPRequest
+var _progress_timer: Timer
+var _panel_layer: CanvasLayer
+var _status_label: Label
+var _details_label: Label
+var _progress: ProgressBar
+var _speed_label: Label
+var _data_label: Label
+var _network_label: Label
+var _action_button: Button
+var _latest_code := 0
+var _latest_name := ""
+var _download_url := ""
+var _expected_sha256 := ""
+var _expected_size := 0
+var _mandatory := false
+var _download_started_at := 0
+var _last_sample_bytes := 0
+var _last_sample_msec := 0
+var _downloaded_bytes := 0
+var _download_size := 0
+var _downloading := false
+var _access_resolved := false
 
 func _ready() -> void:
 	if OS.get_name() != "Android":
+		_grant_access()
 		return
 
-	_http = HTTPRequest.new()
-	_http.timeout = REQUEST_TIMEOUT_SECONDS
-	_http.use_threads = true
-	add_child(_http)
-	_http.request_completed.connect(_on_manifest_received)
-
-	_timer = Timer.new()
-	_timer.wait_time = CHECK_INTERVAL_SECONDS
-	_timer.one_shot = false
-	add_child(_timer)
-	_timer.timeout.connect(_check_for_update)
-
-	get_tree().create_timer(STARTUP_DELAY_SECONDS).timeout.connect(_check_for_update)
-	_timer.start()
-
-func _check_for_update() -> void:
-	if _http == null or _request_in_flight or _notice_shown:
-		return
-	_request_in_flight = true
-	var error := _http.request(
+	_manifest_request = HTTPRequest.new()
+	_manifest_request.timeout = REQUEST_TIMEOUT
+	_manifest_request.use_threads = true
+	add_child(_manifest_request)
+	_manifest_request.request_completed.connect(_on_manifest_received)
+	_show_panel("Checking for updates", "Checking whether this version is still supported.")
+	_status_label.text = "CHECKING FOR UPDATES"
+	var err := _manifest_request.request(
 		MANIFEST_URL,
 		PackedStringArray(["Cache-Control: no-cache", "Pragma: no-cache"]),
 		HTTPClient.METHOD_GET
 	)
-	if error != OK:
-		_request_in_flight = false
-		push_warning("GOOD AND EVIL updater: request could not start: %s" % error_string(error))
+	if err != OK:
+		_manifest_unavailable("Could not start the update check.")
 
-func _on_manifest_received(
-	result: int,
-	response_code: int,
-	_headers: PackedStringArray,
-	body: PackedByteArray
-) -> void:
-	_request_in_flight = false
-	if result != HTTPRequest.RESULT_SUCCESS:
-		push_warning("GOOD AND EVIL updater: manifest network request failed (result %d)." % result)
+func _on_manifest_received(result: int, response_code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
+	if result != HTTPRequest.RESULT_SUCCESS or response_code != 200:
+		_manifest_unavailable("Update service is temporarily unreachable. Check your connection and retry.")
 		return
-	if response_code != 200:
-		push_warning("GOOD AND EVIL updater: manifest returned HTTP %d." % response_code)
+	var data: Variant = JSON.parse_string(body.get_string_from_utf8())
+	if typeof(data) != TYPE_DICTIONARY:
+		_manifest_unavailable("The update information could not be read.")
 		return
+	_latest_code = int(data.get("version_code", 0))
+	_latest_name = str(data.get("version_name", ""))
+	_download_url = str(data.get("download_url", ""))
+	_expected_sha256 = str(data.get("sha256", "")).to_lower()
+	_expected_size = int(data.get("file_size_bytes", 0))
+	_mandatory = bool(data.get("mandatory", false))
 
-	var parsed: Variant = JSON.parse_string(body.get_string_from_utf8())
-	if typeof(parsed) != TYPE_DICTIONARY:
-		push_warning("GOOD AND EVIL updater: manifest is not a valid JSON object.")
+	if _latest_code <= 0 or _latest_name.is_empty():
+		_manifest_unavailable("The update information is incomplete.")
 		return
-
-	if not parsed.has("version_code") or not parsed.has("version_name") or not parsed.has("download_url"):
-		push_warning("GOOD AND EVIL updater: manifest is missing required fields.")
+	var installed_code := int(ProjectSettings.get_setting("application/config/update_version_code", 0))
+	if _latest_code <= installed_code:
+		_grant_access()
 		return
-
-	var latest_code := int(parsed.get("version_code", 0))
-	if latest_code <= 0:
-		push_warning("GOOD AND EVIL updater: manifest version_code is invalid.")
+	if not _download_url.begins_with(RELEASE_URL_PREFIX):
+		_manifest_unavailable("The update source failed security validation.")
 		return
-	if latest_code <= _current_version_code:
+	if _expected_sha256.length() != 64 or _expected_size <= 0:
+		_manifest_unavailable("The update package is missing its integrity information.")
 		return
+	_show_panel("Update required", "Version %s is available. You must install this update before continuing." % _latest_name)
+	_status_label.text = "UPDATE REQUIRED"
+	_action_button.text = "UPDATE NOW"
+	_action_button.pressed.connect(_begin_download)
 
-	var download_url := str(parsed.get("download_url", ""))
-	if not download_url.begins_with(RELEASE_URL_PREFIX):
-		push_warning("GOOD AND EVIL updater: refusing an untrusted download URL.")
+func _manifest_unavailable(message: String) -> void:
+	_show_panel("Unable to check for updates", message)
+	_status_label.text = "CONNECTION REQUIRED"
+	_action_button.text = "RETRY"
+	if not _action_button.pressed.is_connected(_retry_manifest):
+		_action_button.pressed.connect(_retry_manifest)
+	# Fail closed on Android: an old client cannot bypass a mandatory version gate.
+
+func _retry_manifest() -> void:
+	_action_button.disabled = true
+	_status_label.text = "CHECKING..."
+	var err := _manifest_request.request(MANIFEST_URL, PackedStringArray(["Cache-Control: no-cache", "Pragma: no-cache"]), HTTPClient.METHOD_GET)
+	if err != OK:
+		_action_button.disabled = false
+		_manifest_unavailable("Could not start the update check.")
+
+func _begin_download() -> void:
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("user://updates"))
+	if FileAccess.file_exists(DOWNLOAD_PATH):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(DOWNLOAD_PATH))
+	_download_request = HTTPRequest.new()
+	_download_request.timeout = 0.0
+	_download_request.use_threads = true
+	_download_request.download_file = DOWNLOAD_PATH
+	add_child(_download_request)
+	_download_request.request_completed.connect(_on_download_completed)
+	_downloading = true
+	_downloaded_bytes = 0
+	_download_size = _expected_size
+	_last_sample_bytes = 0
+	_last_sample_msec = Time.get_ticks_msec()
+	_status_label.text = "DOWNLOADING UPDATE"
+	_details_label.text = "Downloading version %s. Keep the app open." % _latest_name
+	_action_button.disabled = true
+	_action_button.text = "DOWNLOADING..."
+	_progress.value = 0
+	_progress_timer = Timer.new()
+	_progress_timer.wait_time = 0.5
+	_progress_timer.timeout.connect(_refresh_download_progress)
+	add_child(_progress_timer)
+	_progress_timer.start()
+	var err := _download_request.request(_download_url, PackedStringArray(["Cache-Control: no-cache"]), HTTPClient.METHOD_GET)
+	if err != OK:
+		_download_failed("The download could not be started.")
+
+func _refresh_download_progress() -> void:
+	if not _downloading or _download_request == null:
 		return
+	_downloaded_bytes = _download_request.get_downloaded_bytes()
+	var body_size := _download_request.get_body_size()
+	if body_size > 0:
+		_download_size = body_size
+	var now := Time.get_ticks_msec()
+	var elapsed := maxf(0.001, float(now - _last_sample_msec) / 1000.0)
+	var speed := maxf(0.0, float(_downloaded_bytes - _last_sample_bytes) / elapsed)
+	_last_sample_bytes = _downloaded_bytes
+	_last_sample_msec = now
+	if _download_size > 0:
+		_progress.value = clampf(float(_downloaded_bytes) / float(_download_size) * 100.0, 0.0, 100.0)
+	_details_label.text = "%s of %s downloaded" % [_format_bytes(_downloaded_bytes), _format_bytes(_expected_size)]
+	_data_label.text = "Data used: %s    Required: %s" % [_format_bytes(_downloaded_bytes), _format_bytes(_expected_size)]
+	_speed_label.text = "Download speed: %s/s" % _format_bytes(int(speed))
+	_network_label.text = "Network: Connected" if speed > 0.0 else "Network: Waiting for data"
 
-	var version_name := str(parsed.get("version_name", "New version"))
-	var release_notes := str(parsed.get("release_notes", "Performance and gameplay improvements."))
-	_notice_shown = true
-	_show_update_notice(version_name, release_notes, download_url)
+func _on_download_completed(result: int, response_code: int, _headers: PackedStringArray, _body: PackedByteArray) -> void:
+	_downloading = false
+	if _progress_timer:
+		_progress_timer.stop()
+	if result != HTTPRequest.RESULT_SUCCESS or response_code != 200:
+		_download_failed("Download interrupted (HTTP %d). Please retry." % response_code)
+		return
+	var path := ProjectSettings.globalize_path(DOWNLOAD_PATH)
+	if not FileAccess.file_exists(DOWNLOAD_PATH):
+		_download_failed("The downloaded package was not saved.")
+		return
+	var file := FileAccess.open(DOWNLOAD_PATH, FileAccess.READ)
+	if file == null or file.get_length() != _expected_size:
+		_download_failed("Package size verification failed.")
+		return
+	file.close()
+	_status_label.text = "VERIFYING UPDATE"
+	_details_label.text = "Checking package integrity..."
+	var actual_hash := FileAccess.get_sha256(path).to_lower()
+	if actual_hash != _expected_sha256:
+		_download_failed("Security check failed. The package hash does not match.")
+		return
+	_progress.value = 100
+	_status_label.text = "READY TO INSTALL"
+	_details_label.text = "Download complete. Android will now request permission to install version %s." % _latest_name
+	_speed_label.text = "Integrity: Verified"
+	_network_label.text = "Download complete"
+	_action_button.disabled = false
+	_action_button.text = "CONTINUE TO INSTALL"
+	_action_button.pressed.connect(_launch_android_installer)
 
-func _show_update_notice(version_name: String, release_notes: String, download_url: String) -> void:
-	var layer := CanvasLayer.new()
-	layer.layer = 100
-	add_child(layer)
+func _launch_android_installer() -> void:
+	if not Engine.has_singleton("GoodAndEvilInstaller"):
+		_status_label.text = "INSTALLER COMPONENT MISSING"
+		_details_label.text = "The native Android installer bridge is not included in this build yet. The game remains locked until the update is installed."
+		_action_button.text = "QUIT GAME"
+		_action_button.pressed.disconnect(_launch_android_installer)
+		_action_button.pressed.connect(func() -> void: get_tree().quit())
+		return
+	_status_label.text = "OPENING ANDROID INSTALLER"
+	_details_label.text = "Approve the Android installation request to continue."
+	_action_button.disabled = true
+	var installer: Object = Engine.get_singleton("GoodAndEvilInstaller")
+	var accepted: bool = bool(installer.install_apk(ProjectSettings.globalize_path(DOWNLOAD_PATH)))
+	if not accepted:
+		_action_button.disabled = false
+		_status_label.text = "INSTALLATION COULD NOT START"
+		_details_label.text = "Android could not open the installer. Retry the installation."
+		_action_button.text = "RETRY INSTALLATION"
 
+func _download_failed(message: String) -> void:
+	_downloading = false
+	if _progress_timer:
+		_progress_timer.stop()
+	_status_label.text = "UPDATE DOWNLOAD FAILED"
+	_details_label.text = message
+	_action_button.disabled = false
+	_action_button.text = "RETRY DOWNLOAD"
+	if not _action_button.pressed.is_connected(_begin_download):
+		_action_button.pressed.connect(_begin_download)
+
+func _show_panel(title_text: String, message: String) -> void:
+	if _panel_layer:
+		_panel_layer.queue_free()
+	_panel_layer = CanvasLayer.new()
+	_panel_layer.layer = 100
+	add_child(_panel_layer)
 	var shade := ColorRect.new()
-	shade.color = Color(0.015, 0.02, 0.03, 0.78)
+	shade.color = Color(0.025, 0.035, 0.05, 0.98)
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	layer.add_child(shade)
-
+	_panel_layer.add_child(shade)
 	var center := CenterContainer.new()
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	layer.add_child(center)
-
+	_panel_layer.add_child(center)
 	var panel := PanelContainer.new()
-	var viewport_width := get_viewport().get_visible_rect().size.x
-	panel.custom_minimum_size = Vector2(maxf(280.0, minf(560.0, viewport_width - 40.0)), 0.0)
+	panel.custom_minimum_size = Vector2(minf(620.0, get_viewport().get_visible_rect().size.x - 36.0), 0)
 	center.add_child(panel)
-
 	var margin := MarginContainer.new()
-	margin.add_theme_constant_override("margin_left", 24)
-	margin.add_theme_constant_override("margin_right", 24)
-	margin.add_theme_constant_override("margin_top", 22)
-	margin.add_theme_constant_override("margin_bottom", 22)
+	margin.add_theme_constant_override("margin_left", 26)
+	margin.add_theme_constant_override("margin_right", 26)
+	margin.add_theme_constant_override("margin_top", 28)
+	margin.add_theme_constant_override("margin_bottom", 28)
 	panel.add_child(margin)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 16)
+	margin.add_child(column)
+	var brand := Label.new()
+	brand.text = "GOOD AND EVIL  /  SYSTEM UPDATE"
+	brand.add_theme_font_size_override("font_size", 12)
+	brand.add_theme_color_override("font_color", Color(0.72, 0.78, 0.86))
+	column.add_child(brand)
+	var heading := Label.new()
+	heading.text = title_text
+	heading.add_theme_font_size_override("font_size", 26)
+	heading.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	column.add_child(heading)
+	_status_label = Label.new()
+	_status_label.text = "PLEASE WAIT"
+	_status_label.add_theme_color_override("font_color", Color(0.82, 0.67, 0.40))
+	column.add_child(_status_label)
+	_details_label = Label.new()
+	_details_label.text = message
+	_details_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	column.add_child(_details_label)
+	_progress = ProgressBar.new()
+	_progress.min_value = 0
+	_progress.max_value = 100
+	_progress.value = 0
+	_progress.show_percentage = true
+	column.add_child(_progress)
+	_data_label = Label.new()
+	_data_label.text = "Data used: 0 B    Required: —"
+	column.add_child(_data_label)
+	_speed_label = Label.new()
+	_speed_label.text = "Download speed: —"
+	column.add_child(_speed_label)
+	_network_label = Label.new()
+	_network_label.text = "Network: Checking"
+	column.add_child(_network_label)
+	_action_button = Button.new()
+	_action_button.custom_minimum_size = Vector2(0, 54)
+	_action_button.text = "PLEASE WAIT"
+	_action_button.disabled = true
+	column.add_child(_action_button)
+	var quit_button := Button.new()
+	quit_button.text = "QUIT GAME"
+	quit_button.flat = true
+	quit_button.pressed.connect(func() -> void: get_tree().quit())
+	column.add_child(quit_button)
 
-	var content := VBoxContainer.new()
-	content.add_theme_constant_override("separation", 14)
-	margin.add_child(content)
+func _grant_access() -> void:
+	if _access_resolved:
+		return
+	_access_resolved = true
+	access_granted.emit()
+	if _panel_layer:
+		_panel_layer.queue_free()
 
-	var eyebrow := Label.new()
-	eyebrow.text = "GOOD AND EVIL  /  UPDATE AVAILABLE"
-	eyebrow.add_theme_color_override("font_color", Color(0.72, 0.78, 0.86))
-	eyebrow.add_theme_font_size_override("font_size", 12)
-	content.add_child(eyebrow)
-
-	var title := Label.new()
-	title.text = "A new version is ready"
-	title.add_theme_font_size_override("font_size", 25)
-	title.add_theme_color_override("font_color", Color(0.96, 0.95, 0.91))
-	content.add_child(title)
-
-	var version := Label.new()
-	version.text = "Version " + version_name
-	version.add_theme_color_override("font_color", Color(0.82, 0.68, 0.43))
-	content.add_child(version)
-
-	var notes := Label.new()
-	notes.text = release_notes
-	notes.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	notes.add_theme_color_override("font_color", Color(0.82, 0.84, 0.87))
-	content.add_child(notes)
-
-	var actions := HBoxContainer.new()
-	actions.alignment = BoxContainer.ALIGNMENT_END
-	actions.add_theme_constant_override("separation", 10)
-	content.add_child(actions)
-
-	var later := Button.new()
-	later.text = "Later"
-	later.custom_minimum_size = Vector2(104, 48)
-	later.pressed.connect(layer.queue_free)
-	actions.add_child(later)
-
-	var update := Button.new()
-	update.text = "Download update"
-	update.custom_minimum_size = Vector2(160, 48)
-	update.pressed.connect(func() -> void:
-		OS.shell_open(download_url)
-		layer.queue_free()
-	)
-	actions.add_child(update)
+func _format_bytes(value: int) -> String:
+	if value < 1024:
+		return "%d B" % value
+	if value < 1024 * 1024:
+		return "%.1f KB" % (float(value) / 1024.0)
+	return "%.1f MB" % (float(value) / (1024.0 * 1024.0))
