@@ -12,6 +12,7 @@ on:
       - "game/assets/world/golden_hour_district/*.glb"
       - "game/assets/world/golden_hour_district/environment.tres"
       - "game/world-source/**"
+      - "!game/world-source/README.md"
       - "game/tools/build_first_district.py"
       - "game/tools/convert_hdr_to_exr.py"
       - ".gitattributes"
