@@ -151,7 +151,10 @@ func _refresh_download_progress() -> void:
 	_details_label.text = "%s of %s downloaded" % [_format_bytes(_downloaded_bytes), _format_bytes(_expected_size)]
 	_data_label.text = "Data used: %s    Required: %s" % [_format_bytes(_downloaded_bytes), _format_bytes(_expected_size)]
 	_speed_label.text = "Download speed: %s/s" % _format_bytes(int(speed))
-	_network_label.text = "Network: Connected" if speed > 0.0 else "Network: Waiting for data"
+	var network_status := "Checking connection"
+	if Engine.has_singleton("GoodAndEvilInstaller"):
+		network_status = str(Engine.get_singleton("GoodAndEvilInstaller").getNetworkStatus())
+	_network_label.text = "Network: %s" % network_status
 
 func _on_download_completed(result: int, response_code: int, _headers: PackedStringArray, _body: PackedByteArray) -> void:
 	_downloading = false
