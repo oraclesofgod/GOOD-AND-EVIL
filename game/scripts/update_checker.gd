@@ -214,7 +214,10 @@ func _launch_android_installer() -> void:
 	if not accepted:
 		_action_button.disabled = false
 		_status_label.text = "INSTALLATION COULD NOT START"
-		_details_label.text = "Android could not open the installer. Check installation permission and retry."
+		var install_error := ""
+		if installer.has_method("getLastInstallError"):
+			install_error = str(installer.getLastInstallError())
+		_details_label.text = "Android could not open the installer. %s" % (install_error if not install_error.is_empty() else "Check installation permission and retry.")
 		_action_button.text = "RETRY INSTALLATION"
 
 func _download_failed(message: String) -> void:
