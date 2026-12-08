@@ -5,13 +5,17 @@ config_version=5
 [application]
 config/name="GOOD AND EVIL"
 config/description="A third-person narrative simulation about choices and consequence."
-config/update_version_code=7
+config/update_version_code=9
 config/icon="res://assets/branding/good_and_evil_icon.svg"
 run/main_scene="res://scenes/game_root.tscn"
 config/features=PackedStringArray("4.4", "GL Compatibility")
+
 boot_splash/bg_color=Color(0.027, 0.035, 0.047, 1)
 boot_splash/show_image=false
 boot_splash/fullsize=true
+
+[editor_plugins]
+enabled=PackedStringArray("res://addons/GoodAndEvilInstaller/plugin.cfg")
 
 [display]
 window/size/viewport_width=1920

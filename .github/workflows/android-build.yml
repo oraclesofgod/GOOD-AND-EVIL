@@ -8,6 +8,7 @@ on:
       - "fix/persistent-android-signing"
       - "fix/in-app-update-detector-integration"
       - "fix/reliable-in-app-updater"
+      - "feature/mandatory-in-app-updater"
     tags:
       - "v*"
     paths:
@@ -15,6 +16,8 @@ on:
       - "game/assets/world/golden_hour_district/*.glb"
       - "game/assets/branding/**"
       - "game/scripts/**"
+      - "game/addons/**"
+      - "android-updater/**"
       - "game/scenes/**"
       - "game/tests/**"
       - "game/update/**"
@@ -60,8 +63,19 @@ jobs:
 
       - name: Install Android build tools
         run: |
-          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0" "cmdline-tools;latest" "cmake;3.10.2.4988404" "ndk;23.2.8568313"
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0" "cmdline-tools;latest"
           yes | sdkmanager --licenses
+
+      - name: Set up Gradle for the native Android installer plugin
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Build the native Android installer plugin
+        run: |
+          gradle -p android-updater :plugin:copyPluginAars --no-daemon
+          test -s game/addons/GoodAndEvilInstaller/bin/debug/GoodAndEvilInstaller-debug.aar
+          test -s game/addons/GoodAndEvilInstaller/bin/release/GoodAndEvilInstaller-release.aar
 
       - name: Install Godot 4.4.1 and Android export templates
         run: |
@@ -137,7 +151,7 @@ jobs:
         run: |
           mkdir -p "$GITHUB_WORKSPACE/build" "$GITHUB_WORKSPACE/game/build"
           set -o pipefail
-          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --verbose --path game --export-debug "Android" "$GITHUB_WORKSPACE/build/GOOD_AND_EVIL.apk" 2>&1 | tee "$GITHUB_WORKSPACE/build/android-export.log"
+          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --verbose --path game --install-android-build-template --export-debug "Android" "$GITHUB_WORKSPACE/build/GOOD_AND_EVIL.apk" 2>&1 | tee "$GITHUB_WORKSPACE/build/android-export.log"
           test -s "$GITHUB_WORKSPACE/build/GOOD_AND_EVIL.apk"
           APK="$GITHUB_WORKSPACE/build/GOOD_AND_EVIL.apk"
           file "$APK"
@@ -164,13 +178,13 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Publish recovered Android APK prerelease
-        if: contains(github.event.head_commit.message, '[publish-recovery-release]')
+      - name: Publish mandatory in-app updater prerelease
+        if: contains(github.event.head_commit.message, '[publish-updater-release]')
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: android-apk-v0.1.5-recovery-75
+          tag_name: android-apk-v0.1.7-updater-${{ github.run_number }}
           target_commitish: ${{ github.sha }}
-          name: GOOD AND EVIL Android APK 0.1.5 — recovered source build 75
+          name: GOOD AND EVIL Android APK 0.1.7 — compressed native in-app updater
           prerelease: true
           generate_release_notes: true
           files: build/GOOD_AND_EVIL.apk
