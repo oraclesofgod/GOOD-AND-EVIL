@@ -1,0 +1,145 @@
+extends CharacterBody3D
+class_name GoodAndEvilHeroController
+
+## New production controller. Visual identity is supplied by an authored rigged
+## hero scene; this controller never creates a capsule or generic fallback mesh.
+
+@export_group("Movement")
+@export var walk_speed: float = 4.2
+@export var run_speed: float = 7.0
+@export var acceleration: float = 18.0
+@export var deceleration: float = 22.0
+@export var jump_velocity: float = 4.6
+@export var gravity: float = 18.0
+@export_range(0.0, 1.0) var analog_deadzone: float = 0.12
+
+@export_group("Rig")
+@export var visual_root_path: NodePath = ^"VisualRoot"
+@export var animation_tree_path: NodePath
+@export var camera_rig_path: NodePath = ^"CameraRig"
+
+var move_input: Vector2 = Vector2.ZERO
+var camera_yaw: float = 0.0
+var camera_pitch: float = -0.12
+var camera_look_delta: Vector2 = Vector2.ZERO
+var is_running: bool = false
+var mobile_jump_requested: bool = false
+signal interaction_target_changed(label: String)
+var _current_interactable: Node
+var _visual_root: Node3D
+var _animation_tree: AnimationTree
+var _camera_rig: Node3D
+
+func _ready() -> void:
+	add_to_group("player")
+	_visual_root = get_node_or_null(visual_root_path) as Node3D
+	_animation_tree = get_node_or_null(animation_tree_path) as AnimationTree if not animation_tree_path.is_empty() else null
+	_camera_rig = get_node_or_null(camera_rig_path) as Node3D
+	if _visual_root == null:
+		push_error("Production hero scene requires an authored VisualRoot node.")
+	if _camera_rig == null:
+		push_error("Production hero scene requires its dedicated CameraRig.")
+
+func set_mobile_move_vector(value: Vector2) -> void:
+	move_input = value.limit_length(1.0) if value.length() >= analog_deadzone else Vector2.ZERO
+
+func add_mobile_camera_delta(value: Vector2) -> void:
+	camera_look_delta += value
+
+func set_mobile_run(active: bool) -> void:
+	is_running = active
+
+func request_mobile_jump() -> void:
+	mobile_jump_requested = true
+
+func _find_interactable() -> Node:
+	var camera := get_viewport().get_camera_3d()
+	if camera == null:
+		return null
+	var origin := camera.global_position
+	var query := PhysicsRayQueryParameters3D.create(origin, origin - camera.global_basis.z * 3.2)
+	query.exclude = [get_rid()]
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	if hit.is_empty():
+		return null
+	var target := hit.collider as Node
+	while target != null and not target.has_method("interact"):
+		target = target.get_parent()
+	return target
+
+func _update_interaction_target() -> void:
+	var target := _find_interactable()
+	if target == _current_interactable:
+		return
+	_current_interactable = target
+	if target != null and target.has_method("get_interaction_label"):
+		interaction_target_changed.emit(String(target.call("get_interaction_label")))
+	else:
+		interaction_target_changed.emit("")
+
+func try_interact() -> bool:
+	var target := _find_interactable()
+	if target == null:
+		return false
+	return bool(target.call("interact", self))
+
+func _physics_process(delta: float) -> void:
+	if Input.is_action_just_pressed("interact"):
+		try_interact()
+	var input_vector := move_input
+	if input_vector == Vector2.ZERO:
+		input_vector = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+	input_vector = input_vector.limit_length(1.0)
+
+	var jump_pressed := Input.is_action_just_pressed("jump") or mobile_jump_requested
+	mobile_jump_requested = false
+	if not is_on_floor():
+		velocity.y -= gravity * delta
+	elif jump_pressed:
+		velocity.y = jump_velocity
+
+	# Godot get_vector() returns -1 on Y for the forward action.
+	# The camera faces local -Z, so invert the input Y to move forward.
+	var yaw := camera_yaw
+	var forward := Vector3(sin(yaw), 0.0, -cos(yaw))
+	var right := Vector3(cos(yaw), 0.0, sin(yaw))
+	var direction := (right * input_vector.x - forward * input_vector.y).normalized()
+	var target_speed := run_speed if is_running or Input.is_action_pressed("run") else walk_speed
+	var target_velocity := direction * target_speed
+	var rate := acceleration if direction.length_squared() > 0.001 else deceleration
+	velocity.x = move_toward(velocity.x, target_velocity.x, rate * delta)
+	velocity.z = move_toward(velocity.z, target_velocity.z, rate * delta)
+	move_and_slide()
+
+	if direction.length_squared() > 0.001 and _visual_root != null:
+		var target_angle := atan2(direction.x, direction.z)
+		_visual_root.rotation.y = lerp_angle(_visual_root.rotation.y, target_angle, minf(12.0 * delta, 1.0))
+
+	_update_animation()
+	_update_camera(delta)
+	_update_interaction_target()
+
+func _update_animation() -> void:
+	var planar_speed := Vector2(velocity.x, velocity.z).length()
+	if _animation_tree != null:
+		_animation_tree.set("parameters/Move/blend_position", planar_speed / maxf(run_speed, 0.01))
+		_animation_tree.set("parameters/conditions/is_grounded", is_on_floor())
+		_animation_tree.set("parameters/conditions/is_jumping", not is_on_floor() and velocity.y > 0.0)
+	elif _visual_root != null and _visual_root.has_method("set_motion_state"):
+		_visual_root.call(
+			"set_motion_state",
+			planar_speed,
+			is_on_floor(),
+			velocity.y,
+			is_running or Input.is_action_pressed("run")
+		)
+
+func _update_camera(delta: float) -> void:
+	if _camera_rig == null:
+		return
+	camera_look_delta = camera_look_delta.limit_length(240.0)
+	camera_yaw -= camera_look_delta.x * 0.0035
+	camera_pitch = clampf(camera_pitch - camera_look_delta.y * 0.0028, -0.72, 0.22)
+	camera_look_delta = Vector2.ZERO
+	_camera_rig.rotation.y = lerp_angle(_camera_rig.rotation.y, camera_yaw, minf(14.0 * delta, 1.0))
+	_camera_rig.rotation.x = lerpf(_camera_rig.rotation.x, camera_pitch, minf(14.0 * delta, 1.0))
