@@ -190,15 +190,22 @@ func _launch_android_installer() -> void:
 		_action_button.pressed.disconnect(_launch_android_installer)
 		_action_button.pressed.connect(func() -> void: get_tree().quit())
 		return
-	_status_label.text = "OPENING ANDROID INSTALLER"
-	_details_label.text = "Approve the Android installation request to continue."
-	_action_button.disabled = true
 	var installer: Object = Engine.get_singleton("GoodAndEvilInstaller")
-	var accepted: bool = bool(installer.install_apk(ProjectSettings.globalize_path(DOWNLOAD_PATH)))
+	if not bool(installer.canInstallPackages()):
+		installer.openInstallPermissionSettings()
+		_status_label.text = "ALLOW ANDROID INSTALLATION"
+		_details_label.text = "Android needs permission to install updates from GOOD AND EVIL. Allow it in Settings, return here, then continue."
+		_action_button.disabled = false
+		_action_button.text = "CONTINUE TO INSTALL"
+		return
+	_status_label.text = "OPENING ANDROID INSTALLER"
+	_details_label.text = "Approve the Android installation request. Return to the game when Android finishes."
+	_action_button.disabled = true
+	var accepted: bool = bool(installer.installApk(ProjectSettings.globalize_path(DOWNLOAD_PATH)))
 	if not accepted:
 		_action_button.disabled = false
 		_status_label.text = "INSTALLATION COULD NOT START"
-		_details_label.text = "Android could not open the installer. Retry the installation."
+		_details_label.text = "Android could not open the installer. Check installation permission and retry."
 		_action_button.text = "RETRY INSTALLATION"
 
 func _download_failed(message: String) -> void:
