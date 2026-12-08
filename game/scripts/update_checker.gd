@@ -84,12 +84,14 @@ func _on_manifest_received(result: int, response_code: int, _headers: PackedStri
 		return
 	_show_panel("Update required", "Version %s is available. You must install this update before continuing." % _latest_name)
 	_status_label.text = "UPDATE REQUIRED"
+	_action_button.disabled = false
 	_action_button.text = "UPDATE NOW"
 	_action_button.pressed.connect(_begin_download)
 
 func _manifest_unavailable(message: String) -> void:
 	_show_panel("Unable to check for updates", message)
 	_status_label.text = "CONNECTION REQUIRED"
+	_action_button.disabled = false
 	_action_button.text = "RETRY"
 	if not _action_button.pressed.is_connected(_retry_manifest):
 		_action_button.pressed.connect(_retry_manifest)
