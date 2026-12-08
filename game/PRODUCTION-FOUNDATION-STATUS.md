@@ -1,34 +1,44 @@
 # Candidate Game Project — Status
 
-Status: **CANDIDATE ONLY — VISUAL FOUNDATION NOT APPROVED**
+Last updated: 2026-12-08
 
-## Retained for technical review
+Status: **NATIVE PROJECT EXISTS — MILESTONE 1 NOT YET ACCEPTED**
 
-- Third-person controller and shoulder-camera rig.
-- Mobile touch-control scenes and input routing.
-- Interaction, mission, checkpoint and local-save systems.
-- GLB visual loader and asset-manifest structure.
+## Current runtime
 
-None is accepted as production-ready until it passes project import, runtime, gameplay and Android tests.
+- Godot 4.4.1 native project rooted at `game/`.
+- Main scene: `scenes/game_root.tscn`.
+- Android package: `com.elohims.goodandevil`.
+- Android build 68 exported at version 0.1.3 / version code 5 and passed package/signature checks. The 860,935,538-byte APK has not passed physical-device installation or runtime verification and is not approved for distribution.
 
-## Visual blockers
+## Assets present
 
-- Hero GLBs: present in the repository but not visually inspected in the actual game, not proven to be the required custom character, and not accompanied by a complete, verified source chain.
-- Environment: no approved district GLBs are present in the audited tree.
-- The current Blender district generator creates an art blockout from primitive geometry. It is frozen and cannot be accepted as final art.
-- Custom hoodie, cross garment, clothing details, face, hair and animation quality remain unapproved.
-- Android package and Pixel 6a performance have not been demonstrated.
+- Desktop and mobile protagonist GLBs.
+- Desktop and mobile Golden Hour District GLBs.
+- Desktop and mobile district manifests.
+- Environment lighting resource and source assets.
+- Mobile district resource patch v1 was validated by mounting it in Godot and loading the mobile GLB and manifest. It contains 50 building positions.
 
-## Provenance caution
+Presence and successful import do not constitute visual acceptance. The protagonist, environment, materials, animation, camera and mobile controls still require an in-game quality review.
 
-A legacy Three.js asset-fetch script downloads a separate model called “Casual Man” from vinish.dev under CC BY 4.0. The current repository does not prove that the two hero GLBs in `game/assets/hero/` are derived from that model. Do not transfer that credit or licence record to the hero GLBs without verifying their embedded metadata and exact derivation.
+## Update system
 
-The existing hero licence note previously mentioned other source claims. Those claims are not backed by the required source files and evidence in this branch. They remain unverified.
+- `ResourceUpdateManager` is registered as the game's autoload and is responsible for resource-pack updates.
+- The standalone APK `update_checker.gd` is not registered and points to a stale manifest on another branch. It is not a reliable APK update mechanism.
+- The PCK release and checksum are published. On-device download, verification, installation and restart have not yet been proven.
+- Some failure branches in the current resource updater only write to the Godot error log. A failed patch operation can therefore be difficult to diagnose from the phone UI.
 
-## Capsule distinction
+## Release-size issue
 
-The capsule in `scenes/hero.tscn` is a physics collider. It is not a character model and must not be rendered or presented as the protagonist.
+The Android export log shows both desktop and mobile GLB variants and their imported texture resources being included in the Android package. The resulting APK is 821 MiB. The Android export preset needs platform-specific exclusions so the phone build does not carry desktop-only assets.
 
-## Acceptance
+## Acceptance blockers
 
-The candidate becomes the production foundation only after an approved character and authored district are integrated, tested in motion, and validated on a representative Android device.
+1. Verify and, if necessary, repair the resource updater against the currently installed APK.
+2. Exclude desktop-only GLBs and unused environment source files from Android packaging.
+3. Confirm the complete mobile district loads and all intended buildings are visible on-device.
+4. Approve protagonist appearance, materials, rig, animation and locomotion in actual gameplay.
+5. Verify touch controls, camera, collision, interaction, save/load and the first playable encounter.
+6. Confirm stable performance on the target Android device.
+
+A green workflow, a valid PCK, or a signed APK is not proof that the milestone is complete.
