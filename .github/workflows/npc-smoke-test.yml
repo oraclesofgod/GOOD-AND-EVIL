@@ -89,6 +89,7 @@ jobs:
 
       - name: Validate locked district boundaries, building collision and checkpoint persistence
         run: |
+          echo "Running mobile district collision and checkpoint persistence acceptance checks."
           GODOT=/tmp/godot/Godot_v4.4.1-stable_linux.x86_64
           "$GODOT" --headless --path game --script res://tools/district_acceptance_test.gd --audio-driver Dummy
           "$GODOT" --headless --path game --script res://tools/district_acceptance_test.gd --audio-driver Dummy
