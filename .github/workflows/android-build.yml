@@ -36,7 +36,7 @@ concurrency:
 
 jobs:
   export:
-    name: Export and validate Android arm64 APK
+    name: Export and validate multi-ABI Android APK
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
@@ -189,6 +189,10 @@ jobs:
 
       - name: Install and launch on minimum Android API 24 emulator
         uses: reactivecircus/android-emulator-runner@v2
+        env:
+          # GitHub-hosted Linux runners do not expose KVM; explicitly permit
+          # the emulator's software CPU translator instead of failing at boot.
+          ANDROID_I_WANT_MY_TCG: "yes"
         with:
           api-level: 24
           target: default
@@ -203,6 +207,8 @@ jobs:
 
       - name: Install and launch on current Android API 35 emulator
         uses: reactivecircus/android-emulator-runner@v2
+        env:
+          ANDROID_I_WANT_MY_TCG: "yes"
         with:
           api-level: 35
           target: google_apis
