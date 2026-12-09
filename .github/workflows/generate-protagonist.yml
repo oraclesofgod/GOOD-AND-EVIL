@@ -99,7 +99,7 @@ jobs:
                   raise SystemExit(f"Invalid GLB v2 container: {path}")
               if len(data) < 250_000:
                   raise SystemExit(f"Unexpectedly small character export: {path}")
-              if path.name == "good_and_evil_hero.glb":
+              if path.name in {"good_and_evil_hero.glb", "good_and_evil_hero_mobile.glb"}:
                   offset = 12
                   document = None
                   while offset < len(data):
