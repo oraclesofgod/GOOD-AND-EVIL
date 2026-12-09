@@ -160,12 +160,13 @@ jobs:
         with:
           name: good-and-evil-first-district-diagnostics
           path: |
-            .build/district-output/
+            .build/district-output/district_manifest_desktop.json
+            .build/district-output/district_manifest_mobile.json
             game/assets/world/golden_hour_district/district_manifest_desktop.json
             game/assets/world/golden_hour_district/district_manifest_mobile.json
             .build/world-source/intake_receipts.json
           if-no-files-found: warn
-          retention-days: 14
+          retention-days: 7
 
       - name: Validate runtime GLB outputs
         run: python3 game/tools/validate_district_glb.py
@@ -175,10 +176,17 @@ jobs:
         with:
           name: good-and-evil-first-district-review
           path: |
-            .build/district-output/
+            .build/district-output/district_preview_desktop.png
+            .build/district-output/district_preview_desktop_street.png
+            .build/district-output/district_preview_mobile.png
+            .build/district-output/district_preview_mobile_street.png
+            .build/district-output/gameplay_street.png
+            .build/district-output/gameplay_cross_street.png
+            .build/district-output/district_manifest_desktop.json
+            .build/district-output/district_manifest_mobile.json
             .build/world-source/intake_receipts.json
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 7
 
       - name: Commit generated district assets
         env:
