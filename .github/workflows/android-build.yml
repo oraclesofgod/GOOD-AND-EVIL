@@ -105,6 +105,12 @@ jobs:
           # reinstall cmdline-tools;latest here: sdkmanager can create a latest-2
           # directory and leave PATH pointing at a different installation.
 
+      - name: Install Linux libraries required by Android Emulator
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libpulse0
+          ldconfig -p | grep -F 'libpulse.so.0'
       - name: Preinstall and verify Android Emulator SDK package
         run: |
           set -euo pipefail
