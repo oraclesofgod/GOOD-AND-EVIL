@@ -24,6 +24,12 @@ func _run() -> void:
 		errors.append("Android runtime did not select the mobile collision manifest.")
 	if world.get_node_or_null("FirstLivingDistrict") == null:
 		errors.append("Mobile first district did not instantiate.")
+
+	var world_environment := world.get_node_or_null("WorldEnvironment") as WorldEnvironment
+	if world_environment == null or world_environment.environment == null:
+		errors.append("World environment or its authored lighting resource is missing.")
+	elif world_environment.environment.ambient_light_source == Environment.AMBIENT_SOURCE_DISABLED:
+		errors.append("Sky-based ambient fill is disabled; shadowed gameplay surfaces will remain too dark.")
 	if world.get_tree().get_nodes_in_group("district_npcs").size() < 3:
 		errors.append("First-district NPC test population is missing.")
 

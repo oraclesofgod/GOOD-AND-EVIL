@@ -9,6 +9,10 @@ on:
       - "game/scenes/npc.tscn"
       - "game/scripts/hero_visual.gd"
       - "game/scripts/hero_controller.gd"
+      - "game/scripts/world_runtime.gd"
+      - "game/scenes/world.tscn"
+      - "game/assets/world/golden_hour_district/environment.tres"
+      - "game/tests/district_runtime_test.gd"
       - "game/scripts/mobile_camera_pad.gd"
       - "game/scripts/mobile_controls.gd"
       - "game/tools/mobile_camera_input_test.gd"
@@ -86,6 +90,11 @@ jobs:
       - name: Validate third-person camera framing across orbit and pitch limits
         run: |
           /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --path game --script res://tests/camera_framing_test.gd --audio-driver Dummy
+
+      - name: Validate desktop and mobile district selectors and collision manifests
+        run: |
+          GODOT=/tmp/godot/Godot_v4.4.1-stable_linux.x86_64
+          "$GODOT" --headless --path game --script res://tests/district_runtime_test.gd --audio-driver Dummy
 
       - name: Validate locked district boundaries, building collision and checkpoint persistence
         run: |
