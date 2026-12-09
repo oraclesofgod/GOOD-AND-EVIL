@@ -48,6 +48,14 @@ func _ready() -> void:
 	safe_margin = 0.02
 	floor_max_angle = deg_to_rad(48.0)
 
+static func camera_relative_direction(input_vector: Vector2, yaw: float) -> Vector3:
+	# Godot's camera looks down local -Z. Its positive yaw rotates that
+	# forward vector toward -X, so movement must use the same basis.
+	var forward := Vector3(-sin(yaw), 0.0, -cos(yaw))
+	var right := Vector3(cos(yaw), 0.0, -sin(yaw))
+	return (right * input_vector.x - forward * input_vector.y).normalized()
+
+
 func set_mobile_move_vector(value: Vector2) -> void:
 	move_input = value.limit_length(1.0) if value.length() >= analog_deadzone else Vector2.ZERO
 
@@ -159,10 +167,7 @@ func _physics_process(delta: float) -> void:
 	elif jump_pressed:
 		velocity.y = jump_velocity
 
-	var yaw := camera_yaw
-	var forward := Vector3(sin(yaw), 0.0, -cos(yaw))
-	var right := Vector3(cos(yaw), 0.0, sin(yaw))
-	var direction := (right * input_vector.x - forward * input_vector.y).normalized()
+	var direction := camera_relative_direction(input_vector, camera_yaw)
 	var target_speed := run_speed if is_running or Input.is_action_pressed("run") else walk_speed
 	var target_velocity := direction * target_speed
 	var rate := acceleration if direction.length_squared() > 0.001 else deceleration
@@ -198,7 +203,7 @@ func _update_camera(delta: float) -> void:
 		return
 	camera_look_delta = camera_look_delta.limit_length(240.0)
 	camera_yaw -= camera_look_delta.x * 0.0035
-	camera_pitch = clampf(camera_pitch - camera_look_delta.y * 0.0028, -0.72, 0.22)
+	camera_pitch = clampf(camera_pitch + camera_look_delta.y * 0.0028, -0.72, 0.22)
 	camera_look_delta = Vector2.ZERO
 	_camera_rig.rotation.y = lerp_angle(_camera_rig.rotation.y, camera_yaw, minf(14.0 * delta, 1.0))
 	_camera_rig.rotation.x = lerpf(_camera_rig.rotation.x, camera_pitch, minf(14.0 * delta, 1.0))
