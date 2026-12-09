@@ -169,6 +169,11 @@ func _physics_process(delta: float) -> void:
 		input_vector = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	input_vector = input_vector.limit_length(1.0)
 
+	# Apply this frame's camera input before deriving movement. Previously the
+	# camera rotated after move_and_slide(), leaving movement one physics frame
+	# behind the visible camera and making fast swipes feel directionally wrong.
+	_update_camera(delta)
+
 	var jump_pressed := Input.is_action_just_pressed("jump") or mobile_jump_requested
 	mobile_jump_requested = false
 	if not is_on_floor():
@@ -190,7 +195,6 @@ func _physics_process(delta: float) -> void:
 		_visual_root.rotation.y = lerp_angle(_visual_root.rotation.y, target_angle, minf(12.0 * delta, 1.0))
 
 	_update_animation()
-	_update_camera(delta)
 	_update_interaction_target()
 
 func _update_animation() -> void:
