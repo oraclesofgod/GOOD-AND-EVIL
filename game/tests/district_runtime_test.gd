@@ -63,7 +63,7 @@ func _validate_platform(mode: int, expected_glb: String, expected_manifest: Stri
 		return false
 
 	var expected_counts := {
-		"BuildingCollision": (parsed.get("building_positions", []) as Array).size(),
+		"BuildingCollision": (parsed.get("building_collision_segments", []) as Array).size(),
 		"CurbCollision": (parsed.get("curb_segments", []) as Array).size(),
 		"WalkableSurfaceCollision": (parsed.get("walkable_surfaces", []) as Array).size(),
 		"StreetLampCollision": (parsed.get("street_lamp_positions", []) as Array).size(),
