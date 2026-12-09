@@ -14,6 +14,34 @@ func _run() -> void:
 	await process_frame
 	await process_frame
 
+	# Validate both platform GLBs through Godot's importer, not just raw GLB headers.
+	for district_path in [
+		"res://assets/world/golden_hour_district/district.glb",
+		"res://assets/world/golden_hour_district/district_mobile.glb",
+	]:
+		var district_scene := load(district_path) as PackedScene
+		if district_scene == null:
+			push_error("District runtime test: GLB failed to import as PackedScene: %s" % district_path)
+			quit(1)
+			return
+		var district_instance := district_scene.instantiate()
+		if district_instance == null:
+			push_error("District runtime test: GLB could not instantiate: %s" % district_path)
+			quit(1)
+			return
+		var mesh_count := _count_mesh_instances(district_instance)
+		district_instance.free()
+		if mesh_count < 50:
+			push_error("District runtime test: %s contains only %d mesh instances." % [district_path, mesh_count])
+			quit(1)
+			return
+
+	var runtime_district := world.get_node_or_null("FirstLivingDistrict")
+	if runtime_district == null:
+		push_error("District runtime test: selected platform district did not instantiate in world.")
+		quit(1)
+		return
+
 	var manifest_path := "res://assets/world/golden_hour_district/district_manifest_desktop.json"
 	if not FileAccess.file_exists(manifest_path):
 		push_error("District runtime test: desktop manifest is missing.")
@@ -88,3 +116,9 @@ func _run() -> void:
 		building_count, curb_count, walkable_count, lamp_count, tree_count, prop_count
 	])
 	quit(0)
+
+func _count_mesh_instances(node: Node) -> int:
+	var count := 1 if node is MeshInstance3D else 0
+	for child in node.get_children():
+		count += _count_mesh_instances(child)
+	return count
