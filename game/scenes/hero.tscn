@@ -9,7 +9,7 @@ height = 1.82
 
 [node name="Hero" type="CharacterBody3D"]
 collision_layer = 2
-collision_mask = 1
+collision_mask = 5
 script = ExtResource("1_controller")
 visual_root_path = NodePath("VisualRoot")
 camera_rig_path = NodePath("CameraRig")
