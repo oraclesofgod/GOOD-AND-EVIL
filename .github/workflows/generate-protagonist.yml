@@ -87,6 +87,12 @@ jobs:
             .build/out/desktop/good_and_evil_hero.glb \
             .build/out/mobile/good_and_evil_hero.glb
 
+      - name: Tune eye material to prevent artificial white glare
+        run: |
+          python3 game/character-source/adjust_hero_eye_material.py \
+            .build/out/desktop/good_and_evil_hero.glb \
+            .build/out/mobile/good_and_evil_hero.glb
+
       - name: Validate generated GLB files
         run: |
           python3 - <<'PY'
