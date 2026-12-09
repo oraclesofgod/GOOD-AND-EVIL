@@ -89,7 +89,17 @@ jobs:
       - name: Install Android build tools
         run: |
           set -euo pipefail
+          # sdkmanager exits as soon as all licences are processed; `yes` may
+          # then receive SIGPIPE. With pipefail this is a false-negative.
+          set +e
           yes | sdkmanager --licenses
+          license_status=${PIPESTATUS[1]}
+          set -e
+          if [ "$license_status" -ne 0 ]; then
+            echo "sdkmanager --licenses failed with exit code $license_status"
+            exit "$license_status"
+          fi
+          set -o pipefail
           sdkmanager "platform-tools" "platforms;android-24" "platforms;android-35" "build-tools;35.0.0" "cmake;3.10.2.4988404" "ndk;23.2.8568313"
           # android-actions/setup-android already provisions cmdline-tools. Do not
           # reinstall cmdline-tools;latest here: sdkmanager can create a latest-2
