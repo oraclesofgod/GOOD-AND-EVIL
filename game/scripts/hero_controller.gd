@@ -18,10 +18,16 @@ class_name GoodAndEvilHeroController
 @export var animation_tree_path: NodePath
 @export var camera_rig_path: NodePath = ^"CameraRig"
 
+@export_group("Camera zoom")
+@export_range(2.0, 4.0, 0.1) var min_camera_distance: float = 2.5
+@export_range(4.0, 8.0, 0.1) var max_camera_distance: float = 6.2
+@export_range(0.001, 0.03, 0.001) var pinch_zoom_sensitivity: float = 0.012
+
 var move_input: Vector2 = Vector2.ZERO
 var camera_yaw: float = 0.0
 var camera_pitch: float = -0.12
 var camera_look_delta: Vector2 = Vector2.ZERO
+var camera_zoom_delta: float = 0.0
 var is_running: bool = false
 var mobile_jump_requested: bool = false
 signal interaction_target_changed(label: String)
@@ -61,6 +67,9 @@ func set_mobile_move_vector(value: Vector2) -> void:
 
 func add_mobile_camera_delta(value: Vector2) -> void:
 	camera_look_delta += value
+
+func add_mobile_camera_zoom(value: float) -> void:
+	camera_zoom_delta = clampf(camera_zoom_delta + value, -300.0, 300.0)
 
 func set_mobile_run(active: bool) -> void:
 	is_running = active
@@ -206,5 +215,13 @@ func _update_camera(delta: float) -> void:
 	camera_yaw -= camera_look_delta.x * 0.0035
 	camera_pitch = clampf(camera_pitch + camera_look_delta.y * 0.0028, -0.65, 0.22)
 	camera_look_delta = Vector2.ZERO
+	var spring_arm := _camera_rig.get_node_or_null("ShoulderPivot/SpringArm3D") as SpringArm3D
+	if spring_arm != null and absf(camera_zoom_delta) > 0.001:
+		spring_arm.spring_length = clampf(
+			spring_arm.spring_length - camera_zoom_delta * pinch_zoom_sensitivity,
+			min_camera_distance,
+			max_camera_distance
+		)
+	camera_zoom_delta = 0.0
 	_camera_rig.rotation.y = lerp_angle(_camera_rig.rotation.y, camera_yaw, minf(14.0 * delta, 1.0))
 	_camera_rig.rotation.x = lerpf(_camera_rig.rotation.x, camera_pitch, minf(14.0 * delta, 1.0))
