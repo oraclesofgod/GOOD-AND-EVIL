@@ -229,3 +229,11 @@ func _update_camera(delta: float) -> void:
 	camera_zoom_delta = 0.0
 	_camera_rig.rotation.y = lerp_angle(_camera_rig.rotation.y, camera_yaw, minf(14.0 * delta, 1.0))
 	_camera_rig.rotation.x = lerpf(_camera_rig.rotation.x, camera_pitch, minf(14.0 * delta, 1.0))
+	# The spring arm controls orbit position; explicitly aim the camera at the
+	# protagonist's upper torso every frame so fast swipes and pitch changes
+	# cannot leave the player outside the view.
+	var camera := _camera_rig.get_node_or_null("ShoulderPivot/SpringArm3D/Camera3D") as Camera3D
+	if camera != null:
+		var look_target := global_position + Vector3(0.0, 1.15, 0.0)
+		if camera.global_position.distance_to(look_target) > 0.05:
+			camera.look_at(look_target, Vector3.UP)
