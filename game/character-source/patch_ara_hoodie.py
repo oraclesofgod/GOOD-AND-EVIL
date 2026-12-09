@@ -55,9 +55,37 @@ hoodie = r"""
       );
       const emblem = merge([stem, arms]);
 
+      // A recognisable premium hoodie needs a front pouch and drawcords,
+      // not only a dark torso shell. Build these as low-profile cloth details
+      // fitted to the morphed body so they remain aligned across body presets.
+      const front = points(b, (v) =>
+        isTrunk(v) && v.tt > 0.30 && v.tt < 0.52 && Math.abs(v.theta) < 0.62);
+      const frontZ = front.length
+        ? Math.max(...front.map((p) => p[2])) + cm(1.1)
+        : b.L.torsoZ + cm(1.5);
+      const pouchY = torsoY(b, 0.39);
+      const pouch = roundedBox(
+        frameOf([0, pouchY, frontZ], [0, 0, 1], up),
+        [cm(8.8), cm(5.2), cm(0.65)], 3,
+      );
+      const cords = merge([-1, 1].map((side) => roundedBox(
+        frameOf([side * cm(1.15), torsoY(b, 0.78), frontZ + cm(0.28)], [0, 0, 1], up),
+        [cm(0.22), cm(3.8), cm(0.16)], 2,
+      )));
+
       return [
         ...jacket,
         ...hood,
+        ...(pouch ? [{
+          mesh: pouch,
+          material: cloth(g, 'Hoodie pouch', st),
+          smooth: true,
+        }] : []),
+        ...(cords ? [{
+          mesh: cords,
+          material: mat('Hoodie drawcords', null, { color: '#d4d7dc', roughness: 0.82 }),
+          smooth: true,
+        }] : []),
         ...(emblem ? [{
           mesh: emblem,
           material: mat('White cross applique', null, { color: '#ffffff', roughness: 0.88 }),
