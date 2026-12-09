@@ -744,7 +744,7 @@ def build(variant: str):
             if not has_door:
                 add_building_collision_segment(cx, cy, rotation, local_x, 4.5, 3.0, wall_t, wall_h, wall_h * 0.5)
                 continue
-            gap = 1.45
+            gap = 2.0
             side_width = (3.0 - gap) * 0.5
             for side in (-1.0, 1.0):
                 add_building_collision_segment(cx, cy, rotation, local_x + side * (gap * 0.5 + side_width * 0.5), 4.5, side_width, wall_t, wall_h, wall_h * 0.5)
@@ -791,6 +791,22 @@ def build(variant: str):
 
     # The church remains a recognisable destination inside the northern block.
     build_church(facade_objects, build_collection, 47.0, 26.0)
+    # Church nave uses the same two-floor modular shell, rotated to face south.
+    # Keep its three authored ground-floor door inserts physically accessible.
+    church_rotation = math.pi
+    wall_t = 0.22
+    wall_h = 6.8
+    add_building_collision_segment(47.0, 26.0, church_rotation, 0.0, -4.5, 9.0, wall_t, wall_h, wall_h * 0.5)
+    for local_x in (-4.5, 4.5):
+        add_building_collision_segment(47.0, 26.0, church_rotation, local_x, 0.0, wall_t, 9.0, wall_h, wall_h * 0.5)
+    for local_x in (-3.0, 0.0, 3.0):
+        gap = 2.0
+        side_width = (3.0 - gap) * 0.5
+        for side in (-1.0, 1.0):
+            add_building_collision_segment(47.0, 26.0, church_rotation, local_x + side * (gap * 0.5 + side_width * 0.5), 4.5,
+                                           side_width, wall_t, wall_h, wall_h * 0.5)
+        lintel_h = wall_h - 2.25
+        add_building_collision_segment(47.0, 26.0, church_rotation, local_x, 4.5, gap, wall_t, lintel_h, 2.25 + lintel_h * 0.5)
     building_specs.append({"x": 47.0, "y": 26.0, "rotation": 0.0, "variation": -1})
     make_plane("ChurchPlaza", (47.0,19.5,0.09), 18.0, 6.0,
                build_collection, pavers, 9, 3)
