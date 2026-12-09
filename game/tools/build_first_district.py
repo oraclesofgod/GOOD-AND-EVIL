@@ -716,12 +716,40 @@ def build(variant: str):
     # The first district now has a connected block pattern instead of one
     # isolated road with repeated façades on a platform.
     building_specs = []
+    building_collision_segments = []
     prop_colliders = []
+
+    def add_building_collision_segment(cx, cy, rotation, local_x, local_y, width, depth, height, center_height):
+        wx, wy, _ = local_to_world(cx, cy, local_x, local_y, 0.0, rotation)
+        building_collision_segments.append({
+            "x": round(float(wx), 3), "y": round(float(wy), 3),
+            "rotation": round(float(rotation), 5),
+            "dimensions": [round(float(width), 3), round(float(depth), 3), round(float(height), 3)],
+            "center_height": round(float(center_height), 3),
+        })
 
     def place_residence(cx, cy, rotation, variation, name):
         build_building(facade_objects, build_collection, cx, cy, rotation,
                        variation=variation, name=name, shopfronts=True)
-        building_specs.append((cx,cy))
+        building_specs.append({"x": cx, "y": cy, "rotation": rotation, "variation": variation})
+        # Segmented shell collision preserves door openings instead of sealing
+        # the entire facade with one oversized solid box.
+        wall_t = 0.22
+        wall_h = 6.8
+        add_building_collision_segment(cx, cy, rotation, 0.0, -4.5, 9.0, wall_t, wall_h, wall_h * 0.5)
+        for local_x in (-4.5, 4.5):
+            add_building_collision_segment(cx, cy, rotation, local_x, 0.0, wall_t, 9.0, wall_h, wall_h * 0.5)
+        for index, local_x in enumerate((-3.0, 0.0, 3.0)):
+            has_door = VARIATIONS[variation % len(VARIATIONS)]["ground"][index][1] is not None
+            if not has_door:
+                add_building_collision_segment(cx, cy, rotation, local_x, 4.5, 3.0, wall_t, wall_h, wall_h * 0.5)
+                continue
+            gap = 1.45
+            side_width = (3.0 - gap) * 0.5
+            for side in (-1.0, 1.0):
+                add_building_collision_segment(cx, cy, rotation, local_x + side * (gap * 0.5 + side_width * 0.5), 4.5, side_width, wall_t, wall_h, wall_h * 0.5)
+            lintel_h = wall_h - 2.25
+            add_building_collision_segment(cx, cy, rotation, local_x, 4.5, gap, wall_t, lintel_h, 2.25 + lintel_h * 0.5)
 
     # Desktop and mobile retain identical authored city composition.
     row_x = [-36.0,-24.0,-12.0,0.0,12.0,24.0,36.0]
@@ -763,7 +791,7 @@ def build(variant: str):
 
     # The church remains a recognisable destination inside the northern block.
     build_church(facade_objects, build_collection, 47.0, 26.0)
-    building_specs.append((47.0, 26.0))
+    building_specs.append({"x": 47.0, "y": 26.0, "rotation": 0.0, "variation": -1})
     make_plane("ChurchPlaza", (47.0,19.5,0.09), 18.0, 6.0,
                build_collection, pavers, 9, 3)
     walkable_surfaces.append({"x":47.0,"y":19.5,"top_z":0.09,"dimensions":[18.0,6.0,0.10]})
@@ -921,9 +949,10 @@ def build(variant: str):
         "texture_policy": "preserve_source_resolution_and_format",
         "buildings": len(building_specs),
         "building_positions": [
-            {"x": round(float(position[0]), 3), "y": round(float(position[1]), 3)}
+            {"x": round(float(position["x"]), 3), "y": round(float(position["y"]), 3)}
             for position in building_specs
         ],
+        "building_collision_segments": building_collision_segments,
         "building_footprint_meters": [9.6, 9.6],
         "building_collision_height_meters": 6.8,
         "curb_segments": curb_segments,
