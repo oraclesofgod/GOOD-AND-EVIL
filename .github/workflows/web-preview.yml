@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - milestone/01-city-environment
+      - work/milestone-01-gameplay-delivery
     paths:
       - "game/**"
       - ".github/workflows/web-preview.yml"
