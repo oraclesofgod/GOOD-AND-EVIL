@@ -16,7 +16,7 @@ def recolour(path: Path) -> int:
         for x in range(hsv.width):
             hue, saturation, value = pixels[x, y]
             if 8 <= hue <= 40 and saturation >= 70 and value >= 22:
-                pixels[x, y] = (10, min(230, int(saturation * 1.05)), max(10, int(value * 0.62)))
+                pixels[x, y] = (20, min(160, max(100, int(saturation * 0.55))), min(85, max(35, int(value * 0.35))))
                 changed += 1
     if changed < 100:
         raise SystemExit(f"Eye recolour mask matched too few pixels in {path} ({changed}); refusing to export.")
