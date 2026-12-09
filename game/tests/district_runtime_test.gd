@@ -80,6 +80,16 @@ func _validate_platform(mode: int, expected_glb: String, expected_manifest: Stri
 			world.queue_free()
 			return false
 
+	if world.get_tree().get_nodes_in_group("district_npcs").size() < 3:
+		push_error("District runtime test: first-district NPC test population did not spawn.")
+		world.queue_free()
+		return false
+	for boundary_name in ["North", "South", "East", "West"]:
+		if world.get_node_or_null("LockedExpansionBoundary_" + boundary_name) == null or world.get_node_or_null("ExpansionLock_" + boundary_name) == null:
+			push_error("District runtime test: locked expansion boundary or floating lock missing: %s." % boundary_name)
+			world.queue_free()
+			return false
+
 	if world.get_node_or_null("ContinuousDistrictGroundCollision") == null or world.get_node_or_null("ChurchLandmarkTrigger") == null:
 		push_error("District runtime test: required ground collision or landmark trigger missing for mode %d." % mode)
 		world.queue_free()
