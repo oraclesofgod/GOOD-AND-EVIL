@@ -110,7 +110,8 @@ animation_records = []
 if armatures:
     armature = armatures[0]
     for action_name in ("idle", "walk", "run", "wave"):
-        matches = [a for a in bpy.data.actions if action_name in a.name.lower()]
+        # Exact clip matching prevents "Crouch idle" from being mistaken for "Idle".
+        matches = [a for a in bpy.data.actions if a.name.strip().lower() == action_name]
         if not matches:
             continue
         action = matches[0]
