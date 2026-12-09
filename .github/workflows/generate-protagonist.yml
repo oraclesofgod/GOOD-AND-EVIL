@@ -55,9 +55,17 @@ jobs:
         working-directory: .build/ara
         run: npm ci
 
+      - name: Install eye texture processing dependency
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes python3-pil
+
       - name: Download CC0 character source assets
         working-directory: .build/ara
         run: npm run setup-assets
+
+      - name: Set natural dark-brown iris texture
+        run: python3 game/character-source/recolor_hero_eyes.py .build/ara/public/assets
 
       - name: Apply project-authored hoodie and cross design
         working-directory: .build/ara
