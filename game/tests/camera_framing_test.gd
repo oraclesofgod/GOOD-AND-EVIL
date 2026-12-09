@@ -11,7 +11,6 @@ func _camera_tracks_hero(hero: CharacterBody3D, camera: Camera3D, label: String)
 	var to_target := (target - camera.global_position).normalized()
 	var view_forward := -camera.global_basis.z.normalized()
 	var alignment := view_forward.dot(to_target)
-	print("CAMERA DEBUG ", label, " pos=", camera.global_position, " target=", target, " forward=", view_forward, " to_target=", to_target, " alignment=", alignment, " local_rotation=", camera.rotation)
 	if alignment < 0.98:
 		push_error("Camera framing test: protagonist leaves centre framing at %s (alignment %.3f)" % [label, alignment])
 		return false
@@ -29,18 +28,22 @@ func _run() -> void:
 	await physics_frame
 	await physics_frame
 	await process_frame
+	await process_frame
 	var camera := hero.get_node_or_null("CameraRig/ShoulderPivot/SpringArm3D/Camera3D") as Camera3D
 	var ok := _camera_tracks_hero(hero, camera, "default")
 	hero.call("add_mobile_camera_delta", Vector2(210.0, 0.0))
 	await physics_frame
 	await process_frame
+	await process_frame
 	ok = _camera_tracks_hero(hero, camera, "horizontal orbit") and ok
 	hero.call("add_mobile_camera_delta", Vector2(0.0, -2000.0))
 	await physics_frame
 	await process_frame
+	await process_frame
 	ok = _camera_tracks_hero(hero, camera, "maximum upward swipe") and ok
 	hero.call("add_mobile_camera_delta", Vector2(0.0, 2000.0))
 	await physics_frame
+	await process_frame
 	await process_frame
 	ok = _camera_tracks_hero(hero, camera, "maximum downward swipe") and ok
 	if not ok:
