@@ -206,7 +206,7 @@ jobs:
           grep -q "versionName='0.1.6'" "$GITHUB_WORKSPACE/build/android-badging.txt"
           grep -q "certificate SHA-256 digest: eaa8606cbf5d0e9f6b455dd3a833565bdad287b7ebd3921f5e700cb7848f777a" "$GITHUB_WORKSPACE/build/android-signing.txt"
           # Android must not ship the 677 MB desktop district GLB or desktop hero.
-          if unzip -Z1 "$APK" | grep -E '(^|/)district\\.glb|(^|/)good_and_evil_hero\\.glb'; then
+          if unzip -Z1 "$APK" | grep -E '(^|/)(district|good_and_evil_hero)[.]glb([.]remap)?$'; then
             echo "::error::Desktop-only GLB assets leaked into the Android APK."
             exit 1
           fi
