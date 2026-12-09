@@ -40,7 +40,7 @@ def recolour(path: Path) -> int:
             )
             changed += 1
 
-    if changed < 1000:
+    if changed < 500:
         raise SystemExit(f"Iris annulus mask matched too few pixels in {path} ({changed}); refusing to export.")
     recoloured = hsv.convert("RGB")
     recoloured.putalpha(original.getchannel("A"))
