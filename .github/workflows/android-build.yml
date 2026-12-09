@@ -38,7 +38,7 @@ jobs:
   export:
     name: Export and validate Android arm64 APK
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    timeout-minutes: 60
     steps:
       - name: Check out game source
         uses: actions/checkout@v4
@@ -186,6 +186,34 @@ jobs:
           # (for example @ref/0x7f0e0001), so verify the original resource in the APK ZIP.
           unzip -Z1 "$APK" | grep -Fxq 'res/xml/good_and_evil_file_paths.xml' || { echo "::error::Updater file-path XML resource missing from APK"; exit 1; }
           echo "Verified dedicated updater FileProvider class, authority and packaged XML resource."
+
+      - name: Install and launch on minimum Android API 24 emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 24
+          target: default
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          script: |
+            adb install -r "$GITHUB_WORKSPACE/build/GOOD_AND_EVIL.apk"
+            adb shell monkey -p com.elohims.goodandevil -c android.intent.category.LAUNCHER 1
+            sleep 20
+            adb shell pidof com.elohims.goodandevil
+
+      - name: Install and launch on current Android API 35 emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          script: |
+            adb install -r "$GITHUB_WORKSPACE/build/GOOD_AND_EVIL.apk"
+            adb shell monkey -p com.elohims.goodandevil -c android.intent.category.LAUNCHER 1
+            sleep 20
+            adb shell pidof com.elohims.goodandevil
 
       - name: Preserve Android export diagnostics
         if: always()
