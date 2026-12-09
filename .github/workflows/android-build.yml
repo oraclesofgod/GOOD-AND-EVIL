@@ -55,8 +55,8 @@ jobs:
           HERO_BYTES="$(stat -c%s game/assets/hero/good_and_evil_hero_mobile.glb)"
           echo "MOBILE_DISTRICT_BYTES=$DISTRICT_BYTES"
           echo "MOBILE_HERO_BYTES=$HERO_BYTES"
-          if [ "$DISTRICT_BYTES" -ge 200000000 ]; then
-            echo "::error::Mobile district exceeds the 200 MB asset budget; refusing a wasteful Android export."
+          if [ "$DISTRICT_BYTES" -ge 150000000 ]; then
+            echo "::error::Mobile district exceeds the 150 MB mobile district budget; refusing a wasteful Android export."
             exit 1
           fi
           if [ "$HERO_BYTES" -ge 80000000 ]; then
