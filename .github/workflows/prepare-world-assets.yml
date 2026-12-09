@@ -18,6 +18,7 @@ on:
       - "game/scenes/world.tscn"
       - "game/assets/world/golden_hour_district/environment.tres"
       - "game/tests/**"
+      - ".github/workflows/prepare-world-assets.yml"
   workflow_dispatch:
 
 permissions:
