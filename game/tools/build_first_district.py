@@ -19,7 +19,7 @@ if len(args) < 3:
 SOURCE = Path(args[0]).resolve()
 OUT = Path(args[1]).resolve()
 VARIANT = args[2].lower()
-DISTRICT_PIPELINE_VERSION = "m1.5"
+DISTRICT_PIPELINE_VERSION = "m1.6"
 MOBILE = VARIANT == "mobile"
 if VARIANT not in {"desktop", "mobile"}:
     raise SystemExit("Variant must be desktop or mobile")
@@ -887,49 +887,9 @@ def build(variant: str):
             add_trash_bin(prop_index, road_x + side*9.0, 12.0)
             prop_index += 1
 
-    # A restrained skyline gives the district a believable city beyond its
-    # playable blocks; its distant geometry is intentionally low-detail.
-    skyline_concrete = make_material("DistantTowerConcrete",(0.20,0.24,0.29),0.78,0.08)
-    skyline_glass = make_material("DistantTowerGlass",(0.035,0.075,0.11),0.22,0.28)
-    skyline_specs = []
-    skyline_rng = random.Random(20261207)
-    # A restrained two-ring skyline supplies believable city depth without
-    # excessive background geometry or mobile draw-call cost.
-    for ring_count, radius_range, height_range in [
-        (8, (132.0, 158.0), (16.0, 30.0)),
-        (12, (168.0, 232.0), (28.0, 68.0)),
-    ]:
-        for index in range(ring_count):
-            angle = (2.0 * math.pi * index / ring_count) + skyline_rng.uniform(-0.055, 0.055)
-            radius = skyline_rng.uniform(*radius_range)
-            x = round(math.cos(angle) * radius, 2)
-            y = round(math.sin(angle) * radius, 2)
-            height = round(skyline_rng.uniform(*height_range), 2)
-            width = round(skyline_rng.uniform(12.0, 22.0), 2)
-            depth = round(skyline_rng.uniform(12.0, 22.0), 2)
-            skyline_specs.append((x, y, height, width, depth))
-
-    skyline_concrete = [
-        make_material("DistantTowerConcrete_0", (0.20,0.24,0.29), 0.78, 0.08),
-        make_material("DistantTowerConcrete_1", (0.31,0.31,0.30), 0.82, 0.03),
-        make_material("DistantTowerConcrete_2", (0.38,0.34,0.29), 0.8, 0.02),
-    ]
-    skyline_glass = make_material("DistantTowerGlass", (0.035,0.075,0.11), 0.22, 0.28)
-    for tower_index,(x,y,height,width,depth) in enumerate(skyline_specs):
-        concrete = skyline_concrete[tower_index % len(skyline_concrete)]
-        make_box(f"SkylineTower_{tower_index}",(x,y,height/2.0),
-                 (width,depth,height),build_collection,concrete,0.08)
-        panel_height = max(8.0, height - 5.0)
-        panel_center_z = 2.5 + panel_height * 0.5
-        for side in (-1.0,1.0):
-            make_box(f"SkylineGlassFront_{tower_index}_{side}",
-                     (x,y+side*(depth/2.0+0.035),panel_center_z),
-                     (width*0.78,0.07,panel_height),build_collection,skyline_glass,0.0)
-            make_box(f"SkylineGlassSide_{tower_index}_{side}",
-                     (x+side*(width/2.0+0.035),y,panel_center_z),
-                     (0.07,depth*0.78,panel_height),build_collection,skyline_glass,0.0)
-        make_box(f"SkylineRoofCap_{tower_index}",(x,y,height+0.18),
-                 (width+0.35,depth+0.35,0.36),build_collection,curb_mat,0.035)
+    # Do not place unfinished skyline proxy boxes outside the playable district.
+    # The panorama provides distant city context; runtime expansion gates mark
+    # every unbuilt direction with a visible lock and physical boundary.
 
     # Church approach planters and a clear plaza edge.
     for side in (-1.0,1.0):
