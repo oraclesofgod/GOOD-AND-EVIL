@@ -14,12 +14,7 @@ on:
       - "game/tools/build_first_district.py"
       - "game/tools/convert_hdr_to_exr.py"
       - "game/tools/validate_district_glb.py"
-      - "game/scripts/world_runtime.gd"
-      - "game/scenes/world.tscn"
-      - "game/assets/world/golden_hour_district/environment.tres"
-      - "game/tests/**"
       - ".gitattributes"
-      - ".github/workflows/prepare-world-assets.yml"
   workflow_dispatch:
 
 permissions:
@@ -97,7 +92,7 @@ jobs:
           blender --background --python-exit-code 1 --python game/tools/build_first_district.py -- \
             .build/world-source .build/district-output desktop
 
-      - name: Build optimised mobile district
+      - name: Build full-fidelity mobile district
         run: |
           blender --background --python-exit-code 1 --python game/tools/build_first_district.py -- \
             .build/world-source .build/district-output mobile
