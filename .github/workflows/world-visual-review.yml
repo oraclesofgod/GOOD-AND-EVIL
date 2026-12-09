@@ -1,0 +1,99 @@
+name: Review First District Gameplay Lighting
+
+on:
+  push:
+    branches:
+      - "work/milestone-01-gameplay-delivery"
+    paths:
+      - "game/assets/world/golden_hour_district/environment.tres"
+      - "game/scenes/world.tscn"
+      - "game/scripts/world_runtime.gd"
+      - "game/tests/capture_world_visual.gd"
+      - ".github/workflows/world-visual-review.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: world-visual-review-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    name: Capture real-time district lighting
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out gameplay branch and hydrate LFS assets
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+          fetch-depth: 0
+          lfs: true
+
+      - name: Verify mobile runtime assets and ambient lighting
+        run: |
+          set -euo pipefail
+          git lfs pull
+          grep -q "^ambient_light_source = 2$" game/assets/world/golden_hour_district/environment.tres
+          python3 - <<'PY'
+          from pathlib import Path
+          import struct
+          for path in [
+              Path("game/assets/hero/good_and_evil_hero_mobile.glb"),
+              Path("game/assets/world/golden_hour_district/district_mobile.glb"),
+          ]:
+              data = path.read_bytes()
+              if len(data) < 20 or data[:4] != b"glTF":
+                  raise SystemExit(f"Missing or unhydrated runtime GLB: {path}")
+              version, declared = struct.unpack_from("<II", data, 4)
+              if version != 2 or declared != len(data):
+                  raise SystemExit(f"Invalid runtime GLB: {path}")
+              print(f"PASS {path}: {len(data):,} bytes")
+          PY
+
+      - name: Download pinned Godot 4.4.1
+        run: |
+          mkdir -p /tmp/godot
+          if ! curl --fail --location --retry 5 --retry-all-errors --user-agent "GOOD-AND-EVIL-CI/1.0" \
+            https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip \
+            --output /tmp/godot.zip; then
+            curl --fail --location --retry 5 --retry-all-errors --user-agent "GOOD-AND-EVIL-CI/1.0" \
+              https://downloads.tuxfamily.org/godotengine/4.4.1/Godot_v4.4.1-stable_linux.x86_64.zip \
+              --output /tmp/godot.zip
+          fi
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          chmod +x /tmp/godot/Godot_v4.4.1-stable_linux.x86_64
+          command -v xvfb-run
+          ldconfig -p | grep -m1 "libGL.so.1"
+
+      - name: Import production project
+        run: |
+          set -euo pipefail
+          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --editor --path game --quit --audio-driver Dummy 2>&1 | tee /tmp/godot-import.log
+          if grep -E "Error importing 'res://assets/(hero|world)|Failed loading resource: res://assets/(hero|world)" /tmp/godot-import.log; then
+            echo "::error::Godot could not import a required runtime asset."
+            exit 1
+          fi
+
+      - name: Capture street and cross-street gameplay views
+        run: |
+          set -euo pipefail
+          mkdir -p .build/review
+          xvfb-run -a -s "-screen 0 1280x720x24" env LIBGL_ALWAYS_SOFTWARE=1 GODOT_SILENCE_ROOT_WARNING=1 \
+            /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --path game \
+            --script res://tests/capture_world_visual.gd \
+            --rendering-method gl_compatibility --audio-driver Dummy
+          cp /tmp/good-and-evil-street.png .build/review/gameplay_street.png
+          cp /tmp/good-and-evil-cross-street.png .build/review/gameplay_cross_street.png
+          test -s .build/review/gameplay_street.png
+          test -s .build/review/gameplay_cross_street.png
+
+      - name: Upload lightweight visual review
+        uses: actions/upload-artifact@v4
+        with:
+          name: good-and-evil-district-lighting-review
+          path: .build/review/*.png
+          if-no-files-found: error
+          retention-days: 7
