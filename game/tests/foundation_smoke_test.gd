@@ -80,11 +80,17 @@ func _run_test() -> void:
 	if hero_scene != null:
 		var hero := hero_scene.instantiate() as CharacterBody3D
 		if hero != null:
-			if hero.collision_layer != 2 or hero.collision_mask != 1:
-				errors.append("Hero collision layers do not isolate the player from the camera spring arm")
+			if hero.collision_layer != 2 or hero.collision_mask != 5:
+				errors.append("Hero collision layers do not separate world, player and NPC collision")
 			var spring_arm := hero.get_node_or_null("CameraRig/ShoulderPivot/SpringArm3D") as SpringArm3D
 			if spring_arm == null or spring_arm.collision_mask != 1:
 				errors.append("Camera spring arm is not configured to collide with world geometry only")
+			var npc_scene := load("res://scenes/npc.tscn") as PackedScene
+			var npc := npc_scene.instantiate() as CharacterBody3D if npc_scene != null else null
+			if npc == null or npc.collision_layer != 4 or npc.collision_mask != 5:
+				errors.append("NPC collision layers do not support world and player collision")
+			if npc != null:
+				npc.free()
 			hero.free()
 
 	# Verify lockable door interaction exposes correct state and refuses locked use.
