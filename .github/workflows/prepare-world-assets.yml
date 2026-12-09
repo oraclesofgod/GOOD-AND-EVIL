@@ -49,17 +49,21 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git lfs install
-          DISTRICT="game/assets/world/golden_hour_district/district.glb"
-          if git show "HEAD:${DISTRICT}" 2>/dev/null | grep -q "^version https://git-lfs.github.com/spec/v1$"; then
-            echo "Canonical district GLB is already stored as an LFS pointer."
-          else
-            # The legacy branch stores this path as a normal Git blob even though
-            # .gitattributes now requires LFS. Migrate it before generation so the
-            # worktree is clean and future rebases do not hit pointer mismatches.
-            git rm --cached --ignore-unmatch "${DISTRICT}"
-            git add -f "${DISTRICT}"
-            git show ":${DISTRICT}" | grep -q "^version https://git-lfs.github.com/spec/v1$"
-            git commit -m "Migrate canonical district GLB to Git LFS"
+          DISTRICT_DIR="game/assets/world/golden_hour_district"
+          migrated=false
+          for DISTRICT in "${DISTRICT_DIR}/district.glb" "${DISTRICT_DIR}/district_mobile.glb"; do
+            if git show "HEAD:${DISTRICT}" 2>/dev/null | grep -q "^version https://git-lfs.github.com/spec/v1$"; then
+              echo "${DISTRICT} is already stored as an LFS pointer."
+            else
+              echo "Migrating ${DISTRICT} into Git LFS."
+              git rm --cached --ignore-unmatch "${DISTRICT}"
+              git add -f "${DISTRICT}"
+              git show ":${DISTRICT}" | grep -q "^version https://git-lfs.github.com/spec/v1$"
+              migrated=true
+            fi
+          done
+          if [ "${migrated}" = "true" ]; then
+            git commit -m "Migrate district GLBs to Git LFS"
             git lfs push origin HEAD
             git push origin "HEAD:${GITHUB_REF_NAME}"
           fi
