@@ -744,10 +744,15 @@ def build(variant: str):
             if not has_door:
                 add_building_collision_segment(cx, cy, rotation, local_x, 4.5, 3.0, wall_t, wall_h, wall_h * 0.5)
                 continue
-            gap = 2.0
+            # Door inserts include centred and offset variants. The source kit
+            # does not expose a stable per-instance door offset in the manifest,
+            # so keep the entire 3 m facade bay clear rather than guessing and
+            # placing invisible collision across an offset entrance.
+            gap = 3.0
             side_width = (3.0 - gap) * 0.5
-            for side in (-1.0, 1.0):
-                add_building_collision_segment(cx, cy, rotation, local_x + side * (gap * 0.5 + side_width * 0.5), 4.5, side_width, wall_t, wall_h, wall_h * 0.5)
+            if side_width > 0.01:
+                for side in (-1.0, 1.0):
+                    add_building_collision_segment(cx, cy, rotation, local_x + side * (gap * 0.5 + side_width * 0.5), 4.5, side_width, wall_t, wall_h, wall_h * 0.5)
             lintel_h = wall_h - 2.25
             add_building_collision_segment(cx, cy, rotation, local_x, 4.5, gap, wall_t, lintel_h, 2.25 + lintel_h * 0.5)
 
@@ -800,11 +805,9 @@ def build(variant: str):
     for local_x in (-4.5, 4.5):
         add_building_collision_segment(47.0, 26.0, church_rotation, local_x, 0.0, wall_t, 9.0, wall_h, wall_h * 0.5)
     for local_x in (-3.0, 0.0, 3.0):
-        gap = 2.0
-        side_width = (3.0 - gap) * 0.5
-        for side in (-1.0, 1.0):
-            add_building_collision_segment(47.0, 26.0, church_rotation, local_x + side * (gap * 0.5 + side_width * 0.5), 4.5,
-                                           side_width, wall_t, wall_h, wall_h * 0.5)
+        # Preserve a full facade-bay opening for each authored church door.
+        # This prevents small source-kit door offsets from being blocked.
+        gap = 3.0
         lintel_h = wall_h - 2.25
         add_building_collision_segment(47.0, 26.0, church_rotation, local_x, 4.5, gap, wall_t, lintel_h, 2.25 + lintel_h * 0.5)
     building_specs.append({"x": 47.0, "y": 26.0, "rotation": 0.0, "variation": -1})
