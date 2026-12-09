@@ -9,6 +9,7 @@ on:
       - "fix/in-app-update-detector-integration"
       - "fix/reliable-in-app-updater"
       - "feature/mandatory-in-app-updater"
+      - "fix/release-apk-export-validation"
     tags:
       - "v*"
     paths:
@@ -89,22 +90,15 @@ jobs:
 
       - name: Configure Godot editor Android paths
         env:
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-        run: |
+          run: |
           set -euo pipefail
           mkdir -p "$HOME/.config/godot" "$HOME/.android"
-          test -n "$ANDROID_KEY_ALIAS"
-          test -n "$ANDROID_KEYSTORE_PASSWORD"
           cat > "$HOME/.config/godot/editor_settings-4.4.tres" <<EOF
           [gd_resource type="EditorSettings" format=3]
 
           [resource]
           export/android/java_sdk_path = "$JAVA_HOME"
           export/android/android_sdk_path = "$ANDROID_HOME"
-          export/android/debug_keystore = "$HOME/.android/debug.keystore"
-          export/android/debug_keystore_user = "$ANDROID_KEY_ALIAS"
-          export/android/debug_keystore_pass = "$ANDROID_KEYSTORE_PASSWORD"
           EOF
 
       - name: Configure persistent Android signing identity
@@ -130,12 +124,12 @@ jobs:
             -srckeystore "$HOME/.android/source-keystore.p12" -srcstoretype PKCS12 \
             -srcstorepass "$ANDROID_KEYSTORE_PASSWORD" -srcalias "$ANDROID_KEY_ALIAS" \
             -srckeypass "$ANDROID_KEY_PASSWORD" \
-            -destkeystore "$HOME/.android/debug.keystore" -deststoretype JKS \
+            -destkeystore "$HOME/.android/release.keystore" -deststoretype JKS \
             -deststorepass "$ANDROID_KEYSTORE_PASSWORD" \
             -destkeypass "$ANDROID_KEYSTORE_PASSWORD" -destalias "$ANDROID_KEY_ALIAS"
 
-          chmod 600 "$HOME/.android/debug.keystore"
-          keytool -list -keystore "$HOME/.android/debug.keystore" \
+          chmod 600 "$HOME/.android/release.keystore"
+          keytool -list -keystore "$HOME/.android/release.keystore" \
             -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null
           rm -f "$HOME/.android/source-keystore.p12"
 
@@ -148,10 +142,13 @@ jobs:
         env:
           ANDROID_HOME: ${{ env.ANDROID_HOME }}
           ANDROID_SDK_ROOT: ${{ env.ANDROID_HOME }}
+          GODOT_ANDROID_KEYSTORE_RELEASE_PATH: ${{ runner.temp }}/.android/release.keystore
+          GODOT_ANDROID_KEYSTORE_RELEASE_USER: ${{ secrets.ANDROID_KEY_ALIAS }}
+          GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
           mkdir -p "$GITHUB_WORKSPACE/build" "$GITHUB_WORKSPACE/game/build"
           set -o pipefail
-          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --verbose --path game --install-android-build-template --export-debug "Android" "$GITHUB_WORKSPACE/build/GOOD_AND_EVIL.apk" 2>&1 | tee "$GITHUB_WORKSPACE/build/android-export.log"
+          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --verbose --path game --install-android-build-template --export-release "Android" "$GITHUB_WORKSPACE/build/GOOD_AND_EVIL.apk" 2>&1 | tee "$GITHUB_WORKSPACE/build/android-export.log"
           test -s "$GITHUB_WORKSPACE/build/GOOD_AND_EVIL.apk"
           APK="$GITHUB_WORKSPACE/build/GOOD_AND_EVIL.apk"
           file "$APK"
@@ -160,6 +157,10 @@ jobs:
           "$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$APK"
           "$BUILD_TOOLS/aapt" dump badging "$APK" | tee "$GITHUB_WORKSPACE/build/android-badging.txt"
           grep -q "package: name='com.elohims.goodandevil'" "$GITHUB_WORKSPACE/build/android-badging.txt"
+          grep -q "versionCode='9'" "$GITHUB_WORKSPACE/build/android-badging.txt"
+          grep -q "versionName='0.1.7'" "$GITHUB_WORKSPACE/build/android-badging.txt"
+          "$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$APK" | tee "$GITHUB_WORKSPACE/build/android-signature.txt"
+          grep -qi "eaa8606cbf5d0e9f6b455dd3a833565bdad287b7ebd3921f5e700cb7848f777a" "$GITHUB_WORKSPACE/build/android-signature.txt"
 
       - name: Preserve Android export diagnostics
         if: always()
