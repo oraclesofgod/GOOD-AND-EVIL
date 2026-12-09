@@ -8,6 +8,10 @@ on:
       - "game/scripts/npc_controller.gd"
       - "game/scenes/npc.tscn"
       - "game/scripts/hero_visual.gd"
+      - "game/scripts/hero_controller.gd"
+      - "game/scripts/mobile_camera_pad.gd"
+      - "game/scripts/mobile_controls.gd"
+      - "game/tools/mobile_camera_input_test.gd"
       - "game/tests/npc_runtime_test.gd"
       - "game/tests/foundation_smoke_test.gd"
       - ".github/workflows/npc-smoke-test.yml"
@@ -51,3 +55,7 @@ jobs:
       - name: Validate NPC model scale, grounding and greeting interaction
         run: |
           /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --path game --script res://tests/npc_runtime_test.gd --audio-driver Dummy
+
+      - name: Validate mobile orbit, pinch zoom and touch hand-off
+        run: |
+          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --path game --script res://tools/mobile_camera_input_test.gd --audio-driver Dummy
