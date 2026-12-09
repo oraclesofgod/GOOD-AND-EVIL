@@ -7,6 +7,7 @@ on:
       - "production/visual-foundation-reset"
       - "upgrade/district-envelope-density"
       - "milestone/01-city-environment"
+      - "work/milestone-01-gameplay-delivery"
     paths:
       - "game/world-source/**"
       - "!game/world-source/README.md"
