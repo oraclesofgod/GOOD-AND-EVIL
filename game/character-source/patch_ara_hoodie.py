@@ -27,14 +27,9 @@ hoodie = r"""
         tile: 0.32, relax: 4,
       }, cloth(g, 'Black hoodie', st));
 
-      // Hood rests down at the nape: it wraps the rear lower skull and neck,
-      // leaving the face and short-cropped hairline visible.
-      const hood = shellPart(g, {
-        covers: (v) =>
-          (v.region === REGION.neck && v.t > 0.72 && Math.cos(v.theta) < 0.35) ||
-          (v.region === REGION.head && v.t < 0.34 && Math.cos(v.theta) < 0.28),
-        offset: cm(2.8), tile: 0.28, relax: 4,
-      }, cloth(g, 'Hood fabric', st));
+      // Keep the neck and jaw unobstructed. A compact draped hood sits behind
+      // the nape; wrapping the procedural head/neck shell creates a bulky
+      // raised collar that hides the face in third-person framing.
 
       const backFacing: Vec3 = [0, 0, -1];
       const up: Vec3 = [0, 1, 0];
@@ -84,7 +79,6 @@ hoodie = r"""
 
       return [
         ...jacket,
-        ...hood,
         ...(hoodDrape ? [{
           mesh: hoodDrape,
           material: cloth(g, 'Hood drape', st),
