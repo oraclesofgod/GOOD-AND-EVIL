@@ -49,7 +49,20 @@ jobs:
         run: |
           set -euo pipefail
           test -s game/assets/hero/good_and_evil_hero_mobile.glb
+          test -s game/assets/world/golden_hour_district/district_mobile.glb
           test -s game/assets/world/golden_hour_district/district.glb
+          DISTRICT_BYTES="$(stat -c%s game/assets/world/golden_hour_district/district_mobile.glb)"
+          HERO_BYTES="$(stat -c%s game/assets/hero/good_and_evil_hero_mobile.glb)"
+          echo "MOBILE_DISTRICT_BYTES=$DISTRICT_BYTES"
+          echo "MOBILE_HERO_BYTES=$HERO_BYTES"
+          if [ "$DISTRICT_BYTES" -ge 200000000 ]; then
+            echo "::error::Mobile district exceeds the 200 MB asset budget; refusing a wasteful Android export."
+            exit 1
+          fi
+          if [ "$HERO_BYTES" -ge 80000000 ]; then
+            echo "::error::Mobile protagonist exceeds the 80 MB asset budget."
+            exit 1
+          fi
           grep -q 'district.glb' game/scripts/world_runtime.gd
           grep -q 'texture_policy' game/assets/world/golden_hour_district/district_manifest_mobile.json
           echo "Android is configured to use the canonical full-fidelity district assets on ${GITHUB_REF_NAME}."
