@@ -134,10 +134,16 @@ jobs:
           sudo apt-get update
           sudo apt-get install --yes blender python3-numpy
 
-      - name: Render actual generated protagonist
+      - name: Verify Blender NumPy and render actual generated protagonist
         run: |
-          blender --background --python game/tools/render_hero_review.py -- \
+          export PYTHONPATH="/usr/lib/python3/dist-packages${PYTHONPATH:+:$PYTHONPATH}"
+          blender --background --python-expr "import numpy; print('Blender NumPy:', numpy.__version__)"
+          mkdir -p .build/hero-review
+          blender --background --python-exit-code 1 --python game/tools/render_hero_review.py -- \
             game/assets/hero/good_and_evil_hero.glb .build/hero-review
+          test -s .build/hero-review/front.png
+          test -s .build/hero-review/face_closeup.png
+          test -s .build/hero-review/review_manifest.json
 
       - name: Upload generated model and visual review
         uses: actions/upload-artifact@v4
