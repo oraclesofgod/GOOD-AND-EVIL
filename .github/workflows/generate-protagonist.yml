@@ -6,6 +6,7 @@ on:
       - "work/milestone-01-gameplay-delivery"
     paths:
       - "game/character-source/**"
+      - "game/tools/render_hero_review.py"
       - ".github/workflows/generate-protagonist.yml"
   workflow_dispatch:
 
