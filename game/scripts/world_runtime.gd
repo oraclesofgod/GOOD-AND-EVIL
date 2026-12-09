@@ -64,20 +64,35 @@ func _build_static_collision(manifest_path: String) -> void:
 	if not parsed is Dictionary:
 		push_error("District collision manifest is invalid: %s" % manifest_path)
 		return
-	var positions: Variant = parsed.get("building_positions", [])
-	var footprint: Variant = parsed.get("building_footprint_meters", [9.6, 9.6])
-	var collision_height := float(parsed.get("building_collision_height_meters", 6.8))
-	if not positions is Array or not footprint is Array or footprint.size() != 2:
-		push_error("District collision manifest has invalid building geometry.")
-		return
-	for item in positions:
-		if not item is Dictionary or not item.has("x") or not item.has("y"):
-			push_error("District collision manifest contains an invalid building position.")
+	var building_segments: Variant = parsed.get("building_collision_segments", [])
+	if building_segments is Array and not building_segments.is_empty():
+		for segment in building_segments:
+			if not segment is Dictionary:
+				continue
+			var dimensions: Variant = segment.get("dimensions", [])
+			if not dimensions is Array or dimensions.size() != 3:
+				continue
+			_add_rotated_box_collision(
+				"BuildingCollision",
+				Vector3(float(segment.get("x", 0.0)), float(segment.get("center_height", 3.4)), -float(segment.get("y", 0.0))),
+				Vector3(float(dimensions[0]), float(dimensions[2]), float(dimensions[1])),
+				float(segment.get("rotation", 0.0))
+			)
+	else:
+		var positions: Variant = parsed.get("building_positions", [])
+		var footprint: Variant = parsed.get("building_footprint_meters", [9.6, 9.6])
+		var collision_height := float(parsed.get("building_collision_height_meters", 6.8))
+		if not positions is Array or not footprint is Array or footprint.size() != 2:
+			push_error("District collision manifest has invalid building geometry.")
 			return
-		_add_building_collision(
-			Vector3(float(item["x"]), collision_height * 0.5, -float(item["y"])),
-			Vector3(float(footprint[0]), collision_height, float(footprint[1]))
-		)
+		for item in positions:
+			if not item is Dictionary or not item.has("x") or not item.has("y"):
+				push_error("District collision manifest contains an invalid building position.")
+				return
+			_add_building_collision(
+				Vector3(float(item["x"]), collision_height * 0.5, -float(item["y"])),
+				Vector3(float(footprint[0]), collision_height, float(footprint[1]))
+			)
 
 
 	var curb_segments: Variant = parsed.get("curb_segments", [])
@@ -150,6 +165,18 @@ func _add_box_collision(collision_name: String, center: Vector3, dimensions: Vec
 	var body := StaticBody3D.new()
 	body.name = collision_name + "_" + str(get_child_count())
 	body.position = center
+	add_child(body)
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = dimensions
+	shape.shape = box
+	body.add_child(shape)
+
+func _add_rotated_box_collision(collision_name: String, center: Vector3, dimensions: Vector3, yaw: float) -> void:
+	var body := StaticBody3D.new()
+	body.name = collision_name + "_" + str(get_child_count())
+	body.position = center
+	body.rotation.y = yaw
 	add_child(body)
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()
