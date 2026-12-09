@@ -89,8 +89,7 @@ jobs:
           chmod +x /tmp/godot/Godot_v4.4.1-stable_linux.x86_64
 
       - name: Configure Godot editor Android paths
-        env:
-          run: |
+        run: |
           set -euo pipefail
           mkdir -p "$HOME/.config/godot" "$HOME/.android"
           cat > "$HOME/.config/godot/editor_settings-4.4.tres" <<EOF
@@ -124,12 +123,12 @@ jobs:
             -srckeystore "$HOME/.android/source-keystore.p12" -srcstoretype PKCS12 \
             -srcstorepass "$ANDROID_KEYSTORE_PASSWORD" -srcalias "$ANDROID_KEY_ALIAS" \
             -srckeypass "$ANDROID_KEY_PASSWORD" \
-            -destkeystore "$HOME/.android/release.keystore" -deststoretype JKS \
+            -destkeystore "$RUNNER_TEMP/release.keystore" -deststoretype JKS \
             -deststorepass "$ANDROID_KEYSTORE_PASSWORD" \
             -destkeypass "$ANDROID_KEYSTORE_PASSWORD" -destalias "$ANDROID_KEY_ALIAS"
 
-          chmod 600 "$HOME/.android/release.keystore"
-          keytool -list -keystore "$HOME/.android/release.keystore" \
+          chmod 600 "$RUNNER_TEMP/release.keystore"
+          keytool -list -keystore "$RUNNER_TEMP/release.keystore" \
             -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null
           rm -f "$HOME/.android/source-keystore.p12"
 
@@ -142,7 +141,7 @@ jobs:
         env:
           ANDROID_HOME: ${{ env.ANDROID_HOME }}
           ANDROID_SDK_ROOT: ${{ env.ANDROID_HOME }}
-          GODOT_ANDROID_KEYSTORE_RELEASE_PATH: ${{ runner.temp }}/.android/release.keystore
+          GODOT_ANDROID_KEYSTORE_RELEASE_PATH: ${{ runner.temp }}/release.keystore
           GODOT_ANDROID_KEYSTORE_RELEASE_USER: ${{ secrets.ANDROID_KEY_ALIAS }}
           GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
