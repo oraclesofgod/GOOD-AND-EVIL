@@ -9,11 +9,13 @@ const REQUIRED_SCENES := [
 	"res://scenes/hero.tscn",
 	"res://scenes/world.tscn",
 	"res://scenes/mobile_controls.tscn",
+	"res://scenes/npc.tscn",
 ]
 
 const REQUIRED_SCRIPTS := [
 	"res://scripts/game_root.gd",
 	"res://scripts/hero_controller.gd",
+	"res://scripts/npc_controller.gd",
 	"res://scripts/hero_visual.gd",
 	"res://scripts/interaction_prompt.gd",
 	"res://scripts/mission_director.gd",
@@ -52,6 +54,38 @@ func _run_test() -> void:
 		var script := load(script_path) as Script
 		if script == null:
 			errors.append("Could not parse/load script: %s" % script_path)
+
+	# Camera-relative movement must remain consistent through a full camera orbit.
+	var forward_zero := GoodAndEvilHeroController.camera_relative_direction(Vector2(0.0, -1.0), 0.0)
+	var right_zero := GoodAndEvilHeroController.camera_relative_direction(Vector2(1.0, 0.0), 0.0)
+	var forward_quarter := GoodAndEvilHeroController.camera_relative_direction(Vector2(0.0, -1.0), PI * 0.5)
+	var forward_half := GoodAndEvilHeroController.camera_relative_direction(Vector2(0.0, -1.0), PI)
+	var forward_negative_quarter := GoodAndEvilHeroController.camera_relative_direction(Vector2(0.0, -1.0), -PI * 0.5)
+	if not forward_zero.is_equal_approx(Vector3(0.0, 0.0, -1.0)):
+		errors.append("Camera-relative forward at 0 degrees is incorrect")
+	if not right_zero.is_equal_approx(Vector3(1.0, 0.0, 0.0)):
+		errors.append("Camera-relative right at 0 degrees is incorrect")
+	if not forward_quarter.is_equal_approx(Vector3(-1.0, 0.0, 0.0)):
+		errors.append("Camera-relative forward at 90 degrees is inverted")
+	if not forward_half.is_equal_approx(Vector3(0.0, 0.0, 1.0)):
+		errors.append("Camera-relative forward at 180 degrees is incorrect")
+	if not forward_negative_quarter.is_equal_approx(Vector3(1.0, 0.0, 0.0)):
+		errors.append("Camera-relative forward at -90 degrees is incorrect")
+	var diagonal := GoodAndEvilHeroController.camera_relative_direction(Vector2(1.0, -1.0), PI * 0.5)
+	if not is_equal_approx(diagonal.length(), 1.0):
+		errors.append("Camera-relative diagonal movement is not normalized")
+
+	# The camera spring arm must collide with the world, but never with the player capsule.
+	var hero_scene := load("res://scenes/hero.tscn") as PackedScene
+	if hero_scene != null:
+		var hero := hero_scene.instantiate() as CharacterBody3D
+		if hero != null:
+			if hero.collision_layer != 2 or hero.collision_mask != 1:
+				errors.append("Hero collision layers do not isolate the player from the camera spring arm")
+			var spring_arm := hero.get_node_or_null("CameraRig/ShoulderPivot/SpringArm3D") as SpringArm3D
+			if spring_arm == null or spring_arm.collision_mask != 1:
+				errors.append("Camera spring arm is not configured to collide with world geometry only")
+			hero.free()
 
 	# Verify lockable door interaction exposes correct state and refuses locked use.
 	var door := Node3D.new()
