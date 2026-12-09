@@ -96,7 +96,7 @@ func _validate_platform(mode: int, expected_glb: String, expected_manifest: Stri
 		Vector3(-36.0, 1.0, 16.0),
 		Vector3(-36.0, 1.0, 11.0)
 	)
-	var door_hit := world.get_world_3d().direct_space_state.intersect_ray(door_query)
+	var door_hit: Dictionary = world.get_world_3d().direct_space_state.intersect_ray(door_query)
 	if not door_hit.is_empty():
 		push_error("District runtime test: building collision blocks a known ground-floor doorway for mode %d." % mode)
 		world.queue_free()
@@ -107,7 +107,7 @@ func _validate_platform(mode: int, expected_glb: String, expected_manifest: Stri
 		Vector3(47.0, 1.0, -18.0),
 		Vector3(47.0, 1.0, -25.0)
 	)
-	var church_door_hit := world.get_world_3d().direct_space_state.intersect_ray(church_door_query)
+	var church_door_hit: Dictionary = world.get_world_3d().direct_space_state.intersect_ray(church_door_query)
 	if not church_door_hit.is_empty():
 		push_error("District runtime test: church entrance is blocked by generated collision for mode %d." % mode)
 		world.queue_free()
