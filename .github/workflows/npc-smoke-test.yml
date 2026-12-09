@@ -30,7 +30,6 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: ${{ github.ref }}
-          lfs: true
 
       - name: Download pinned Godot editor
         run: |
