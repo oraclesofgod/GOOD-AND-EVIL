@@ -156,8 +156,8 @@ jobs:
           "$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$APK"
           "$BUILD_TOOLS/aapt" dump badging "$APK" | tee "$GITHUB_WORKSPACE/build/android-badging.txt"
           grep -q "package: name='com.elohims.goodandevil'" "$GITHUB_WORKSPACE/build/android-badging.txt"
-          grep -q "versionCode='9'" "$GITHUB_WORKSPACE/build/android-badging.txt"
-          grep -q "versionName='0.1.7'" "$GITHUB_WORKSPACE/build/android-badging.txt"
+          grep -q "versionCode='10'" "$GITHUB_WORKSPACE/build/android-badging.txt"
+          grep -q "versionName='0.1.8'" "$GITHUB_WORKSPACE/build/android-badging.txt"
           "$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$APK" | tee "$GITHUB_WORKSPACE/build/android-signature.txt"
           grep -qi "eaa8606cbf5d0e9f6b455dd3a833565bdad287b7ebd3921f5e700cb7848f777a" "$GITHUB_WORKSPACE/build/android-signature.txt"
 
@@ -182,9 +182,9 @@ jobs:
         if: contains(github.event.head_commit.message, '[publish-updater-release]')
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: android-apk-v0.1.7-updater-${{ github.run_number }}
+          tag_name: android-apk-v0.1.8-updater-${{ github.run_number }}
           target_commitish: ${{ github.sha }}
-          name: GOOD AND EVIL Android APK 0.1.7 — compressed native in-app updater
+          name: GOOD AND EVIL Android APK 0.1.8 — signed release update
           prerelease: true
           generate_release_notes: true
           files: build/GOOD_AND_EVIL.apk
