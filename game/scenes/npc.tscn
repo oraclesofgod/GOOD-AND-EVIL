@@ -18,3 +18,4 @@ shape = SubResource("CapsuleShape3D_npc")
 
 [node name="VisualRoot" type="Node3D" parent="."]
 script = ExtResource("2_visual")
+target_character_height_m = 1.78
