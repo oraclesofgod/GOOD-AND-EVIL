@@ -88,8 +88,37 @@ jobs:
 
       - name: Install Android build tools
         run: |
-          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0" "cmdline-tools;latest" "cmake;3.10.2.4988404" "ndk;23.2.8568313"
+          set -euo pipefail
           yes | sdkmanager --licenses
+          sdkmanager "platform-tools" "platforms;android-24" "platforms;android-35" "build-tools;35.0.0" "cmake;3.10.2.4988404" "ndk;23.2.8568313"
+          # android-actions/setup-android already provisions cmdline-tools. Do not
+          # reinstall cmdline-tools;latest here: sdkmanager can create a latest-2
+          # directory and leave PATH pointing at a different installation.
+
+      - name: Preinstall and verify Android Emulator SDK package
+        run: |
+          set -euo pipefail
+          SDKMANAGER="$(command -v sdkmanager)"
+          echo "sdkmanager=$SDKMANAGER"
+          "$SDKMANAGER" --version
+          # Install before the emulator action starts. This separates package
+          # download/extraction from AVD creation and makes corruption diagnosable.
+          for attempt in 1 2 3; do
+            echo "Android Emulator SDK install attempt $attempt/3"
+            if "$SDKMANAGER" --install "emulator" --channel=0; then
+              break
+            fi
+            if [ "$attempt" -eq 3 ]; then
+              echo "::error::Android Emulator SDK package failed after three attempts."
+              exit 1
+            fi
+            rm -rf "$ANDROID_HOME/.temp" "$ANDROID_HOME/temp"
+            sleep 10
+          done
+          test -x "$ANDROID_HOME/emulator/emulator"
+          "$ANDROID_HOME/emulator/emulator" -version
+          test -s "$ANDROID_HOME/emulator/package.xml"
+          echo "PASS: Android Emulator package is installed and executable."
 
       - name: Install Godot 4.4.1 and Android export templates
         run: |
