@@ -262,15 +262,14 @@ func _spawn_test_population() -> void:
 		npc.call("configure_route", route["points"], route["palette"])
 
 func _create_expansion_boundaries() -> void:
-	# A clean, continuous perimeter keeps unfinished districts out of view and
-	# makes the playable footprint explicit without filling it with placeholders.
-	var barrier_material := StandardMaterial3D.new()
-	barrier_material.albedo_color = Color(0.12, 0.42, 0.56, 0.18)
-	barrier_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	barrier_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	barrier_material.emission_enabled = true
-	barrier_material.emission = Color(0.10, 0.48, 0.68)
-	barrier_material.emission_energy_multiplier = 0.45
+	# Physical perimeter stays invisible; the lock and ground strip communicate
+	# the expansion boundary without a translucent wall crossing the buildings.
+	var ground_material := StandardMaterial3D.new()
+	ground_material.albedo_color = Color(0.08, 0.24, 0.30, 1.0)
+	ground_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	ground_material.emission_enabled = true
+	ground_material.emission = Color(0.08, 0.32, 0.42)
+	ground_material.emission_energy_multiplier = 0.28
 
 	var boundaries := [
 		{"name": "North", "center": Vector3(0.0, 2.0, -102.0), "size": Vector3(204.0, 4.0, 0.65), "lock": Vector3(0.0, 0.0, -99.0), "rotation": 0.0, "strip": Vector3(204.0, 0.12, 0.9)},
@@ -289,13 +288,6 @@ func _create_expansion_boundaries() -> void:
 		collision.shape = shape
 		wall.add_child(collision)
 
-		var visual := MeshInstance3D.new()
-		visual.name = "BoundaryEnergyScreen"
-		var screen := BoxMesh.new()
-		screen.size = boundary["size"]
-		visual.mesh = screen
-		visual.material_override = barrier_material
-		wall.add_child(visual)
 
 		var strip := MeshInstance3D.new()
 		strip.name = "BoundaryGroundTreatment"
@@ -303,7 +295,7 @@ func _create_expansion_boundaries() -> void:
 		strip_mesh.size = boundary["strip"]
 		strip.mesh = strip_mesh
 		strip.position = Vector3(boundary["center"].x, 0.06, boundary["center"].z)
-		strip.material_override = barrier_material
+		strip.material_override = ground_material
 		add_child(strip)
 
 		_create_floating_lock(boundary["name"], boundary["lock"], float(boundary["rotation"]))
