@@ -7,11 +7,18 @@ class_name GoodAndEvilDistrictRuntime
 @export_file("*.json") var mobile_manifest_path: String = "res://assets/world/golden_hour_district/district_manifest_mobile.json"
 
 var _district: Node3D
+var selected_district_path: String = ""
+var selected_manifest_path: String = ""
+
+# Test override: 0 = detect platform, 1 = desktop, 2 = mobile.
+@export_enum("Auto", "Desktop", "Mobile") var platform_override: int = 0
 
 func _ready() -> void:
-	var mobile := OS.has_feature("android") or OS.has_feature("ios") or OS.has_feature("web")
-	var selected_path := mobile_district_path if mobile else desktop_district_path
-	var manifest_path := mobile_manifest_path if mobile else desktop_manifest_path
+	var mobile := _uses_mobile_assets()
+	selected_district_path = mobile_district_path if mobile else desktop_district_path
+	selected_manifest_path = mobile_manifest_path if mobile else desktop_manifest_path
+	var selected_path := selected_district_path
+	var manifest_path := selected_manifest_path
 	if not ResourceLoader.exists(selected_path):
 		push_warning("The authored first district has not been generated yet: %s" % selected_path)
 		return
@@ -27,6 +34,13 @@ func _ready() -> void:
 	add_child(_district)
 	_build_static_collision(manifest_path)
 	_create_landmark_trigger()
+
+func _uses_mobile_assets() -> bool:
+	if platform_override == 2:
+		return true
+	if platform_override == 1:
+		return false
+	return OS.has_feature("android") or OS.has_feature("ios") or OS.has_feature("web")
 
 func _build_static_collision(manifest_path: String) -> void:
 	var ground := StaticBody3D.new()
