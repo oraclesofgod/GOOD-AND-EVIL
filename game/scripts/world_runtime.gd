@@ -212,7 +212,7 @@ func _create_landmark_trigger() -> void:
 	trigger.name = "ChurchLandmarkTrigger"
 	trigger.position = Vector3(47.0, 1.0, -26.0)
 	trigger.collision_layer = 0
-	trigger.collision_mask = 1
+	trigger.collision_mask = 2
 	trigger.monitoring = true
 	add_child(trigger)
 	var shape := CollisionShape3D.new()
