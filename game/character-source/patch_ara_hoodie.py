@@ -76,6 +76,11 @@ hoodie = r"""
         tile: 0.32,
         relax: 4,
       }, mat('Hoodie pouch', null, { color: '#191d22', roughness: 0.9 }), false);
+      const frontCordPoints = points(b, (v) =>
+        isTrunk(v) && v.tt > 0.70 && v.tt < 0.88 && Math.abs(v.theta) < 0.62);
+      const frontZ = frontCordPoints.length
+        ? Math.max(...frontCordPoints.map((p) => p[2])) + cm(3.0)
+        : b.L.torsoZ + cm(1.5);
       const cords = merge([-1, 1].map((side) => roundedBox(
         frameOf([side * cm(1.8), torsoY(b, 0.78), frontZ + cm(0.25)], [0, 0, 1], up),
         [cm(0.16), cm(3.4), cm(0.14)], 0,
