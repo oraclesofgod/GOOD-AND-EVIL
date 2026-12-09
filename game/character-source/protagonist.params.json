@@ -26,7 +26,7 @@
   "earringMetal": "silver",
   "outfit": "none",
   "top": "hoodie",
-  "bottom": "techwear_pants",
+  "bottom": "fatigue_pants",
   "underwear": true,
   "accessories": [
     "watch"
@@ -51,6 +51,11 @@
       "pattern": "solid",
       "color": "#111317",
       "color2": "#080a0d"
+    },
+    "fatigue_pants": {
+      "pattern": "solid",
+      "color": "#20252c",
+      "color2": "#111419"
     }
   },
   "shoes": "combat_boots",
