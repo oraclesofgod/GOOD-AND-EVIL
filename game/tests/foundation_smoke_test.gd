@@ -36,6 +36,22 @@ const REQUIRED_SCRIPTS := [
 func _initialize() -> void:
 	call_deferred("_run_test")
 
+func _measure_visual_vertical_bounds(visual_root: Node3D) -> Vector2:
+	var lowest_y := INF
+	var highest_y := -INF
+	for item in visual_root.find_children("*", "MeshInstance3D", true, false):
+		var mesh_instance := item as MeshInstance3D
+		if mesh_instance == null or mesh_instance.mesh == null:
+			continue
+		var bounds := mesh_instance.get_aabb()
+		for x in [bounds.position.x, bounds.end.x]:
+			for y in [bounds.position.y, bounds.end.y]:
+				for z in [bounds.position.z, bounds.end.z]:
+					var point := visual_root.to_local(mesh_instance.to_global(Vector3(x, y, z)))
+					lowest_y = minf(lowest_y, point.y)
+					highest_y = maxf(highest_y, point.y)
+	return Vector2(lowest_y, highest_y)
+
 func _run_test() -> void:
 	var errors: Array[String] = []
 
@@ -80,11 +96,23 @@ func _run_test() -> void:
 	if hero_scene != null:
 		var hero := hero_scene.instantiate() as CharacterBody3D
 		if hero != null:
+			root.add_child(hero)
+			await process_frame
 			if hero.collision_layer != 2 or hero.collision_mask != 5:
 				errors.append("Hero collision layers do not separate world, player and NPC collision")
 			var spring_arm := hero.get_node_or_null("CameraRig/ShoulderPivot/SpringArm3D") as SpringArm3D
 			if spring_arm == null or spring_arm.collision_mask != 1:
 				errors.append("Camera spring arm is not configured to collide with world geometry only")
+			var visual_root := hero.get_node_or_null("VisualRoot") as Node3D
+			if visual_root == null or visual_root.get_child_count() == 0:
+				errors.append("Production protagonist GLB did not load into VisualRoot")
+			else:
+				var visual_bounds := _measure_visual_vertical_bounds(visual_root)
+				var visual_height := visual_bounds.y - visual_bounds.x
+				if absf(visual_height - 1.82) > 0.03:
+					errors.append("Protagonist visual height %.3f m does not match 1.82 m gameplay capsule" % visual_height)
+				if absf(visual_bounds.x) > 0.03:
+					errors.append("Protagonist feet are not grounded at visual origin (min y %.3f m)" % visual_bounds.x)
 			var npc_scene := load("res://scenes/npc.tscn") as PackedScene
 			var npc := npc_scene.instantiate() as CharacterBody3D if npc_scene != null else null
 			if npc == null or npc.collision_layer != 4 or npc.collision_mask != 5:
