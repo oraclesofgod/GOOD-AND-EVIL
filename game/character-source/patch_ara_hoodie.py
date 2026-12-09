@@ -33,14 +33,19 @@ hoodie = r"""
 
       const backFacing: Vec3 = [0, 0, -1];
       const up: Vec3 = [0, 1, 0];
-      const neckBack = points(b, (v) => v.region === REGION.neck && Math.cos(v.theta) < 0.25);
-      const hoodBackZ = neckBack.length
-        ? Math.min(...neckBack.map((p) => p[2])) - cm(1.8)
-        : -cm(4.0);
-      const hoodDrape = roundedBox(
-        frameOf([0, torsoY(b, 0.91), hoodBackZ], backFacing, up),
-        [cm(7.2), cm(4.4), cm(1.8)], 1,
-      );
+
+      // Build the hood as a fitted shell over the rear hemisphere of the head
+      // and upper rear neck. The previous tiny nape block was invisible in
+      // review renders and made the garment read as a plain crew-neck sweater.
+      // theta=0 faces forward, so this leaves the face opening unobstructed.
+      const hoodShell = shellPart(g, {
+        covers: (v) =>
+          (v.region === REGION.head && v.t > 0.05 && Math.cos(v.theta) < 0.25) ||
+          (v.region === REGION.neck && v.t > 0.78 && Math.cos(v.theta) < 0.25),
+        offset: () => cm(2.4),
+        tile: 0.32,
+        relax: 5,
+      }, cloth(g, 'Hood shell', st));
 
       // A fitted, white fabric applique follows the back of the torso.
       const back = points(b, (v) =>
@@ -79,11 +84,7 @@ hoodie = r"""
 
       return [
         ...jacket,
-        ...(hoodDrape ? [{
-          mesh: hoodDrape,
-          material: cloth(g, 'Hood drape', st),
-          smooth: false,
-        }] : []),
+        ...hoodShell,
         ...(pouch ? [{
           mesh: pouch,
           material: cloth(g, 'Hoodie pouch', st),
