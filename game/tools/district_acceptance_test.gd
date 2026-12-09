@@ -11,7 +11,7 @@ func _run() -> void:
 		quit(1)
 		return
 
-	var world := packed.instantiate()
+	var world := packed.instantiate() as Node3D
 	world.set("platform_override", 2)
 	root.add_child(world)
 	await process_frame
@@ -27,7 +27,8 @@ func _run() -> void:
 	if world.get_tree().get_nodes_in_group("district_npcs").size() < 3:
 		errors.append("First-district NPC test population is missing.")
 
-	var space := world.get_world_3d().direct_space_state
+	var world_3d: World3D = world.get_world_3d()
+	var space: PhysicsDirectSpaceState3D = world_3d.direct_space_state
 	var boundary_probes := [
 		{"name": "North", "from": Vector3(0.0, 1.0, -100.0), "to": Vector3(0.0, 1.0, -104.0)},
 		{"name": "South", "from": Vector3(0.0, 1.0, 100.0), "to": Vector3(0.0, 1.0, 104.0)},
@@ -39,7 +40,7 @@ func _run() -> void:
 		if world.get_node_or_null("LockedExpansionBoundary_" + name) == null or world.get_node_or_null("ExpansionLock_" + name) == null:
 			errors.append("%s expansion lock or physical boundary is missing." % name)
 		var query := PhysicsRayQueryParameters3D.create(probe["from"], probe["to"])
-		var hit := space.intersect_ray(query)
+		var hit: Dictionary = space.intersect_ray(query)
 		var collider := hit.get("collider") as Node if not hit.is_empty() else null
 		if collider == null or collider.name != "LockedExpansionBoundary_" + name:
 			errors.append("%s expansion boundary does not physically block traversal." % name)
@@ -49,7 +50,7 @@ func _run() -> void:
 		Vector3(-36.0, 3.0, 26.0),
 		Vector3(-36.0, 3.0, 20.0)
 	)
-	var wall_hit := space.intersect_ray(wall_query)
+	var wall_hit: Dictionary = space.intersect_ray(wall_query)
 	var wall_collider := wall_hit.get("collider") as Node if not wall_hit.is_empty() else null
 	if wall_collider == null or not wall_collider.name.begins_with("BuildingCollision_"):
 		errors.append("A solid residential wall is not physically blocking the player.")
@@ -67,7 +68,20 @@ func _run() -> void:
 	player.name = "SaveLoadProbePlayer"
 	player.add_to_group("player")
 	root.add_child(player)
-	world.call("_on_landmark_body_entered", player)
+
+	if GoodAndEvilSaveService.checkpoint().is_empty():
+		var director := GoodAndEvilMissionDirector.new()
+		director.name = "TestMissionDirector"
+		director.add_to_group("mission_director")
+		root.add_child(director)
+		director.start_mission("FIRST LIGHT", "A new day begins in the district.", "Reach the church landmark", 1)
+		world.call("_on_landmark_body_entered", player)
+		if director.mission_active or director.objective_progress != 1:
+			errors.append("Reaching the church did not complete the FIRST LIGHT objective.")
+		director.queue_free()
+	else:
+		# The second process must load the saved checkpoint rather than replay the encounter.
+		world.call("_on_landmark_body_entered", player)
 
 	if GoodAndEvilSaveService.checkpoint() != "church_landmark":
 		errors.append("Church landmark did not persist the checkpoint.")
@@ -83,6 +97,8 @@ func _run() -> void:
 			errors.append("Reopened save file does not contain a spawn Transform3D.")
 		elif saved_spawn.origin.distance_to(Vector3(40.0, 0.15, -26.0)) > 0.01:
 			errors.append("Reopened save file contains an incorrect church respawn position.")
+		if GoodAndEvilSaveService.spawn_transform().origin.distance_to(Vector3(40.0, 0.15, -26.0)) > 0.01:
+			errors.append("Save service did not reload the church respawn transform from disk.")
 
 	player.queue_free()
 	world.queue_free()
