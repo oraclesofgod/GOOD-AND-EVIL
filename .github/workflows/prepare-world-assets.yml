@@ -100,6 +100,7 @@ jobs:
         run: |
           mkdir -p game/assets/world/golden_hour_district
           cp .build/district-output/district.glb game/assets/world/golden_hour_district/district.glb
+          cp .build/district-output/district_mobile.glb game/assets/world/golden_hour_district/district_mobile.glb
           cp .build/district-output/district_manifest_desktop.json game/assets/world/golden_hour_district/district_manifest_desktop.json
           cp .build/district-output/district_manifest_mobile.json game/assets/world/golden_hour_district/district_manifest_mobile.json
           blender --background --python-exit-code 1 --python game/tools/convert_hdr_to_exr.py -- .build/world-source/sunset_jhbcentral/sunset_jhbcentral_2k.hdr game/assets/world/golden_hour_district/sunset_jhbcentral_2k.exr
@@ -185,12 +186,10 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git lfs install
-          git add .gitattributes game/assets/world/golden_hour_district/district_manifest_desktop.json game/assets/world/golden_hour_district/district_manifest_mobile.json game/assets/world/golden_hour_district/sunset_jhbcentral_2k.exr
-          # The mobile and desktop exports are currently byte-identical. Runtime
-          # deliberately loads the single canonical district.glb; do not overwrite
-          # the legacy district_mobile.glb and leave a dirty tracked file behind.
-          # Re-index the generated binary so the LFS clean filter writes a pointer
-          # even if an older branch revision tracked this path as a normal Git blob.
+          git add .gitattributes game/assets/world/golden_hour_district/district_manifest_desktop.json game/assets/world/golden_hour_district/district_manifest_mobile.json game/assets/world/golden_hour_district/district_mobile.glb game/assets/world/golden_hour_district/sunset_jhbcentral_2k.exr
+          # Keep both platform exports in sync with the runtime selector. Re-index
+          # the desktop binary so the LFS clean filter writes a pointer even if an
+          # older branch revision tracked this path as a normal Git blob.
           git rm --cached --ignore-unmatch game/assets/world/golden_hour_district/district.glb
           git add -f game/assets/world/golden_hour_district/district.glb
           git lfs ls-files | grep -F "game/assets/world/golden_hour_district/district.glb"
