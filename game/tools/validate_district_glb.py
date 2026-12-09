@@ -28,6 +28,10 @@ def validate(path: Path):
         raise SystemExit(f"FAIL {path}: glTF version is not 2.0")
     nodes, meshes = doc.get("nodes", []), doc.get("meshes", [])
     materials, images, textures = doc.get("materials", []), doc.get("images", []), doc.get("textures", [])
+    if len(meshes) > 1000:
+        raise SystemExit(f"FAIL {path}: {len(meshes)} unique meshes; repeated district modules were not shared")
+    if path.name == "district_mobile.glb" and size >= 300_000_000:
+        raise SystemExit(f"FAIL {path}: mobile district is {size:,} bytes; exceeds Android 300 MB ceiling")
     if not nodes or not meshes or not materials or not images or not textures:
         raise SystemExit(f"FAIL {path}: geometry or PBR texture data missing")
     mesh_nodes = [n for n in nodes if isinstance(n.get("mesh"), int)]
