@@ -59,3 +59,4 @@ jobs:
             release-out/android-apk-size.txt
           prerelease: true
           make_latest: false
+          token: ${{ secrets.RELEASE_TOKEN }}
