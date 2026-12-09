@@ -201,6 +201,8 @@ jobs:
           BUILD_TOOLS="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
           "$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$APK" 2>&1 | tee "$GITHUB_WORKSPACE/build/android-signing.txt"
           "$BUILD_TOOLS/aapt" dump badging "$APK" | tee "$GITHUB_WORKSPACE/build/android-badging.txt"
+          grep -q "native-code:.*armeabi-v7a" "$GITHUB_WORKSPACE/build/android-badging.txt"
+          grep -q "native-code:.*arm64-v8a" "$GITHUB_WORKSPACE/build/android-badging.txt"
           grep -q "package: name='com.elohims.goodandevil'" "$GITHUB_WORKSPACE/build/android-badging.txt"
           grep -q "versionCode='8'" "$GITHUB_WORKSPACE/build/android-badging.txt"
           grep -q "versionName='0.1.6'" "$GITHUB_WORKSPACE/build/android-badging.txt"
