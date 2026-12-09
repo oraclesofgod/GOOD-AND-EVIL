@@ -11,6 +11,7 @@ func _camera_tracks_hero(hero: CharacterBody3D, camera: Camera3D, label: String)
 	var to_target := (target - camera.global_position).normalized()
 	var view_forward := -camera.global_basis.z.normalized()
 	var alignment := view_forward.dot(to_target)
+	print("CAMERA DEBUG ", label, " pos=", camera.global_position, " target=", target, " forward=", view_forward, " to_target=", to_target, " alignment=", alignment, " local_rotation=", camera.rotation)
 	if alignment < 0.98:
 		push_error("Camera framing test: protagonist leaves centre framing at %s (alignment %.3f)" % [label, alignment])
 		return false
