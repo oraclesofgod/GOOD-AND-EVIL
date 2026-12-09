@@ -36,6 +36,8 @@ hoodie = r"""
         offset: cm(2.8), tile: 0.28, relax: 4,
       }, cloth(g, 'Hood fabric', st));
 
+      const backFacing: Vec3 = [0, 0, -1];
+      const up: Vec3 = [0, 1, 0];
       const neckBack = points(b, (v) => v.region === REGION.neck && Math.cos(v.theta) < 0.25);
       const hoodBackZ = neckBack.length
         ? Math.min(...neckBack.map((p) => p[2])) - cm(1.8)
@@ -52,8 +54,6 @@ hoodie = r"""
         ? Math.min(...back.map((p) => p[2])) - cm(2.2)
         : b.L.torsoZ - cm(9.0);
       const crossY = torsoY(b, 0.58);
-      const backFacing: Vec3 = [0, 0, -1];
-      const up: Vec3 = [0, 1, 0];
       const stem = roundedBox(
         frameOf([0, crossY, backZ], backFacing, up),
         [cm(0.95), cm(4.9), cm(0.18)], 2,
@@ -93,12 +93,12 @@ hoodie = r"""
         ...(pouch ? [{
           mesh: pouch,
           material: cloth(g, 'Hoodie pouch', st),
-          smooth: true,
+          smooth: false,
         }] : []),
         ...(cords ? [{
           mesh: cords,
           material: mat('Hoodie drawcords', null, { color: '#aeb6bf', roughness: 0.82 }),
-          smooth: true,
+          smooth: false,
         }] : []),
         ...(emblem ? [{
           mesh: emblem,
