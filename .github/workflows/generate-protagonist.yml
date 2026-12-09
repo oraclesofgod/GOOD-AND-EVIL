@@ -3,7 +3,7 @@ name: Generate Protagonist Candidate
 on:
   push:
     branches:
-      - "production/visual-foundation-reset"
+      - "work/milestone-01-gameplay-delivery"
     paths:
       - "game/character-source/**"
       - ".github/workflows/generate-protagonist.yml"
@@ -25,7 +25,7 @@ jobs:
       - name: Check out GOOD AND EVIL
         uses: actions/checkout@v4
         with:
-          ref: production/visual-foundation-reset
+          ref: ${{ github.ref }}
           fetch-depth: 0
 
       - name: Check out pinned character generator
@@ -154,7 +154,7 @@ jobs:
             echo "Generated character assets are unchanged."
           else
             git commit -m "Generate GOOD AND EVIL protagonist candidate"
-            git fetch origin production/visual-foundation-reset
+            git fetch origin "${GITHUB_REF_NAME}"
             git rebase FETCH_HEAD
-            git push origin HEAD:production/visual-foundation-reset
+            git push origin "HEAD:${GITHUB_REF_NAME}"
           fi
