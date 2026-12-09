@@ -22,6 +22,14 @@ func _ready() -> void:
 		return
 	_apply_palette()
 
+func get_interaction_label() -> String:
+	return "Greet resident"
+
+func interact(_actor: Node) -> bool:
+	if _visual == null or not _visual.has_method("play_social_action"):
+		return false
+	return bool(_visual.call("play_social_action", "wave"))
+
 func configure_route(points: PackedVector3Array, palette: Dictionary = {}) -> void:
 	_waypoints = points
 	_palette = palette.duplicate(true)
