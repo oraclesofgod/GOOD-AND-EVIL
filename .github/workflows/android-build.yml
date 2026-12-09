@@ -79,6 +79,21 @@ jobs:
           fi
           grep -q 'district.glb' game/scripts/world_runtime.gd
           grep -q 'texture_policy' game/assets/world/golden_hour_district/district_manifest_mobile.json
+          python3 - <<'PY'
+          from pathlib import Path
+          import struct
+          for path in [
+              Path("game/assets/hero/good_and_evil_hero_mobile.glb"),
+              Path("game/assets/world/golden_hour_district/district_mobile.glb"),
+          ]:
+              data = path.read_bytes()
+              if len(data) < 20 or data[:4] != b"glTF":
+                  raise SystemExit(f"Required Android runtime asset is missing or still an LFS pointer: {path}")
+              version, declared = struct.unpack_from("<II", data, 4)
+              if version != 2 or declared != len(data):
+                  raise SystemExit(f"Invalid Android runtime GLB: {path}")
+              print(f"PASS Android GLB: {path} ({len(data):,} bytes)")
+          PY
           echo "Android is configured to use the canonical full-fidelity district assets on ${GITHUB_REF_NAME}."
 
       - name: Set up Java 17
@@ -163,8 +178,13 @@ jobs:
 
       - name: Import project and validate scenes
         run: |
-          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --editor --path game --quit
-          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --path game --script res://tests/foundation_smoke_test.gd
+          set -euo pipefail
+          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --editor --path game --quit --audio-driver Dummy 2>&1 | tee /tmp/godot-import.log
+          if grep -E "Error importing 'res://assets/(hero|world)|Failed loading resource: res://assets/(hero|world)" /tmp/godot-import.log; then
+            echo "::error::Godot could not import a required runtime asset."
+            exit 1
+          fi
+          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --path game --script res://tests/foundation_smoke_test.gd --audio-driver Dummy
 
       - name: Export Android APK
         env:
