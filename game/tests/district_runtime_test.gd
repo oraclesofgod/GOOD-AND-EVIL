@@ -102,6 +102,20 @@ func _validate_platform(mode: int, expected_glb: String, expected_manifest: Stri
 		world.queue_free()
 		return false
 
+	# CentralStreet_0_1 uses variation 1, whose centre facade bay contains
+	# door_offset_small_01. Probe the left, centre and right of that full bay
+	# so the collision opening cannot silently assume a centred door insert.
+	for offset_x in [-25.2, -24.0, -22.8]:
+		var offset_door_query := PhysicsRayQueryParameters3D.create(
+			Vector3(offset_x, 1.0, 16.0),
+			Vector3(offset_x, 1.0, 11.0)
+		)
+		var offset_door_hit: Dictionary = world.get_world_3d().direct_space_state.intersect_ray(offset_door_query)
+		if not offset_door_hit.is_empty():
+			push_error("District runtime test: offset residential doorway bay is blocked at x=%f for mode %d." % [offset_x, mode])
+			world.queue_free()
+			return false
+
 	# The church is also a modular building and must retain its south-facing entrance.
 	var church_door_query := PhysicsRayQueryParameters3D.create(
 		Vector3(47.0, 1.0, -18.0),
