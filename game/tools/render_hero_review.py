@@ -121,10 +121,15 @@ animation_records = []
 if armatures:
     armature = armatures[0]
     for action_name in ("idle", "walk", "run", "wave"):
-        # Exact clip matching prevents "Crouch idle" from being mistaken for "Idle".
-        matches = [a for a in bpy.data.actions if a.name.strip().lower() == action_name]
+        # Blender appends the armature name to imported glTF actions
+        # (for example, "Idle_Armature"). Match the clip token exactly after
+        # removing only that importer suffix; never confuse "Crouch idle".
+        matches = [
+            a for a in bpy.data.actions
+            if a.name.strip().lower().removesuffix("_armature") == action_name
+        ]
         if not matches:
-            continue
+            raise SystemExit(f"Required visual-review animation pose is missing: {action_name}")
         action = matches[0]
         armature.animation_data_create()
         armature.animation_data.action = action
@@ -139,7 +144,7 @@ if armatures:
     "mesh_count": len(mesh_objects),
     "armature_count": len(armatures),
     "bounds_m": [round(width, 3), round(depth, 3), round(height, 3)],
-    "rendered_views": list(views) + ["face_closeup"],
+    "rendered_views": list(views) + ["face_closeup"] + [f"pose_{r['requested_clip']}" for r in animation_records],
     "animation_poses": animation_records,
     "available_actions": available_actions,
 }, indent=2), encoding="utf-8")
