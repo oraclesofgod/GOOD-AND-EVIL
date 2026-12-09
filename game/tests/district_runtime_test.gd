@@ -90,6 +90,18 @@ func _validate_platform(mode: int, expected_glb: String, expected_manifest: Stri
 			world.queue_free()
 			return false
 
+	# CentralStreet_0_0 is a known doorway-bearing residence in both exports.
+	# A ray through its authored entrance must not be blocked by the building shell.
+	var door_query := PhysicsRayQueryParameters3D.create(
+		Vector3(-36.0, 1.0, 16.0),
+		Vector3(-36.0, 1.0, 11.0)
+	)
+	var door_hit := world.get_world_3d().direct_space_state.intersect_ray(door_query)
+	if not door_hit.is_empty():
+		push_error("District runtime test: building collision blocks a known ground-floor doorway for mode %d." % mode)
+		world.queue_free()
+		return false
+
 	if world.get_node_or_null("ContinuousDistrictGroundCollision") == null or world.get_node_or_null("ChurchLandmarkTrigger") == null:
 		push_error("District runtime test: required ground collision or landmark trigger missing for mode %d." % mode)
 		world.queue_free()
