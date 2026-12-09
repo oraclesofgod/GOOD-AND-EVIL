@@ -4,6 +4,9 @@ func _initialize() -> void:
 	call_deferred("_run")
 
 func _run() -> void:
+	if not _validate_camera_relative_movement():
+		quit(1)
+		return
 	for district_path in [
 		"res://assets/world/golden_hour_district/district.glb",
 		"res://assets/world/golden_hour_district/district_mobile.glb",
@@ -90,3 +93,26 @@ func _count_mesh_instances(node: Node) -> int:
 	for child in node.get_children():
 		count += _count_mesh_instances(child)
 	return count
+
+
+func _validate_camera_relative_movement() -> bool:
+	var controller := load("res://scripts/hero_controller.gd")
+	var cases := [
+		{"yaw": 0.0, "input": Vector2(0, -1), "expected": Vector3(0, 0, -1)},
+		{"yaw": 0.0, "input": Vector2(1, 0), "expected": Vector3(1, 0, 0)},
+		{"yaw": PI * 0.5, "input": Vector2(0, -1), "expected": Vector3(-1, 0, 0)},
+		{"yaw": PI * 0.5, "input": Vector2(1, 0), "expected": Vector3(0, 0, -1)},
+		{"yaw": PI, "input": Vector2(0, -1), "expected": Vector3(0, 0, 1)},
+		{"yaw": -PI * 0.5, "input": Vector2(0, -1), "expected": Vector3(1, 0, 0)},
+	]
+	for item in cases:
+		var actual: Vector3 = controller.camera_relative_direction(item.input, item.yaw)
+		if actual.distance_to(item.expected) > 0.001:
+			push_error("Camera-relative movement basis mismatch at yaw %f: %s != %s" % [item.yaw, actual, item.expected])
+			return false
+	var diagonal: Vector3 = controller.camera_relative_direction(Vector2(1, -1), 0.0)
+	if absf(diagonal.length() - 1.0) > 0.001 or diagonal.distance_to(Vector3(1, 0, -1).normalized()) > 0.001:
+		push_error("Camera-relative diagonal movement is not normalized or correctly oriented.")
+		return false
+	print("PASS camera-relative movement: forward/right basis remains aligned at 0, 90, 180 and -90 degrees.")
+	return true
