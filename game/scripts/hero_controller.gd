@@ -167,7 +167,8 @@ func _physics_process(delta: float) -> void:
 	elif jump_pressed:
 		velocity.y = jump_velocity
 
-	var direction := camera_relative_direction(input_vector, camera_yaw)
+	var movement_yaw := _camera_rig.rotation.y if _camera_rig != null else camera_yaw
+	var direction := camera_relative_direction(input_vector, movement_yaw)
 	var target_speed := run_speed if is_running or Input.is_action_pressed("run") else walk_speed
 	var target_velocity := direction * target_speed
 	var rate := acceleration if direction.length_squared() > 0.001 else deceleration
