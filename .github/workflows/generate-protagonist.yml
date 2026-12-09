@@ -99,6 +99,28 @@ jobs:
                   raise SystemExit(f"Invalid GLB v2 container: {path}")
               if len(data) < 250_000:
                   raise SystemExit(f"Unexpectedly small character export: {path}")
+              if path.name == "good_and_evil_hero.glb":
+                  offset = 12
+                  document = None
+                  while offset < len(data):
+                      chunk_length, chunk_type = struct.unpack_from("<I4s", data, offset)
+                      chunk = data[offset + 8: offset + 8 + chunk_length]
+                      if chunk_type == b"JSON":
+                          import json
+                          document = json.loads(chunk.decode("utf-8").rstrip(" \\t\\r\\n\\0"))
+                          break
+                      offset += 8 + chunk_length
+                  if document is None:
+                      raise SystemExit(f"Missing GLB JSON chunk: {path}")
+                  joint_names = {
+                      document["nodes"][joint].get("name", "")
+                      for skin in document.get("skins", [])
+                      for joint in skin.get("joints", [])
+                  }
+                  required_face_bones = {"Jaw", "LeftEye", "RightEye"}
+                  if not required_face_bones.issubset(joint_names):
+                      raise SystemExit(f"Facial rig incomplete: {sorted(required_face_bones - joint_names)}")
+                  print("PASS facial rig: Jaw, LeftEye and RightEye bones are present")
               print(f"PASS {path}: {len(data):,} bytes, GLB v{version}")
           PY
 
