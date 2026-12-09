@@ -8,6 +8,7 @@ class_name GoodAndEvilHeroVisual
 @export_file("*.glb") var model_path: String = "res://assets/hero/good_and_evil_hero.glb"
 @export_file("*.glb") var mobile_model_path: String = "res://assets/hero/good_and_evil_hero_mobile.glb"
 @export_range(0.0, 1.0) var animation_blend_seconds: float = 0.18
+@export_range(1.4, 2.2, 0.01) var target_character_height_m: float = 1.82
 
 var _model: Node3D
 var _animation_player: AnimationPlayer
@@ -174,7 +175,24 @@ func _on_animation_finished(animation_name: StringName) -> void:
 		_active_action = ""
 
 func _align_model_feet_to_origin() -> void:
+	# The generator exports its character at a variable world scale. The
+	# gameplay capsule is 1.82 m tall, so align the imported visual to that
+	# physical height instead of allowing a ~2.9 m mesh to tower through it.
+	var vertical_bounds := _model_vertical_bounds()
+	if is_finite(vertical_bounds.x) and is_finite(vertical_bounds.y):
+		var source_height := vertical_bounds.y - vertical_bounds.x
+		if source_height > 0.01:
+			var uniform_scale := target_character_height_m / source_height
+			_model.scale *= Vector3.ONE * uniform_scale
+
+	# Recalculate after scaling, then place the lowest shoe/foot vertex at y=0.
+	vertical_bounds = _model_vertical_bounds()
+	if is_finite(vertical_bounds.x):
+		_model.position.y -= vertical_bounds.x
+
+func _model_vertical_bounds() -> Vector2:
 	var lowest_y := INF
+	var highest_y := -INF
 	var meshes := _model.find_children("*", "MeshInstance3D", true, false)
 	for item in meshes:
 		var mesh_instance := item as MeshInstance3D
@@ -186,5 +204,5 @@ func _align_model_feet_to_origin() -> void:
 				for z in [bounds.position.z, bounds.end.z]:
 					var point_in_visual_space := to_local(mesh_instance.to_global(Vector3(x, y, z)))
 					lowest_y = minf(lowest_y, point_in_visual_space.y)
-	if is_finite(lowest_y):
-		_model.position.y -= lowest_y
+					highest_y = maxf(highest_y, point_in_visual_space.y)
+	return Vector2(lowest_y, highest_y)
