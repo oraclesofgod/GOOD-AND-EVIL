@@ -36,7 +36,7 @@ jobs:
         run: |
           set -euo pipefail
           git lfs pull
-          grep -q "^ambient_light_source = 2$" game/assets/world/golden_hour_district/environment.tres
+          grep -q "^ambient_light_source = 1$" game/assets/world/golden_hour_district/environment.tres
           python3 - <<'PY'
           from pathlib import Path
           import struct
