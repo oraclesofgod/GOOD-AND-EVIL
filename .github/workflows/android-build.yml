@@ -212,9 +212,9 @@ jobs:
         if: contains(github.event.head_commit.message, '[publish-updater-release]')
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: android-apk-v0.1.7-updater-${{ github.run_number }}
+          tag_name: android-apk-v0.1.8-updater-${{ github.run_number }}
           target_commitish: ${{ github.sha }}
-          name: GOOD AND EVIL Android APK 0.1.7 — compressed native in-app updater
+          name: GOOD AND EVIL Android APK 0.1.8 — native in-app updater
           prerelease: true
           generate_release_notes: true
           files: build/GOOD_AND_EVIL.apk
