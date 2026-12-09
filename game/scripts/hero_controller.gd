@@ -204,7 +204,7 @@ func _update_camera(delta: float) -> void:
 		return
 	camera_look_delta = camera_look_delta.limit_length(240.0)
 	camera_yaw -= camera_look_delta.x * 0.0035
-	camera_pitch = clampf(camera_pitch + camera_look_delta.y * 0.0028, -0.55, 0.72)
+	camera_pitch = clampf(camera_pitch + camera_look_delta.y * 0.0028, -0.65, 0.22)
 	camera_look_delta = Vector2.ZERO
 	_camera_rig.rotation.y = lerp_angle(_camera_rig.rotation.y, camera_yaw, minf(14.0 * delta, 1.0))
 	_camera_rig.rotation.x = lerpf(_camera_rig.rotation.x, camera_pitch, minf(14.0 * delta, 1.0))
