@@ -35,6 +35,16 @@ def patch(path: Path) -> None:
     pbr = eyes[0].setdefault("pbrMetallicRoughness", {})
     old = float(pbr.get("roughnessFactor", 1.0))
     pbr["roughnessFactor"] = 0.28
+    shoes = [m for m in document.get("materials", []) if m.get("name", "").lower() == "shoes"]
+    boot_shafts = [m for m in document.get("materials", []) if m.get("name", "").lower() == "boot shafts"]
+    if len(shoes) != 1 or len(boot_shafts) != 1:
+        raise SystemExit(f"Expected Shoes and Boot shafts materials in {path}")
+    shoes_pbr = shoes[0].setdefault("pbrMetallicRoughness", {})
+    shoes_pbr["baseColorFactor"] = [0.18, 0.20, 0.23, 1.0]
+    shoes_pbr["roughnessFactor"] = 0.78
+    boots_pbr = boot_shafts[0].setdefault("pbrMetallicRoughness", {})
+    boots_pbr["baseColorFactor"] = [0.18, 0.20, 0.22, 1.0]
+    boots_pbr["roughnessFactor"] = 0.78
     encoded = json.dumps(document, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
     encoded += b" " * ((4 - len(encoded) % 4) % 4)
     chunks[json_index] = (b"JSON", encoded)
@@ -43,7 +53,7 @@ def patch(path: Path) -> None:
         output.extend(struct.pack("<I4s", len(payload), kind))
         output.extend(payload)
     path.write_bytes(output)
-    print(f"PASS eye material {path.name}: roughness {old:.3f} -> 0.280; iris texture unchanged")
+    print(f"PASS {path.name}: eye roughness {old:.3f} -> 0.280; shoes and boot shafts darkened to matte charcoal")
 
 def main() -> None:
     if len(sys.argv) != 3:
