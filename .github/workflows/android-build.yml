@@ -25,12 +25,12 @@ on:
       - "game/export_presets.cfg"
       - "game/project.godot"
   workflow_dispatch:
-  inputs:
-    publish_release:
-      description: "Publish a GitHub release after the Android build has passed validation"
-      required: false
-      default: false
-      type: boolean
+    inputs:
+      publish_release:
+        description: "Publish a GitHub release after the Android build has passed validation"
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: write
