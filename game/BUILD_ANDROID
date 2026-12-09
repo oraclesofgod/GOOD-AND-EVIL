@@ -1,3 +1,0 @@
-Run the validated GOOD AND EVIL 0.1.6 Android candidate build. Do not publish a release.
-
-Build gate nonce: validate armv7 and arm64 exports with API 24 and API 35 emulators.
