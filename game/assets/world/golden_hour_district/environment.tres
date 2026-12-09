@@ -4,7 +4,7 @@
 
 [sub_resource type="PanoramaSkyMaterial" id="PanoramaSkyMaterial_sunset"]
 panorama = ExtResource("1_exr")
-energy_multiplier = 0.50
+energy_multiplier = 0.62
 
 [sub_resource type="Sky" id="Sky_sunset"]
 sky_material = SubResource("PanoramaSkyMaterial_sunset")
@@ -13,6 +13,6 @@ sky_material = SubResource("PanoramaSkyMaterial_sunset")
 background_mode = 2
 sky = SubResource("Sky_sunset")
 ambient_light_source = 3
-ambient_light_energy = 0.55
+ambient_light_energy = 0.72
 tonemap_mode = 3
-tonemap_exposure = 0.78
+tonemap_exposure = 0.88
