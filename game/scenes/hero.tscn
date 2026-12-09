@@ -8,6 +8,8 @@ radius = 0.34
 height = 1.82
 
 [node name="Hero" type="CharacterBody3D"]
+collision_layer = 2
+collision_mask = 1
 script = ExtResource("1_controller")
 visual_root_path = NodePath("VisualRoot")
 camera_rig_path = NodePath("CameraRig")
@@ -26,6 +28,7 @@ position = Vector3(0, 1.52, 0)
 position = Vector3(0.48, 0.12, 0)
 
 [node name="SpringArm3D" type="SpringArm3D" parent="CameraRig/ShoulderPivot"]
+collision_mask = 1
 spring_length = 4.1
 margin = 0.18
 
