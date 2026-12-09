@@ -1,0 +1,54 @@
+name: NPC Foundation Runtime Test
+
+on:
+  push:
+    branches:
+      - "work/milestone-01-gameplay-delivery"
+    paths:
+      - "game/scripts/npc_controller.gd"
+      - "game/scenes/npc.tscn"
+      - "game/scripts/hero_visual.gd"
+      - "game/tests/npc_runtime_test.gd"
+      - "game/tests/foundation_smoke_test.gd"
+      - ".github/workflows/npc-smoke-test.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: npc-foundation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Import and exercise the reusable NPC foundation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out GOOD AND EVIL
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+          lfs: true
+
+      - name: Download pinned Godot editor
+        run: |
+          curl --fail --location --retry 5 --retry-all-errors \
+            https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip \
+            --output /tmp/godot.zip
+          mkdir -p /tmp/godot
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          chmod +x /tmp/godot/Godot_v4.4.1-stable_linux.x86_64
+
+      - name: Import production project
+        run: |
+          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --editor --path game --quit --audio-driver Dummy
+
+      - name: Validate player, camera, doors and project foundations
+        run: |
+          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --path game --script res://tests/foundation_smoke_test.gd --audio-driver Dummy
+
+      - name: Validate NPC model scale, grounding and greeting interaction
+        run: |
+          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --path game --script res://tests/npc_runtime_test.gd --audio-driver Dummy
