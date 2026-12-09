@@ -34,18 +34,23 @@ hoodie = r"""
       const backFacing: Vec3 = [0, 0, -1];
       const up: Vec3 = [0, 1, 0];
 
-      // Build the hood as a fitted shell over the rear hemisphere of the head
-      // and upper rear neck. The previous tiny nape block was invisible in
-      // review renders and made the garment read as a plain crew-neck sweater.
-      // theta=0 faces forward, so this leaves the face opening unobstructed.
-      const hoodShell = shellPart(g, {
-        covers: (v) =>
-          (v.region === REGION.head && v.t > 0.05 && Math.cos(v.theta) < 0.25) ||
-          (v.region === REGION.neck && v.t > 0.78 && Math.cos(v.theta) < 0.25),
-        offset: () => cm(4.2),
+      // The hood is worn down behind the neck, not pulled over the face.
+      // A rounded fabric drape gives it a readable rear/side silhouette while
+      // leaving the face, hair and ears unobstructed.
+      const neckBack = points(b, (v) => v.region === REGION.neck && Math.cos(v.theta) < 0.25);
+      const hoodBackZ = neckBack.length
+        ? Math.min(...neckBack.map((p) => p[2])) - cm(4.0)
+        : b.L.torsoZ - cm(8.0);
+      const hoodDrape = roundedBox(
+        frameOf([0, torsoY(b, 0.96), hoodBackZ], backFacing, up),
+        [cm(26.0), cm(18.0), cm(7.0)], 1,
+      );
+      const hoodCollar = shellPart(g, {
+        covers: (v) => v.region === REGION.neck && v.t > 0.78 && Math.cos(v.theta) < 0.25,
+        offset: () => cm(2.8),
         tile: 0.32,
-        relax: 5,
-      }, cloth(g, 'Hood shell', st));
+        relax: 4,
+      }, cloth(g, 'Hood collar', st));
 
       // A fitted, white fabric applique follows the back of the torso.
       const back = points(b, (v) =>
@@ -64,18 +69,8 @@ hoodie = r"""
       );
       const emblem = merge([stem, arms]);
 
-      // A recognisable premium hoodie needs a front pouch and drawcords,
-      // not only a dark torso shell. Build these as low-profile cloth details
-      // fitted to the morphed body so they remain aligned across body presets.
-      // A fitted, low-profile kangaroo-pocket panel follows the torso
-      // surface. A solid rounded box protruded from the abdomen in review.
-      const pouchPanel = shellPart(g, {
-        covers: (v) =>
-          isTrunk(v) && v.tt > 0.30 && v.tt < 0.52 && Math.abs(v.theta) < 0.78,
-        offset: () => cm(2.8),
-        tile: 0.32,
-        relax: 4,
-      }, mat('Hoodie pouch', null, { color: '#191d22', roughness: 0.9 }), false);
+      // Drawcords provide the hoodie detail; omit the experimental pouch panel
+      // until a proper curved pocket mesh is available.
       const frontCordPoints = points(b, (v) =>
         isTrunk(v) && v.tt > 0.70 && v.tt < 0.88 && Math.abs(v.theta) < 0.62);
       const frontZ = frontCordPoints.length
@@ -88,8 +83,12 @@ hoodie = r"""
 
       return [
         ...jacket,
-        ...hoodShell,
-        ...pouchPanel,
+        ...hoodCollar,
+        ...(hoodDrape ? [{
+          mesh: hoodDrape,
+          material: cloth(g, 'Hood drape', st),
+          smooth: true,
+        }] : []),
         ...(cords ? [{
           mesh: cords,
           material: mat('Hoodie drawcords', null, { color: '#aeb6bf', roughness: 0.82 }),
