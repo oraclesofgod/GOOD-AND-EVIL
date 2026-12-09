@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Recolour the generator's amber 'brownlight' iris texture to natural dark brown."""
+"""Recolour the generator's amber brownlight iris textures to natural dark brown."""
 from __future__ import annotations
 
 import sys
@@ -7,39 +7,38 @@ from pathlib import Path
 from PIL import Image
 
 
-def main() -> None:
-    if len(sys.argv) != 2:
-        raise SystemExit("Usage: recolor_hero_eyes.py <generator-public-assets-directory>")
-    root = Path(sys.argv[1])
-    matches = list(root.rglob("eyes_brownlight.png"))
-    if len(matches) != 1:
-        raise SystemExit(f"Expected one eyes_brownlight.png under {root}, found {len(matches)}")
-
-    path = matches[0]
+def recolour(path: Path) -> int:
     original = Image.open(path).convert("RGBA")
     hsv = original.convert("HSV")
     pixels = hsv.load()
     changed = 0
-
-    # Preserve the iris's radial detail while shifting its bright amber hue
-    # toward dark brown. Low-saturation sclera and dark pupils are untouched.
     for y in range(hsv.height):
         for x in range(hsv.width):
             hue, saturation, value = pixels[x, y]
             if 8 <= hue <= 40 and saturation >= 70 and value >= 22:
-                pixels[x, y] = (
-                    10,
-                    min(230, int(saturation * 1.05)),
-                    max(10, int(value * 0.62)),
-                )
+                pixels[x, y] = (10, min(230, int(saturation * 1.05)), max(10, int(value * 0.62)))
                 changed += 1
-
-    if changed < 50000:
-        raise SystemExit(f"Eye recolour mask matched too few pixels ({changed}); refusing to export.")
+    if changed < 100:
+        raise SystemExit(f"Eye recolour mask matched too few pixels in {path} ({changed}); refusing to export.")
     recoloured = hsv.convert("RGB")
     recoloured.putalpha(original.getchannel("A"))
     recoloured.save(path)
-    print(f"Recoloured {changed:,} iris pixels to natural dark brown: {path}")
+    return changed
+
+
+def main() -> None:
+    if len(sys.argv) != 2:
+        raise SystemExit("Usage: recolor_hero_eyes.py <generator-public-assets-directory>")
+    root = Path(sys.argv[1])
+    matches = sorted(root.rglob("eyes_brownlight.png"))
+    if not matches:
+        raise SystemExit(f"No eyes_brownlight.png under {root}")
+    total = 0
+    for path in matches:
+        changed = recolour(path)
+        total += changed
+        print(f"Recoloured {changed:,} iris pixels: {path}")
+    print(f"Natural dark-brown iris processing complete: {len(matches)} texture variants, {total:,} pixels.")
 
 
 if __name__ == "__main__":
