@@ -105,6 +105,17 @@ def render_view(label, offset):
 for label, offset in views.items():
     render_view(label, offset)
 
+# A dedicated close-up makes facial proportions, skin texture, eyes and the
+# jaw/eye rig inspectable; the full-body ortho views are too distant for approval.
+full_body_ortho_scale = cam.data.ortho_scale
+face_target = Vector((0.0, 0.0, height * 0.90))
+cam.data.ortho_scale = 0.92
+cam.location = face_target + Vector((0.0, -2.15, 0.10))
+cam.rotation_euler = (face_target - cam.location).to_track_quat("-Z", "Y").to_euler()
+scene.render.filepath = str(out / "face_closeup.png")
+bpy.ops.render.render(write_still=True)
+cam.data.ortho_scale = full_body_ortho_scale
+
 available_actions = [a.name for a in bpy.data.actions]
 animation_records = []
 if armatures:
@@ -128,7 +139,7 @@ if armatures:
     "mesh_count": len(mesh_objects),
     "armature_count": len(armatures),
     "bounds_m": [round(width, 3), round(depth, 3), round(height, 3)],
-    "rendered_views": list(views),
+    "rendered_views": list(views) + ["face_closeup"],
     "animation_poses": animation_records,
     "available_actions": available_actions,
 }, indent=2), encoding="utf-8")
