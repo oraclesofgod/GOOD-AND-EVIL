@@ -64,6 +64,7 @@ func _run() -> void:
 		if spring_arm == null:
 			errors.append("Production third-person spring arm is missing.")
 		else:
+			hero.pinch_zoom_sensitivity = 0.02
 			hero.add_mobile_camera_zoom(300.0)
 			hero._update_camera(1.0)
 			if absf(spring_arm.spring_length - hero.min_camera_distance) > 0.01:
