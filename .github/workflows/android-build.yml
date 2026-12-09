@@ -199,7 +199,7 @@ jobs:
           retention-days: 7
 
       - name: Publish direct APK download
-        if: ${{ inputs.publish_release == true }}
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish_release == true }}
         uses: softprops/action-gh-release@v2
         with:
           tag_name: android-apk-v0.1.6-${{ github.run_number }}
