@@ -20,7 +20,7 @@ hoodie = r"""
       const b = g.body;
       const jacket = shellPart(g, {
         covers: (v) => (isTrunk(v) && v.t > 0.02) ||
-          (v.region === REGION.neck && v.t < 1.04) ||
+          (v.region === REGION.neck && v.t < 0.20) ||
           v.region === REGION.upperarm ||
           (v.region === REGION.lowerarm && v.t < 0.97),
         offset: (v) => cm(2.0) + (isTrunk(v) ? cm(0.9) * clamp(0.5 - v.t, 0, 0.5) : cm(0.5)),
@@ -31,10 +31,19 @@ hoodie = r"""
       // leaving the face and short-cropped hairline visible.
       const hood = shellPart(g, {
         covers: (v) =>
-          (v.region === REGION.neck && v.t > 0.78) ||
+          (v.region === REGION.neck && v.t > 0.72 && Math.cos(v.theta) < 0.35) ||
           (v.region === REGION.head && v.t < 0.34 && Math.cos(v.theta) < 0.28),
         offset: cm(2.8), tile: 0.28, relax: 4,
       }, cloth(g, 'Hood fabric', st));
+
+      const neckBack = points(b, (v) => v.region === REGION.neck && Math.cos(v.theta) < 0.25);
+      const hoodBackZ = neckBack.length
+        ? Math.min(...neckBack.map((p) => p[2])) - cm(1.8)
+        : -cm(4.0);
+      const hoodDrape = roundedBox(
+        frameOf([0, torsoY(b, 0.91), hoodBackZ], backFacing, up),
+        [cm(7.2), cm(4.4), cm(1.8)], 1,
+      );
 
       // A fitted, white fabric applique follows the back of the torso.
       const back = points(b, (v) =>
@@ -61,21 +70,26 @@ hoodie = r"""
       const front = points(b, (v) =>
         isTrunk(v) && v.tt > 0.30 && v.tt < 0.52 && Math.abs(v.theta) < 0.62);
       const frontZ = front.length
-        ? Math.max(...front.map((p) => p[2])) + cm(1.1)
+        ? Math.max(...front.map((p) => p[2])) + cm(3.0)
         : b.L.torsoZ + cm(1.5);
       const pouchY = torsoY(b, 0.39);
       const pouch = roundedBox(
         frameOf([0, pouchY, frontZ], [0, 0, 1], up),
-        [cm(8.8), cm(5.2), cm(0.65)], 3,
+        [cm(16.0), cm(7.0), cm(0.9)], 0,
       );
       const cords = merge([-1, 1].map((side) => roundedBox(
-        frameOf([side * cm(1.15), torsoY(b, 0.78), frontZ + cm(0.28)], [0, 0, 1], up),
-        [cm(0.22), cm(3.8), cm(0.16)], 2,
+        frameOf([side * cm(1.8), torsoY(b, 0.78), frontZ + cm(0.25)], [0, 0, 1], up),
+        [cm(0.16), cm(3.4), cm(0.14)], 0,
       )));
 
       return [
         ...jacket,
         ...hood,
+        ...(hoodDrape ? [{
+          mesh: hoodDrape,
+          material: cloth(g, 'Hood drape', st),
+          smooth: false,
+        }] : []),
         ...(pouch ? [{
           mesh: pouch,
           material: cloth(g, 'Hoodie pouch', st),
@@ -83,7 +97,7 @@ hoodie = r"""
         }] : []),
         ...(cords ? [{
           mesh: cords,
-          material: mat('Hoodie drawcords', null, { color: '#d4d7dc', roughness: 0.82 }),
+          material: mat('Hoodie drawcords', null, { color: '#aeb6bf', roughness: 0.82 }),
           smooth: true,
         }] : []),
         ...(emblem ? [{
