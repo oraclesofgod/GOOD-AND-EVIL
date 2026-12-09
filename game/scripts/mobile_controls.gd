@@ -45,6 +45,7 @@ func _build_controls() -> void:
 	_camera_pad.anchor_bottom = 1.0
 	_camera_pad.mouse_filter = Control.MOUSE_FILTER_STOP
 	_camera_pad.look_delta.connect(_on_look_delta)
+	_camera_pad.zoom_delta.connect(_on_zoom_delta)
 	_touch_layer.add_child(_camera_pad)
 
 	_joystick = GoodAndEvilMobileJoystick.new()
@@ -153,6 +154,10 @@ func _on_move_vector(value: Vector2) -> void:
 func _on_look_delta(value: Vector2) -> void:
 	if _hero != null:
 		_hero.add_mobile_camera_delta(value)
+
+func _on_zoom_delta(value: float) -> void:
+	if _hero != null:
+		_hero.add_mobile_camera_zoom(value)
 
 func _on_vehicle_mode_changed(active: bool) -> void:
 	if _brake_button != null:
