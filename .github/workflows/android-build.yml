@@ -217,7 +217,8 @@ jobs:
           # Force SwiftShader software rendering on hosted runners; the API 35
           # emulator otherwise stalls while creating/binding graphics buffers.
           emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -wipe-data
-          disable-animations: true
+          # Android 15 hosted emulator intermittently drops system services
+          # during the runner's animation-setting ADB calls. Leave defaults intact.
           script: |
             adb install -r "$GITHUB_WORKSPACE/build/GOOD_AND_EVIL.apk"
             adb shell monkey -p com.elohims.goodandevil -c android.intent.category.LAUNCHER 1
