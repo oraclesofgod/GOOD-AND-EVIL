@@ -1,0 +1,61 @@
+name: Publish Previously Validated Android APK
+
+on:
+  push:
+    branches:
+      - "work/milestone-01-gameplay-delivery"
+    paths:
+      - "game/PUBLISH_TESTED_ANDROID"
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  publish:
+    if: ${{ contains(github.event.head_commit.message, '[PUBLISH_TESTED_ANDROID]') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Download the emulator-validated APK artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: GOOD-AND-EVIL-Android-APK
+          path: release
+          repository: ${{ github.repository }}
+          run-id: 48388488216
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Verify package metadata and calculate checksum
+        run: |
+          set -euo pipefail
+          APK="$(find release -type f -name 'GOOD_AND_EVIL.apk' -print -quit)"
+          test -n "$APK"
+          test -s "$APK"
+          mkdir -p release-out
+          cp "$APK" release-out/GOOD_AND_EVIL.apk
+          sha256sum release-out/GOOD_AND_EVIL.apk | tee release-out/GOOD_AND_EVIL.apk.sha256
+          stat --printf='APK_BYTES=%s\n' release-out/GOOD_AND_EVIL.apk | tee release-out/android-apk-size.txt
+          echo "Validated source run: 48388488216"
+          echo "Source commit: 6e3ffe295fbf03c26d8bf131f62bb76a41866017"
+
+      - name: Publish updater-enabled Android installation
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-apk-v0.1.6-gameplay-145
+          target_commitish: 6e3ffe295fbf03c26d8bf131f62bb76a41866017
+          name: GOOD AND EVIL Android 0.1.6 — updater-enabled gameplay build
+          body: |
+            One-time updater-enabled Android installation for the GOOD AND EVIL gameplay branch.
+
+            Package: com.elohims.goodandevil
+            Version: 0.1.6 (versionCode 8)
+            Built from: 6e3ffe295fbf03c26d8bf131f62bb76a41866017
+
+            This APK passed Godot scene validation and Android API 24/API 35 emulator install-and-launch tests. Its signing certificate matches the installed 0.1.5 recovery APK. Subsequent supported content updates can use the in-app resource updater; Android executable updates still require package installation.
+          files: |
+            release-out/GOOD_AND_EVIL.apk
+            release-out/GOOD_AND_EVIL.apk.sha256
+            release-out/android-apk-size.txt
+          prerelease: true
+          make_latest: false
