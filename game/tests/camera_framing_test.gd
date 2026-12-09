@@ -28,16 +28,20 @@ func _run() -> void:
 	await process_frame
 	await physics_frame
 	await physics_frame
+	await process_frame
 	var camera := hero.get_node_or_null("CameraRig/ShoulderPivot/SpringArm3D/Camera3D") as Camera3D
 	var ok := _camera_tracks_hero(hero, camera, "default")
 	hero.call("add_mobile_camera_delta", Vector2(210.0, 0.0))
 	await physics_frame
+	await process_frame
 	ok = _camera_tracks_hero(hero, camera, "horizontal orbit") and ok
 	hero.call("add_mobile_camera_delta", Vector2(0.0, -2000.0))
 	await physics_frame
+	await process_frame
 	ok = _camera_tracks_hero(hero, camera, "maximum upward swipe") and ok
 	hero.call("add_mobile_camera_delta", Vector2(0.0, 2000.0))
 	await physics_frame
+	await process_frame
 	ok = _camera_tracks_hero(hero, camera, "maximum downward swipe") and ok
 	if not ok:
 		quit(1)
