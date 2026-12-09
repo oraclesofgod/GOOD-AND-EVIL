@@ -19,7 +19,7 @@ if len(args) < 3:
 SOURCE = Path(args[0]).resolve()
 OUT = Path(args[1]).resolve()
 VARIANT = args[2].lower()
-DISTRICT_PIPELINE_VERSION = "m1.4"
+DISTRICT_PIPELINE_VERSION = "m1.5"
 MOBILE = VARIANT == "mobile"
 if VARIANT not in {"desktop", "mobile"}:
     raise SystemExit("Variant must be desktop or mobile")
@@ -174,11 +174,12 @@ def duplicate_module(template, name, position, collection, rotation_z=0.0, scale
     for index, source in enumerate(hierarchy):
         duplicate = source.copy()
         if source.data is not None:
-            # Linked mesh data keeps repeated architectural modules compact in GLB.
-                        # Give each assembled instance its own mesh datablock. Shared mesh data lets
-            # object-linked facade tints overwrite sibling instances when slots are
-            # promoted to DATA during spatial batching.
-            duplicate.data = source.data.copy()
+            # Reuse the source mesh datablock across repeated architectural
+            # instances. Per-building plaster variation is carried by
+            # OBJECT-linked material overrides, not copied vertex buffers.
+            # This preserves the authored geometry while allowing glTF to reuse
+            # identical mesh payloads instead of serialising thousands of copies.
+            duplicate.data = source.data
         duplicate.name = name if index == 0 else f"{name}_{source.name}"
         collection.objects.link(duplicate)
         duplicate.parent = instance_root
@@ -507,13 +508,9 @@ def batch_static_geometry(collection):
         world = obj.matrix_world.copy()
         obj.parent = None
         obj.matrix_world = world
-        for slot_index, slot in enumerate(obj.material_slots):
-            if slot.material is None:
-                continue
-            while len(obj.data.materials) <= slot_index:
-                obj.data.materials.append(None)
-            obj.data.materials[slot_index] = slot.material
-            slot.link = 'DATA'
+        # Preserve OBJECT-linked material overrides. Promoting them to DATA
+        # mutates shared source mesh slots and either destroys per-building
+        # facade tinting or forces expensive per-instance mesh duplication.
     for obj in list(collection.objects):
         if obj.type == 'EMPTY':
             bpy.data.objects.remove(obj, do_unlink=True)
