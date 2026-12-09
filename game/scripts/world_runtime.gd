@@ -246,10 +246,10 @@ func _create_expansion_boundaries() -> void:
 	barrier_material.emission_energy_multiplier = 0.45
 
 	var boundaries := [
-		{"name": "North", "center": Vector3(0.0, 2.0, -102.0), "size": Vector3(204.0, 4.0, 0.65), "lock": Vector3(0.0, 0.0, -102.0), "rotation": 0.0, "strip": Vector3(204.0, 0.12, 0.9)},
-		{"name": "South", "center": Vector3(0.0, 2.0, 102.0), "size": Vector3(204.0, 4.0, 0.65), "lock": Vector3(0.0, 0.0, 102.0), "rotation": PI, "strip": Vector3(204.0, 0.12, 0.9)},
-		{"name": "East", "center": Vector3(102.0, 2.0, 0.0), "size": Vector3(0.65, 4.0, 204.0), "lock": Vector3(102.0, 0.0, 0.0), "rotation": -PI * 0.5, "strip": Vector3(0.9, 0.12, 204.0)},
-		{"name": "West", "center": Vector3(-102.0, 2.0, 0.0), "size": Vector3(0.65, 4.0, 204.0), "lock": Vector3(-102.0, 0.0, 0.0), "rotation": PI * 0.5, "strip": Vector3(0.9, 0.12, 204.0)},
+		{"name": "North", "center": Vector3(0.0, 2.0, -102.0), "size": Vector3(204.0, 4.0, 0.65), "lock": Vector3(0.0, 0.0, -99.0), "rotation": 0.0, "strip": Vector3(204.0, 0.12, 0.9)},
+		{"name": "South", "center": Vector3(0.0, 2.0, 102.0), "size": Vector3(204.0, 4.0, 0.65), "lock": Vector3(0.0, 0.0, 99.0), "rotation": PI, "strip": Vector3(204.0, 0.12, 0.9)},
+		{"name": "East", "center": Vector3(102.0, 2.0, 0.0), "size": Vector3(0.65, 4.0, 204.0), "lock": Vector3(99.0, 0.0, 0.0), "rotation": -PI * 0.5, "strip": Vector3(0.9, 0.12, 204.0)},
+		{"name": "West", "center": Vector3(-102.0, 2.0, 0.0), "size": Vector3(0.65, 4.0, 204.0), "lock": Vector3(-99.0, 0.0, 0.0), "rotation": PI * 0.5, "strip": Vector3(0.9, 0.12, 204.0)},
 	]
 	for boundary in boundaries:
 		var wall := StaticBody3D.new()
