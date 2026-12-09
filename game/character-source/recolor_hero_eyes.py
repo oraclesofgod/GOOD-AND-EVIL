@@ -1,25 +1,47 @@
 #!/usr/bin/env python3
-"""Recolour the generator's amber brownlight iris textures to natural dark brown."""
+"""Recolour the pinned generator's brownlight iris annuli to natural dark brown."""
 from __future__ import annotations
 
 import sys
 from pathlib import Path
-from PIL import Image
+from PIL import Image, ImageDraw
 
 
 def recolour(path: Path) -> int:
     original = Image.open(path).convert("RGBA")
     hsv = original.convert("HSV")
     pixels = hsv.load()
+    width, height = hsv.size
+
+    # The pinned Ara eyes_brownlight atlas has two iris centres at these
+    # normalised 1024px reference coordinates. Restrict processing to the
+    # iris annuli so the sclera and pupil remain untouched.
+    sx, sy = width / 1024.0, height / 1024.0
+    mask = Image.new("L", hsv.size, 0)
+    draw = ImageDraw.Draw(mask)
+    changed_mask = mask.load()
     changed = 0
-    for y in range(hsv.height):
-        for x in range(hsv.width):
+    for ref_x, ref_y in ((722, 305), (299, 720)):
+        cx, cy = ref_x * sx, ref_y * sy
+        rx, ry = 115 * sx, 115 * sy
+        inner_x, inner_y = 42 * sx, 42 * sy
+        draw.ellipse((cx-rx, cy-ry, cx+rx, cy+ry), fill=255)
+        draw.ellipse((cx-inner_x, cy-inner_y, cx+inner_x, cy+inner_y), fill=0)
+
+    for y in range(height):
+        for x in range(width):
+            if changed_mask[x, y] == 0:
+                continue
             hue, saturation, value = pixels[x, y]
-            if 8 <= hue <= 40 and saturation >= 70 and value >= 22:
-                pixels[x, y] = (20, min(160, max(100, int(saturation * 0.55))), min(85, max(35, int(value * 0.35))))
-                changed += 1
-    if changed < 100:
-        raise SystemExit(f"Eye recolour mask matched too few pixels in {path} ({changed}); refusing to export.")
+            pixels[x, y] = (
+                20,
+                min(170, max(115, int(saturation * 0.55))),
+                min(125, max(35, int(value * 0.62))),
+            )
+            changed += 1
+
+    if changed < 1000:
+        raise SystemExit(f"Iris annulus mask matched too few pixels in {path} ({changed}); refusing to export.")
     recoloured = hsv.convert("RGB")
     recoloured.putalpha(original.getchannel("A"))
     recoloured.save(path)
@@ -37,7 +59,7 @@ def main() -> None:
     for path in matches:
         changed = recolour(path)
         total += changed
-        print(f"Recoloured {changed:,} iris pixels: {path}")
+        print(f"Recoloured {changed:,} iris-annulus pixels: {path}")
     print(f"Natural dark-brown iris processing complete: {len(matches)} texture variants, {total:,} pixels.")
 
 
