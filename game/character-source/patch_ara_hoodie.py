@@ -43,7 +43,7 @@ hoodie = r"""
         : b.L.torsoZ - cm(8.0);
       const hoodDrape = roundedBox(
         frameOf([0, torsoY(b, 0.96), hoodBackZ], backFacing, up),
-        [cm(26.0), cm(18.0), cm(7.0)], 1,
+        [cm(14.0), cm(8.0), cm(2.0)], 1,
       );
       const hoodCollar = shellPart(g, {
         covers: (v) => v.region === REGION.neck && v.t > 0.78 && Math.cos(v.theta) < 0.25,
