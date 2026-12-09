@@ -14,6 +14,16 @@ func _capture() -> void:
 	await process_frame
 	await process_frame
 
+	var world_environment := game.find_child("WorldEnvironment", true, false) as WorldEnvironment
+	if world_environment == null or world_environment.environment == null:
+		push_error("Visual review: world environment is missing.")
+		quit(1)
+		return
+	if world_environment.environment.ambient_light_source == Environment.AMBIENT_SOURCE_DISABLED:
+		push_error("Visual review: sky ambient fill is disabled.")
+		quit(1)
+		return
+
 	var hero := game.find_child("Hero", true, false) as GoodAndEvilHeroController
 	if hero == null:
 		push_error("Visual review: authored hero was not instantiated.")
