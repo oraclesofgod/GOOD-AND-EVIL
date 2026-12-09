@@ -12,5 +12,8 @@ environment = ExtResource("2_environment")
 [node name="EveningSun" type="DirectionalLight3D" parent="."]
 rotation_degrees = Vector3(-32, 25, 0)
 light_color = Color(1, 0.78, 0.62, 1)
-light_energy = 0.38
+light_energy = 0.68
 shadow_enabled = true
+shadow_bias = 0.14
+shadow_normal_bias = 1.6
+shadow_opacity = 0.78
