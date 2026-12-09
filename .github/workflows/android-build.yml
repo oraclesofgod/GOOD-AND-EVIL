@@ -48,7 +48,7 @@ concurrency:
 
 jobs:
   export:
-    if: ${{ (github.event_name == 'push' && (contains(github.event.head_commit.added, 'game/BUILD_ANDROID') || contains(github.event.head_commit.modified, 'game/BUILD_ANDROID'))) || (github.event_name == 'workflow_dispatch' && inputs.build_allowed == true) }}
+    if: ${{ (github.event_name == 'push' && contains(github.event.head_commit.message, '[BUILD_ANDROID]')) || (github.event_name == 'workflow_dispatch' && inputs.build_allowed == true) }}
     name: Export and validate Android ARMv7 and ARM64 APK
     runs-on: ubuntu-24.04
     timeout-minutes: 35
