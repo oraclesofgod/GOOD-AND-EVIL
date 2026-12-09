@@ -184,35 +184,63 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git lfs install
-          git add .gitattributes game/assets/world/golden_hour_district/district_manifest_desktop.json game/assets/world/golden_hour_district/district_manifest_mobile.json game/assets/world/golden_hour_district/district_mobile.glb game/assets/world/golden_hour_district/sunset_jhbcentral_2k.exr
-          # Keep both platform exports in sync with the runtime selector. Re-index
-          # the desktop binary so the LFS clean filter writes a pointer even if an
-          # older branch revision tracked this path as a normal Git blob.
-          git rm --cached --ignore-unmatch game/assets/world/golden_hour_district/district.glb
-          git add -f game/assets/world/golden_hour_district/district.glb
-          git lfs ls-files | grep -F "game/assets/world/golden_hour_district/district.glb"
-          git status --short
-          if git diff --cached --quiet; then
-            echo "Generated district assets are unchanged."
-          else
+
+          # Keep the expensive generated outputs outside the worktree. If another
+          # workflow advances this branch while Blender/Godot run, rebuild the
+          # commit on top of the newest remote head instead of pushing stale HEAD.
+          mkdir -p /tmp/district-final
+          cp .build/district-output/district.glb /tmp/district-final/district.glb
+          cp .build/district-output/district_mobile.glb /tmp/district-final/district_mobile.glb
+          cp .build/district-output/district_manifest_desktop.json /tmp/district-final/district_manifest_desktop.json
+          cp .build/district-output/district_manifest_mobile.json /tmp/district-final/district_manifest_mobile.json
+          cp game/assets/world/golden_hour_district/sunset_jhbcentral_2k.exr /tmp/district-final/sunset_jhbcentral_2k.exr
+
+          pushed=false
+          for attempt in 1 2 3 4 5; do
+            echo "Publishing generated district assets (attempt ${attempt}/5)"
+            git fetch origin "${GITHUB_REF_NAME}"
+            git reset --hard FETCH_HEAD
+
+            cp /tmp/district-final/district.glb game/assets/world/golden_hour_district/district.glb
+            cp /tmp/district-final/district_mobile.glb game/assets/world/golden_hour_district/district_mobile.glb
+            cp /tmp/district-final/district_manifest_desktop.json game/assets/world/golden_hour_district/district_manifest_desktop.json
+            cp /tmp/district-final/district_manifest_mobile.json game/assets/world/golden_hour_district/district_manifest_mobile.json
+            cp /tmp/district-final/sunset_jhbcentral_2k.exr game/assets/world/golden_hour_district/sunset_jhbcentral_2k.exr
+
+            git add .gitattributes game/assets/world/golden_hour_district/district_manifest_desktop.json game/assets/world/golden_hour_district/district_manifest_mobile.json game/assets/world/golden_hour_district/district_mobile.glb game/assets/world/golden_hour_district/sunset_jhbcentral_2k.exr
+            git rm --cached --ignore-unmatch game/assets/world/golden_hour_district/district.glb
+            git add -f game/assets/world/golden_hour_district/district.glb
+            git lfs ls-files | grep -F "game/assets/world/golden_hour_district/district.glb"
+
+            if git diff --cached --quiet; then
+              echo "Generated district assets are unchanged."
+              pushed=true
+              break
+            fi
+
             git commit -m "Build asset-based first living district"
-            # Godot's validation outputs are untracked and are intentionally not
-            # staged. The clean workspace was rebased before installing generated
-            # binaries, so do not rebase again after replacing the normal Git blob
-            # with its LFS pointer.
-            git show :game/assets/world/golden_hour_district/district.glb | grep -q "^version https://git-lfs.github.com/spec/v1$"
-            # Upload LFS objects explicitly before publishing the branch ref.
             git lfs push origin HEAD
-            git push origin "HEAD:${GITHUB_REF_NAME}"
-            # GITHUB_TOKEN pushes do not trigger push-based workflows. Explicitly
-            # dispatch the Android build on this branch after the new asset commit.
-            curl --fail-with-body --silent --show-error --request POST \
-              --header "Accept: application/vnd.github+json" \
-              --header "Authorization: Bearer ${GH_TOKEN}" \
-              --header "X-GitHub-Api-Version: 2022-11-28" \
-              "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/workflows/android-build.yml/dispatches" \
-              --data "{\"ref\":\"${GITHUB_REF_NAME}\"}"
+            if git push origin "HEAD:${GITHUB_REF_NAME}"; then
+              pushed=true
+              break
+            fi
+            echo "Branch advanced during publish; retrying from the newest remote head."
+          done
+
+          if [ "${pushed}" != "true" ]; then
+            echo "Could not publish district assets after five fresh-head attempts." >&2
+            exit 1
           fi
+
+          # GITHUB_TOKEN pushes do not trigger push-based workflows. Dispatch the
+          # internal Android CI build only; no release is published or delivered.
+          curl --fail-with-body --silent --show-error --request POST \
+            --header "Accept: application/vnd.github+json" \
+            --header "Authorization: Bearer ${GH_TOKEN}" \
+            --header "X-GitHub-Api-Version: 2022-11-28" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/workflows/android-build.yml/dispatches" \
+            --data "{\"ref\":\" ${GITHUB_REF_NAME}\"}"
