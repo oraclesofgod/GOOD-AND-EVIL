@@ -196,7 +196,19 @@ jobs:
             echo "Generated character assets are unchanged."
           else
             git commit -m "Generate GOOD AND EVIL protagonist candidate"
-            git fetch origin "${GITHUB_REF_NAME}"
-            git rebase FETCH_HEAD
-            git push origin "HEAD:${GITHUB_REF_NAME}"
+            pushed=false
+            for attempt in 1 2 3 4 5; do
+              git fetch origin "${GITHUB_REF_NAME}"
+              git rebase FETCH_HEAD
+              if git push origin "HEAD:${GITHUB_REF_NAME}"; then
+                pushed=true
+                break
+              fi
+              echo "Branch advanced during protagonist publish; retrying from latest remote head (attempt ${attempt}/5)."
+              sleep 2
+            done
+            if [ "${pushed}" != "true" ]; then
+              echo "Could not publish protagonist assets after five fresh-head attempts." >&2
+              exit 1
+            fi
           fi
