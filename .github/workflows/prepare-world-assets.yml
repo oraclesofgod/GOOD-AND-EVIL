@@ -145,7 +145,7 @@ jobs:
               data = json.loads(path.read_text())
               positions = data.get("building_positions")
               assert isinstance(positions, list) and len(positions) == data.get("buildings", -1), f"{variant}: building count mismatch"
-              assert data.get("pipeline_version") == "m1.4", f"{variant}: unexpected generator version"
+              assert data.get("pipeline_version") == "m1.5", f"{variant}: unexpected generator version"
               assert data.get("building_footprint_meters") == [9.6, 9.6], f"{variant}: unexpected footprint"
               assert data.get("building_collision_height_meters", 0) >= 6.8, f"{variant}: invalid collision height"
               assert all(isinstance(p.get("x"), (int, float)) and isinstance(p.get("y"), (int, float)) for p in positions), f"{variant}: invalid coordinates"
