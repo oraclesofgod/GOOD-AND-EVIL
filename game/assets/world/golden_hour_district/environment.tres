@@ -12,7 +12,7 @@ sky_material = SubResource("PanoramaSkyMaterial_sunset")
 [resource]
 background_mode = 2
 sky = SubResource("Sky_sunset")
-ambient_light_source = 3
+ambient_light_source = 2
 ambient_light_energy = 0.72
 tonemap_mode = 3
 tonemap_exposure = 0.88
