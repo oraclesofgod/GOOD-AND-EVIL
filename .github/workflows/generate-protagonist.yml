@@ -148,6 +148,7 @@ jobs:
             game/assets/hero/good_and_evil_hero_mobile.glb
             .build/hero-review/
           if-no-files-found: error
+          include-hidden-files: true
           retention-days: 14
 
       - name: Download pinned Godot editor
