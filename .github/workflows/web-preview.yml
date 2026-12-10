@@ -1,5 +1,6 @@
 name: Build and publish GOOD AND EVIL browser preview
 
+# Browser preview pipeline: Godot Web export + GitHub Pages.
 on:
   push:
     branches:
