@@ -12,6 +12,7 @@ var _root: Control
 var _content: VBoxContainer
 var _background: TextureRect
 var _overlay: ColorRect
+var _settings_return: Callable
 
 func _ready() -> void:
 	_build_shell()
@@ -132,13 +133,14 @@ func _show_multiplayer() -> void:
 	_show_notice("MULTIPLAYER", "Online play is in development. This mode is not available yet.", _show_main)
 
 func _show_settings() -> void:
+	_settings_return = _show_main if _screen == "main" else _show_story
 	_screen = "settings"
 	_clear_content()
 	_add_heading("SETTINGS", "Configure your experience.")
 	_add_button("AUDIO", _show_audio_settings)
 	_add_button("DISPLAY", _show_display_settings)
 	_add_button("CONTROLS", _show_control_settings)
-	_add_button("BACK", _show_main if _screen == "main" else _show_story)
+	_add_button("BACK", _settings_return)
 
 func _show_audio_settings() -> void:
 	_show_notice("AUDIO SETTINGS", "Audio controls will be available here when the game audio mix is connected.", _show_settings)
@@ -208,10 +210,16 @@ func _continue_game() -> void:
 		_enter_game()
 
 func _start_new_game() -> void:
-	# Never silently overwrite an existing journey.
 	if not GoodAndEvilSaveService.checkpoint().is_empty():
-		_show_notice("START A NEW JOURNEY?", "Your existing progress is preserved. Starting a new game will be enabled with an explicit save-slot confirmation.", _show_story)
+		_clear_content()
+		_add_heading("START A NEW JOURNEY?", "This will replace the current saved journey. This action cannot be undone.")
+		_add_button("REPLACE SAVE AND START", _confirm_new_game, true)
+		_add_button("KEEP CURRENT JOURNEY", _show_story)
 		return
+	_enter_game()
+
+func _confirm_new_game() -> void:
+	GoodAndEvilSaveService.reset_progress()
 	_enter_game()
 
 func _enter_game() -> void:
