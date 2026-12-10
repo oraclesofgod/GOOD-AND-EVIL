@@ -11,6 +11,11 @@ on:
     paths:
       - "game/BUILD_ANDROID"
       - "game/export_presets.cfg"
+      - "game/project.godot"
+      - "game/scenes/**"
+      - "game/scripts/landing_page.gd"
+      - "game/tests/landing_smoke_test.gd"
+      - "game/assets/branding/**"
       - ".github/workflows/android-build.yml"
   workflow_dispatch:
     inputs:
@@ -313,8 +318,8 @@ jobs:
         if: ${{ (github.event_name == 'push' && contains(github.event.head_commit.message, '[BUILD_ANDROID]')) || (github.event_name == 'workflow_dispatch' && inputs.publish_release == true) }}
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: android-apk-v0.1.8-landing-${{ github.run_number }}
-          name: GOOD AND EVIL Landing APK 0.1.8 (build ${{ github.run_number }})
+          tag_name: ${{ contains(github.event.head_commit.message, '[LANDING_ONLY]') && format('android-apk-v0.1.8-landing-{0}', github.run_number) || format('android-apk-v0.1.9-full-{0}', github.run_number) }}
+          name: ${{ contains(github.event.head_commit.message, '[LANDING_ONLY]') && format('GOOD AND EVIL Landing APK 0.1.8 (build {0})', github.run_number) || format('GOOD AND EVIL Full Game APK 0.1.9 (build {0})', github.run_number) }}
           files: build/GOOD_AND_EVIL.apk
           generate_release_notes: false
           make_latest: false
