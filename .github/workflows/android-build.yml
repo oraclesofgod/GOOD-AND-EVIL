@@ -46,6 +46,7 @@ jobs:
           lfs: true
 
       - name: Verify full-fidelity district assets on selected branch
+        if: ${{ !contains(github.event.head_commit.message, '[LANDING_ONLY]') }}
         run: |
           set -euo pipefail
           test -s game/assets/hero/good_and_evil_hero_mobile.glb
@@ -209,7 +210,11 @@ jobs:
             echo "::error::Godot could not import a required runtime asset."
             exit 1
           fi
-          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --path game --script res://tests/foundation_smoke_test.gd --audio-driver Dummy
+          if [[ "${GITHUB_EVENT_HEAD_COMMIT_MESSAGE:-}" == *"[LANDING_ONLY]"* ]]; then
+            /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --path game --script res://tests/landing_smoke_test.gd --audio-driver Dummy
+          else
+            /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --path game --script res://tests/foundation_smoke_test.gd --audio-driver Dummy
+          fi
 
       - name: Export Android APK
         env:
@@ -218,7 +223,8 @@ jobs:
         run: |
           mkdir -p "$GITHUB_WORKSPACE/build" "$GITHUB_WORKSPACE/game/build"
           set -o pipefail
-          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --verbose --path game --export-debug "Android" "$GITHUB_WORKSPACE/build/GOOD_AND_EVIL.apk" 2>&1 | tee "$GITHUB_WORKSPACE/build/android-export.log"
+          if [[ "${GITHUB_EVENT_HEAD_COMMIT_MESSAGE:-}" == *"[LANDING_ONLY]"* ]]; then PRESET="Android"; EXPECTED_CODE="10"; EXPECTED_NAME="0.1.8"; else PRESET="Android Full Game"; EXPECTED_CODE="11"; EXPECTED_NAME="0.1.9"; fi
+          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --verbose --path game --export-debug "$PRESET" "$GITHUB_WORKSPACE/build/GOOD_AND_EVIL.apk" 2>&1 | tee "$GITHUB_WORKSPACE/build/android-export.log"
           test -s "$GITHUB_WORKSPACE/build/GOOD_AND_EVIL.apk"
           APK="$GITHUB_WORKSPACE/build/GOOD_AND_EVIL.apk"
           file "$APK"
@@ -230,8 +236,8 @@ jobs:
           grep -q "native-code:.*arm64-v8a" "$GITHUB_WORKSPACE/build/android-badging.txt"
           grep -q "native-code:.*x86_64" "$GITHUB_WORKSPACE/build/android-badging.txt"
           grep -q "package: name='com.elohims.goodandevil'" "$GITHUB_WORKSPACE/build/android-badging.txt"
-          grep -q "versionCode='10'" "$GITHUB_WORKSPACE/build/android-badging.txt"
-          grep -q "versionName='0.1.8'" "$GITHUB_WORKSPACE/build/android-badging.txt"
+          grep -q "versionCode='${EXPECTED_CODE}'" "$GITHUB_WORKSPACE/build/android-badging.txt"
+          grep -q "versionName='${EXPECTED_NAME}'" "$GITHUB_WORKSPACE/build/android-badging.txt"
           grep -q "certificate SHA-256 digest: eaa8606cbf5d0e9f6b455dd3a833565bdad287b7ebd3921f5e700cb7848f777a" "$GITHUB_WORKSPACE/build/android-signing.txt"
           # Android must not ship the 677 MB desktop district GLB or desktop hero.
           if unzip -Z1 "$APK" | grep -E '(^|/)(district|good_and_evil_hero)[.]glb([.]remap)?$'; then
