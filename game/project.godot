@@ -13,6 +13,9 @@ boot_splash/show_image=false
 boot_splash/fullsize=true
 
 
+[autoload]
+ResourceUpdateManager="*res://scripts/resource_update_manager.gd"
+
 [display]
 window/size/viewport_width=1920
 window/size/viewport_height=1080
