@@ -5,6 +5,7 @@ extends SceneTree
 ## parse and load. District geometry and collision are covered by a separate runtime test.
 
 const REQUIRED_SCENES := [
+	"res://scenes/landing_page.tscn",
 	"res://scenes/game_root.tscn",
 	"res://scenes/hero.tscn",
 	"res://scenes/world.tscn",
@@ -13,6 +14,7 @@ const REQUIRED_SCENES := [
 ]
 
 const REQUIRED_SCRIPTS := [
+	"res://scripts/landing_page.gd",
 	"res://scripts/game_root.gd",
 	"res://scripts/hero_controller.gd",
 	"res://scripts/npc_controller.gd",
@@ -54,6 +56,10 @@ func _measure_visual_vertical_bounds(visual_root: Node3D) -> Vector2:
 
 func _run_test() -> void:
 	var errors: Array[String] = []
+
+	# The installed app must enter through the title/menu scene before gameplay.
+	if str(ProjectSettings.get_setting("application/run/main_scene")) != "res://scenes/landing_page.tscn":
+		errors.append("Application main scene does not point to the GOOD AND EVIL landing page")
 
 	# The resource-pack updater is the single supported in-app update path.
 	if not ProjectSettings.has_setting("autoload/ResourceUpdateManager"):
