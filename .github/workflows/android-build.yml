@@ -38,6 +38,8 @@ jobs:
     name: Export and validate Android ARMv7 and ARM64 APK
     runs-on: ubuntu-24.04
     timeout-minutes: 35
+    env:
+      GITHUB_EVENT_HEAD_COMMIT_MESSAGE: ${{ github.event.head_commit.message || '' }}
     steps:
       - name: Check out game source
         uses: actions/checkout@v4
