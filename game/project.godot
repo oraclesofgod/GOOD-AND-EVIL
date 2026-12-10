@@ -13,6 +13,7 @@ boot_splash/show_image=false
 boot_splash/fullsize=true
 
 [autoload]
+GoodAndEvilSaveService="*res://scripts/save_service.gd"
 ResourceUpdateManager="*res://scripts/resource_update_manager.gd"
 
 [display]
