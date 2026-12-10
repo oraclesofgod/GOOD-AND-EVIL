@@ -6,14 +6,12 @@ config_version=5
 config/name="GOOD AND EVIL"
 config/description="A third-person narrative simulation about choices and consequence."
 config/icon="res://assets/branding/good_and_evil_icon.svg"
-run/main_scene="res://scenes/game_root.tscn"
+run/main_scene="res://scenes/landing_page.tscn"
 config/features=PackedStringArray("4.4", "GL Compatibility")
 boot_splash/bg_color=Color(0.027, 0.035, 0.047, 1)
 boot_splash/show_image=false
 boot_splash/fullsize=true
 
-[autoload]
-ResourceUpdateManager="*res://scripts/resource_update_manager.gd"
 
 [display]
 window/size/viewport_width=1920
