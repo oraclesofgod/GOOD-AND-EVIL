@@ -122,6 +122,16 @@ static func story_flags_snapshot() -> Dictionary:
 static func _valid_story_id(value: String) -> bool:
 	return not value.is_empty() and value.length() <= 80 and not value.contains(" ")
 
+static func reset_progress() -> void:
+	_ensure_loaded()
+	_depths = 0
+	_checkpoint = ""
+	_collected.clear()
+	_story_flags.clear()
+	_story_decisions.clear()
+	_spawn_transform = Transform3D.IDENTITY
+	_save()
+
 static func _save() -> void:
 	var config := ConfigFile.new()
 	config.set_value("progress", "depths", _depths)
