@@ -206,24 +206,16 @@ func _clear_content() -> void:
 		child.queue_free()
 
 func _continue_game() -> void:
-	if not GoodAndEvilSaveService.checkpoint().is_empty():
-		_enter_game()
+	_show_notice("GAME INSTALL REQUIRED", "Your saved journey is preserved. Install the full game update to continue playing.", _show_story)
 
 func _start_new_game() -> void:
-	if not GoodAndEvilSaveService.checkpoint().is_empty():
-		_clear_content()
-		_add_heading("START A NEW JOURNEY?", "This will replace the current saved journey. This action cannot be undone.")
-		_add_button("REPLACE SAVE AND START", _confirm_new_game, true)
-		_add_button("KEEP CURRENT JOURNEY", _show_story)
-		return
-	_enter_game()
+	_show_notice("FULL GAME UPDATE REQUIRED", "The title-menu preview is ready. Install the full game update to begin a new journey.", _show_story)
 
 func _confirm_new_game() -> void:
-	GoodAndEvilSaveService.reset_progress()
-	_enter_game()
+	_show_notice("FULL GAME UPDATE REQUIRED", "The full gameplay package is required to start a new journey.", _show_story)
 
 func _enter_game() -> void:
-	get_tree().change_scene_to_file(GAME_SCENE)
+	_show_notice("FULL GAME UPDATE REQUIRED", "Install the full gameplay package to enter the city.", _show_story)
 
 func _exit_game() -> void:
 	get_tree().quit()
