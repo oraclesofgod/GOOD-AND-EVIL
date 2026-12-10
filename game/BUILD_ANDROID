@@ -1,7 +1,1 @@
-Internal candidate build only. Do not publish or distribute.
-
-Retry token: API24/API35 install and launch validation.
-
-ABI matrix: armeabi-v7a, arm64-v8a, x86_64.
-
-Restart with matching x86_64 emulator ABI; validate API24 and API35.
+Build the lightweight landing-page update as Android version 0.1.8 (versionCode 10). The subsequent full game build remains version 0.1.9 (versionCode 11).
