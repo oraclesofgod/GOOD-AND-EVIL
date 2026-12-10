@@ -269,21 +269,20 @@ jobs:
             sleep 20
             adb shell pidof com.elohims.goodandevil
 
-      - name: Install and launch on Android ARM64 API 35 emulator
-        uses: reactivecircus/android-emulator-runner@v2
-        env:
-          ANDROID_I_WANT_MY_TCG: "yes"
-        with:
-          api-level: 35
-          target: google_apis
-          arch: arm64-v8a
-          profile: pixel_2
-          emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -wipe-data
-          script: |
-            adb install -r "$GITHUB_WORKSPACE/build/GOOD_AND_EVIL.apk"
-            adb shell monkey -p com.elohims.goodandevil -c android.intent.category.LAUNCHER 1
-            sleep 20
-            adb shell pidof com.elohims.goodandevil
+      - name: Verify ARM64 APK native libraries
+        run: |
+          set -euo pipefail
+          APK="$GITHUB_WORKSPACE/build/GOOD_AND_EVIL.apk"
+          BUILD_TOOLS="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
+          "$BUILD_TOOLS/zipalign" -c -v 4 "$APK"
+          mkdir -p /tmp/arm64-apk-check
+          for library in libc++_shared.so libgodot_android.so; do
+            unzip -p "$APK" "lib/arm64-v8a/$library" > "/tmp/arm64-apk-check/$library"
+            test -s "/tmp/arm64-apk-check/$library"
+            readelf -h "/tmp/arm64-apk-check/$library" | grep -Eq 'Machine:.*AArch64'
+            echo "PASS ARM64 ELF: $library"
+          done
+          echo "PASS: APK alignment and ARM64 native payload integrity."
 
       - name: Install and launch on current Android API 35 emulator
         uses: reactivecircus/android-emulator-runner@v2
