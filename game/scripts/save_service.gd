@@ -1,5 +1,4 @@
 extends Node
-class_name GoodAndEvilSaveService
 
 const SAVE_PATH := "user://good_and_evil_save.cfg"
 static var _depths: int = 0
