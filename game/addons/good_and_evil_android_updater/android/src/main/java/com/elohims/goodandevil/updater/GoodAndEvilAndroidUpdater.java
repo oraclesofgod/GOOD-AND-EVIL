@@ -17,12 +17,16 @@ import java.security.MessageDigest;
 public final class GoodAndEvilAndroidUpdater extends GodotPlugin {
     private static final String AUTHORITY_SUFFIX = ".fileprovider";
 
-    public GoodAndEvilAndroidUpdater(Godot godot) { super(godot); }
+    public GoodAndEvilAndroidUpdater(Godot godot) {
+        super(godot);
+        android.util.Log.i("GoodAndEvilAndroidUpdater", "native plugin initialized");
+    }
 
     @Override public String getPluginName() { return "GoodAndEvilAndroidUpdater"; }
 
     @UsedByGodot
     public int get_version_code() {
+        android.util.Log.i("GoodAndEvilAndroidUpdater", "get_version_code invoked by Godot");
         try {
             Activity a = getActivity();
             PackageInfo p = a.getPackageManager().getPackageInfo(a.getPackageName(), 0);
