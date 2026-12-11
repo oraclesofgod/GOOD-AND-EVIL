@@ -25,13 +25,8 @@ public final class GoodAndEvilAndroidUpdater extends GodotPlugin {
     public int get_version_code() {
         try {
             Activity a = getActivity();
-            PackageInfo p;
-            if (Build.VERSION.SDK_INT >= 33) {
-                p = a.getPackageManager().getPackageInfo(a.getPackageName(), PackageManager.PackageInfoFlags.of(0));
-            } else {
-                p = a.getPackageManager().getPackageInfo(a.getPackageName(), 0);
-            }
-            return (int) (Build.VERSION.SDK_INT >= 28 ? p.getLongVersionCode() : p.versionCode);
+            PackageInfo p = a.getPackageManager().getPackageInfo(a.getPackageName(), 0);
+            return p.versionCode;
         } catch (Exception e) { return 0; }
     }
 
@@ -39,23 +34,8 @@ public final class GoodAndEvilAndroidUpdater extends GodotPlugin {
     public String get_signing_cert_sha256() {
         try {
             Activity a = getActivity();
-            int signingFlags = Build.VERSION.SDK_INT >= 28
-                ? PackageManager.GET_SIGNING_CERTIFICATES : PackageManager.GET_SIGNATURES;
-            PackageInfo p;
-            if (Build.VERSION.SDK_INT >= 33) {
-                p = a.getPackageManager().getPackageInfo(a.getPackageName(), PackageManager.PackageInfoFlags.of(signingFlags));
-            } else {
-                p = a.getPackageManager().getPackageInfo(a.getPackageName(), signingFlags);
-            }
-            android.content.pm.Signature[] signatures =
-                Build.VERSION.SDK_INT >= 28 && p.signingInfo != null
-                    ? p.signingInfo.getApkContentsSigners()
-                    : p.signatures;
-            if (signatures == null || signatures.length == 0) return "";
-            byte[] digest = MessageDigest.getInstance("SHA-256").digest(signatures[0].toByteArray());
-            StringBuilder out = new StringBuilder();
-            for (byte b : digest) out.append(String.format(java.util.Locale.ROOT, "%02x", b & 255));
-            return out.toString();
+            PackageInfo p = a.getPackageManager().getPackageInfo(a.getPackageName(), PackageManager.GET_SIGNATURES);
+            return certificateSha256(p.signatures);
         } catch (Exception e) { return ""; }
     }
 
@@ -69,29 +49,20 @@ public final class GoodAndEvilAndroidUpdater extends GodotPlugin {
     public int get_apk_version_code(String absolutePath) {
         PackageInfo info = getArchiveInfo(absolutePath);
         if (info == null) return 0;
-        return (int) (Build.VERSION.SDK_INT >= 28 ? info.getLongVersionCode() : info.versionCode);
+        return info.versionCode;
     }
 
     @UsedByGodot
     public String get_apk_signing_cert_sha256(String absolutePath) {
         PackageInfo info = getArchiveInfo(absolutePath);
         if (info == null) return "";
-        android.content.pm.Signature[] signatures =
-            Build.VERSION.SDK_INT >= 28 && info.signingInfo != null
-                ? info.signingInfo.getApkContentsSigners()
-                : info.signatures;
-        return certificateSha256(signatures);
+        return certificateSha256(info.signatures);
     }
 
     private PackageInfo getArchiveInfo(String absolutePath) {
         try {
             Activity a = getActivity();
-            int flags = Build.VERSION.SDK_INT >= 28
-                ? PackageManager.GET_SIGNING_CERTIFICATES : PackageManager.GET_SIGNATURES;
-            if (Build.VERSION.SDK_INT >= 33) {
-                return a.getPackageManager().getPackageArchiveInfo(absolutePath, PackageManager.PackageInfoFlags.of(flags));
-            }
-            return a.getPackageManager().getPackageArchiveInfo(absolutePath, flags);
+            return a.getPackageManager().getPackageArchiveInfo(absolutePath, PackageManager.GET_SIGNATURES);
         } catch (Exception e) {
             return null;
         }
