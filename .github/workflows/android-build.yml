@@ -285,7 +285,7 @@ jobs:
         run: |
           mkdir -p "$GITHUB_WORKSPACE/build" "$GITHUB_WORKSPACE/game/build"
           set -o pipefail
-          if [[ "${GITHUB_EVENT_HEAD_COMMIT_MESSAGE:-}" == *"[LANDING_ONLY]"* ]]; then PRESET="Android"; EXPECTED_CODE="10"; EXPECTED_NAME="0.1.8"; PROJECT_PATH="game"; else PRESET="Android Full Game"; EXPECTED_CODE="12"; EXPECTED_NAME="0.1.10"; PROJECT_PATH="game"; fi
+          if [[ "${GITHUB_EVENT_HEAD_COMMIT_MESSAGE:-}" == *"[LANDING_ONLY]"* ]]; then PRESET="Android"; EXPECTED_CODE="13"; EXPECTED_NAME="0.1.11"; PROJECT_PATH="game"; else PRESET="Android Full Game"; EXPECTED_CODE="12"; EXPECTED_NAME="0.1.10"; PROJECT_PATH="game"; fi
           /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --verbose --path "$PROJECT_PATH" --verbose --export-debug "$PRESET" "$GITHUB_WORKSPACE/build/GOOD_AND_EVIL.apk" 2>&1 | tee "$GITHUB_WORKSPACE/build/android-export.log"
           test -s "$GITHUB_WORKSPACE/build/GOOD_AND_EVIL.apk"
           APK="$GITHUB_WORKSPACE/build/GOOD_AND_EVIL.apk"
@@ -406,17 +406,17 @@ jobs:
           echo "PASS: Android API 35 installed and launched package com.elohims.goodandevil (PID $(cat build/api35-launch-passed.txt))."
 
       - name: Publish direct APK download
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish_release == true }}
+        if: ${{ (github.event_name == 'workflow_dispatch' && inputs.publish_release == true) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[PUBLISH_ANDROID]')) }}
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ contains(github.event.head_commit.message, '[LANDING_ONLY]') && format('android-apk-v0.1.8-landing-{0}', github.run_number) || format('android-apk-v0.1.10-full-{0}', github.run_number) }}
-          name: ${{ contains(github.event.head_commit.message, '[LANDING_ONLY]') && format('GOOD AND EVIL Landing APK 0.1.8 (build {0})', github.run_number) || format('GOOD AND EVIL Full Game APK 0.1.10 (build {0})', github.run_number) }}
+          tag_name: ${{ contains(github.event.head_commit.message, '[LANDING_ONLY]') && format('android-apk-v0.1.10-landing-bootstrap{0}', github.run_number) || format('android-apk-v0.1.11-full-{0}', github.run_number) }}
+          name: ${{ contains(github.event.head_commit.message, '[LANDING_ONLY]') && format('GOOD AND EVIL Landing APK 0.1.10 Bootstrap', github.run_number) || format('GOOD AND EVIL Full Game APK 0.1.11 (build {0})', github.run_number) }}
           files: build/GOOD_AND_EVIL.apk
           generate_release_notes: false
           make_latest: false
 
       - name: Publish unified in-game update manifest
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish_release == true }}
+        if: ${{ !contains(github.event.head_commit.message, '[LANDING_ONLY]') && ((github.event_name == 'workflow_dispatch' && inputs.publish_release == true) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[PUBLISH_ANDROID]'))) }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -424,7 +424,7 @@ jobs:
           APK="$GITHUB_WORKSPACE/build/GOOD_AND_EVIL.apk"
           APK_BYTES="$(stat -c%s "$APK")"
           APK_SHA256="$(sha256sum "$APK" | awk '{print $1}')"
-          TAG="android-apk-v0.1.10-full-${GITHUB_RUN_NUMBER}"
+          TAG="android-apk-v0.1.11-full-${GITHUB_RUN_NUMBER}"
           APK_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/GOOD_AND_EVIL.apk"
           python3 - "$APK_BYTES" "$APK_SHA256" "$APK_URL" <<'PY'
           import json, sys
@@ -433,8 +433,8 @@ jobs:
               "schema_version": 1,
               "app": {
                   "package_id": "com.elohims.goodandevil",
-                  "version_name": "0.1.10",
-                  "version_code": 12,
+                  "version_name": "0.1.11",
+                  "version_code": 13,
                   "min_supported_version_code": 10,
                   "apk_url": url,
                   "apk_size_bytes": int(size),
