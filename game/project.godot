@@ -15,7 +15,8 @@ boot_splash/fullsize=true
 [autoload]
 GoodAndEvilSaveService="*res://scripts/save_service.gd"
 ResourceUpdateManager="*res://scripts/resource_update_manager.gd"
-AppUpdateManager="*res://scripts/app_update_manager.gd"
+AppUpdateService="*res://scripts/app_update_manager.gd"
+UpdateManager="*res://scripts/update_manager.gd"
 
 [display]
 window/size/viewport_width=1920
