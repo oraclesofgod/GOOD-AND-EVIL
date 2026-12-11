@@ -393,7 +393,7 @@ jobs:
           echo "PASS: Android API 35 installed and launched package com.elohims.goodandevil (PID $(cat build/api35-launch-passed.txt))."
 
       - name: Publish direct APK download
-        if: ${{ (github.event_name == 'push' && contains(github.event.head_commit.message, '[BUILD_ANDROID]')) || (github.event_name == 'workflow_dispatch' && inputs.publish_release == true) }}
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish_release == true }}
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ contains(github.event.head_commit.message, '[LANDING_ONLY]') && format('android-apk-v0.1.8-landing-{0}', github.run_number) || format('android-apk-v0.1.10-full-{0}', github.run_number) }}
