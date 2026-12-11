@@ -66,7 +66,7 @@ public final class GoodAndEvilAndroidUpdater extends GodotPlugin {
 
     @UsedByGodot
     public void open_unknown_source_settings() {
-        runOnHostThread(() -> {
+        runOnUiThread(() -> {
             Activity a = getActivity();
             if (a == null) return;
             Intent i = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + a.getPackageName()));
@@ -79,7 +79,7 @@ public final class GoodAndEvilAndroidUpdater extends GodotPlugin {
     public boolean install_apk(String absolutePath) {
         File apk = new File(absolutePath);
         if (!apk.isFile() || !apk.canRead()) return false;
-        runOnHostThread(() -> {
+        runOnUiThread(() -> {
             Activity a = getActivity();
             if (a == null) return;
             try {
