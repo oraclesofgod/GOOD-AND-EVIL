@@ -358,9 +358,9 @@ jobs:
           disable-animations: true
           script: |
             set -eu
-            OLD_APK="$GITHUB_WORKSPACE/build/GOOD_AND_EVIL_0.1.8.apk"
-            curl --fail --location --retry 3 "https://github.com/oraclesofgod/GOOD-AND-EVIL/releases/download/android-apk-v0.1.8-updater-152/GOOD_AND_EVIL.apk" -o "$OLD_APK"
-            adb install "$OLD_APK"
+            adb wait-for-device
+            curl --fail --location --retry 3 "https://github.com/oraclesofgod/GOOD-AND-EVIL/releases/download/android-apk-v0.1.8-updater-152/GOOD_AND_EVIL.apk" -o "$GITHUB_WORKSPACE/build/GOOD_AND_EVIL_0.1.8.apk"
+            adb install "$GITHUB_WORKSPACE/build/GOOD_AND_EVIL_0.1.8.apk"
             adb shell monkey -p com.elohims.goodandevil -c android.intent.category.LAUNCHER 1
             sleep 8
             adb shell run-as com.elohims.goodandevil mkdir -p files/updates
