@@ -21,6 +21,7 @@ func _ready() -> void:
 	ResourceUpdateManager.content_update_available.connect(_on_content_available)
 	ResourceUpdateManager.content_update_error.connect(_on_content_error)
 	ResourceUpdateManager.content_update_installed.connect(_on_content_installed)
+	ResourceUpdateManager.content_update_current.connect(_on_content_current)
 	ResourceUpdateManager.content_download_progress.connect(_on_content_progress)
 
 func check_all_updates() -> void:
@@ -62,11 +63,14 @@ func _on_content_available(details: Dictionary) -> void:
 	_set_state(State.CONTENT_AVAILABLE, details)
 
 func _on_content_error(message: String) -> void:
-	if state == State.CHECKING_CONTENT and app_details.is_empty():
+	_fail(message)
+
+func _on_content_current() -> void:
+	if app_details.is_empty():
 		_set_state(State.IDLE, {})
 		update_current.emit()
 	else:
-		_fail(message)
+		_set_state(State.APP_AVAILABLE, app_details)
 
 func download_app() -> void:
 	if state != State.APP_AVAILABLE:
