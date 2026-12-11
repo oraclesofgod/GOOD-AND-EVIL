@@ -1,5 +1,5 @@
 extends Node
-class_name GoodAndEvilUpdateManager
+class_name GoodAndEvilAppUpdateService
 
 ## Permanent update centre. APK delivery and content packs are separate channels.
 ## Android package installation is delegated to the native Godot Android Plugin v2.
@@ -178,11 +178,13 @@ func _verify_and_install() -> void:
 		update_error.emit("Allow GOOD AND EVIL to install updates in Android settings, then return and tap Install again.")
 		return
 	var cert := str(_manifest.get("signing_cert_sha256", "")).to_lower()
-	if _native.has_method("get_signing_cert_sha256"):
-		var installed_cert := str(_native.call("get_signing_cert_sha256")).to_lower()
-		if installed_cert != cert:
-			update_error.emit("The update signing certificate does not match this installation. Installation blocked.")
-			return
+	if not _native.has_method("get_signing_cert_sha256"):
+		update_error.emit("The Android bridge cannot verify the installed signing identity. Installation blocked.")
+		return
+	var installed_cert := str(_native.call("get_signing_cert_sha256")).to_lower()
+	if installed_cert != cert:
+		update_error.emit("The update signing certificate does not match this installation. Installation blocked.")
+		return
 	var install_result: Variant = _native.call("install_apk", final_abs)
 	if install_result is bool and not install_result:
 		update_error.emit("Android could not open the package installer.")
