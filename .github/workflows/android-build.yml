@@ -96,7 +96,7 @@ jobs:
           echo "MOBILE_HERO_BYTES=$HERO_BYTES"
           echo "MOBILE_DISTRICT_BYTES=$DISTRICT_BYTES"
           echo "MOBILE_HERO_BYTES=$HERO_BYTES"
-          grep -q 'district.glb' game/scripts/world_runtime.gd
+          grep -q 'district_mobile.glb' game/scripts/world_runtime.gd
           grep -q 'texture_policy' game/assets/world/golden_hour_district/district_manifest_mobile.json
           python3 - <<'PY'
           from pathlib import Path
