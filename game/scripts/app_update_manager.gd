@@ -11,6 +11,7 @@ class_name GoodAndEvilAppUpdateService
 ## Full-game updater-enabled release is version 0.1.10 / code 12.
 ## Godot import and save-service smoke tests are parser-clean.
 ## AndroidX FileProvider is pinned to the Godot template's API 34 compile level.
+## APK installer shares Godot's existing provider authority without duplicate providers.
 ## Landing page performs a quiet manifest check at startup.
 ## Android Gradle template is installed as part of the actual APK export command.
 ## Android package installation is delegated to the native Godot Android Plugin v2.
