@@ -18,6 +18,7 @@ var _downloading := false
 signal content_update_available(details: Dictionary)
 signal content_update_error(message: String)
 signal content_update_installed(version: int)
+signal content_update_current()
 signal content_download_progress(downloaded: int, total: int)
 
 func _enter_tree() -> void:
@@ -82,6 +83,7 @@ func _on_request_completed(result: int, response_code: int, _headers: PackedStri
 		return
 	if remote_version <= installed_version:
 		print("GOOD AND EVIL | district patch is current (installed %d, remote %d)" % [installed_version, remote_version])
+		content_update_current.emit()
 		return
 
 	var url := str(_manifest.get("download_url", ""))
