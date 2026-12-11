@@ -15,7 +15,7 @@ import java.io.File;
 import java.security.MessageDigest;
 
 public final class GoodAndEvilAndroidUpdater extends GodotPlugin {
-    private static final String AUTHORITY_SUFFIX = ".updates.provider";
+    private static final String AUTHORITY_SUFFIX = ".fileprovider";
 
     public GoodAndEvilAndroidUpdater(Godot godot) { super(godot); }
 
