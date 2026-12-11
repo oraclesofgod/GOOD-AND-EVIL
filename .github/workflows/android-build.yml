@@ -351,8 +351,17 @@ jobs:
             sleep 8
             adb shell run-as com.elohims.goodandevil mkdir -p files/updates
             adb shell run-as com.elohims.goodandevil sh -c 'echo preserved > files/updates/upgrade-preservation-test.txt'
-            adb install -r "$GITHUB_WORKSPACE/build/GOOD_AND_EVIL.apk"
-            adb shell run-as com.elohims.goodandevil cat files/updates/upgrade-preservation-test.txt | grep -F "preserved"
+            if [[ "${GITHUB_EVENT_HEAD_COMMIT_MESSAGE:-}" == *"[LANDING_ONLY]"* ]]; then
+              adb install -r "$GITHUB_WORKSPACE/build/GOOD_AND_EVIL.apk"
+              adb shell run-as com.elohims.goodandevil cat files/updates/upgrade-preservation-test.txt | grep -F "preserved"
+            else
+              BOOTSTRAP_APK="$GITHUB_WORKSPACE/build/GOOD_AND_EVIL_0.1.10_BOOTSTRAP.apk"
+              curl --fail --location --retry 3 "https://github.com/oraclesofgod/GOOD-AND-EVIL/releases/download/android-apk-v0.1.10-landing-bootstrap/GOOD_AND_EVIL.apk" -o "$BOOTSTRAP_APK"
+              adb install -r "$BOOTSTRAP_APK"
+              adb shell run-as com.elohims.goodandevil cat files/updates/upgrade-preservation-test.txt | grep -F "preserved"
+              adb install -r "$GITHUB_WORKSPACE/build/GOOD_AND_EVIL.apk"
+              adb shell run-as com.elohims.goodandevil cat files/updates/upgrade-preservation-test.txt | grep -F "preserved"
+            fi
             adb shell monkey -p com.elohims.goodandevil -c android.intent.category.LAUNCHER 1
             sleep 20
             adb shell pidof com.elohims.goodandevil
