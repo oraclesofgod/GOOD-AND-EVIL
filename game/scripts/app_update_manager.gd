@@ -12,6 +12,7 @@ const MAX_APK_BYTES := 2 * 1024 * 1024 * 1024
 
 signal manifest_loaded(manifest: Dictionary)
 signal update_available(details: Dictionary)
+signal install_ready(details: Dictionary)
 signal download_progress(downloaded: int, total: int)
 signal update_error(message: String)
 signal update_current()
@@ -195,6 +196,7 @@ func _verify_and_install() -> void:
 	if installed_cert != cert:
 		update_error.emit("The update signing certificate does not match this installation. Installation blocked.")
 		return
+	install_ready.emit(_manifest.duplicate(true))
 	if _native.has_method("can_install_packages") and not bool(_native.call("can_install_packages")):
 		if _native.has_method("open_unknown_source_settings"):
 			_native.call("open_unknown_source_settings")
