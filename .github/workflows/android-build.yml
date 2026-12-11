@@ -52,7 +52,7 @@ concurrency:
 jobs:
   export:
     if: ${{ (github.event_name == 'push' && contains(github.event.head_commit.message, '[BUILD_ANDROID]')) || (github.event_name == 'workflow_dispatch' && inputs.build_allowed == true) }}
-    name: Export and validate Android ARMv7 and ARM64 APK
+    name: Export and validate Android ARMv7, ARM64, x86 and x86_64 APK
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     env:
@@ -335,6 +335,7 @@ jobs:
           "$BUILD_TOOLS/aapt" dump badging "$APK" | tee "$GITHUB_WORKSPACE/build/android-badging.txt"
           grep -q "native-code:.*armeabi-v7a" "$GITHUB_WORKSPACE/build/android-badging.txt"
           grep -q "native-code:.*arm64-v8a" "$GITHUB_WORKSPACE/build/android-badging.txt"
+          grep -Eq "native-code:.*x86[,\047]" "$GITHUB_WORKSPACE/build/android-badging.txt"
           grep -q "native-code:.*x86_64" "$GITHUB_WORKSPACE/build/android-badging.txt"
           grep -q "package: name='com.elohims.goodandevil'" "$GITHUB_WORKSPACE/build/android-badging.txt"
           grep -q "sdkVersion:'29'" "$GITHUB_WORKSPACE/build/android-badging.txt"
@@ -438,7 +439,14 @@ jobs:
             readelf -h "/tmp/armv7-apk-check/$library" | grep -Eq 'Machine:.*ARM'
             echo "PASS ARMv7 ELF: $library"
           done
-          echo "PASS: APK alignment and ARMv7/ARM64 native payload integrity."
+          mkdir -p /tmp/x86-apk-check
+          for library in libc++_shared.so libgodot_android.so; do
+            unzip -p "$APK" "lib/x86/$library" > "/tmp/x86-apk-check/$library"
+            test -s "/tmp/x86-apk-check/$library"
+            readelf -h "/tmp/x86-apk-check/$library" | grep -Eq "Machine:.*Intel 80386"
+            echo "PASS x86 ELF: $library"
+          done
+          echo "PASS: APK alignment and ARMv7/ARM64/x86 native payload integrity."
 
       - name: Install and launch on current Android API 35 emulator
         uses: reactivecircus/android-emulator-runner@v2
