@@ -47,7 +47,7 @@ func _ready() -> void:
 		else:
 			missing_methods.append("installed package version/signing certificate verification")
 	if not missing_methods.is_empty():
-		push_error("GOOD AND EVIL | Android updater bridge missing or invalid: " + ", ".join(missing_methods))
+		push_error("GOOD AND EVIL | Android updater bridge missing or invalid: " + ", ".join(PackedStringArray(missing_methods)))
 	_request = HTTPRequest.new()
 	_request.timeout = 3600.0
 	_request.use_threads = true
