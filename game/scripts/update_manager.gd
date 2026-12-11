@@ -12,8 +12,10 @@ var state: State = State.IDLE
 var app_details: Dictionary = {}
 var content_details: Dictionary = {}
 var _queued_content_check := false
+var _content_pack_manifest: Dictionary = {}
 
 func _ready() -> void:
+	AppUpdateService.manifest_loaded.connect(_on_manifest_loaded)
 	AppUpdateService.update_available.connect(_on_app_available)
 	AppUpdateService.update_current.connect(_on_app_current)
 	AppUpdateService.update_error.connect(_on_app_error)
@@ -32,6 +34,12 @@ func check_all_updates() -> void:
 	_queued_content_check = true
 	_set_state(State.CHECKING_APP, {"message": "Checking game version…"})
 	AppUpdateService.check_for_updates()
+
+func _on_manifest_loaded(manifest: Dictionary) -> void:
+	var packs: Variant = manifest.get("content_packs", [])
+	_content_pack_manifest = {}
+	if packs is Array and not packs.is_empty() and packs[0] is Dictionary:
+		_content_pack_manifest = packs[0].duplicate(true)
 
 func _on_app_available(details: Dictionary) -> void:
 	app_details = details
@@ -56,7 +64,7 @@ func _on_app_error(message: String) -> void:
 func _check_content_channel() -> void:
 	_queued_content_check = false
 	_set_state(State.CHECKING_CONTENT, {"message": "Checking world content…"})
-	ResourceUpdateManager.check_for_patch()
+	ResourceUpdateManager.check_for_patch(_content_pack_manifest)
 
 func _on_content_available(details: Dictionary) -> void:
 	content_details = details
