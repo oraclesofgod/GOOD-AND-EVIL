@@ -367,9 +367,12 @@ jobs:
             sleep 8
             # run-as enters the app's private data sandbox. Use paths relative
             # to that sandbox; absolute /data/user paths are denied on API 24.
-            adb shell run-as com.elohims.goodandevil sh -c 'mkdir -p files/updates && printf preserved > files/updates/upgrade-preservation-test.txt'
+            # Quote the complete remote command so adb's local shell does not strip
+            # the inner command string before Android's shell receives it.
+            adb shell "run-as com.elohims.goodandevil mkdir -p files/updates"
+            adb shell "run-as com.elohims.goodandevil sh -c 'printf preserved > files/updates/upgrade-preservation-test.txt'"
             adb install -r "$GITHUB_WORKSPACE/build/GOOD_AND_EVIL.apk"
-            adb shell run-as com.elohims.goodandevil cat files/updates/upgrade-preservation-test.txt | grep -F "preserved"
+            adb shell "run-as com.elohims.goodandevil cat files/updates/upgrade-preservation-test.txt" | grep -F "preserved"
             adb shell monkey -p com.elohims.goodandevil -c android.intent.category.LAUNCHER 1
             sleep 20
             adb shell pidof com.elohims.goodandevil
