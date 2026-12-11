@@ -146,14 +146,27 @@ jobs:
           test -s "$ANDROID_HOME/emulator/package.xml"
           echo "PASS: Android Emulator package is installed and executable."
 
+      - name: Cache Godot 4.4.1 binary and export templates
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/godot/4.4.1
+            ~/.local/share/godot/export_templates/4.4.1.stable
+          key: godot-4.4.1-${{ runner.os }}-android-templates-v1
+
       - name: Install Godot 4.4.1 and Android export templates
         run: |
-          curl --fail --location --retry 4 https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip -o /tmp/godot.zip
-          curl --fail --location --retry 4 https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_export_templates.tpz -o /tmp/templates.tpz
-          unzip -q /tmp/godot.zip -d /tmp/godot
-          mkdir -p "$HOME/.local/share/godot/export_templates/4.4.1.stable"
-          unzip -q /tmp/templates.tpz -d /tmp/templates
-          cp -a /tmp/templates/templates/. "$HOME/.local/share/godot/export_templates/4.4.1.stable/"
+          set -euo pipefail
+          mkdir -p /tmp/godot "$HOME/.local/share/godot/export_templates/4.4.1.stable"
+          if [ ! -x /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 ]; then
+            curl --fail --location --retry 4 https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip -o /tmp/godot.zip
+            unzip -q /tmp/godot.zip -d /tmp/godot
+          fi
+          if [ ! -s "$HOME/.local/share/godot/export_templates/4.4.1.stable/android_debug.apk" ]; then
+            curl --fail --location --retry 4 https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_export_templates.tpz -o /tmp/templates.tpz
+            unzip -q /tmp/templates.tpz -d /tmp/templates
+            cp -a /tmp/templates/templates/. "$HOME/.local/share/godot/export_templates/4.4.1.stable/"
+          fi
           chmod +x /tmp/godot/Godot_v4.4.1-stable_linux.x86_64
 
       - name: Configure Godot editor Android paths
@@ -229,7 +242,7 @@ jobs:
           mkdir -p "$GITHUB_WORKSPACE/build" "$GITHUB_WORKSPACE/game/build"
           set -o pipefail
           if [[ "${GITHUB_EVENT_HEAD_COMMIT_MESSAGE:-}" == *"[LANDING_ONLY]"* ]]; then PRESET="Android"; EXPECTED_CODE="10"; EXPECTED_NAME="0.1.8"; PROJECT_PATH="game/landing_update"; else PRESET="Android Full Game"; EXPECTED_CODE="11"; EXPECTED_NAME="0.1.9"; PROJECT_PATH="game"; fi
-          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --verbose --path "$PROJECT_PATH" --export-debug "$PRESET" "$GITHUB_WORKSPACE/build/GOOD_AND_EVIL.apk" 2>&1 | tee "$GITHUB_WORKSPACE/build/android-export.log"
+          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --verbose --path "$PROJECT_PATH" --verbose --export-debug "$PRESET" "$GITHUB_WORKSPACE/build/GOOD_AND_EVIL.apk" 2>&1 | tee "$GITHUB_WORKSPACE/build/android-export.log"
           test -s "$GITHUB_WORKSPACE/build/GOOD_AND_EVIL.apk"
           APK="$GITHUB_WORKSPACE/build/GOOD_AND_EVIL.apk"
           file "$APK"

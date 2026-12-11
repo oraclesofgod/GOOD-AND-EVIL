@@ -59,3 +59,9 @@ A hard 150 MiB landing APK budget is enforced in the workflow. The diagnostic AP
 - Reuse the pinned Godot engine and export-template versions; cache these downloads using a versioned cache key.
 - Prefer rerunning failed jobs when the source commit is unchanged. Do not repeat a successful export merely because a later emulator service failed.
 - Keep landing-only and full-game artifacts distinct. Never send a large preview URL as a substitute for a size-verified APK.
+
+
+## CI acceleration and export-preset recovery
+
+- The Android workflow caches the pinned Godot 4.4.1 binary and 4.4.1.stable export templates with Actions cache key `godot-4.4.1-${runner.os}-android-templates-v1`; cache misses download the pinned assets, cache hits reuse them.
+- The isolated landing project's Android preset is kept aligned with the known-good Android preset structure from the main project. If export reports generic preset configuration errors, inspect the verbose export log and compare preset keys before changing SDK/signing configuration.
