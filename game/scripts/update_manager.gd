@@ -18,6 +18,7 @@ var _app_error_message := ""
 func _ready() -> void:
 	AppUpdateService.manifest_loaded.connect(_on_manifest_loaded)
 	AppUpdateService.update_available.connect(_on_app_available)
+	AppUpdateService.install_ready.connect(_on_app_install_ready)
 	AppUpdateService.update_current.connect(_on_app_current)
 	AppUpdateService.update_error.connect(_on_app_error)
 	AppUpdateService.download_progress.connect(_on_app_progress)
@@ -42,6 +43,9 @@ func _on_manifest_loaded(manifest: Dictionary) -> void:
 	_content_pack_manifest = {}
 	if packs is Array and not packs.is_empty() and packs[0] is Dictionary:
 		_content_pack_manifest = packs[0].duplicate(true)
+
+func _on_app_install_ready(details: Dictionary) -> void:
+	_set_state(State.INSTALL_READY, details)
 
 func _on_app_available(details: Dictionary) -> void:
 	app_details = details
