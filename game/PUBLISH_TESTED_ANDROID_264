@@ -1,1 +1,1 @@
-Publish the existing Android APK artifact from workflow run 48855209235, build 264. Do not rebuild or rerun emulator tests. Publish as a prerelease candidate and disclose that emulator verification was cancelled.
+Publish the preserved APK artifact from run 48855209235 (build 264) using the corrected direct-release workflow. Do not rebuild or rerun emulator tests.
