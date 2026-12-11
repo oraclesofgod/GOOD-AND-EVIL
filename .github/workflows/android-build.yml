@@ -10,6 +10,7 @@ on:
       - "work/milestone-01-gameplay-delivery"
     paths:
       - "game/BUILD_ANDROID"
+      - "game/landing_update/**"
       - "game/export_presets.cfg"
       - "game/project.godot"
       - "game/scenes/**"
@@ -212,16 +213,13 @@ jobs:
       - name: Import project and validate scenes
         run: |
           set -euo pipefail
-          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --editor --path game --quit --audio-driver Dummy 2>&1 | tee /tmp/godot-import.log
+          if [[ "${GITHUB_EVENT_HEAD_COMMIT_MESSAGE:-}" == *"[LANDING_ONLY]"* ]]; then PROJECT_PATH="game/landing_update"; TEST_SCRIPT="res://tests/landing_smoke_test.gd"; else PROJECT_PATH="game"; TEST_SCRIPT="res://tests/foundation_smoke_test.gd"; fi
+          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --editor --path "$PROJECT_PATH" --quit --audio-driver Dummy 2>&1 | tee /tmp/godot-import.log
           if grep -E "Error importing 'res://assets/(hero|world)|Failed loading resource: res://assets/(hero|world)" /tmp/godot-import.log; then
             echo "::error::Godot could not import a required runtime asset."
             exit 1
           fi
-          if [[ "${GITHUB_EVENT_HEAD_COMMIT_MESSAGE:-}" == *"[LANDING_ONLY]"* ]]; then
-            /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --path game --script res://tests/landing_smoke_test.gd --audio-driver Dummy
-          else
-            /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --path game --script res://tests/foundation_smoke_test.gd --audio-driver Dummy
-          fi
+          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --path "$PROJECT_PATH" --script "$TEST_SCRIPT" --audio-driver Dummy
 
       - name: Export Android APK
         env:
@@ -230,8 +228,8 @@ jobs:
         run: |
           mkdir -p "$GITHUB_WORKSPACE/build" "$GITHUB_WORKSPACE/game/build"
           set -o pipefail
-          if [[ "${GITHUB_EVENT_HEAD_COMMIT_MESSAGE:-}" == *"[LANDING_ONLY]"* ]]; then PRESET="Android"; EXPECTED_CODE="10"; EXPECTED_NAME="0.1.8"; else PRESET="Android Full Game"; EXPECTED_CODE="11"; EXPECTED_NAME="0.1.9"; fi
-          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --verbose --path game --export-debug "$PRESET" "$GITHUB_WORKSPACE/build/GOOD_AND_EVIL.apk" 2>&1 | tee "$GITHUB_WORKSPACE/build/android-export.log"
+          if [[ "${GITHUB_EVENT_HEAD_COMMIT_MESSAGE:-}" == *"[LANDING_ONLY]"* ]]; then PRESET="Android"; EXPECTED_CODE="10"; EXPECTED_NAME="0.1.8"; PROJECT_PATH="game/landing_update"; else PRESET="Android Full Game"; EXPECTED_CODE="11"; EXPECTED_NAME="0.1.9"; PROJECT_PATH="game"; fi
+          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --verbose --path "$PROJECT_PATH" --export-debug "$PRESET" "$GITHUB_WORKSPACE/build/GOOD_AND_EVIL.apk" 2>&1 | tee "$GITHUB_WORKSPACE/build/android-export.log"
           test -s "$GITHUB_WORKSPACE/build/GOOD_AND_EVIL.apk"
           APK="$GITHUB_WORKSPACE/build/GOOD_AND_EVIL.apk"
           file "$APK"
