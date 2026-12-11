@@ -133,9 +133,10 @@ func _finish_pack_download() -> void:
 	if file == null:
 		_fail_patch("The downloaded district patch could not be opened.\nGodot error: %s" % error_string(FileAccess.get_open_error()))
 		return
-	if file.get_length() <= 0:
+	var expected_size := int(_manifest.get("size_bytes", 0))
+	if expected_size <= 0 or file.get_length() != expected_size:
 		file.close()
-		_fail_patch("The downloaded district patch is empty.")
+		_fail_patch("The content pack size does not match the unified manifest. The incomplete file was discarded.")
 		return
 
 	var hashing := HashingContext.new()
