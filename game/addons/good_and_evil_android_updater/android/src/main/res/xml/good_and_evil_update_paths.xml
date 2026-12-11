@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths xmlns:android="http://schemas.android.com/apk/res/android">
-    <files-path name="private_updates" path="updates/" />
+    <files-path name="godot_private_user_data" path="." />
+    <external-files-path name="godot_external_user_data" path="." />
     <cache-path name="update_cache" path="updates/" />
 </paths>
