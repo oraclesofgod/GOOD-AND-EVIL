@@ -10,6 +10,7 @@ const PACKAGE_ID := "com.elohims.goodandevil"
 const UPDATE_DIR := "user://updates"
 const APK_PATH := UPDATE_DIR + "/good_and_evil_update.apk"
 const MAX_APK_BYTES := 2 * 1024 * 1024 * 1024
+const EXPECTED_SIGNING_CERT_SHA256 := "eaa8606cbf5d0e9f6b455dd3a833565bdad287b7ebd3921f5e700cb7848f777a"
 
 signal manifest_loaded(manifest: Dictionary)
 signal update_available(details: Dictionary)
@@ -37,9 +38,14 @@ func _ready() -> void:
 			if not _native.has_method(method_name):
 				missing_methods.append(method_name)
 	if missing_methods.is_empty():
-		print("GOOD AND EVIL | Android updater bridge verified")
-	else:
-		push_error("GOOD AND EVIL | Android updater bridge missing: " + ", ".join(missing_methods))
+		var bridge_version := int(_native.call("get_version_code"))
+		var bridge_certificate := str(_native.call("get_signing_cert_sha256")).to_lower()
+		if bridge_version > 0 and bridge_certificate == EXPECTED_SIGNING_CERT_SHA256:
+			print("GOOD AND EVIL | Android updater bridge verified")
+		else:
+			missing_methods.append("installed package version/signing certificate verification")
+	if not missing_methods.is_empty():
+		push_error("GOOD AND EVIL | Android updater bridge missing or invalid: " + ", ".join(missing_methods))
 	_request = HTTPRequest.new()
 	_request.timeout = 3600.0
 	_request.use_threads = true
