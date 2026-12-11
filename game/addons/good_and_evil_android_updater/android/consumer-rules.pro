@@ -1,0 +1,1 @@
+-keep class com.elohims.goodandevil.updater.GoodAndEvilAndroidUpdater { *; }
