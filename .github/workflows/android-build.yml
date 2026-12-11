@@ -67,7 +67,8 @@ jobs:
           if [[ -f "$SOURCE" && ! -f "$OUTPUT" ]]; then
             sudo apt-get update
             sudo apt-get install -y imagemagick
-            magick "$SOURCE" -colorspace RGB -define hdr:format=32-bit "$OUTPUT"
+            if command -v magick >/dev/null 2>&1; then IMG_CMD=magick; else IMG_CMD=convert; fi
+            "$IMG_CMD" "$SOURCE" -colorspace RGB "$OUTPUT"
             sed -i 's/sunset_jhbcentral_2k\.exr/sunset_jhbcentral_2k.hdr/' game/assets/world/golden_hour_district/environment.tres
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
