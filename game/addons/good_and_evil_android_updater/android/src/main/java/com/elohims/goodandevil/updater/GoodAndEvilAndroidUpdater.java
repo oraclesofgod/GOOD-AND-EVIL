@@ -49,7 +49,7 @@ public final class GoodAndEvilAndroidUpdater extends GodotPlugin {
             }
             android.content.pm.Signature[] signatures =
                 Build.VERSION.SDK_INT >= 28 && p.signingInfo != null
-                    ? (p.signingInfo.hasMultipleSigners() ? p.signingInfo.getApkContentsSigners() : p.signingInfo.getSigningCertificateHistory())
+                    ? p.signingInfo.getApkContentsSigners()
                     : p.signatures;
             if (signatures == null || signatures.length == 0) return "";
             byte[] digest = MessageDigest.getInstance("SHA-256").digest(signatures[0].toByteArray());
