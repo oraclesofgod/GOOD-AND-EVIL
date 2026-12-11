@@ -183,7 +183,6 @@ jobs:
           mkdir -p "$HOME/.config/godot" "$HOME/.android"
           test -n "$ANDROID_KEY_ALIAS"
           test -n "$ANDROID_KEYSTORE_PASSWORD"
-          gradle --version
           cat > "$HOME/.config/godot/editor_settings-4.4.tres" <<EOF
           [gd_resource type="EditorSettings" format=3]
 
