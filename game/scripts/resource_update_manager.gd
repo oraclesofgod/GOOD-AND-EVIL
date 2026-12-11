@@ -18,6 +18,7 @@ var _downloading := false
 signal content_update_available(details: Dictionary)
 signal content_update_error(message: String)
 signal content_update_installed(version: int)
+signal content_download_progress(downloaded: int, total: int)
 
 func _enter_tree() -> void:
 	_mount_installed_pack()
@@ -29,6 +30,10 @@ func _ready() -> void:
 	_request.timeout = REQUEST_TIMEOUT
 	add_child(_request)
 	_request.request_completed.connect(_on_request_completed)
+	_request.request_progress.connect(func(downloaded: int, total: int) -> void:
+		if _downloading:
+			content_download_progress.emit(downloaded, total)
+	)
 	# The central UpdateManager owns all update checks; no autonomous polling here.
 
 func _mount_installed_pack() -> void:
@@ -92,94 +97,8 @@ func _on_request_completed(result: int, response_code: int, _headers: PackedStri
 	content_update_available.emit({"version": remote_version, "release_notes": str(_manifest.get("release_notes", "District content update.")), "download_url": url})
 
 func _show_update_error(message: String) -> void:
-	push_error("GOOD AND EVIL updater: " + message)
+	push_error("GOOD AND EVIL update service: " + message)
 	content_update_error.emit(message)
-	if is_instance_valid(_error_dialog):
-		_error_dialog.queue_free()
-	var dialog := ConfirmationDialog.new()
-	_error_dialog = dialog
-	dialog.title = "Update could not complete"
-	dialog.dialog_text = message + "\n\nYour game and saved progress have not been changed. Check your connection and retry."
-	dialog.get_ok_button().text = "Close"
-	dialog.add_button("Retry", true, "retry")
-	dialog.custom_action.connect(func(action: String) -> void:
-		if action == "retry":
-			dialog.queue_free()
-			if _error_dialog == dialog:
-				_error_dialog = null
-			check_for_patch()
-	)
-	dialog.confirmed.connect(func() -> void:
-		dialog.queue_free()
-		if _error_dialog == dialog:
-			_error_dialog = null
-	)
-	dialog.canceled.connect(func() -> void:
-		dialog.queue_free()
-		if _error_dialog == dialog:
-			_error_dialog = null
-	)
-	add_child(dialog)
-	dialog.popup_centered()
-
-func _show_patch_notice(version: int, notes: String) -> void:
-	var layer := CanvasLayer.new()
-	layer.layer = 101
-	add_child(layer)
-
-	var shade := ColorRect.new()
-	shade.color = Color(0.015, 0.02, 0.03, 0.78)
-	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	layer.add_child(shade)
-
-	var center := CenterContainer.new()
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	layer.add_child(center)
-
-	var panel := PanelContainer.new()
-	var viewport_width := get_viewport().get_visible_rect().size.x
-	panel.custom_minimum_size = Vector2(maxf(280.0, minf(520.0, viewport_width - 40.0)), 0.0)
-	center.add_child(panel)
-
-	var margin := MarginContainer.new()
-	margin.add_theme_constant_override("margin_left", 22)
-	margin.add_theme_constant_override("margin_right", 22)
-	margin.add_theme_constant_override("margin_top", 20)
-	margin.add_theme_constant_override("margin_bottom", 20)
-	panel.add_child(margin)
-
-	var content := VBoxContainer.new()
-	content.add_theme_constant_override("separation", 12)
-	margin.add_child(content)
-
-	var title := Label.new()
-	title.text = "District update available"
-	title.add_theme_font_size_override("font_size", 22)
-	content.add_child(title)
-
-	var description := Label.new()
-	description.text = "Resource pack %d\n%s\nYour saved progress will be preserved." % [version, notes]
-	description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	content.add_child(description)
-
-	var actions := HBoxContainer.new()
-	actions.alignment = BoxContainer.ALIGNMENT_END
-	content.add_child(actions)
-
-	var later := Button.new()
-	later.text = "Later"
-	later.custom_minimum_size = Vector2(104, 48)
-	later.pressed.connect(func() -> void: layer.queue_free())
-	actions.add_child(later)
-
-	var install := Button.new()
-	install.text = "Download update"
-	install.custom_minimum_size = Vector2(156, 48)
-	install.pressed.connect(func() -> void:
-		layer.queue_free()
-		download_content_update()
-	)
-	actions.add_child(install)
 
 func download_content_update() -> void:
 	if _request == null or _request.get_http_client_status() != HTTPClient.STATUS_DISCONNECTED:
@@ -299,10 +218,3 @@ func _installed_patch_version() -> int:
 		return BASE_PATCH_VERSION
 	return maxi(BASE_PATCH_VERSION, int(state.get_value("patch", "version", BASE_PATCH_VERSION)))
 
-func _show_restart_notice() -> void:
-	var dialog := AcceptDialog.new()
-	dialog.title = "Update downloaded"
-	dialog.dialog_text = "The district update is verified and installed. Restart GOOD AND EVIL to load the new environment. Your saved progress is untouched."
-	add_child(dialog)
-	dialog.confirmed.connect(func() -> void: dialog.queue_free())
-	dialog.popup_centered()
