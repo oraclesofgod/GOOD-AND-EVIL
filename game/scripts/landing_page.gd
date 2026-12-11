@@ -213,16 +213,28 @@ func _clear_content() -> void:
 		child.queue_free()
 
 func _continue_game() -> void:
-	_show_notice("GAME INSTALL REQUIRED", "Your saved journey is preserved. Install the full game update to continue playing.", _show_story)
+	if not ResourceLoader.exists(GAME_SCENE):
+		_show_notice("FULL GAME UPDATE REQUIRED", "Your saved journey is preserved. Download the full gameplay update from Settings to continue.", _show_story)
+		return
+	_enter_game()
 
 func _start_new_game() -> void:
-	_show_notice("FULL GAME UPDATE REQUIRED", "The title-menu preview is ready. Install the full game update to begin a new journey.", _show_story)
+	if not ResourceLoader.exists(GAME_SCENE):
+		_show_notice("FULL GAME UPDATE REQUIRED", "The title-menu bootstrap is ready. Download the full gameplay update from Settings to begin.", _show_story)
+		return
+	GoodAndEvilSaveService.reset_progress()
+	_enter_game()
 
 func _confirm_new_game() -> void:
-	_show_notice("FULL GAME UPDATE REQUIRED", "The full gameplay package is required to start a new journey.", _show_story)
+	_start_new_game()
 
 func _enter_game() -> void:
-	_show_notice("FULL GAME UPDATE REQUIRED", "Install the full gameplay package to enter the city.", _show_story)
+	if not ResourceLoader.exists(GAME_SCENE):
+		_show_notice("FULL GAME UPDATE REQUIRED", "Download the full gameplay package from Settings to enter the city.", _show_story)
+		return
+	var error := get_tree().change_scene_to_file(GAME_SCENE)
+	if error != OK:
+		_show_notice("GAME COULD NOT START", "The game scene could not be loaded. Your saved progress remains intact.", _show_story)
 
 func _exit_game() -> void:
 	get_tree().quit()
