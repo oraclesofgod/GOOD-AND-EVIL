@@ -20,7 +20,7 @@ class GoodAndEvilAndroidExportPlugin extends EditorExportPlugin:
 		return "GoodAndEvilAndroidUpdater"
 
 	func _get_android_dependencies(_platform: EditorExportPlatform, _debug: bool) -> PackedStringArray:
-		return PackedStringArray(["androidx.core:core:1.15.0"])
+		return PackedStringArray(["androidx.core:core:1.13.1"])
 
 	func _get_android_libraries(_platform: EditorExportPlatform, debug: bool) -> PackedStringArray:
 		var build_type := "debug" if debug else "release"
