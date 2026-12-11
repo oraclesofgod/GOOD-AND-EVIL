@@ -2,6 +2,7 @@ config_version=5
 
 [application]
 config/name="GOOD AND EVIL"
+config/icon="res://assets/branding/good_and_evil_icon.svg"
 run/main_scene="res://scenes/landing_page.tscn"
 config/features=PackedStringArray("4.4", "GL Compatibility")
 

@@ -65,3 +65,6 @@ A hard 150 MiB landing APK budget is enforced in the workflow. The diagnostic AP
 
 - The Android workflow caches the pinned Godot 4.4.1 binary and 4.4.1.stable export templates with Actions cache key `godot-4.4.1-${runner.os}-android-templates-v1`; cache misses download the pinned assets, cache hits reuse them.
 - The isolated landing project's Android preset is kept aligned with the known-good Android preset structure from the main project. If export reports generic preset configuration errors, inspect the verbose export log and compare preset keys before changing SDK/signing configuration.
+
+
+- The landing mini-project must include the Android application icon declared by the main project. Keep `config/icon` and `assets/branding/good_and_evil_icon.svg` in sync; a passing scene smoke test alone does not validate Android preset configuration.
