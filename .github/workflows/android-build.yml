@@ -424,7 +424,7 @@ jobs:
           APK="$GITHUB_WORKSPACE/build/GOOD_AND_EVIL.apk"
           APK_BYTES="$(stat -c%s "$APK")"
           APK_SHA256="$(sha256sum "$APK" | awk '{print $1}')"
-          TAG="android-apk-v0.1.11-full-${GITHUB_RUN_NUMBER}"
+          TAG="android-apk-v0.1.10-full-${GITHUB_RUN_NUMBER}"
           APK_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/GOOD_AND_EVIL.apk"
           python3 - "$APK_BYTES" "$APK_SHA256" "$APK_URL" <<'PY'
           import json, sys
