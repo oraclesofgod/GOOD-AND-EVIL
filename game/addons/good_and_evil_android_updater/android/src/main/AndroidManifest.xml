@@ -1,0 +1,17 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <application>
+        <meta-data
+            android:name="org.godotengine.plugin.v2.GoodAndEvilAndroidUpdater"
+            android:value="com.elohims.goodandevil.updater.GoodAndEvilAndroidUpdater" />
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.updates.provider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/good_and_evil_update_paths" />
+        </provider>
+    </application>
+</manifest>
