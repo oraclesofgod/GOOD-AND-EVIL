@@ -348,6 +348,8 @@ jobs:
             adb shell monkey -p com.elohims.goodandevil -c android.intent.category.LAUNCHER 1
             sleep 20
             adb shell pidof com.elohims.goodandevil
+            adb logcat -d > "$GITHUB_WORKSPACE/build/api24-logcat.txt"
+            grep -F "GOOD AND EVIL | Android updater bridge verified" "$GITHUB_WORKSPACE/build/api24-logcat.txt"
 
       - name: Verify ARM64 APK native libraries
         run: |
@@ -384,6 +386,8 @@ jobs:
             sleep 20
             PID="$(adb shell pidof com.elohims.goodandevil | tr -d '\r')"
             test -n "$PID"
+            adb logcat -d > "$GITHUB_WORKSPACE/build/api35-logcat.txt"
+            grep -F "GOOD AND EVIL | Android updater bridge verified" "$GITHUB_WORKSPACE/build/api35-logcat.txt"
             printf '%s\n' "$PID" > "$GITHUB_WORKSPACE/build/api35-launch-passed.txt"
 
       - name: Verify Android API 35 installation and launch
