@@ -259,7 +259,10 @@ func _on_update_state_changed(state_name: String, details: Dictionary) -> void:
 			var percent := int(float(downloaded) / float(total) * 100.0) if total > 0 else 0
 			_show_update_card("PREPARING YOUR UPDATE", "Bringing the latest GOOD AND EVIL experience to your device.", "%d%%  ·  %s / %s" % [percent, _size_label(downloaded), _size_label(total)], false)
 		"downloading_content":
-			_show_update_card("RESTORING THE WORLD", "New environment resources are being downloaded and verified.", "DOWNLOADING CONTENT", false)
+			var total_content := int(details.get("total", 0))
+			var downloaded_content := int(details.get("downloaded", 0))
+			var content_percent := int(float(downloaded_content) / float(total_content) * 100.0) if total_content > 0 else 0
+			_show_update_card("RESTORING THE WORLD", "New environment resources are being downloaded and verified.\n%d%%  ·  %s / %s" % [content_percent, _size_label(downloaded_content), _size_label(total_content)], "DOWNLOADING CONTENT", false)
 		"complete":
 			_show_update_card("WORLD UPDATE INSTALLED", "The new content is verified and ready. Restart the game to experience the changes.", "COMPLETE", true, "BACK TO SETTINGS", _show_settings)
 		"failed":
@@ -352,11 +355,8 @@ func _show_update_card(title_text: String, body_text: String, eyebrow_text: Stri
 		var progress := ProgressBar.new()
 		progress.custom_minimum_size.y = 5
 		progress.show_percentage = false
-		progress.value = 38.0
+		progress.value = 0.0
 		content.add_child(progress)
-		var pulse := create_tween().set_loops()
-		pulse.tween_property(progress, "value", 78.0, 0.9)
-		pulse.tween_property(progress, "value", 38.0, 0.9)
 	var buttons := HBoxContainer.new()
 	buttons.alignment = BoxContainer.ALIGNMENT_END
 	buttons.add_theme_constant_override("separation", 10)
