@@ -265,6 +265,8 @@ func _on_update_state_changed(state_name: String, details: Dictionary) -> void:
 			var percent := int(float(downloaded) / float(total) * 100.0) if total > 0 else 0
 			_update_progress_value = float(percent)
 			_show_update_card("PREPARING YOUR UPDATE", "Bringing the latest GOOD AND EVIL experience to your device.", "%d%%  ·  %s / %s" % [percent, _size_label(downloaded), _size_label(total)], false)
+		"install_ready":
+			_show_update_card("YOUR UPDATE IS VERIFIED", "GOOD AND EVIL %s is downloaded and verified. Your existing game data and saved journey remain in place. Android will ask you to confirm installation." % str(details.get("version_name", "update")), "READY TO INSTALL", true, "INSTALL UPDATE", _retry_or_check_update)
 		"downloading_content":
 			var total_content := int(details.get("total", 0))
 			var downloaded_content := int(details.get("downloaded", 0))
