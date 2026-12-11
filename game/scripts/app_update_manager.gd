@@ -10,6 +10,7 @@ class_name GoodAndEvilAppUpdateService
 ## Legacy package-signature API keeps the bridge loadable on API 24 devices.
 ## Full-game updater-enabled release is version 0.1.10 / code 12.
 ## Landing page performs a quiet manifest check at startup.
+## Android export template install exits cleanly before Gradle export.
 ## Android package installation is delegated to the native Godot Android Plugin v2.
 const MANIFEST_URL := "https://raw.githubusercontent.com/oraclesofgod/GOOD-AND-EVIL/main/game/update/app_manifest.json"
 const PACKAGE_ID := "com.elohims.goodandevil"
