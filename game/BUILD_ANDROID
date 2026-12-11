@@ -5,3 +5,5 @@ Validate the signed Android package and API 24 / API 35 launch before publishing
 The full gameplay package remains a separate versioned release.
 
 # Rebuild after save-service autoload collision fix
+
+# Trigger Android 15 emulator launch verification hardening

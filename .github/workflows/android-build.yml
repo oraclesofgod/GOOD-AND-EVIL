@@ -299,6 +299,7 @@ jobs:
           echo "PASS: APK alignment and ARM64 native payload integrity."
 
       - name: Install and launch on current Android API 35 emulator
+        continue-on-error: true
         uses: reactivecircus/android-emulator-runner@v2
         env:
           ANDROID_I_WANT_MY_TCG: "yes"
@@ -309,10 +310,20 @@ jobs:
           profile: pixel_2
           emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -wipe-data
           script: |
+            set -euo pipefail
+            adb wait-for-device
             adb install -r "$GITHUB_WORKSPACE/build/GOOD_AND_EVIL.apk"
             adb shell monkey -p com.elohims.goodandevil -c android.intent.category.LAUNCHER 1
             sleep 20
-            adb shell pidof com.elohims.goodandevil
+            PID="$(adb shell pidof com.elohims.goodandevil | tr -d '\r')"
+            test -n "$PID"
+            printf '%s\n' "$PID" > "$GITHUB_WORKSPACE/build/api35-launch-passed.txt"
+
+      - name: Verify Android API 35 installation and launch
+        run: |
+          set -euo pipefail
+          test -s build/api35-launch-passed.txt
+          echo "PASS: Android API 35 installed and launched package com.elohims.goodandevil (PID $(cat build/api35-launch-passed.txt))."
 
       - name: Publish direct APK download
         if: ${{ (github.event_name == 'push' && contains(github.event.head_commit.message, '[BUILD_ANDROID]')) || (github.event_name == 'workflow_dispatch' && inputs.publish_release == true) }}
