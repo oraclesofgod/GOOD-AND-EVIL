@@ -255,6 +255,16 @@ jobs:
           echo "APK_BYTES=$APK_BYTES" | tee "$GITHUB_WORKSPACE/build/android-apk-size.txt"
           APK_MIB="$(awk -v bytes="$APK_BYTES" 'BEGIN {printf "%.1f", bytes / 1048576}')"
           echo "APK_SIZE_MIB=$APK_MIB"
+          if [[ "${GITHUB_EVENT_HEAD_COMMIT_MESSAGE:-}" == *"[LANDING_ONLY]"* ]]; then
+            # The lightweight landing update must remain close to the existing
+            # install footprint. Fail closed before emulator time or APK upload.
+            MAX_LANDING_APK_BYTES=$((150 * 1024 * 1024))
+            if [ "$APK_BYTES" -gt "$MAX_LANDING_APK_BYTES" ]; then
+              echo "::error::Landing-only APK is $APK_MIB MiB; budget is 150 MiB. Likely unreferenced game assets or extra native payloads were exported."
+              exit 1
+            fi
+            touch "$GITHUB_WORKSPACE/build/landing-size-validated.txt"
+          fi
           echo "Largest packaged entries:"
           unzip -l "$APK" | awk '$1 ~ /^[0-9]+$/ {print $1, $4}' | sort -nr | sed -n '1,20p'
 
@@ -305,11 +315,11 @@ jobs:
           ANDROID_I_WANT_MY_TCG: "yes"
         with:
           api-level: 35
-          target: google_apis
+          target: default
           arch: x86_64
           profile: pixel_2
           emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -wipe-data
-          disable-animations: false
+          disable-animations: true
           script: |
             set -euo pipefail
             adb wait-for-device
@@ -337,7 +347,7 @@ jobs:
           make_latest: false
 
       - name: Upload installable Android APK for diagnostics
-        if: ${{ always() && hashFiles('build/GOOD_AND_EVIL.apk') != '' }}
+        if: ${{ always() && hashFiles('build/GOOD_AND_EVIL.apk') != '' && (!contains(github.event.head_commit.message, '[LANDING_ONLY]') || hashFiles('build/landing-size-validated.txt') != '') }}
         uses: actions/upload-artifact@v4
         with:
           name: GOOD-AND-EVIL-Android-APK
