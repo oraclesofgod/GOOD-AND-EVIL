@@ -25,10 +25,12 @@ public final class GoodAndEvilAndroidUpdater extends GodotPlugin {
     public int get_version_code() {
         try {
             Activity a = getActivity();
-            PackageInfo p = a.getPackageManager().getPackageInfo(a.getPackageName(),
-                Build.VERSION.SDK_INT >= 33
-                    ? PackageManager.PackageInfoFlags.of(0)
-                    : 0);
+            PackageInfo p;
+            if (Build.VERSION.SDK_INT >= 33) {
+                p = a.getPackageManager().getPackageInfo(a.getPackageName(), PackageManager.PackageInfoFlags.of(0));
+            } else {
+                p = a.getPackageManager().getPackageInfo(a.getPackageName(), 0);
+            }
             return (int) (Build.VERSION.SDK_INT >= 28 ? p.getLongVersionCode() : p.versionCode);
         } catch (Exception e) { return 0; }
     }
@@ -39,10 +41,12 @@ public final class GoodAndEvilAndroidUpdater extends GodotPlugin {
             Activity a = getActivity();
             int signingFlags = Build.VERSION.SDK_INT >= 28
                 ? PackageManager.GET_SIGNING_CERTIFICATES : PackageManager.GET_SIGNATURES;
-            PackageInfo p = a.getPackageManager().getPackageInfo(a.getPackageName(),
-                Build.VERSION.SDK_INT >= 33
-                    ? PackageManager.PackageInfoFlags.of(signingFlags)
-                    : signingFlags);
+            PackageInfo p;
+            if (Build.VERSION.SDK_INT >= 33) {
+                p = a.getPackageManager().getPackageInfo(a.getPackageName(), PackageManager.PackageInfoFlags.of(signingFlags));
+            } else {
+                p = a.getPackageManager().getPackageInfo(a.getPackageName(), signingFlags);
+            }
             android.content.pm.Signature[] signatures =
                 Build.VERSION.SDK_INT >= 28 && p.signingInfo != null
                     ? (p.signingInfo.hasMultipleSigners() ? p.signingInfo.getApkContentsSigners() : p.signingInfo.getSigningCertificateHistory())
