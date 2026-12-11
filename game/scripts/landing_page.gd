@@ -269,7 +269,16 @@ func _on_update_state_changed(state_name: String, details: Dictionary) -> void:
 			_show_update_card("UPDATE PAUSED", str(details.get("message", "The update could not be completed.")) + "\n\nYour current game and saved progress are safe.", "NO CHANGES APPLIED", true, "TRY AGAIN", _check_app_updates)
 
 func _on_update_error(message: String) -> void:
-	_show_update_card("UPDATE PAUSED", message + "\n\nYour current game and saved progress are safe.", "SECURE UPDATE SERVICE", true, "TRY AGAIN", _check_app_updates)
+	var retry_label := "TRY AGAIN"
+	if AppUpdateService.has_verified_update():
+		retry_label = "INSTALL UPDATE"
+	_show_update_card("UPDATE PAUSED", message + "\n\nYour current game and saved progress are safe.", "SECURE UPDATE SERVICE", true, retry_label, _retry_or_check_update)
+
+func _retry_or_check_update() -> void:
+	if AppUpdateService.has_verified_update():
+		UpdateManager.install_ready_app()
+	else:
+		_check_app_updates()
 
 func _on_updates_current() -> void:
 	_show_update_card("YOU ARE UP TO DATE", "Your GOOD AND EVIL game and world content are already current.", "ALL SYSTEMS CURRENT", true, "BACK TO SETTINGS", _show_settings)
