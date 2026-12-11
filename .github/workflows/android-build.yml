@@ -344,12 +344,22 @@ jobs:
           profile: pixel_2
           disable-animations: true
           script: |
+            set -euo pipefail
+            OLD_APK="$GITHUB_WORKSPACE/build/GOOD_AND_EVIL_0.1.8.apk"
+            curl --fail --location --retry 3 "https://github.com/oraclesofgod/GOOD-AND-EVIL/releases/download/android-apk-v0.1.8-updater-152/GOOD_AND_EVIL.apk" -o "$OLD_APK"
+            adb install "$OLD_APK"
+            adb shell monkey -p com.elohims.goodandevil -c android.intent.category.LAUNCHER 1
+            sleep 8
+            adb shell run-as com.elohims.goodandevil mkdir -p files/updates
+            adb shell run-as com.elohims.goodandevil sh -c 'echo preserved > files/updates/upgrade-preservation-test.txt'
             adb install -r "$GITHUB_WORKSPACE/build/GOOD_AND_EVIL.apk"
+            adb shell run-as com.elohims.goodandevil cat files/updates/upgrade-preservation-test.txt | grep -F "preserved"
             adb shell monkey -p com.elohims.goodandevil -c android.intent.category.LAUNCHER 1
             sleep 20
             adb shell pidof com.elohims.goodandevil
             adb logcat -d > "$GITHUB_WORKSPACE/build/api24-logcat.txt"
             grep -F "GOOD AND EVIL | Android updater bridge verified" "$GITHUB_WORKSPACE/build/api24-logcat.txt"
+            echo "PASS: v0.1.8 upgraded in place to v0.1.10 without clearing app data."
 
       - name: Verify ARM64 APK native libraries
         run: |
