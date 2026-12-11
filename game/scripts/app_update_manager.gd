@@ -12,6 +12,7 @@ class_name GoodAndEvilAppUpdateService
 ## Godot import and save-service smoke tests are parser-clean.
 ## AndroidX FileProvider is pinned to the Godot template's API 34 compile level.
 ## APK installer shares Godot's existing provider authority without duplicate providers.
+## The district panorama is normalized to a Godot-supported HDR texture before import.
 ## Landing page performs a quiet manifest check at startup.
 ## Android Gradle template is installed as part of the actual APK export command.
 ## Android package installation is delegated to the native Godot Android Plugin v2.
