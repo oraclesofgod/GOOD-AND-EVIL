@@ -432,12 +432,6 @@ jobs:
               adb shell "run-as com.elohims.goodandevil cat files/updates/upgrade-preservation-test.txt" | grep -F "preserved"
             fi
             adb shell monkey -p com.elohims.goodandevil -c android.intent.category.LAUNCHER 1
-            sleep 8
-            # run-as enters the app's private data sandbox. Use paths relative
-            # to that sandbox; absolute /data/user paths are denied on Android 10 / API 29.
-            # Quote the complete remote command so adb's local shell does not strip
-            # the inner command string before Android's shell receives it.
-            adb shell monkey -p com.elohims.goodandevil -c android.intent.category.LAUNCHER 1
             sleep 20
             adb shell pidof com.elohims.goodandevil
             adb logcat -d > "$GITHUB_WORKSPACE/build/api29-logcat.txt"
