@@ -337,6 +337,8 @@ jobs:
           grep -q "native-code:.*arm64-v8a" "$GITHUB_WORKSPACE/build/android-badging.txt"
           grep -q "native-code:.*x86_64" "$GITHUB_WORKSPACE/build/android-badging.txt"
           grep -q "package: name='com.elohims.goodandevil'" "$GITHUB_WORKSPACE/build/android-badging.txt"
+          grep -q "sdkVersion:'29'" "$GITHUB_WORKSPACE/build/android-badging.txt"
+          grep -q "targetSdkVersion:'34'" "$GITHUB_WORKSPACE/build/android-badging.txt"
           grep -q "versionCode='${EXPECTED_CODE}'" "$GITHUB_WORKSPACE/build/android-badging.txt"
           grep -q "versionName='${EXPECTED_NAME}'" "$GITHUB_WORKSPACE/build/android-badging.txt"
           grep -q "certificate SHA-256 digest: eaa8606cbf5d0e9f6b455dd3a833565bdad287b7ebd3921f5e700cb7848f777a" "$GITHUB_WORKSPACE/build/android-signing.txt"
