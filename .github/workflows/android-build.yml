@@ -403,16 +403,16 @@ jobs:
           make_latest: false
 
       - name: Publish unified in-game update manifest
-        if: \${{ (github.event_name == 'push' && contains(github.event.head_commit.message, '[BUILD_ANDROID]')) || (github.event_name == 'workflow_dispatch' && inputs.publish_release == true) }}
+        if: ${{ (github.event_name == 'push' && contains(github.event.head_commit.message, '[BUILD_ANDROID]')) || (github.event_name == 'workflow_dispatch' && inputs.publish_release == true) }}
         env:
-          GH_TOKEN: \${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           APK="$GITHUB_WORKSPACE/build/GOOD_AND_EVIL.apk"
           APK_BYTES="$(stat -c%s "$APK")"
           APK_SHA256="$(sha256sum "$APK" | awk '{print $1}')"
-          TAG="android-apk-v0.1.10-full-\${GITHUB_RUN_NUMBER}"
-          APK_URL="https://github.com/\${GITHUB_REPOSITORY}/releases/download/\${TAG}/GOOD_AND_EVIL.apk"
+          TAG="android-apk-v0.1.10-full-${GITHUB_RUN_NUMBER}"
+          APK_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/GOOD_AND_EVIL.apk"
           python3 - "$APK_BYTES" "$APK_SHA256" "$APK_URL" <<'PY'
           import json, sys
           size, digest, url = sys.argv[1:]
@@ -437,7 +437,7 @@ jobs:
               f.write("\n")
           PY
           CONTENT="$(base64 -w0 game/update/app_manifest.json)"
-          API="repos/\${GITHUB_REPOSITORY}/contents/game/update/app_manifest.json"
+          API="repos/${GITHUB_REPOSITORY}/contents/game/update/app_manifest.json"
           if SHA="$(gh api "$API?ref=main" --jq .sha 2>/dev/null)"; then
             gh api "$API" -X PUT -f message="Publish GOOD AND EVIL 0.1.10 in-game update manifest" -f content="$CONTENT" -f sha="$SHA" -f branch=main
           else
