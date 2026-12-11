@@ -365,13 +365,11 @@ jobs:
             adb install "$GITHUB_WORKSPACE/build/GOOD_AND_EVIL.apk"
             adb shell monkey -p com.elohims.goodandevil -c android.intent.category.LAUNCHER 1
             sleep 8
-            # run-as starts in the app data root; Android's filesDir is the
-            # explicit /data/user/0/<package>/files directory. Use an absolute
-            # path so the test does not accidentally write under the wrong cwd.
-            adb shell run-as com.elohims.goodandevil mkdir -p /data/user/0/com.elohims.goodandevil/files/updates
-            adb shell run-as com.elohims.goodandevil sh -c 'printf preserved > /data/user/0/com.elohims.goodandevil/files/updates/upgrade-preservation-test.txt'
+            # run-as enters the app's private data sandbox. Use paths relative
+            # to that sandbox; absolute /data/user paths are denied on API 24.
+            adb shell run-as com.elohims.goodandevil sh -c 'mkdir -p files/updates && printf preserved > files/updates/upgrade-preservation-test.txt'
             adb install -r "$GITHUB_WORKSPACE/build/GOOD_AND_EVIL.apk"
-            adb shell run-as com.elohims.goodandevil cat /data/user/0/com.elohims.goodandevil/files/updates/upgrade-preservation-test.txt | grep -F "preserved"
+            adb shell run-as com.elohims.goodandevil cat files/updates/upgrade-preservation-test.txt | grep -F "preserved"
             adb shell monkey -p com.elohims.goodandevil -c android.intent.category.LAUNCHER 1
             sleep 20
             adb shell pidof com.elohims.goodandevil
