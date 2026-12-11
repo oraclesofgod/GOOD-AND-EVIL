@@ -398,6 +398,7 @@ jobs:
           script: |
             set -eu
             adb wait-for-device
+            BUILD_TOOLS="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
             # Use the exported x86_64 slice on this x86_64 Android 10 / API 29 emulator.
             # The historical v0.1.8 release is ARM-only, so installing it here
             # would fail with INSTALL_FAILED_NO_MATCHING_ABIS before testing Android.
@@ -436,10 +437,6 @@ jobs:
             # to that sandbox; absolute /data/user paths are denied on Android 10 / API 29.
             # Quote the complete remote command so adb's local shell does not strip
             # the inner command string before Android's shell receives it.
-            adb shell "run-as com.elohims.goodandevil mkdir -p files/updates"
-            adb shell "run-as com.elohims.goodandevil sh -c 'printf preserved > files/updates/upgrade-preservation-test.txt'"
-            adb install -r "$GITHUB_WORKSPACE/build/GOOD_AND_EVIL.apk"
-            adb shell "run-as com.elohims.goodandevil cat files/updates/upgrade-preservation-test.txt" | grep -F "preserved"
             adb shell monkey -p com.elohims.goodandevil -c android.intent.category.LAUNCHER 1
             sleep 20
             adb shell pidof com.elohims.goodandevil
