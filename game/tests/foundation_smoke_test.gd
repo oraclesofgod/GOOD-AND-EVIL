@@ -1,5 +1,7 @@
 extends SceneTree
 
+const SaveService = preload("res://scripts/save_service.gd")
+
 ## Candidate-project import test.
 ## This test verifies that the authored project scenes and production scripts
 ## parse and load. District geometry and collision are covered by a separate runtime test.
@@ -157,21 +159,21 @@ func _run_test() -> void:
 
 	# Verify durable story state: first decision wins, flags can change independently.
 	var decision_id := "smoke_test_first_choice"
-	var existing_choice := GoodAndEvilSaveService.story_decision(decision_id)
+	var existing_choice := SaveService.story_decision(decision_id)
 	if existing_choice.is_empty():
-		if not GoodAndEvilSaveService.record_story_decision(decision_id, "show_mercy"):
+		if not SaveService.record_story_decision(decision_id, "show_mercy"):
 			errors.append("Could not persist a new story decision")
 	elif existing_choice != "show_mercy":
 		errors.append("Persisted story decision changed unexpectedly: %s" % existing_choice)
-	if GoodAndEvilSaveService.story_decision(decision_id) != "show_mercy":
+	if SaveService.story_decision(decision_id) != "show_mercy":
 		errors.append("Story decision could not be read back")
-	if GoodAndEvilSaveService.record_story_decision(decision_id, "seek_revenge"):
+	if SaveService.record_story_decision(decision_id, "seek_revenge"):
 		errors.append("Story decision was overwritten; first choice must remain immutable")
-	GoodAndEvilSaveService.set_story_flag("smoke_test_world_state", true)
-	if not GoodAndEvilSaveService.story_flag("smoke_test_world_state"):
+	SaveService.set_story_flag("smoke_test_world_state", true)
+	if not SaveService.story_flag("smoke_test_world_state"):
 		errors.append("Story consequence flag could not be enabled")
-	GoodAndEvilSaveService.set_story_flag("smoke_test_world_state", false)
-	if GoodAndEvilSaveService.story_flag("smoke_test_world_state"):
+	SaveService.set_story_flag("smoke_test_world_state", false)
+	if SaveService.story_flag("smoke_test_world_state"):
 		errors.append("Story consequence flag could not be reversed")
 
 	if errors.size() > 0:
