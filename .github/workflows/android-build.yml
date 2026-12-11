@@ -20,6 +20,7 @@ on:
       - "game/assets/world/**"
       - "game/tests/**"
       - "game/tools/build_first_district.py"
+      - "game/tools/audit_android_apk.py"
       - "game/scripts/app_update_manager.gd"
       - "game/scripts/update_manager.gd"
       - "game/scripts/resource_update_manager.gd"
@@ -343,6 +344,7 @@ jobs:
             echo "::error::Desktop-only GLB assets leaked into the Android APK."
             exit 1
           fi
+          python3 game/tools/audit_android_apk.py "$APK"
           APK_BYTES="$(stat -c%s "$APK")"
           echo "APK_BYTES=$APK_BYTES" | tee "$GITHUB_WORKSPACE/build/android-apk-size.txt"
           APK_MIB="$(awk -v bytes="$APK_BYTES" 'BEGIN {printf "%.1f", bytes / 1048576}')"
