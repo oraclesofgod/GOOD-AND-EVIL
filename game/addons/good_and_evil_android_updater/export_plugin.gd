@@ -19,6 +19,22 @@ class GoodAndEvilAndroidExportPlugin extends EditorExportPlugin:
 	func _get_name() -> String:
 		return "GoodAndEvilAndroidUpdater"
 
+
+	func _get_android_manifest_application_element_contents(_platform: EditorExportPlatform, _debug: bool) -> String:
+		return """
+		<provider xmlns:tools="http://schemas.android.com/tools"
+			android:name="androidx.core.content.FileProvider"
+			android:authorities="${applicationId}.fileprovider"
+			android:exported="false"
+			android:grantUriPermissions="true"
+			tools:replace="android:authorities">
+			<meta-data
+				android:name="android.support.FILE_PROVIDER_PATHS"
+				android:resource="@xml/good_and_evil_update_paths"
+				tools:replace="android:resource" />
+		</provider>
+		"""
+
 	func _get_android_dependencies(_platform: EditorExportPlatform, _debug: bool) -> PackedStringArray:
 		return PackedStringArray(["androidx.core:core:1.13.1"])
 
