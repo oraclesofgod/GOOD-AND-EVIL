@@ -7,6 +7,7 @@ class_name GoodAndEvilAppUpdateService
 ## Bootstrap package is version 0.1.10; full game follows as 0.1.11.
 ## Landing and full-game entry points are wired for their respective packages.
 ## Native package metadata and signer are checked before every installer handoff.
+## Legacy package-signature API keeps the bridge loadable on API 24 devices.
 ## Android package installation is delegated to the native Godot Android Plugin v2.
 const MANIFEST_URL := "https://raw.githubusercontent.com/oraclesofgod/GOOD-AND-EVIL/main/game/update/app_manifest.json"
 const PACKAGE_ID := "com.elohims.goodandevil"
