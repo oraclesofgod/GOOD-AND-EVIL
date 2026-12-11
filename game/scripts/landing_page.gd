@@ -445,7 +445,7 @@ func _show_update_card(title_text: String, body_text: String, eyebrow_text: Stri
 			action.call()
 		)
 		buttons.add_child(primary)
-	var fade := layer.modulate
+	var fade: Color = layer.modulate
 	fade.a = 0.0
 	layer.modulate = fade
 	var tween := create_tween()
