@@ -7,3 +7,5 @@ The full gameplay package remains a separate versioned release.
 # Rebuild after save-service autoload collision fix
 
 # Trigger Android 15 emulator launch verification hardening
+
+# Retry lightweight landing build with API 35 emulator adjustment
