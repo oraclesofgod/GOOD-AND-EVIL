@@ -36,7 +36,7 @@ jobs:
           mkdir -p release-out
           cp "$APK" release-out/GOOD_AND_EVIL.apk
           sha256sum release-out/GOOD_AND_EVIL.apk | tee release-out/GOOD_AND_EVIL.apk.sha256
-          stat --printf='APK_BYTES=%s\\n' release-out/GOOD_AND_EVIL.apk | tee release-out/android-apk-size.txt
+          stat --printf='APK_BYTES=%s\n' release-out/GOOD_AND_EVIL.apk | tee release-out/android-apk-size.txt
           echo "Source workflow run: 48855209235 (build 264)"
           echo "Source commit: 6a10d0f9d318c7f1e6fc59834b866fd09c30e900"
 
