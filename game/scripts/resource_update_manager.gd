@@ -196,8 +196,8 @@ func _finish_pack_download() -> void:
 		_show_update_error("The district patch was installed, but its version record could not be saved. It may be offered again after restart.\n" + error_string(state_error))
 		return
 
-	print("GOOD AND EVIL | district patch %d installed and verified" % int(_manifest.get("patch_version", 0)))
-	content_update_installed.emit(int(_manifest.get("patch_version", 0)))
+	print("GOOD AND EVIL | district patch %d installed and verified" % int(_manifest.get("version", 0)))
+	content_update_installed.emit(int(_manifest.get("version", 0)))
 
 func _installed_patch_version() -> int:
 	var state := ConfigFile.new()
