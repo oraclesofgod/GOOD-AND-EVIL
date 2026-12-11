@@ -19,11 +19,14 @@ var _update_description: Label
 var _update_eyebrow: Label
 var _update_progress: ProgressBar
 var _update_progress_value := 0.0
+var _update_check_is_manual := false
 
 func _ready() -> void:
 	_build_shell()
 	_show_main()
 	_fade_in()
+	_connect_update_signals()
+	call_deferred("_auto_check_updates")
 
 func _build_shell() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -244,22 +247,32 @@ func _fade_in() -> void:
 	var tween := create_tween()
 	tween.tween_property(_root, "modulate:a", 1.0, 0.9).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 
-func _check_app_updates() -> void:
+func _connect_update_signals() -> void:
 	if not UpdateManager.state_changed.is_connected(_on_update_state_changed):
 		UpdateManager.state_changed.connect(_on_update_state_changed)
 	if not UpdateManager.update_error.is_connected(_on_update_error):
 		UpdateManager.update_error.connect(_on_update_error)
 	if not UpdateManager.update_current.is_connected(_on_updates_current):
 		UpdateManager.update_current.connect(_on_updates_current)
+
+func _auto_check_updates() -> void:
+	_update_check_is_manual = false
+	UpdateManager.check_all_updates()
+
+func _check_app_updates() -> void:
+	_update_check_is_manual = true
+	_connect_update_signals()
 	_show_update_card("CHECKING FOR UPDATES", "The world is being checked for new improvements.", "CONNECTING SECURELY", false)
 	UpdateManager.check_all_updates()
 
 func _on_update_state_changed(state_name: String, details: Dictionary) -> void:
 	match state_name:
 		"checking_app":
-			_show_update_card("CHECKING GAME UPDATE", "Looking for improvements to the game engine and experience.", "APP CHANNEL", false)
+			if _update_check_is_manual:
+				_show_update_card("CHECKING GAME UPDATE", "Looking for improvements to the game engine and experience.", "APP CHANNEL", false)
 		"checking_content":
-			_show_update_card("CHECKING WORLD CONTENT", "Checking for new districts, environments and world assets.", "CONTENT CHANNEL", false)
+			if _update_check_is_manual:
+				_show_update_card("CHECKING WORLD CONTENT", "Checking for new districts, environments and world assets.", "CONTENT CHANNEL", false)
 		"app_available":
 			_show_update_card("A NEW CHAPTER FOR THE WORLD", "GOOD AND EVIL %s\n%s\nDownload size: %s\n\nYour saved journey stays on this device." % [
 				str(details.get("version_name", "update")),
@@ -288,9 +301,12 @@ func _on_update_state_changed(state_name: String, details: Dictionary) -> void:
 		"complete":
 			_show_update_card("WORLD UPDATE INSTALLED", "The new content is verified and ready. Restart the game to experience the changes.", "COMPLETE", true, "BACK TO SETTINGS", _show_settings)
 		"failed":
-			_show_update_card("UPDATE PAUSED", str(details.get("message", "The update could not be completed.")) + "\n\nYour current game and saved progress are safe.", "NO CHANGES APPLIED", true, "TRY AGAIN", _check_app_updates)
+			if _update_check_is_manual:
+				_show_update_card("UPDATE PAUSED", str(details.get("message", "The update could not be completed.")) + "\n\nYour current game and saved progress are safe.", "NO CHANGES APPLIED", true, "TRY AGAIN", _check_app_updates)
 
 func _on_update_error(message: String) -> void:
+	if not _update_check_is_manual and not AppUpdateService.has_verified_update():
+		return
 	var retry_label := "TRY AGAIN"
 	if AppUpdateService.has_verified_update():
 		retry_label = "INSTALL UPDATE"
@@ -303,13 +319,19 @@ func _retry_or_check_update() -> void:
 		_check_app_updates()
 
 func _on_updates_current() -> void:
+	if not _update_check_is_manual:
+		return
 	_show_update_card("YOU ARE UP TO DATE", "Your GOOD AND EVIL game and world content are already current.", "ALL SYSTEMS CURRENT", true, "BACK TO SETTINGS", _show_settings)
 
 func _download_app_update() -> void:
+	_update_check_is_manual = true
+	_update_progress_value = 0.0
 	_show_update_card("PREPARING YOUR UPDATE", "The verified app package will download inside GOOD AND EVIL.", "GAME UPDATE", false)
 	UpdateManager.download_app()
 
 func _download_content_update() -> void:
+	_update_check_is_manual = true
+	_update_progress_value = 0.0
 	_show_update_card("RESTORING THE WORLD", "Downloading and verifying the new world content.", "CONTENT UPDATE", false)
 	UpdateManager.download_content()
 
