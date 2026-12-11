@@ -1,7 +1,5 @@
-Internal candidate build only. Do not publish or distribute.
+[BUILD_ANDROID] [LANDING_ONLY]
 
-Retry token: API24/API35 install and launch validation.
-
-ABI matrix: armeabi-v7a, arm64-v8a, x86_64.
-
-Restart with matching x86_64 emulator ABI; validate API24 and API35.
+Build the lightweight title-menu APK only.
+Validate the signed Android package and API 24 / API 35 launch before publishing.
+The full gameplay package remains a separate versioned release.
