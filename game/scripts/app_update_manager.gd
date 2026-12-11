@@ -40,7 +40,7 @@ func _ready() -> void:
 	else:
 		push_error("GOOD AND EVIL | Android updater bridge missing: " + ", ".join(missing_methods))
 	_request = HTTPRequest.new()
-	_request.timeout = 900.0
+	_request.timeout = 3600.0
 	_request.use_threads = true
 	add_child(_request)
 	_request.request_completed.connect(_on_request_completed)
