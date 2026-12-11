@@ -4,7 +4,6 @@ class_name GoodAndEvilResourceUpdateManager
 ## Installs verified Godot resource packs without touching save data.
 ## The installed pack is mounted before the main game scene is loaded.
 
-const MANIFEST_URL := "https://raw.githubusercontent.com/oraclesofgod/GOOD-AND-EVIL/milestone/01-city-environment/game/update/resource_pack_manifest.json"
 const UPDATE_DIR := "user://updates"
 const PACK_PATH := UPDATE_DIR + "/district_patch.pck"
 const TEMP_PACK_PATH := UPDATE_DIR + "/district_patch.download"
@@ -46,57 +45,43 @@ func _mount_installed_pack() -> void:
 	else:
 		print("GOOD AND EVIL | mounted installed district resource patch")
 
-func check_for_patch() -> void:
-	if _request == null:
-		_show_update_error("The update service could not start. Restart the game and try again.")
-		return
-	if _request.get_http_client_status() != HTTPClient.STATUS_DISCONNECTED:
-		return
-	print("GOOD AND EVIL | checking district update manifest")
-	var error := _request.request(MANIFEST_URL, PackedStringArray(["Cache-Control: no-cache"]))
-	if error != OK:
-		_show_update_error("The update check could not start.\nGodot error: %s" % error_string(error))
-
-func _on_request_completed(result: int, response_code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
-	if result != HTTPRequest.RESULT_SUCCESS or response_code != 200:
-		var detail := "Network result: %d\nHTTP status: %d" % [result, response_code]
-		if _downloading:
-			_fail_patch("The district update download failed.\n" + detail)
-		else:
-			_show_update_error("GOOD AND EVIL could not check for an update.\n" + detail)
-		return
-
-	if _downloading:
-		_finish_pack_download()
-		return
-
-	var parsed: Variant = JSON.parse_string(body.get_string_from_utf8())
-	if not parsed is Dictionary:
-		_show_update_error("The update server returned an invalid manifest.")
-		return
-
-	_manifest = parsed
-	var remote_version := int(_manifest.get("patch_version", 0))
-	var installed_version := _installed_patch_version()
-	if remote_version <= 0:
-		_show_update_error("The update manifest has an invalid patch version.")
-		return
-	if remote_version <= installed_version:
-		print("GOOD AND EVIL | district patch is current (installed %d, remote %d)" % [installed_version, remote_version])
+func check_for_patch(pack_manifest: Dictionary) -> void:
+	if pack_manifest.is_empty():
 		content_update_current.emit()
 		return
-
-	var url := str(_manifest.get("download_url", ""))
+	if _request == null:
+		_show_update_error("The content update service is unavailable on this platform.")
+		return
+	if _request.get_http_client_status() != HTTPClient.STATUS_DISCONNECTED:
+		_show_update_error("The update service is busy. Wait a moment and retry.")
+		return
+	_manifest = pack_manifest.duplicate(true)
+	var remote_version := int(_manifest.get("version", 0))
+	if remote_version <= 0:
+		_show_update_error("The unified manifest contains an invalid content version.")
+		return
+	if remote_version <= _installed_patch_version():
+		content_update_current.emit()
+		return
+	var url := str(_manifest.get("url", ""))
 	var expected_hash := str(_manifest.get("sha256", "")).to_lower()
 	if not url.begins_with("https://github.com/oraclesofgod/GOOD-AND-EVIL/releases/download/"):
-		_show_update_error("The update manifest contains an unapproved download address.")
+		_show_update_error("The content manifest contains an unapproved download address.")
 		return
 	if expected_hash.length() != 64 or not expected_hash.is_valid_hex_number(false):
-		content_update_error.emit("The content update manifest contains an invalid SHA-256 checksum.")
+		_show_update_error("The content update manifest contains an invalid SHA-256 checksum.")
 		return
+	var expected_size := int(_manifest.get("size_bytes", 0))
+	if expected_size <= 0:
+		_show_update_error("The content update manifest contains an invalid download size.")
+		return
+	content_update_available.emit({"version": remote_version, "release_notes": str(_manifest.get("release_notes", "World content update.")), "size_bytes": expected_size, "download_url": url})
 
-	print("GOOD AND EVIL | district patch %d is available" % remote_version)
-	content_update_available.emit({"version": remote_version, "release_notes": str(_manifest.get("release_notes", "District content update.")), "download_url": url})
+func _on_request_completed(result: int, response_code: int, _headers: PackedStringArray, _body: PackedByteArray) -> void:
+	if result != HTTPRequest.RESULT_SUCCESS or response_code != 200:
+		_fail_patch("The content update download failed. Network result: %d, HTTP status: %d" % [result, response_code])
+		return
+	_finish_pack_download()
 
 func _show_update_error(message: String) -> void:
 	push_error("GOOD AND EVIL update service: " + message)
@@ -122,7 +107,7 @@ func download_content_update() -> void:
 	_request.download_file = temp_absolute
 	_downloading = true
 	print("GOOD AND EVIL | downloading district patch")
-	var error := _request.request(str(_manifest.get("download_url", "")))
+	var error := _request.request(str(_manifest.get("url", "")))
 	if error != OK:
 		_fail_patch("The district download could not start.\nGodot error: %s" % error_string(error))
 
@@ -203,7 +188,7 @@ func _finish_pack_download() -> void:
 		DirAccess.remove_absolute(backup_absolute)
 
 	var state := ConfigFile.new()
-	state.set_value("patch", "version", int(_manifest.get("patch_version", 0)))
+	state.set_value("patch", "version", int(_manifest.get("version", 0)))
 	state.set_value("patch", "sha256", actual_hash)
 	var state_error := state.save(STATE_PATH)
 	if state_error != OK:
