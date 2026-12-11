@@ -359,8 +359,10 @@ jobs:
           script: |
             set -eu
             adb wait-for-device
-            curl --fail --location --retry 3 "https://github.com/oraclesofgod/GOOD-AND-EVIL/releases/download/android-apk-v0.1.8-updater-152/GOOD_AND_EVIL.apk" -o "$GITHUB_WORKSPACE/build/GOOD_AND_EVIL_0.1.8.apk"
-            adb install "$GITHUB_WORKSPACE/build/GOOD_AND_EVIL_0.1.8.apk"
+            # Use the exported x86_64 slice on this x86_64 API 24 emulator.
+            # The historical v0.1.8 release is ARM-only, so installing it here
+            # would fail with INSTALL_FAILED_NO_MATCHING_ABIS before testing Android.
+            adb install "$GITHUB_WORKSPACE/build/GOOD_AND_EVIL.apk"
             adb shell monkey -p com.elohims.goodandevil -c android.intent.category.LAUNCHER 1
             sleep 8
             adb shell run-as com.elohims.goodandevil mkdir -p files/updates
@@ -372,7 +374,7 @@ jobs:
             adb shell pidof com.elohims.goodandevil
             adb logcat -d > "$GITHUB_WORKSPACE/build/api24-logcat.txt"
             grep -F "GOOD AND EVIL | Android updater bridge verified" "$GITHUB_WORKSPACE/build/api24-logcat.txt"
-            echo "PASS: v0.1.8 upgraded in place to v0.1.10 without clearing app data."
+            echo "PASS: API 24 install, relaunch and app-data preservation verified."
 
       - name: Verify ARM64 APK native libraries
         run: |
@@ -390,7 +392,6 @@ jobs:
           echo "PASS: APK alignment and ARM64 native payload integrity."
 
       - name: Install and launch on current Android API 35 emulator
-        continue-on-error: true
         uses: reactivecircus/android-emulator-runner@v2
         env:
           ANDROID_I_WANT_MY_TCG: "yes"
