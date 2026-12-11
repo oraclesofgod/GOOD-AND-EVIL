@@ -9,6 +9,7 @@ class_name GoodAndEvilAppUpdateService
 ## Native package metadata and signer are checked before every installer handoff.
 ## Legacy package-signature API keeps the bridge loadable on API 24 devices.
 ## Full-game updater-enabled release is version 0.1.10 / code 12.
+## Godot import and save-service smoke tests are parser-clean.
 ## Landing page performs a quiet manifest check at startup.
 ## Android Gradle template is installed as part of the actual APK export command.
 ## Android package installation is delegated to the native Godot Android Plugin v2.
