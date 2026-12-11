@@ -15,7 +15,11 @@ on:
       - "game/export_presets.cfg"
       - "game/project.godot"
       - "game/scenes/**"
-      - "game/scripts/landing_page.gd"
+      - "game/scripts/**"
+      - "game/assets/hero/**"
+      - "game/assets/world/**"
+      - "game/tests/**"
+      - "game/tools/build_first_district.py"
       - "game/scripts/app_update_manager.gd"
       - "game/scripts/update_manager.gd"
       - "game/scripts/resource_update_manager.gd"
@@ -335,10 +339,227 @@ jobs:
           grep -q "versionName='${EXPECTED_NAME}'" "$GITHUB_WORKSPACE/build/android-badging.txt"
           grep -q "certificate SHA-256 digest: eaa8606cbf5d0e9f6b455dd3a833565bdad287b7ebd3921f5e700cb7848f777a" "$GITHUB_WORKSPACE/build/android-signing.txt"
           # Android must not ship the 677 MB desktop district GLB or desktop hero.
-          if unzip -Z1 "$APK" | grep -E '(^|/)(district|good_and_evil_hero)[.]glb([.]remap)?$'; then
+          if unzip -Z1 "$APK" | grep -E '(^|/)(district|good_and_evil_hero)[.]glb([.]remap)?
+          echo "APK_BYTES=$APK_BYTES" | tee "$GITHUB_WORKSPACE/build/android-apk-size.txt"
+          APK_MIB="$(awk -v bytes="$APK_BYTES" 'BEGIN {printf "%.1f", bytes / 1048576}')"
+          echo "APK_SIZE_MIB=$APK_MIB"
+          if [[ "${GITHUB_EVENT_HEAD_COMMIT_MESSAGE:-}" == *"[LANDING_ONLY]"* ]]; then
+            # The lightweight landing update must remain close to the existing
+            # install footprint. Fail closed before emulator time or APK upload.
+            MAX_LANDING_APK_BYTES=$((150 * 1024 * 1024))
+            if [ "$APK_BYTES" -gt "$MAX_LANDING_APK_BYTES" ]; then
+              echo "::error::Landing-only APK is $APK_MIB MiB; budget is 150 MiB. Likely unreferenced game assets or extra native payloads were exported."
+              exit 1
+            fi
+            touch "$GITHUB_WORKSPACE/build/landing-size-validated.txt"
+          fi
+          echo "Largest packaged entries:"
+          unzip -l "$APK" | awk '$1 ~ /^[0-9]+$/ {print $1, $4}' | sort -nr | sed -n '1,20p'
+
+      - name: Upload signed APK immediately after export validation
+        uses: actions/upload-artifact@v4
+        with:
+          name: GOOD-AND-EVIL-Android-APK-Exported
+          path: |
+            build/GOOD_AND_EVIL.apk
+            build/android-apk-size.txt
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Preserve Android export diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: GOOD-AND-EVIL-Android-export-log
+          path: build/android-export.log
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Install and launch on minimum Android API 24 emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          ANDROID_I_WANT_MY_TCG: "yes"
+        with:
+          api-level: 24
+          target: default
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          script: |
+            set -eu
+            adb wait-for-device
+            # Use the exported x86_64 slice on this x86_64 API 24 emulator.
+            # The historical v0.1.8 release is ARM-only, so installing it here
+            # would fail with INSTALL_FAILED_NO_MATCHING_ABIS before testing Android.
+            adb install "$GITHUB_WORKSPACE/build/GOOD_AND_EVIL.apk"
+            adb shell monkey -p com.elohims.goodandevil -c android.intent.category.LAUNCHER 1
+            sleep 8
+            # run-as enters the app's private data sandbox. Use paths relative
+            # to that sandbox; absolute /data/user paths are denied on API 24.
+            # Quote the complete remote command so adb's local shell does not strip
+            # the inner command string before Android's shell receives it.
+            adb shell "run-as com.elohims.goodandevil mkdir -p files/updates"
+            adb shell "run-as com.elohims.goodandevil sh -c 'printf preserved > files/updates/upgrade-preservation-test.txt'"
+            adb install -r "$GITHUB_WORKSPACE/build/GOOD_AND_EVIL.apk"
+            adb shell "run-as com.elohims.goodandevil cat files/updates/upgrade-preservation-test.txt" | grep -F "preserved"
+            adb shell monkey -p com.elohims.goodandevil -c android.intent.category.LAUNCHER 1
+            sleep 20
+            adb shell pidof com.elohims.goodandevil
+            adb logcat -d > "$GITHUB_WORKSPACE/build/api24-logcat.txt"
+            grep -F "GoodAndEvilAndroidUpdater: get_version_code invoked by Godot" "$GITHUB_WORKSPACE/build/api24-logcat.txt"
+            echo "PASS: API 24 install, relaunch and app-data preservation verified."
+
+      - name: Verify ARM64 APK native libraries
+        run: |
+          set -euo pipefail
+          APK="$GITHUB_WORKSPACE/build/GOOD_AND_EVIL.apk"
+          BUILD_TOOLS="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
+          "$BUILD_TOOLS/zipalign" -c -v 4 "$APK"
+          mkdir -p /tmp/arm64-apk-check
+          for library in libc++_shared.so libgodot_android.so; do
+            unzip -p "$APK" "lib/arm64-v8a/$library" > "/tmp/arm64-apk-check/$library"
+            test -s "/tmp/arm64-apk-check/$library"
+            readelf -h "/tmp/arm64-apk-check/$library" | grep -Eq 'Machine:.*AArch64'
+            echo "PASS ARM64 ELF: $library"
+          done
+          echo "PASS: APK alignment and ARM64 native payload integrity."
+
+      - name: Install and launch on current Android API 35 emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          ANDROID_I_WANT_MY_TCG: "yes"
+        with:
+          api-level: 35
+          target: default
+          arch: x86_64
+          profile: pixel_2
+          emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -wipe-data
+          disable-animations: true
+          script: |
+            set -eu
+            adb wait-for-device
+            adb install -r "$GITHUB_WORKSPACE/build/GOOD_AND_EVIL.apk"
+            adb shell monkey -p com.elohims.goodandevil -c android.intent.category.LAUNCHER 1
+            sleep 20
+            PID="$(adb shell pidof com.elohims.goodandevil | tr -d '\r')"
+            test -n "$PID"
+            adb logcat -d > "$GITHUB_WORKSPACE/build/api35-logcat.txt"
+            grep -F "GoodAndEvilAndroidUpdater: get_version_code invoked by Godot" "$GITHUB_WORKSPACE/build/api35-logcat.txt"
+            printf '%s\n' "$PID" > "$GITHUB_WORKSPACE/build/api35-launch-passed.txt"
+
+      - name: Verify Android API 35 installation and launch
+        run: |
+          set -euo pipefail
+          test -s build/api35-launch-passed.txt
+          echo "PASS: Android API 35 installed and launched package com.elohims.goodandevil (PID $(cat build/api35-launch-passed.txt))."
+
+      - name: Publish direct APK download
+        if: ${{ (github.event_name == 'workflow_dispatch' && inputs.publish_release == true) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[PUBLISH_ANDROID]')) }}
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ contains(github.event.head_commit.message, '[LANDING_ONLY]') && format('android-apk-v0.1.8-landing-{0}', github.run_number) || format('android-apk-v0.1.10-full-{0}', github.run_number) }}
+          name: ${{ contains(github.event.head_commit.message, '[LANDING_ONLY]') && format('GOOD AND EVIL Landing APK 0.1.8 (build {0})', github.run_number) || format('GOOD AND EVIL Full Game APK 0.1.10 (build {0})', github.run_number) }}
+          files: build/GOOD_AND_EVIL.apk
+          generate_release_notes: false
+          make_latest: false
+
+      - name: Publish unified in-game update manifest
+        if: ${{ !contains(github.event.head_commit.message, '[LANDING_ONLY]') && ((github.event_name == 'workflow_dispatch' && inputs.publish_release == true) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[PUBLISH_ANDROID]'))) }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          APK="$GITHUB_WORKSPACE/build/GOOD_AND_EVIL.apk"
+          APK_BYTES="$(stat -c%s "$APK")"
+          APK_SHA256="$(sha256sum "$APK" | awk '{print $1}')"
+          TAG="android-apk-v0.1.10-full-${GITHUB_RUN_NUMBER}"
+          APK_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/GOOD_AND_EVIL.apk"
+          python3 - "$APK_BYTES" "$APK_SHA256" "$APK_URL" <<'PY'
+          import json, sys
+          size, digest, url = sys.argv[1:]
+          manifest = {
+              "schema_version": 1,
+              "app": {
+                  "package_id": "com.elohims.goodandevil",
+                  "version_name": "0.1.10",
+                  "version_code": 12,
+                  "min_supported_version_code": 10,
+                  "apk_url": url,
+                  "apk_size_bytes": int(size),
+                  "sha256": digest,
+                  "signing_cert_sha256": "eaa8606cbf5d0e9f6b455dd3a833565bdad287b7ebd3921f5e700cb7848f777a",
+                  "release_notes": "GOOD AND EVIL 0.1.10: permanent in-game update delivery, secure Android installation and stability improvements.",
+                  "mandatory": false
+              },
+              "content_packs": []
+          }
+          with open("game/update/app_manifest.json", "w", encoding="utf-8") as f:
+              json.dump(manifest, f, indent=2)
+              f.write("\n")
+          PY
+          CONTENT="$(base64 -w0 game/update/app_manifest.json)"
+          API="repos/${GITHUB_REPOSITORY}/contents/game/update/app_manifest.json"
+          if SHA="$(gh api "$API?ref=main" --jq .sha 2>/dev/null)"; then
+            gh api "$API" -X PUT -f message="Publish GOOD AND EVIL 0.1.10 in-game update manifest" -f content="$CONTENT" -f sha="$SHA" -f branch=main
+          else
+            gh api "$API" -X PUT -f message="Publish GOOD AND EVIL 0.1.10 in-game update manifest" -f content="$CONTENT" -f branch=main
+          fi
+
+      - name: Upload installable Android APK for diagnostics
+        if: ${{ always() && hashFiles('build/GOOD_AND_EVIL.apk') != '' && (!contains(github.event.head_commit.message, '[LANDING_ONLY]') || hashFiles('build/landing-size-validated.txt') != '') }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: GOOD-AND-EVIL-Android-APK-Tested
+          path: |
+            build/GOOD_AND_EVIL.apk
+            build/android-apk-size.txt
+          if-no-files-found: error
+          retention-days: 30
+
+# Rebuild the installable APK after the lossless first-district asset commit.
+; then
             echo "::error::Desktop-only GLB assets leaked into the Android APK."
             exit 1
           fi
+          # The current desktop and mobile district GLB pointers are byte-identical.
+          # A second desktop import silently doubles all embedded PBR textures.
+          python3 - "$APK" <<'PY'
+          import sys
+          import zipfile
+          apk = sys.argv[1]
+          with zipfile.ZipFile(apk) as package:
+              names = package.namelist()
+          mobile_scene = any(
+              name.startswith("assets/.godot/imported/district_mobile.glb-")
+              and name.endswith(".scn")
+              for name in names
+          )
+          desktop_scenes = [
+              name for name in names
+              if name.startswith("assets/.godot/imported/district.glb-")
+              and name.endswith(".scn")
+          ]
+          desktop_textures = [
+              name for name in names
+              if name.startswith("assets/.godot/imported/district_")
+              and not name.startswith("assets/.godot/imported/district_mobile_")
+              and name.endswith(".ctex")
+          ]
+          unused_exr = [
+              name for name in names
+              if name.startswith("assets/.godot/imported/sunset_jhbcentral_2k.exr-")
+          ]
+          if not mobile_scene:
+              raise SystemExit("Android APK is missing the imported mobile district scene.")
+          if desktop_scenes or desktop_textures:
+              raise SystemExit(
+                  "Android APK contains a duplicate desktop district import: "
+                  + ", ".join((desktop_scenes + desktop_textures)[:8])
+              )
+          if unused_exr:
+              raise SystemExit("Android APK contains the unused EXR panorama import.")
+          print("PASS Android asset audit: one district scene, one mobile texture set, no unused EXR.")
+          PY
           APK_BYTES="$(stat -c%s "$APK")"
           echo "APK_BYTES=$APK_BYTES" | tee "$GITHUB_WORKSPACE/build/android-apk-size.txt"
           APK_MIB="$(awk -v bytes="$APK_BYTES" 'BEGIN {printf "%.1f", bytes / 1048576}')"
