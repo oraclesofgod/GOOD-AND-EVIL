@@ -402,6 +402,48 @@ jobs:
           generate_release_notes: false
           make_latest: false
 
+      - name: Publish unified in-game update manifest
+        if: \${{ (github.event_name == 'push' && contains(github.event.head_commit.message, '[BUILD_ANDROID]')) || (github.event_name == 'workflow_dispatch' && inputs.publish_release == true) }}
+        env:
+          GH_TOKEN: \${{ github.token }}
+        run: |
+          set -euo pipefail
+          APK="$GITHUB_WORKSPACE/build/GOOD_AND_EVIL.apk"
+          APK_BYTES="$(stat -c%s "$APK")"
+          APK_SHA256="$(sha256sum "$APK" | awk '{print $1}')"
+          TAG="android-apk-v0.1.10-full-\${GITHUB_RUN_NUMBER}"
+          APK_URL="https://github.com/\${GITHUB_REPOSITORY}/releases/download/\${TAG}/GOOD_AND_EVIL.apk"
+          python3 - "$APK_BYTES" "$APK_SHA256" "$APK_URL" <<'PY'
+          import json, sys
+          size, digest, url = sys.argv[1:]
+          manifest = {
+              "schema_version": 1,
+              "app": {
+                  "package_id": "com.elohims.goodandevil",
+                  "version_name": "0.1.10",
+                  "version_code": 12,
+                  "min_supported_version_code": 10,
+                  "apk_url": url,
+                  "apk_size_bytes": int(size),
+                  "sha256": digest,
+                  "signing_cert_sha256": "eaa8606cbf5d0e9f6b455dd3a833565bdad287b7ebd3921f5e700cb7848f777a",
+                  "release_notes": "GOOD AND EVIL 0.1.10: permanent in-game update delivery, secure Android installation and stability improvements.",
+                  "mandatory": false
+              },
+              "content_packs": []
+          }
+          with open("game/update/app_manifest.json", "w", encoding="utf-8") as f:
+              json.dump(manifest, f, indent=2)
+              f.write("\n")
+          PY
+          CONTENT="$(base64 -w0 game/update/app_manifest.json)"
+          API="repos/\${GITHUB_REPOSITORY}/contents/game/update/app_manifest.json"
+          if SHA="$(gh api "$API?ref=main" --jq .sha 2>/dev/null)"; then
+            gh api "$API" -X PUT -f message="Publish GOOD AND EVIL 0.1.10 in-game update manifest" -f content="$CONTENT" -f sha="$SHA" -f branch=main
+          else
+            gh api "$API" -X PUT -f message="Publish GOOD AND EVIL 0.1.10 in-game update manifest" -f content="$CONTENT" -f branch=main
+          fi
+
       - name: Upload installable Android APK for diagnostics
         if: ${{ always() && hashFiles('build/GOOD_AND_EVIL.apk') != '' && (!contains(github.event.head_commit.message, '[LANDING_ONLY]') || hashFiles('build/landing-size-validated.txt') != '') }}
         uses: actions/upload-artifact@v4
