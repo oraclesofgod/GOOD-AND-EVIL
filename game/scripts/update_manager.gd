@@ -13,6 +13,7 @@ var app_details: Dictionary = {}
 var content_details: Dictionary = {}
 var _queued_content_check := false
 var _content_pack_manifest: Dictionary = {}
+var _app_error_message := ""
 
 func _ready() -> void:
 	AppUpdateService.manifest_loaded.connect(_on_manifest_loaded)
@@ -31,6 +32,7 @@ func check_all_updates() -> void:
 		return
 	app_details.clear()
 	content_details.clear()
+	_app_error_message = ""
 	_queued_content_check = true
 	_set_state(State.CHECKING_APP, {"message": "Checking game version…"})
 	AppUpdateService.check_for_updates()
@@ -55,7 +57,7 @@ func _on_app_current() -> void:
 
 func _on_app_error(message: String) -> void:
 	if _queued_content_check:
-		# App channel failure must not prevent content channel inspection.
+		_app_error_message = message
 		_set_state(State.CHECKING_CONTENT, {"message": "App check unavailable. Checking content…"})
 		_check_content_channel()
 	else:
@@ -75,6 +77,9 @@ func _on_content_error(message: String) -> void:
 
 func _on_content_current() -> void:
 	if app_details.is_empty():
+		if not _app_error_message.is_empty():
+			_fail("The world content is current, but the app update check failed: " + _app_error_message)
+			return
 		_set_state(State.IDLE, {})
 		update_current.emit()
 	else:
