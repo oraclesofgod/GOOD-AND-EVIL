@@ -8,6 +8,7 @@ on:
       - "fix/persistent-android-signing"
       - "milestone/01-city-environment"
       - "work/milestone-01-gameplay-delivery"
+      - "feature/permanent-in-app-updater"
     paths:
       - "game/BUILD_ANDROID"
       - "game/landing_update/**"
@@ -15,6 +16,10 @@ on:
       - "game/project.godot"
       - "game/scenes/**"
       - "game/scripts/landing_page.gd"
+      - "game/scripts/app_update_manager.gd"
+      - "game/scripts/update_manager.gd"
+      - "game/scripts/resource_update_manager.gd"
+      - "game/addons/good_and_evil_android_updater/**"
       - "game/tests/landing_smoke_test.gd"
       - "game/assets/branding/**"
       - ".github/workflows/android-build.yml"
@@ -178,6 +183,7 @@ jobs:
           mkdir -p "$HOME/.config/godot" "$HOME/.android"
           test -n "$ANDROID_KEY_ALIAS"
           test -n "$ANDROID_KEYSTORE_PASSWORD"
+          gradle --version
           cat > "$HOME/.config/godot/editor_settings-4.4.tres" <<EOF
           [gd_resource type="EditorSettings" format=3]
 
@@ -222,6 +228,22 @@ jobs:
           keytool -list -keystore "$HOME/.android/debug.keystore" \
             -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null
           rm -f "$HOME/.android/source-keystore.p12"
+
+      - name: Build GOOD AND EVIL Android updater plugin AARs
+        run: |
+          set -euo pipefail
+          cd game/addons/good_and_evil_android_updater/android
+          gradle --no-daemon assembleDebug assembleRelease
+          mkdir -p ../bin/debug ../bin/release
+          cp build/outputs/aar/good_and_evil_android_updater-debug.aar ../bin/debug/
+          cp build/outputs/aar/good_and_evil_android_updater-release.aar ../bin/release/
+          test -s ../bin/debug/good_and_evil_android_updater-debug.aar
+          test -s ../bin/release/good_and_evil_android_updater-release.aar
+
+      - name: Install Godot Android Gradle build template
+        run: |
+          set -euo pipefail
+          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --editor --path game --install-android-build-template
 
       - name: Import project and validate scenes
         run: |
