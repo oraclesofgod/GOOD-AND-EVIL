@@ -25,6 +25,18 @@ func _ready() -> void:
 	if OS.get_name() != "Android":
 		return
 	_native = Engine.get_singleton("GoodAndEvilAndroidUpdater") if Engine.has_singleton("GoodAndEvilAndroidUpdater") else null
+	var required_methods := ["get_version_code", "get_signing_cert_sha256", "can_install_packages", "open_unknown_source_settings", "install_apk"]
+	var missing_methods: Array[String] = []
+	if _native == null:
+		missing_methods.append("GoodAndEvilAndroidUpdater singleton")
+	else:
+		for method_name in required_methods:
+			if not _native.has_method(method_name):
+				missing_methods.append(method_name)
+	if missing_methods.is_empty():
+		print("GOOD AND EVIL | Android updater bridge verified")
+	else:
+		push_error("GOOD AND EVIL | Android updater bridge missing: " + ", ".join(missing_methods))
 	_request = HTTPRequest.new()
 	_request.timeout = 900.0
 	_request.use_threads = true
