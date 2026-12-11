@@ -31,7 +31,7 @@ func _ready() -> void:
 	if OS.get_name() != "Android":
 		return
 	_native = Engine.get_singleton("GoodAndEvilAndroidUpdater") if Engine.has_singleton("GoodAndEvilAndroidUpdater") else null
-	var required_methods := ["get_version_code", "get_signing_cert_sha256", "can_install_packages", "open_unknown_source_settings", "install_apk"]
+	var required_methods := ["get_version_code", "get_signing_cert_sha256", "get_apk_package_name", "get_apk_version_code", "get_apk_signing_cert_sha256", "can_install_packages", "open_unknown_source_settings", "install_apk"]
 	var missing_methods: Array[String] = []
 	if _native == null:
 		missing_methods.append("GoodAndEvilAndroidUpdater singleton")
@@ -187,23 +187,33 @@ func _verify_and_install() -> void:
 	if _native == null:
 		update_error.emit("The Android installer bridge is not packaged in this build. No installation was attempted.")
 		return
-	if not _native.has_method("install_apk"):
-		update_error.emit("The Android installer bridge is incomplete.")
+	var part_absolute := ProjectSettings.globalize_path(part_path)
+	var cert := str(_manifest.get("signing_cert_sha256", "")).to_lower()
+	if not _native.has_method("install_apk") or not _native.has_method("get_signing_cert_sha256") or not _native.has_method("get_apk_package_name") or not _native.has_method("get_apk_version_code") or not _native.has_method("get_apk_signing_cert_sha256"):
+		update_error.emit("The Android installer bridge is incomplete; installation blocked.")
+		return
+	if str(_native.call("get_apk_package_name", part_absolute)) != PACKAGE_ID:
+		_remove_partial()
+		update_error.emit("The downloaded APK belongs to a different Android package. Installation blocked.")
+		return
+	if int(_native.call("get_apk_version_code", part_absolute)) != int(_manifest.get("version_code", 0)):
+		_remove_partial()
+		update_error.emit("The downloaded APK version does not match the unified manifest. Installation blocked.")
+		return
+	if str(_native.call("get_apk_signing_cert_sha256", part_absolute)).to_lower() != cert:
+		_remove_partial()
+		update_error.emit("The downloaded APK signing certificate does not match the trusted release identity. Installation blocked.")
+		return
+	if str(_native.call("get_signing_cert_sha256")).to_lower() != cert:
+		_remove_partial()
+		update_error.emit("The update signing certificate does not match this installation. Installation blocked.")
 		return
 	var final_abs := ProjectSettings.globalize_path(APK_PATH)
 	if FileAccess.file_exists(APK_PATH):
 		DirAccess.remove_absolute(final_abs)
-	var rename_err := DirAccess.rename_absolute(ProjectSettings.globalize_path(part_path), final_abs)
+	var rename_err := DirAccess.rename_absolute(part_absolute, final_abs)
 	if rename_err != OK:
 		update_error.emit("The verified APK could not be staged: " + error_string(rename_err))
-		return
-	var cert := str(_manifest.get("signing_cert_sha256", "")).to_lower()
-	if not _native.has_method("get_signing_cert_sha256"):
-		update_error.emit("The Android bridge cannot verify the installed signing identity. Installation blocked.")
-		return
-	var installed_cert := str(_native.call("get_signing_cert_sha256")).to_lower()
-	if installed_cert != cert:
-		update_error.emit("The update signing certificate does not match this installation. Installation blocked.")
 		return
 	install_ready.emit(_manifest.duplicate(true))
 	if _native.has_method("can_install_packages") and not bool(_native.call("can_install_packages")):
@@ -242,9 +252,17 @@ func _staged_update_is_valid() -> bool:
 	file.close()
 	if digest != str(_manifest.get("sha256", "")).to_lower():
 		return false
-	if not _native.has_method("get_signing_cert_sha256"):
+	var expected_cert := str(_manifest.get("signing_cert_sha256", "")).to_lower()
+	if not _native.has_method("get_signing_cert_sha256") or not _native.has_method("get_apk_package_name") or not _native.has_method("get_apk_version_code") or not _native.has_method("get_apk_signing_cert_sha256"):
 		return false
-	return str(_native.call("get_signing_cert_sha256")).to_lower() == str(_manifest.get("signing_cert_sha256", "")).to_lower()
+	var absolute_path := ProjectSettings.globalize_path(APK_PATH)
+	if str(_native.call("get_apk_package_name", absolute_path)) != PACKAGE_ID:
+		return false
+	if int(_native.call("get_apk_version_code", absolute_path)) != int(_manifest.get("version_code", 0)):
+		return false
+	if str(_native.call("get_apk_signing_cert_sha256", absolute_path)).to_lower() != expected_cert:
+		return false
+	return str(_native.call("get_signing_cert_sha256")).to_lower() == expected_cert
 
 func retry_install() -> void:
 	if not _staged_update_is_valid():
