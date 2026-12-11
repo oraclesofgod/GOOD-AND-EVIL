@@ -58,6 +58,24 @@ jobs:
           ref: ${{ github.ref }}
           lfs: true
 
+      - name: Normalize unsupported EXR panorama to HDR for Godot
+        if: ${{ github.event_name == 'push' || github.event_name == 'workflow_dispatch' }}
+        run: |
+          set -euo pipefail
+          SOURCE="game/assets/world/golden_hour_district/sunset_jhbcentral_2k.exr"
+          OUTPUT="game/assets/world/golden_hour_district/sunset_jhbcentral_2k.hdr"
+          if [[ -f "$SOURCE" && ! -f "$OUTPUT" ]]; then
+            sudo apt-get update
+            sudo apt-get install -y imagemagick
+            magick "$SOURCE" -colorspace RGB -define hdr:format=32-bit "$OUTPUT"
+            sed -i 's/sunset_jhbcentral_2k\.exr/sunset_jhbcentral_2k.hdr/' game/assets/world/golden_hour_district/environment.tres
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add "$OUTPUT" game/assets/world/golden_hour_district/environment.tres
+            git commit -m "[BUILD_ANDROID] Convert unsupported EXR sky to HDR panorama"
+            git push origin "HEAD:refs/heads/$GITHUB_REF_NAME"
+          fi
+
       - name: Verify full-fidelity district assets on selected branch
         if: ${{ !contains(github.event.head_commit.message, '[LANDING_ONLY]') }}
         run: |
