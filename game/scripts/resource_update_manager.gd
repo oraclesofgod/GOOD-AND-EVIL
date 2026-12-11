@@ -15,7 +15,9 @@ const BASE_PATCH_VERSION := 1
 var _request: HTTPRequest
 var _manifest: Dictionary = {}
 var _downloading := false
-var _error_dialog: ConfirmationDialog
+signal content_update_available(details: Dictionary)
+signal content_update_error(message: String)
+signal content_update_installed(version: int)
 
 func _enter_tree() -> void:
 	_mount_installed_pack()
@@ -27,7 +29,7 @@ func _ready() -> void:
 	_request.timeout = REQUEST_TIMEOUT
 	add_child(_request)
 	_request.request_completed.connect(_on_request_completed)
-	_check_for_patch.call_deferred()
+	# The central UpdateManager owns all update checks; no autonomous polling here.
 
 func _mount_installed_pack() -> void:
 	if not FileAccess.file_exists(PACK_PATH):
@@ -38,7 +40,7 @@ func _mount_installed_pack() -> void:
 	else:
 		print("GOOD AND EVIL | mounted installed district resource patch")
 
-func _check_for_patch() -> void:
+func check_for_patch() -> void:
 	if _request == null:
 		_show_update_error("The update service could not start. Restart the game and try again.")
 		return
@@ -83,14 +85,15 @@ func _on_request_completed(result: int, response_code: int, _headers: PackedStri
 		_show_update_error("The update manifest contains an unapproved download address.")
 		return
 	if expected_hash.length() != 64 or not expected_hash.is_valid_hex_number(false):
-		_show_update_error("The update manifest contains an invalid SHA-256 checksum.")
+		content_update_error.emit("The content update manifest contains an invalid SHA-256 checksum.")
 		return
 
 	print("GOOD AND EVIL | district patch %d is available" % remote_version)
-	_show_patch_notice(remote_version, str(_manifest.get("release_notes", "District content update.")))
+	content_update_available.emit({"version": remote_version, "release_notes": str(_manifest.get("release_notes", "District content update.")), "download_url": url})
 
 func _show_update_error(message: String) -> void:
 	push_error("GOOD AND EVIL updater: " + message)
+	content_update_error.emit(message)
 	if is_instance_valid(_error_dialog):
 		_error_dialog.queue_free()
 	var dialog := ConfirmationDialog.new()
@@ -104,7 +107,7 @@ func _show_update_error(message: String) -> void:
 			dialog.queue_free()
 			if _error_dialog == dialog:
 				_error_dialog = null
-			_check_for_patch()
+			check_for_patch()
 	)
 	dialog.confirmed.connect(func() -> void:
 		dialog.queue_free()
@@ -174,11 +177,11 @@ func _show_patch_notice(version: int, notes: String) -> void:
 	install.custom_minimum_size = Vector2(156, 48)
 	install.pressed.connect(func() -> void:
 		layer.queue_free()
-		_download_patch()
+		download_content_update()
 	)
 	actions.add_child(install)
 
-func _download_patch() -> void:
+func download_content_update() -> void:
 	if _request == null or _request.get_http_client_status() != HTTPClient.STATUS_DISCONNECTED:
 		_show_update_error("The update service is busy. Wait a moment and retry.")
 		return
@@ -287,7 +290,7 @@ func _finish_pack_download() -> void:
 		return
 
 	print("GOOD AND EVIL | district patch %d installed and verified" % int(_manifest.get("patch_version", 0)))
-	_show_restart_notice()
+	content_update_installed.emit(int(_manifest.get("patch_version", 0)))
 
 func _installed_patch_version() -> int:
 	var state := ConfigFile.new()
