@@ -4,10 +4,10 @@ plugins {
 
 android {
     namespace 'com.elohims.goodandevil.updater'
-    compileSdk 35
+    compileSdk 34
     defaultConfig {
         minSdk 24
-        targetSdk 35
+        targetSdk 34
         consumerProguardFiles 'consumer-rules.pro'
         manifestPlaceholders = [godotPluginName: 'GoodAndEvilAndroidUpdater']
     }
@@ -23,5 +23,5 @@ android {
 }
 dependencies {
     implementation 'org.godotengine:godot:4.4.1.stable'
-    implementation 'androidx.core:core:1.15.0'
+    implementation 'androidx.core:core:1.13.1'
 }
