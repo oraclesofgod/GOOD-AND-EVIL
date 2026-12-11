@@ -256,7 +256,25 @@ jobs:
         run: |
           set -euo pipefail
           cd game/addons/good_and_evil_android_updater/android
-          gradle --no-daemon assembleDebug assembleRelease
+          # Maven Central can temporarily rate-limit hosted CI runners (HTTP 429).
+          # Retry the complete dependency resolution/build with backoff; fail closed
+          # after three attempts rather than treating a partial AAR as valid.
+          build_ok=false
+          for attempt in 1 2 3; do
+            if gradle --no-daemon --refresh-dependencies assembleDebug assembleRelease; then
+              build_ok=true
+              break
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              delay=$((attempt * 30))
+              echo "Gradle dependency/build attempt $attempt failed; retrying in ${delay}s."
+              sleep "$delay"
+            fi
+          done
+          if [ "$build_ok" != true ]; then
+            echo "::error::Updater AAR build failed after three attempts."
+            exit 1
+          fi
           mkdir -p ../bin/debug ../bin/release
           cp build/outputs/aar/good_and_evil_android_updater-debug.aar ../bin/debug/
           cp build/outputs/aar/good_and_evil_android_updater-release.aar ../bin/release/
