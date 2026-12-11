@@ -193,6 +193,9 @@ func _verify_and_install() -> void:
 		return
 	print("GOOD AND EVIL | verified APK handed to Android package installer")
 
+func has_verified_update() -> bool:
+	return FileAccess.file_exists(APK_PATH) and not _manifest.is_empty()
+
 func retry_install() -> void:
 	if _native == null or not _native.has_method("install_apk") or not FileAccess.file_exists(APK_PATH):
 		update_error.emit("There is no verified update ready to install. Check for updates again.")
