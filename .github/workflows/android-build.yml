@@ -256,12 +256,13 @@ jobs:
         run: |
           set -euo pipefail
           cd game/addons/good_and_evil_android_updater/android
-          # Maven Central can temporarily rate-limit hosted CI runners (HTTP 429).
-          # Retry the complete dependency resolution/build with backoff; fail closed
-          # after three attempts rather than treating a partial AAR as valid.
+          # gradle/actions/setup-gradle restores the dependency cache between CI runs.
+          # Do not force --refresh-dependencies: it bypasses useful cached artifacts
+          # and repeatedly revalidates every Maven object, amplifying HTTP 429 throttling.
+          # Resolve missing dependencies normally; retry transient network failures.
           build_ok=false
           for attempt in 1 2 3; do
-            if gradle --no-daemon --refresh-dependencies assembleDebug assembleRelease; then
+            if gradle --no-daemon assembleDebug assembleRelease; then
               build_ok=true
               break
             fi
