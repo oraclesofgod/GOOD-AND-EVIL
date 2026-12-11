@@ -21,6 +21,7 @@ func _ready() -> void:
 	ResourceUpdateManager.content_update_available.connect(_on_content_available)
 	ResourceUpdateManager.content_update_error.connect(_on_content_error)
 	ResourceUpdateManager.content_update_installed.connect(_on_content_installed)
+	ResourceUpdateManager.content_download_progress.connect(_on_content_progress)
 
 func check_all_updates() -> void:
 	if state in [State.CHECKING_APP, State.CHECKING_CONTENT, State.DOWNLOADING_APP, State.DOWNLOADING_CONTENT]:
@@ -84,6 +85,9 @@ func download_content() -> void:
 
 func _on_app_progress(downloaded: int, total: int) -> void:
 	state_changed.emit("downloading_app", {"downloaded": downloaded, "total": total})
+
+func _on_content_progress(downloaded: int, total: int) -> void:
+	state_changed.emit("downloading_content", {"downloaded": downloaded, "total": total})
 
 func _on_content_installed(version: int) -> void:
 	_set_state(State.COMPLETE, {"channel": "content", "version": version, "restart_required": true})
