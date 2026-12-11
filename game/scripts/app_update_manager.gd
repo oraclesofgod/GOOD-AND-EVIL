@@ -185,11 +185,13 @@ func _verify_and_install() -> void:
 		update_error.emit("APK integrity verification failed. Installation was blocked.")
 		return
 	if _native == null:
+		_remove_partial()
 		update_error.emit("The Android installer bridge is not packaged in this build. No installation was attempted.")
 		return
 	var part_absolute := ProjectSettings.globalize_path(part_path)
 	var cert := str(_manifest.get("signing_cert_sha256", "")).to_lower()
 	if not _native.has_method("install_apk") or not _native.has_method("get_signing_cert_sha256") or not _native.has_method("get_apk_package_name") or not _native.has_method("get_apk_version_code") or not _native.has_method("get_apk_signing_cert_sha256"):
+		_remove_partial()
 		update_error.emit("The Android installer bridge is incomplete; installation blocked.")
 		return
 	if str(_native.call("get_apk_package_name", part_absolute)) != PACKAGE_ID:
