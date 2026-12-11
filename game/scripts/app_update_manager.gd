@@ -174,11 +174,6 @@ func _verify_and_install() -> void:
 	if rename_err != OK:
 		update_error.emit("The verified APK could not be staged: " + error_string(rename_err))
 		return
-	if _native.has_method("can_install_packages") and not bool(_native.call("can_install_packages")):
-		if _native.has_method("open_unknown_source_settings"):
-			_native.call("open_unknown_source_settings")
-		update_error.emit("Allow GOOD AND EVIL to install updates in Android settings, then return and tap Install again.")
-		return
 	var cert := str(_manifest.get("signing_cert_sha256", "")).to_lower()
 	if not _native.has_method("get_signing_cert_sha256"):
 		update_error.emit("The Android bridge cannot verify the installed signing identity. Installation blocked.")
@@ -187,6 +182,11 @@ func _verify_and_install() -> void:
 	if installed_cert != cert:
 		update_error.emit("The update signing certificate does not match this installation. Installation blocked.")
 		return
+	if _native.has_method("can_install_packages") and not bool(_native.call("can_install_packages")):
+		if _native.has_method("open_unknown_source_settings"):
+			_native.call("open_unknown_source_settings")
+		update_error.emit("Allow GOOD AND EVIL to install updates in Android settings, then return and tap Install again.")
+		return
 	var install_result: Variant = _native.call("install_apk", final_abs)
 	if install_result is bool and not install_result:
 		update_error.emit("Android could not open the package installer.")
@@ -194,15 +194,45 @@ func _verify_and_install() -> void:
 	print("GOOD AND EVIL | verified APK handed to Android package installer")
 
 func has_verified_update() -> bool:
-	return FileAccess.file_exists(APK_PATH) and not _manifest.is_empty()
+	return _staged_update_is_valid()
+
+func _staged_update_is_valid() -> bool:
+	if not FileAccess.file_exists(APK_PATH) or _manifest.is_empty() or _native == null:
+		return false
+	var file := FileAccess.open(APK_PATH, FileAccess.READ)
+	if file == null:
+		return false
+	if file.get_length() != int(_manifest.get("apk_size_bytes", 0)):
+		file.close()
+		return false
+	var hashing := HashingContext.new()
+	if hashing.start(HashingContext.HASH_SHA256) != OK:
+		file.close()
+		return false
+	while not file.eof_reached():
+		var chunk := file.get_buffer(1024 * 1024)
+		if chunk.is_empty():
+			break
+		hashing.update(chunk)
+	var digest := hashing.finish().hex_encode()
+	file.close()
+	if digest != str(_manifest.get("sha256", "")).to_lower():
+		return false
+	if not _native.has_method("get_signing_cert_sha256"):
+		return false
+	return str(_native.call("get_signing_cert_sha256")).to_lower() == str(_manifest.get("signing_cert_sha256", "")).to_lower()
 
 func retry_install() -> void:
-	if _native == null or not _native.has_method("install_apk") or not FileAccess.file_exists(APK_PATH):
-		update_error.emit("There is no verified update ready to install. Check for updates again.")
+	if not _staged_update_is_valid():
+		update_error.emit("The staged update failed its integrity or signing check. Check for updates again.")
+		return
+	if not _native.has_method("install_apk"):
+		update_error.emit("The Android installer bridge is incomplete.")
 		return
 	if _native.has_method("can_install_packages") and not bool(_native.call("can_install_packages")):
 		if _native.has_method("open_unknown_source_settings"):
 			_native.call("open_unknown_source_settings")
+		update_error.emit("Allow GOOD AND EVIL to install updates in Android settings, then return and tap Install again.")
 		return
 	_native.call("install_apk", ProjectSettings.globalize_path(APK_PATH))
 
