@@ -1,0 +1,205 @@
+extends Node
+class_name GoodAndEvilUpdateManager
+
+## Permanent update centre. APK delivery and content packs are separate channels.
+## Android package installation is delegated to the native Godot Android Plugin v2.
+const MANIFEST_URL := "https://raw.githubusercontent.com/oraclesofgod/GOOD-AND-EVIL/main/game/update/app_manifest.json"
+const PACKAGE_ID := "com.elohims.goodandevil"
+const UPDATE_DIR := "user://updates"
+const APK_PATH := UPDATE_DIR + "/good_and_evil_update.apk"
+const MAX_APK_BYTES := 2 * 1024 * 1024 * 1024
+
+signal update_available(details: Dictionary)
+signal download_progress(downloaded: int, total: int)
+signal update_error(message: String)
+signal update_current()
+
+var _request: HTTPRequest
+var _manifest: Dictionary = {}
+var _busy := false
+var _downloading := false
+var _native: Object
+
+func _ready() -> void:
+	if OS.get_name() != "Android":
+		return
+	_native = Engine.get_singleton("GoodAndEvilAndroidUpdater") if Engine.has_singleton("GoodAndEvilAndroidUpdater") else null
+	_request = HTTPRequest.new()
+	_request.timeout = 900.0
+	_request.use_threads = true
+	add_child(_request)
+	_request.request_completed.connect(_on_request_completed)
+	_request.request_progress.connect(_on_request_progress)
+
+func check_for_updates() -> void:
+	if _busy:
+		return
+	if _request == null:
+		update_error.emit("The update service is not available on this platform.")
+		return
+	_busy = true
+	_downloading = false
+	_request.download_file = ""
+	var err := _request.request(MANIFEST_URL, PackedStringArray(["Cache-Control: no-cache"]))
+	if err != OK:
+		_busy = false
+		update_error.emit("Could not start update check: " + error_string(err))
+
+func download_app_update() -> void:
+	if _busy or _manifest.is_empty():
+		update_error.emit("Check for updates before downloading.")
+		return
+	var url := str(_manifest.get("apk_url", ""))
+	if not url.begins_with("https://"):
+		update_error.emit("The update manifest has no valid HTTPS download URL.")
+		return
+	var dir_err := DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(UPDATE_DIR))
+	if dir_err != OK:
+		update_error.emit("Could not create the private update folder: " + error_string(dir_err))
+		return
+	var temp_path := APK_PATH + ".part"
+	var temp_abs := ProjectSettings.globalize_path(temp_path)
+	if FileAccess.file_exists(temp_path):
+		DirAccess.remove_absolute(temp_abs)
+	_request.download_file = temp_abs
+	_busy = true
+	_downloading = true
+	var err := _request.request(url)
+	if err != OK:
+		_busy = false
+		_downloading = false
+		_request.download_file = ""
+		update_error.emit("Could not start APK download: " + error_string(err))
+
+func _on_request_progress(downloaded: int, total: int) -> void:
+	if _downloading:
+		download_progress.emit(downloaded, total)
+
+func _on_request_completed(result: int, response_code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
+	if _downloading:
+		_busy = false
+		_downloading = false
+		_request.download_file = ""
+		if result != HTTPRequest.RESULT_SUCCESS or response_code != 200:
+			_remove_partial()
+			update_error.emit("APK download failed (network %d, HTTP %d)." % [result, response_code])
+			return
+		_verify_and_install()
+		return
+	_busy = false
+	if result != HTTPRequest.RESULT_SUCCESS or response_code != 200:
+		update_error.emit("Update check failed (network %d, HTTP %d)." % [result, response_code])
+		return
+	var parsed: Variant = JSON.parse_string(body.get_string_from_utf8())
+	if not parsed is Dictionary or not parsed.has("app"):
+		update_error.emit("The update server returned an invalid manifest.")
+		return
+	_manifest = parsed.app
+	if str(_manifest.get("package_id", "")) != PACKAGE_ID:
+		update_error.emit("This update is not for GOOD AND EVIL.")
+		return
+	var version_code := int(_manifest.get("version_code", 0))
+	var installed_code := _installed_version_code()
+	if version_code <= 0:
+		update_error.emit("The update manifest has an invalid version code.")
+		return
+	if version_code <= installed_code:
+		update_current.emit()
+		return
+	var expected_hash := str(_manifest.get("sha256", "")).to_lower()
+	var cert_hash := str(_manifest.get("signing_cert_sha256", "")).to_lower()
+	if expected_hash.length() != 64 or not expected_hash.is_valid_hex_number(false):
+		update_error.emit("The APK checksum is missing or invalid; update blocked.")
+		return
+	if cert_hash.length() != 64 or not cert_hash.is_valid_hex_number(false):
+		update_error.emit("The signing identity is missing or invalid; update blocked.")
+		return
+	var size := int(_manifest.get("apk_size_bytes", 0))
+	if size <= 0 or size > MAX_APK_BYTES:
+		update_error.emit("The declared APK size is invalid; update blocked.")
+		return
+	update_available.emit(_manifest.duplicate(true))
+
+func _installed_version_code() -> int:
+	if _native == null or not _native.has_method("get_version_code"):
+		return 0
+	return int(_native.call("get_version_code"))
+
+func _verify_and_install() -> void:
+	var part_path := APK_PATH + ".part"
+	if not FileAccess.file_exists(part_path):
+		update_error.emit("The download did not create an APK file.")
+		return
+	var expected_size := int(_manifest.get("apk_size_bytes", 0))
+	var file := FileAccess.open(part_path, FileAccess.READ)
+	if file == null:
+		_remove_partial()
+		update_error.emit("The downloaded APK cannot be opened.")
+		return
+	if file.get_length() != expected_size:
+		file.close()
+		_remove_partial()
+		update_error.emit("APK size verification failed. The incomplete file was discarded.")
+		return
+	var hashing := HashingContext.new()
+	var err := hashing.start(HashingContext.HASH_SHA256)
+	if err != OK:
+		file.close()
+		_remove_partial()
+		update_error.emit("SHA-256 verification could not start.")
+		return
+	while not file.eof_reached():
+		var chunk := file.get_buffer(1024 * 1024)
+		if chunk.is_empty():
+			break
+		hashing.update(chunk)
+	var actual_hash := hashing.finish().hex_encode()
+	file.close()
+	if actual_hash != str(_manifest.get("sha256", "")).to_lower():
+		_remove_partial()
+		update_error.emit("APK integrity verification failed. Installation was blocked.")
+		return
+	if _native == null:
+		update_error.emit("The Android installer bridge is not packaged in this build. No installation was attempted.")
+		return
+	if not _native.has_method("install_apk"):
+		update_error.emit("The Android installer bridge is incomplete.")
+		return
+	var final_abs := ProjectSettings.globalize_path(APK_PATH)
+	if FileAccess.file_exists(APK_PATH):
+		DirAccess.remove_absolute(final_abs)
+	var rename_err := DirAccess.rename_absolute(ProjectSettings.globalize_path(part_path), final_abs)
+	if rename_err != OK:
+		update_error.emit("The verified APK could not be staged: " + error_string(rename_err))
+		return
+	if _native.has_method("can_install_packages") and not bool(_native.call("can_install_packages")):
+		if _native.has_method("open_unknown_source_settings"):
+			_native.call("open_unknown_source_settings")
+		update_error.emit("Allow GOOD AND EVIL to install updates in Android settings, then return and tap Install again.")
+		return
+	var cert := str(_manifest.get("signing_cert_sha256", "")).to_lower()
+	if _native.has_method("get_signing_cert_sha256"):
+		var installed_cert := str(_native.call("get_signing_cert_sha256")).to_lower()
+		if installed_cert != cert:
+			update_error.emit("The update signing certificate does not match this installation. Installation blocked.")
+			return
+	var install_result: Variant = _native.call("install_apk", final_abs)
+	if install_result is bool and not install_result:
+		update_error.emit("Android could not open the package installer.")
+		return
+	print("GOOD AND EVIL | verified APK handed to Android package installer")
+
+func retry_install() -> void:
+	if _native == null or not _native.has_method("install_apk") or not FileAccess.file_exists(APK_PATH):
+		update_error.emit("There is no verified update ready to install. Check for updates again.")
+		return
+	if _native.has_method("can_install_packages") and not bool(_native.call("can_install_packages")):
+		if _native.has_method("open_unknown_source_settings"):
+			_native.call("open_unknown_source_settings")
+		return
+	_native.call("install_apk", ProjectSettings.globalize_path(APK_PATH))
+
+func _remove_partial() -> void:
+	var path := APK_PATH + ".part"
+	if FileAccess.file_exists(path):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
