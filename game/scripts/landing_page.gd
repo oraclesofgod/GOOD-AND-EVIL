@@ -13,6 +13,12 @@ var _content: VBoxContainer
 var _background: TextureRect
 var _overlay: ColorRect
 var _settings_return: Callable
+var _update_layer: CanvasLayer
+var _update_heading: Label
+var _update_description: Label
+var _update_eyebrow: Label
+var _update_progress: ProgressBar
+var _update_progress_value := 0.0
 
 func _ready() -> void:
 	_build_shell()
@@ -257,11 +263,13 @@ func _on_update_state_changed(state_name: String, details: Dictionary) -> void:
 			var total := int(details.get("total", 0))
 			var downloaded := int(details.get("downloaded", 0))
 			var percent := int(float(downloaded) / float(total) * 100.0) if total > 0 else 0
+			_update_progress_value = float(percent)
 			_show_update_card("PREPARING YOUR UPDATE", "Bringing the latest GOOD AND EVIL experience to your device.", "%d%%  ·  %s / %s" % [percent, _size_label(downloaded), _size_label(total)], false)
 		"downloading_content":
 			var total_content := int(details.get("total", 0))
 			var downloaded_content := int(details.get("downloaded", 0))
 			var content_percent := int(float(downloaded_content) / float(total_content) * 100.0) if total_content > 0 else 0
+			_update_progress_value = float(content_percent)
 			_show_update_card("RESTORING THE WORLD", "New environment resources are being downloaded and verified.\n%d%%  ·  %s / %s" % [content_percent, _size_label(downloaded_content), _size_label(total_content)], "DOWNLOADING CONTENT", false)
 		"complete":
 			_show_update_card("WORLD UPDATE INSTALLED", "The new content is verified and ready. Restart the game to experience the changes.", "COMPLETE", true, "BACK TO SETTINGS", _show_settings)
@@ -292,13 +300,26 @@ func _download_content_update() -> void:
 	UpdateManager.download_content()
 
 func _show_update_card(title_text: String, body_text: String, eyebrow_text: String, show_action: bool, action_text: String = "", action: Callable = Callable()) -> void:
+	var is_progress_card := title_text == "PREPARING YOUR UPDATE" or title_text == "RESTORING THE WORLD"
+	if is_progress_card and _update_layer != null and is_instance_valid(_update_layer) and _update_progress != null:
+		_update_heading.text = title_text
+		_update_description.text = body_text
+		_update_eyebrow.text = eyebrow_text
+		_update_progress.value = _update_progress_value
+		return
 	var old := get_node_or_null("UpdateNotificationLayer")
 	if old != null:
 		old.queue_free()
+	_update_layer = null
+	_update_heading = null
+	_update_description = null
+	_update_eyebrow = null
+	_update_progress = null
 	var layer := CanvasLayer.new()
 	layer.name = "UpdateNotificationLayer"
 	layer.layer = 120
 	add_child(layer)
+	_update_layer = layer
 	var shade := ColorRect.new()
 	shade.color = Color(0.008, 0.012, 0.02, 0.84)
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -345,17 +366,20 @@ func _show_update_card(title_text: String, body_text: String, eyebrow_text: Stri
 	margin.add_child(content)
 	var eyebrow := Label.new()
 	eyebrow.text = eyebrow_text
+	_update_eyebrow = eyebrow
 	eyebrow.add_theme_font_size_override("font_size", 10)
 	eyebrow.add_theme_color_override("font_color", GOLD)
 	content.add_child(eyebrow)
 	var heading := Label.new()
 	heading.text = title_text
+	_update_heading = heading
 	heading.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	heading.add_theme_font_size_override("font_size", 23)
 	heading.add_theme_color_override("font_color", PALE_GOLD)
 	content.add_child(heading)
 	var description := Label.new()
 	description.text = body_text
+	_update_description = description
 	description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	description.add_theme_font_size_override("font_size", 14)
 	description.add_theme_color_override("font_color", Color("#e1e5eb"))
@@ -364,7 +388,8 @@ func _show_update_card(title_text: String, body_text: String, eyebrow_text: Stri
 		var progress := ProgressBar.new()
 		progress.custom_minimum_size.y = 5
 		progress.show_percentage = false
-		progress.value = 0.0
+		progress.value = _update_progress_value
+		_update_progress = progress
 		content.add_child(progress)
 	var buttons := HBoxContainer.new()
 	buttons.alignment = BoxContainer.ALIGNMENT_END
