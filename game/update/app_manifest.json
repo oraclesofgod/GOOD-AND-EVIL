@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "app": {
+    "package_id": "com.elohims.goodandevil",
+    "version_name": "0.1.9",
+    "version_code": 11,
+    "min_supported_version_code": 10,
+    "apk_url": "",
+    "apk_size_bytes": 0,
+    "sha256": "",
+    "signing_cert_sha256": "eaa8606cbf5d0e9f6b455dd3a833565bdad287b7ebd3921f5e700cb7848f777a",
+    "release_notes": "GOOD AND EVIL update.",
+    "mandatory": false
+  },
+  "content_packs": []
+}
