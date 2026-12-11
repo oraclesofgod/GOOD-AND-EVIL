@@ -140,7 +140,7 @@ jobs:
             exit "$license_status"
           fi
           set -o pipefail
-          sdkmanager "platform-tools" "platforms;android-24" "platforms;android-35" "build-tools;35.0.0" "cmake;3.10.2.4988404" "ndk;23.2.8568313"
+          sdkmanager "platform-tools" "platforms;android-29" "platforms;android-35" "build-tools;35.0.0" "cmake;3.10.2.4988404" "ndk;23.2.8568313"
           # android-actions/setup-android already provisions cmdline-tools. Do not
           # reinstall cmdline-tools;latest here: sdkmanager can create a latest-2
           # directory and leave PATH pointing at a different installation.
@@ -324,7 +324,7 @@ jobs:
         run: |
           mkdir -p "$GITHUB_WORKSPACE/build" "$GITHUB_WORKSPACE/game/build"
           set -o pipefail
-          if [[ "${GITHUB_EVENT_HEAD_COMMIT_MESSAGE:-}" == *"[LANDING_ONLY]"* ]]; then PRESET="Android"; EXPECTED_CODE="10"; EXPECTED_NAME="0.1.8"; PROJECT_PATH="game"; else PRESET="Android Full Game"; EXPECTED_CODE="12"; EXPECTED_NAME="0.1.10"; PROJECT_PATH="game"; fi
+          if [[ "${GITHUB_EVENT_HEAD_COMMIT_MESSAGE:-}" == *"[LANDING_ONLY]"* ]]; then PRESET="Android"; EXPECTED_CODE="10"; EXPECTED_NAME="0.1.8"; PROJECT_PATH="game"; else PRESET="Android Full Game"; EXPECTED_CODE="13"; EXPECTED_NAME="0.1.11"; PROJECT_PATH="game"; fi
           /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --verbose --path "$PROJECT_PATH" --install-android-build-template --verbose --export-debug "$PRESET" "$GITHUB_WORKSPACE/build/GOOD_AND_EVIL.apk" 2>&1 | tee "$GITHUB_WORKSPACE/build/android-export.log"
           test -s "$GITHUB_WORKSPACE/build/GOOD_AND_EVIL.apk"
           APK="$GITHUB_WORKSPACE/build/GOOD_AND_EVIL.apk"
@@ -382,12 +382,12 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-      - name: Install and launch on minimum Android API 24 emulator
+      - name: Install and launch on minimum supported Android 10 (API 29) emulator
         uses: reactivecircus/android-emulator-runner@v2
         env:
           ANDROID_I_WANT_MY_TCG: "yes"
         with:
-          api-level: 24
+          api-level: 29
           target: default
           arch: x86_64
           profile: pixel_2
@@ -395,14 +395,14 @@ jobs:
           script: |
             set -eu
             adb wait-for-device
-            # Use the exported x86_64 slice on this x86_64 API 24 emulator.
+            # Use the exported x86_64 slice on this x86_64 Android 10 / API 29 emulator.
             # The historical v0.1.8 release is ARM-only, so installing it here
             # would fail with INSTALL_FAILED_NO_MATCHING_ABIS before testing Android.
             adb install "$GITHUB_WORKSPACE/build/GOOD_AND_EVIL.apk"
             adb shell monkey -p com.elohims.goodandevil -c android.intent.category.LAUNCHER 1
             sleep 8
             # run-as enters the app's private data sandbox. Use paths relative
-            # to that sandbox; absolute /data/user paths are denied on API 24.
+            # to that sandbox; absolute /data/user paths are denied on Android 10 / API 29.
             # Quote the complete remote command so adb's local shell does not strip
             # the inner command string before Android's shell receives it.
             adb shell "run-as com.elohims.goodandevil mkdir -p files/updates"
@@ -412,9 +412,9 @@ jobs:
             adb shell monkey -p com.elohims.goodandevil -c android.intent.category.LAUNCHER 1
             sleep 20
             adb shell pidof com.elohims.goodandevil
-            adb logcat -d > "$GITHUB_WORKSPACE/build/api24-logcat.txt"
-            grep -F "GoodAndEvilAndroidUpdater: get_version_code invoked by Godot" "$GITHUB_WORKSPACE/build/api24-logcat.txt"
-            echo "PASS: API 24 install, relaunch and app-data preservation verified."
+            adb logcat -d > "$GITHUB_WORKSPACE/build/api29-logcat.txt"
+            grep -F "GoodAndEvilAndroidUpdater: get_version_code invoked by Godot" "$GITHUB_WORKSPACE/build/api29-logcat.txt"
+            echo "PASS: Android 10 / API 29 install, relaunch and app-data preservation verified."
 
       - name: Verify ARM64 APK native libraries
         run: |
@@ -429,7 +429,14 @@ jobs:
             readelf -h "/tmp/arm64-apk-check/$library" | grep -Eq 'Machine:.*AArch64'
             echo "PASS ARM64 ELF: $library"
           done
-          echo "PASS: APK alignment and ARM64 native payload integrity."
+          mkdir -p /tmp/armv7-apk-check
+          for library in libc++_shared.so libgodot_android.so; do
+            unzip -p "$APK" "lib/armeabi-v7a/$library" > "/tmp/armv7-apk-check/$library"
+            test -s "/tmp/armv7-apk-check/$library"
+            readelf -h "/tmp/armv7-apk-check/$library" | grep -Eq 'Machine:.*ARM'
+            echo "PASS ARMv7 ELF: $library"
+          done
+          echo "PASS: APK alignment and ARMv7/ARM64 native payload integrity."
 
       - name: Install and launch on current Android API 35 emulator
         uses: reactivecircus/android-emulator-runner@v2
@@ -464,8 +471,8 @@ jobs:
         if: ${{ (github.event_name == 'workflow_dispatch' && inputs.publish_release == true) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[PUBLISH_ANDROID]')) }}
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ contains(github.event.head_commit.message, '[LANDING_ONLY]') && format('android-apk-v0.1.8-landing-{0}', github.run_number) || format('android-apk-v0.1.10-full-{0}', github.run_number) }}
-          name: ${{ contains(github.event.head_commit.message, '[LANDING_ONLY]') && format('GOOD AND EVIL Landing APK 0.1.8 (build {0})', github.run_number) || format('GOOD AND EVIL Full Game APK 0.1.10 (build {0})', github.run_number) }}
+          tag_name: ${{ contains(github.event.head_commit.message, '[LANDING_ONLY]') && format('android-apk-v0.1.8-landing-{0}', github.run_number) || format('android-apk-v0.1.11-full-{0}', github.run_number) }}
+          name: ${{ contains(github.event.head_commit.message, '[LANDING_ONLY]') && format('GOOD AND EVIL Landing APK 0.1.8 (build {0})', github.run_number) || format('GOOD AND EVIL Full Game APK 0.1.11 (build {0})', github.run_number) }}
           files: build/GOOD_AND_EVIL.apk
           generate_release_notes: false
           make_latest: false
@@ -479,7 +486,7 @@ jobs:
           APK="$GITHUB_WORKSPACE/build/GOOD_AND_EVIL.apk"
           APK_BYTES="$(stat -c%s "$APK")"
           APK_SHA256="$(sha256sum "$APK" | awk '{print $1}')"
-          TAG="android-apk-v0.1.10-full-${GITHUB_RUN_NUMBER}"
+          TAG="android-apk-v0.1.11-full-${GITHUB_RUN_NUMBER}"
           APK_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/GOOD_AND_EVIL.apk"
           python3 - "$APK_BYTES" "$APK_SHA256" "$APK_URL" <<'PY'
           import json, sys
@@ -488,14 +495,14 @@ jobs:
               "schema_version": 1,
               "app": {
                   "package_id": "com.elohims.goodandevil",
-                  "version_name": "0.1.10",
-                  "version_code": 12,
+                  "version_name": "0.1.11",
+                  "version_code": 13,
                   "min_supported_version_code": 10,
                   "apk_url": url,
                   "apk_size_bytes": int(size),
                   "sha256": digest,
                   "signing_cert_sha256": "eaa8606cbf5d0e9f6b455dd3a833565bdad287b7ebd3921f5e700cb7848f777a",
-                  "release_notes": "GOOD AND EVIL 0.1.10: permanent in-game update delivery, secure Android installation and stability improvements.",
+                  "release_notes": "GOOD AND EVIL 0.1.11: permanent in-game update delivery, secure Android installation and stability improvements.",
                   "mandatory": false
               },
               "content_packs": []
@@ -507,9 +514,9 @@ jobs:
           CONTENT="$(base64 -w0 game/update/app_manifest.json)"
           API="repos/${GITHUB_REPOSITORY}/contents/game/update/app_manifest.json"
           if SHA="$(gh api "$API?ref=main" --jq .sha 2>/dev/null)"; then
-            gh api "$API" -X PUT -f message="Publish GOOD AND EVIL 0.1.10 in-game update manifest" -f content="$CONTENT" -f sha="$SHA" -f branch=main
+            gh api "$API" -X PUT -f message="Publish GOOD AND EVIL 0.1.11 in-game update manifest" -f content="$CONTENT" -f sha="$SHA" -f branch=main
           else
-            gh api "$API" -X PUT -f message="Publish GOOD AND EVIL 0.1.10 in-game update manifest" -f content="$CONTENT" -f branch=main
+            gh api "$API" -X PUT -f message="Publish GOOD AND EVIL 0.1.11 in-game update manifest" -f content="$CONTENT" -f branch=main
           fi
 
       - name: Upload installable Android APK for diagnostics
