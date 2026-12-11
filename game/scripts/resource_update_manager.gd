@@ -8,7 +8,7 @@ const UPDATE_DIR := "user://updates"
 const PACK_PATH := UPDATE_DIR + "/district_patch.pck"
 const TEMP_PACK_PATH := UPDATE_DIR + "/district_patch.download"
 const STATE_PATH := UPDATE_DIR + "/installed_patch.cfg"
-const REQUEST_TIMEOUT := 600.0
+const REQUEST_TIMEOUT := 1800.0
 const BASE_PATCH_VERSION := 1
 
 var _request: HTTPRequest
