@@ -60,6 +60,56 @@ public final class GoodAndEvilAndroidUpdater extends GodotPlugin {
     }
 
     @UsedByGodot
+    public String get_apk_package_name(String absolutePath) {
+        PackageInfo info = getArchiveInfo(absolutePath);
+        return info == null ? "" : info.packageName;
+    }
+
+    @UsedByGodot
+    public int get_apk_version_code(String absolutePath) {
+        PackageInfo info = getArchiveInfo(absolutePath);
+        if (info == null) return 0;
+        return (int) (Build.VERSION.SDK_INT >= 28 ? info.getLongVersionCode() : info.versionCode);
+    }
+
+    @UsedByGodot
+    public String get_apk_signing_cert_sha256(String absolutePath) {
+        PackageInfo info = getArchiveInfo(absolutePath);
+        if (info == null) return "";
+        android.content.pm.Signature[] signatures =
+            Build.VERSION.SDK_INT >= 28 && info.signingInfo != null
+                ? info.signingInfo.getApkContentsSigners()
+                : info.signatures;
+        return certificateSha256(signatures);
+    }
+
+    private PackageInfo getArchiveInfo(String absolutePath) {
+        try {
+            Activity a = getActivity();
+            int flags = Build.VERSION.SDK_INT >= 28
+                ? PackageManager.GET_SIGNING_CERTIFICATES : PackageManager.GET_SIGNATURES;
+            if (Build.VERSION.SDK_INT >= 33) {
+                return a.getPackageManager().getPackageArchiveInfo(absolutePath, PackageManager.PackageInfoFlags.of(flags));
+            }
+            return a.getPackageManager().getPackageArchiveInfo(absolutePath, flags);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private String certificateSha256(android.content.pm.Signature[] signatures) {
+        try {
+            if (signatures == null || signatures.length == 0) return "";
+            byte[] digest = MessageDigest.getInstance("SHA-256").digest(signatures[0].toByteArray());
+            StringBuilder out = new StringBuilder();
+            for (byte b : digest) out.append(String.format(java.util.Locale.ROOT, "%02x", b & 255));
+            return out.toString();
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    @UsedByGodot
     public boolean can_install_packages() {
         return Build.VERSION.SDK_INT < 26 || getActivity().getPackageManager().canRequestPackageInstalls();
     }
