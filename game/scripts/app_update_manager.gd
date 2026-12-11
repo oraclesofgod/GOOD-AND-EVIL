@@ -5,6 +5,7 @@ class_name GoodAndEvilAppUpdateService
 ## [BUILD_ANDROID] CI validation entry point for the integrated updater.
 ## Build tag: android-updater-v1.
 ## Bootstrap package is version 0.1.10; full game follows as 0.1.11.
+## Landing and full-game entry points are wired for their respective packages.
 ## Android package installation is delegated to the native Godot Android Plugin v2.
 const MANIFEST_URL := "https://raw.githubusercontent.com/oraclesofgod/GOOD-AND-EVIL/main/game/update/app_manifest.json"
 const PACKAGE_ID := "com.elohims.goodandevil"
