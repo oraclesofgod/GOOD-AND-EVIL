@@ -2,8 +2,8 @@
   "schema_version": 1,
   "app": {
     "package_id": "com.elohims.goodandevil",
-    "version_name": "0.1.9",
-    "version_code": 11,
+    "version_name": "0.1.11",
+    "version_code": 13,
     "min_supported_version_code": 10,
     "apk_url": "",
     "apk_size_bytes": 0,
