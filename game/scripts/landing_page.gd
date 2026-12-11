@@ -140,6 +140,7 @@ func _show_settings() -> void:
 	_add_button("AUDIO", _show_audio_settings)
 	_add_button("DISPLAY", _show_display_settings)
 	_add_button("CONTROLS", _show_control_settings)
+	_add_button("CHECK FOR UPDATES", _check_app_updates, true)
 	_add_button("BACK", _settings_return)
 
 func _show_audio_settings() -> void:
@@ -224,3 +225,47 @@ func _fade_in() -> void:
 	_root.modulate.a = 0.0
 	var tween := create_tween()
 	tween.tween_property(_root, "modulate:a", 1.0, 0.9).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+
+func _check_app_updates() -> void:
+	_show_notice("CHECKING FOR UPDATES", "Connecting to the GOOD AND EVIL update service…", _show_settings)
+	if not AppUpdateManager.update_available.is_connected(_on_app_update_available):
+		AppUpdateManager.update_available.connect(_on_app_update_available)
+	if not AppUpdateManager.update_current.is_connected(_on_app_update_current):
+		AppUpdateManager.update_current.connect(_on_app_update_current)
+	if not AppUpdateManager.update_error.is_connected(_on_app_update_error):
+		AppUpdateManager.update_error.connect(_on_app_update_error)
+	AppUpdateManager.check_for_updates()
+
+func _on_app_update_current() -> void:
+	_show_notice("GAME IS UP TO DATE", "You are running the latest available GOOD AND EVIL app version.", _show_settings)
+
+func _on_app_update_error(message: String) -> void:
+	_show_notice("UPDATE SERVICE", message, _show_settings)
+
+func _on_app_update_available(details: Dictionary) -> void:
+	_clear_content()
+	_add_heading("UPDATE AVAILABLE", "Version %s\nDownload: %s\n%s\nYour saved progress remains on this device." % [
+		str(details.get("version_name", "New version")),
+		_size_label(int(details.get("apk_size_bytes", 0))),
+		str(details.get("release_notes", "GOOD AND EVIL update."))
+	])
+	_add_button("DOWNLOAD UPDATE", _download_app_update, true)
+	_add_button("BACK", _show_settings)
+
+func _download_app_update() -> void:
+	_show_notice("DOWNLOADING UPDATE", "The verified app package is downloading inside GOOD AND EVIL. Keep the game open.", _show_settings)
+	AppUpdateManager.download_progress.connect(_on_app_update_progress)
+	AppUpdateManager.download_app_update()
+
+func _on_app_update_progress(downloaded: int, total: int) -> void:
+	if _screen != "settings":
+		return
+	var percent := int(float(downloaded) / float(total) * 100.0) if total > 0 else 0
+	_clear_content()
+	_add_heading("DOWNLOADING UPDATE", "%d%%  ·  %s / %s" % [percent, _size_label(downloaded), _size_label(total)])
+	_add_button("BACK", _show_settings)
+
+func _size_label(bytes: int) -> String:
+	if bytes <= 0:
+		return "Size pending"
+	return "%.1f MB" % (float(bytes) / 1048576.0)
