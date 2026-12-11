@@ -357,7 +357,7 @@ jobs:
           profile: pixel_2
           disable-animations: true
           script: |
-            set -euo pipefail
+            set -eu
             OLD_APK="$GITHUB_WORKSPACE/build/GOOD_AND_EVIL_0.1.8.apk"
             curl --fail --location --retry 3 "https://github.com/oraclesofgod/GOOD-AND-EVIL/releases/download/android-apk-v0.1.8-updater-152/GOOD_AND_EVIL.apk" -o "$OLD_APK"
             adb install "$OLD_APK"
