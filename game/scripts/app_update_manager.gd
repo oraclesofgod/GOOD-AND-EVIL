@@ -9,6 +9,7 @@ const UPDATE_DIR := "user://updates"
 const APK_PATH := UPDATE_DIR + "/good_and_evil_update.apk"
 const MAX_APK_BYTES := 2 * 1024 * 1024 * 1024
 
+signal manifest_loaded(manifest: Dictionary)
 signal update_available(details: Dictionary)
 signal download_progress(downloaded: int, total: int)
 signal update_error(message: String)
@@ -91,9 +92,10 @@ func _on_request_completed(result: int, response_code: int, _headers: PackedStri
 		update_error.emit("Update check failed (network %d, HTTP %d)." % [result, response_code])
 		return
 	var parsed: Variant = JSON.parse_string(body.get_string_from_utf8())
-	if not parsed is Dictionary or not parsed.has("app"):
-		update_error.emit("The update server returned an invalid manifest.")
+	if not parsed is Dictionary or not parsed.has("app") or not parsed.app is Dictionary:
+		update_error.emit("The update server returned an invalid unified manifest.")
 		return
+	manifest_loaded.emit(parsed.duplicate(true))
 	_manifest = parsed.app
 	if str(_manifest.get("package_id", "")) != PACKAGE_ID:
 		update_error.emit("This update is not for GOOD AND EVIL.")
