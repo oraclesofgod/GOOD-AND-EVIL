@@ -234,6 +234,22 @@ jobs:
           fi
           /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --path "$PROJECT_PATH" --script "$TEST_SCRIPT" --audio-driver Dummy
 
+      - name: Select landing page as export root for menu-only build
+        if: ${{ contains(github.event.head_commit.message, '[LANDING_ONLY]') }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("game/project.godot")
+          content = path.read_text()
+          old = 'run/main_scene="res://scenes/game_root.tscn"'
+          new = 'run/main_scene="res://scenes/landing_page.tscn"'
+          if old not in content:
+              raise SystemExit("Expected production main-scene declaration was not found; refusing to alter export root.")
+          path.write_text(content.replace(old, new, 1))
+          print("PASS: landing page is the temporary export root; production source remains unchanged in Git.")
+          PY
+
       - name: Export Android APK
         env:
           ANDROID_HOME: ${{ env.ANDROID_HOME }}
