@@ -258,6 +258,42 @@ jobs:
         with:
           gradle-version: "8.9"
 
+      - name: Configure independent Maven mirrors for every Godot Gradle export
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.gradle/init.d"
+          cat > "$HOME/.gradle/init.d/android-maven-mirrors.gradle" <<'GRADLE'
+          // Applied automatically to Gradle builds launched by both the updater
+          // plugin and Godot's generated Android export project.
+          def addCentralMirrors = { repositories ->
+              repositories.maven {
+                  name = 'GoogleMavenCentralMirror'
+                  url = uri('https://maven-central.storage-download.googleapis.com/maven2/')
+              }
+              repositories.maven {
+                  name = 'AliyunMavenCentralMirror'
+                  url = uri('https://maven.aliyun.com/repository/central')
+              }
+          }
+
+          gradle.beforeSettings { settings ->
+              settings.pluginManagement.repositories { repos ->
+                  addCentralMirrors(repos)
+              }
+              settings.dependencyResolutionManagement.repositories { repos ->
+                  addCentralMirrors(repos)
+              }
+          }
+
+          // Buildscript classpaths are separate from application dependency
+          // repositories, so cover them without violating FAIL_ON_PROJECT_REPOS.
+          gradle.beforeProject { project ->
+              addCentralMirrors(project.buildscript.repositories)
+          }
+          GRADLE
+          echo "Configured Gradle init script at $HOME/.gradle/init.d/android-maven-mirrors.gradle"
+          cat "$HOME/.gradle/init.d/android-maven-mirrors.gradle"
+
       - name: Build GOOD AND EVIL Android updater plugin AARs
         run: |
           set -euo pipefail
