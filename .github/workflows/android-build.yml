@@ -530,4 +530,50 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+
+  install-smoke:
+    name: Install and launch Android APK on emulator
+    needs: export
+    if: ${{ needs.export.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - name: Download validated APK artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: GOOD-AND-EVIL-Android-APK-Validated
+          path: build
+
+      - name: Verify downloaded APK package
+        run: |
+          set -euo pipefail
+          test -s build/GOOD_AND_EVIL.apk
+          file build/GOOD_AND_EVIL.apk
+          sha256sum build/GOOD_AND_EVIL.apk
+
+      - name: Install and launch on Android 10 emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 29
+          target: default
+          arch: x86_64
+          profile: pixel_2
+          emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -memory 4096
+          disable-animations: true
+          script: |
+            set -euo pipefail
+            adb wait-for-device
+            adb shell getprop sys.boot_completed | grep -q 1
+            adb install -r build/GOOD_AND_EVIL.apk
+            adb shell pm path com.elohims.goodandevil
+            adb shell monkey -p com.elohims.goodandevil -c android.intent.category.LAUNCHER 1
+            sleep 25
+            adb shell pidof com.elohims.goodandevil
+            adb shell dumpsys activity activities | grep -F 'com.elohims.goodandevil'
+            if adb logcat -d -t 4000 | grep -E 'FATAL EXCEPTION|Process: com.elohims.goodandevil.*has died'; then
+              echo "::error::The game process crashed during emulator launch."
+              exit 1
+            fi
+            echo "PASS: Android 10 emulator installed and launched GOOD AND EVIL."
+
 # Rebuild the installable APK after the lossless first-district asset commit.
