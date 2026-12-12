@@ -565,7 +565,8 @@ jobs:
           emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -memory 4096
           disable-animations: true
           script: |
-            set -euo pipefail
+            # The emulator action executes this script with /bin/sh, not bash.
+            set -eu
             adb wait-for-device
             adb shell getprop sys.boot_completed | grep -q 1
             adb install -r build/GOOD_AND_EVIL.apk
