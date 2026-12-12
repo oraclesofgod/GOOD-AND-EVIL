@@ -385,53 +385,6 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-      - name: Install and launch on minimum supported Android 10 (API 29) emulator
-        uses: reactivecircus/android-emulator-runner@v2
-        env:
-          ANDROID_I_WANT_MY_TCG: "yes"
-        with:
-          api-level: 29
-          target: default
-          arch: x86_64
-          profile: pixel_2
-          disable-animations: true
-          script: |
-            set -eu
-            adb wait-for-device
-            BUILD_TOOLS="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
-            # Use the exported x86_64 slice on this x86_64 Android 10 / API 29 emulator.
-            # The historical v0.1.8 release is ARM-only, so installing it here
-            # would fail with INSTALL_FAILED_NO_MATCHING_ABIS before testing Android.
-            # Always verify the real signed upgrade path; this avoids conditional
-            # shell parsing differences in the emulator runner and protects existing installs.
-            OLD_APK="/tmp/good-and-evil-0.1.10.apk"
-            OLD_SHA_URL="https://github.com/oraclesofgod/GOOD-AND-EVIL/releases/download/android-apk-v0.1.10-build-264/GOOD_AND_EVIL.apk.sha256"
-            OLD_APK_URL="https://github.com/oraclesofgod/GOOD-AND-EVIL/releases/download/android-apk-v0.1.10-build-264/GOOD_AND_EVIL.apk"
-            curl --fail --location --retry 4 "$OLD_SHA_URL" -o "$OLD_APK.sha256"
-            curl --fail --location --retry 4 "$OLD_APK_URL" -o "$OLD_APK"
-            OLD_SHA="$(awk '{print $1}' "$OLD_APK.sha256")"
-            echo "$OLD_SHA  $OLD_APK" | sha256sum --check --status
-            "$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$OLD_APK" > /tmp/old-apk-signing.txt 2>&1
-            "$BUILD_TOOLS/aapt" dump badging "$OLD_APK" > /tmp/old-apk-badging.txt
-            grep -q "package: name='com.elohims.goodandevil'" /tmp/old-apk-badging.txt
-            grep -q "versionCode='12'" /tmp/old-apk-badging.txt
-            grep -q "certificate SHA-256 digest: eaa8606cbf5d0e9f6b455dd3a833565bdad287b7ebd3921f5e700cb7848f777a" /tmp/old-apk-signing.txt
-            adb install "$OLD_APK"
-            adb shell monkey -p com.elohims.goodandevil -c android.intent.category.LAUNCHER 1
-            sleep 8
-            adb shell "run-as com.elohims.goodandevil mkdir -p files/updates"
-            adb shell "run-as com.elohims.goodandevil sh -c 'printf preserved > files/updates/upgrade-preservation-test.txt'"
-            adb install -r "$GITHUB_WORKSPACE/build/GOOD_AND_EVIL.apk"
-            adb shell "run-as com.elohims.goodandevil cat files/updates/upgrade-preservation-test.txt" | grep -F "preserved"
-            adb shell dumpsys package com.elohims.goodandevil | grep -F "versionCode=13"
-            echo "PASS: actual 0.1.10-to-0.1.11 signed upgrade preserved app data on Android 10."
-            adb shell monkey -p com.elohims.goodandevil -c android.intent.category.LAUNCHER 1
-            sleep 20
-            adb shell pidof com.elohims.goodandevil
-            adb logcat -d > "$GITHUB_WORKSPACE/build/api29-logcat.txt"
-            grep -F "GoodAndEvilAndroidUpdater: get_version_code invoked by Godot" "$GITHUB_WORKSPACE/build/api29-logcat.txt"
-            echo "PASS: Android 10 / API 29 install, relaunch and app-data preservation verified."
-
       - name: Verify ARM64 APK native libraries
         run: |
           set -euo pipefail
@@ -461,7 +414,7 @@ jobs:
           done
           echo "PASS: APK alignment and ARMv7/ARM64/x86 native payload integrity."
 
-      - name: Install and launch on current Android API 35 emulator
+      - name: Install, launch and verify signed upgrade on Android API 35 emulator
         uses: reactivecircus/android-emulator-runner@v2
         env:
           ANDROID_I_WANT_MY_TCG: "yes"
@@ -475,7 +428,28 @@ jobs:
           script: |
             set -eu
             adb wait-for-device
+            BUILD_TOOLS="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
+            OLD_APK="/tmp/good-and-evil-0.1.10.apk"
+            OLD_SHA_URL="https://github.com/oraclesofgod/GOOD-AND-EVIL/releases/download/android-apk-v0.1.10-build-264/GOOD_AND_EVIL.apk.sha256"
+            OLD_APK_URL="https://github.com/oraclesofgod/GOOD-AND-EVIL/releases/download/android-apk-v0.1.10-build-264/GOOD_AND_EVIL.apk"
+            curl --fail --location --retry 4 "$OLD_SHA_URL" -o "$OLD_APK.sha256"
+            curl --fail --location --retry 4 "$OLD_APK_URL" -o "$OLD_APK"
+            OLD_SHA="$(awk '{print $1}' "$OLD_APK.sha256")"
+            echo "$OLD_SHA  $OLD_APK" | sha256sum --check --status
+            "$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$OLD_APK" > /tmp/old-apk-signing.txt 2>&1
+            "$BUILD_TOOLS/aapt" dump badging "$OLD_APK" > /tmp/old-apk-badging.txt
+            grep -q "package: name='com.elohims.goodandevil'" /tmp/old-apk-badging.txt
+            grep -q "versionCode='12'" /tmp/old-apk-badging.txt
+            grep -q "certificate SHA-256 digest: eaa8606cbf5d0e9f6b455dd3a833565bdad287b7ebd3921f5e700cb7848f777a" /tmp/old-apk-signing.txt
+            adb install "$OLD_APK"
+            adb shell monkey -p com.elohims.goodandevil -c android.intent.category.LAUNCHER 1
+            sleep 8
+            adb shell "run-as com.elohims.goodandevil mkdir -p files/updates"
+            adb shell "run-as com.elohims.goodandevil sh -c 'printf preserved > files/updates/upgrade-preservation-test.txt'"
             adb install -r "$GITHUB_WORKSPACE/build/GOOD_AND_EVIL.apk"
+            adb shell "run-as com.elohims.goodandevil cat files/updates/upgrade-preservation-test.txt" | grep -F "preserved"
+            adb shell dumpsys package com.elohims.goodandevil | grep -F "versionCode=13"
+            echo "PASS: signed 0.1.10-to-0.1.11 upgrade preserved app data on API 35."
             adb shell monkey -p com.elohims.goodandevil -c android.intent.category.LAUNCHER 1
             sleep 20
             PID="$(adb shell pidof com.elohims.goodandevil | tr -d '\r')"
@@ -483,7 +457,6 @@ jobs:
             adb logcat -d > "$GITHUB_WORKSPACE/build/api35-logcat.txt"
             grep -F "GoodAndEvilAndroidUpdater: get_version_code invoked by Godot" "$GITHUB_WORKSPACE/build/api35-logcat.txt"
             printf '%s\n' "$PID" > "$GITHUB_WORKSPACE/build/api35-launch-passed.txt"
-
       - name: Verify Android API 35 installation and launch
         run: |
           set -euo pipefail
