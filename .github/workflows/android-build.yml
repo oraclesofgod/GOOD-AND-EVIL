@@ -402,7 +402,11 @@ jobs:
             # Use the exported x86_64 slice on this x86_64 Android 10 / API 29 emulator.
             # The historical v0.1.8 release is ARM-only, so installing it here
             # would fail with INSTALL_FAILED_NO_MATCHING_ABIS before testing Android.
-            if [[ "${GITHUB_EVENT_HEAD_COMMIT_MESSAGE:-}" == *"[VERIFY_UPGRADE]"* ]]; then
+            case "${GITHUB_EVENT_HEAD_COMMIT_MESSAGE:-}" in
+              *"[VERIFY_UPGRADE]"*) VERIFY_UPGRADE=true ;;
+              *) VERIFY_UPGRADE=false ;;
+            esac
+            if [ "$VERIFY_UPGRADE" = true ]; then
               OLD_APK="/tmp/good-and-evil-0.1.10.apk"
               OLD_SHA_URL="https://github.com/oraclesofgod/GOOD-AND-EVIL/releases/download/android-apk-v0.1.10-build-264/GOOD_AND_EVIL.apk.sha256"
               OLD_APK_URL="https://github.com/oraclesofgod/GOOD-AND-EVIL/releases/download/android-apk-v0.1.10-build-264/GOOD_AND_EVIL.apk"
