@@ -418,6 +418,10 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         env:
           ANDROID_I_WANT_MY_TCG: "yes"
+          GH_TOKEN: ${{ github.token }}
+          OLD_APK_DIR: /tmp/good-and-evil-old-release
+          OLD_APK: /tmp/good-and-evil-old-release/GOOD_AND_EVIL.apk
+          BUILD_TOOLS: /usr/local/lib/android/sdk/build-tools/35.0.0
         with:
           api-level: 35
           target: default
