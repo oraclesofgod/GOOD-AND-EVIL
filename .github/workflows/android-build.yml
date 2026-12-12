@@ -436,11 +436,25 @@ jobs:
             OLD_APK_DIR="/tmp/good-and-evil-old-release"
             OLD_APK="$OLD_APK_DIR/GOOD_AND_EVIL.apk"
             mkdir -p "$OLD_APK_DIR"
-            gh release download android-apk-v0.1.10-build-264 --repo "$GITHUB_REPOSITORY" --pattern "GOOD_AND_EVIL.apk" --pattern "GOOD_AND_EVIL.apk.sha256" --dir "$OLD_APK_DIR"
+            # Download the exact public release asset directly. The gh release
+            # download path returned bytes that did not match GitHub's published
+            # asset digest, so record the transfer details before validating it.
+            OLD_APK_URL="https://github.com/$GITHUB_REPOSITORY/releases/download/android-apk-v0.1.10-build-264/GOOD_AND_EVIL.apk"
+            curl --fail --location --retry 5 --retry-all-errors --retry-delay 5 \
+              --output "$OLD_APK" "$OLD_APK_URL"
             test -s "$OLD_APK"
-            test -s "$OLD_APK.sha256"
+            echo "Legacy APK downloaded bytes: $(stat -c%s "$OLD_APK")"
+            echo "Legacy APK file type: $(file -b "$OLD_APK")"
             OLD_SHA="$(sha256sum "$OLD_APK" | awk '{print $1}')"
-            test "$OLD_SHA" = "74d3a1cc1f5a40d59566b8e0cd1f1d5224b31a856e979525de8c584cc0765d2b"
+            echo "Legacy APK downloaded SHA-256: $OLD_SHA"
+            if [ "$(stat -c%s "$OLD_APK")" -ne 658107427 ]; then
+              echo "::error::Legacy APK size differs from the published 658107427-byte release asset."
+              exit 1
+            fi
+            if [ "$OLD_SHA" != "74d3a1cc1f5a40d59566b8e0cd1f1d5224b31a856e979525de8c584cc0765d2b" ]; then
+              echo "::error::Legacy APK bytes do not match GitHub's published release digest."
+              exit 1
+            fi
             "$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$OLD_APK" > /tmp/old-apk-signing.txt 2>&1
             "$BUILD_TOOLS/aapt" dump badging "$OLD_APK" > /tmp/old-apk-badging.txt
             grep -q "package: name='com.elohims.goodandevil'" /tmp/old-apk-badging.txt
