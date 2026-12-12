@@ -553,6 +553,10 @@ jobs:
 
       - name: Install and launch on Android 10 emulator
         uses: reactivecircus/android-emulator-runner@v2
+        env:
+          # GitHub's Linux runner has no KVM acceleration. Explicitly opt in
+          # to the emulator's supported TCG software CPU mode.
+          ANDROID_I_WANT_MY_TCG: "yes"
         with:
           api-level: 29
           target: default
