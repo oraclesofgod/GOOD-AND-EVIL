@@ -575,10 +575,8 @@ jobs:
             sleep 25
             adb shell pidof com.elohims.goodandevil
             adb shell dumpsys activity activities | grep -F 'com.elohims.goodandevil'
-            if adb logcat -d -t 4000 | grep -E 'FATAL EXCEPTION|Process: com.elohims.goodandevil.*has died'; then
-              echo "::error::The game process crashed during emulator launch."
-              exit 1
-            fi
+            CRASH_LOG="$(adb logcat -d -t 4000 | grep -E 'FATAL EXCEPTION|Process: com.elohims.goodandevil.*has died' || true)"
+            if [ -n "$CRASH_LOG" ]; then echo "::error::The game process crashed during emulator launch."; printf '%s\\n' "$CRASH_LOG"; exit 1; fi
             echo "PASS: Android 10 emulator installed and launched GOOD AND EVIL."
 
 # Rebuild the installable APK after the lossless first-district asset commit.
