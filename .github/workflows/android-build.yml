@@ -429,11 +429,12 @@ jobs:
             set -eu
             adb wait-for-device
             BUILD_TOOLS="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
-            OLD_APK="/tmp/good-and-evil-0.1.10.apk"
-            OLD_SHA_URL="https://github.com/oraclesofgod/GOOD-AND-EVIL/releases/download/android-apk-v0.1.10-build-264/GOOD_AND_EVIL.apk.sha256"
-            OLD_APK_URL="https://github.com/oraclesofgod/GOOD-AND-EVIL/releases/download/android-apk-v0.1.10-build-264/GOOD_AND_EVIL.apk"
-            curl --fail --location --retry 4 "$OLD_SHA_URL" -o "$OLD_APK.sha256"
-            curl --fail --location --retry 4 "$OLD_APK_URL" -o "$OLD_APK"
+            OLD_APK_DIR="/tmp/good-and-evil-old-release"
+            OLD_APK="$OLD_APK_DIR/GOOD_AND_EVIL.apk"
+            mkdir -p "$OLD_APK_DIR"
+            gh release download android-apk-v0.1.10-build-264 --repo "$GITHUB_REPOSITORY" --pattern "GOOD_AND_EVIL.apk" --pattern "GOOD_AND_EVIL.apk.sha256" --dir "$OLD_APK_DIR"
+            test -s "$OLD_APK"
+            test -s "$OLD_APK.sha256"
             OLD_SHA="$(awk '{print $1}' "$OLD_APK.sha256")"
             echo "$OLD_SHA  $OLD_APK" | sha256sum --check --status
             "$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$OLD_APK" > /tmp/old-apk-signing.txt 2>&1
