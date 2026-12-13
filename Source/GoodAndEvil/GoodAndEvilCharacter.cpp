@@ -16,7 +16,7 @@
 namespace {
 constexpr float TouchMoveRadius=110.0f, TouchLookSensitivity=0.12f, TouchDeadZone=12.0f, InteractionTraceDistance=300.0f;
 UInputAction* MakeAxis(UObject* Outer,const FName Name){UInputAction* A=NewObject<UInputAction>(Outer,Name);A->ValueType=EInputActionValueType::Axis1D;return A;}
-void MapNegated(UInputMappingContext* C,UInputAction* A,const FKey K){FEnhancedActionKeyMapping& M=C->MapKey(A,K);M.Modifiers.Add(NewObject<UInputModifierNegate>(C));}
+void MapNegated(UInputMappingContext* C,UInputAction* A,const FKey K){FEnhancedActionKeyMapping& M=C->MapKey(A,K);UInputModifierNegate* N=NewObject<UInputModifierNegate>(C);N->bX=true;N->bY=false;N->bZ=false;M.Modifiers.Add(N);}
 }
 AGoodAndEvilCharacter::AGoodAndEvilCharacter(){
  PrimaryActorTick.bCanEverTick=true; GetCapsuleComponent()->InitCapsuleSize(42.0f,96.0f);
