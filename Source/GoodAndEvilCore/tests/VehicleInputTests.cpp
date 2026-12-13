@@ -1,5 +1,6 @@
 #include "GoodAndEvil/VehicleInput.h"
 #include "GoodAndEvil/ControllerMappingProfile.h"
+#include "GoodAndEvil/VehicleSession.h"
 
 #include <cmath>
 #include <cstdlib>
@@ -79,6 +80,47 @@ int main() {
     malformed[10] = 0;
     CHECK(!restored.Deserialize(malformed.data(), malformed.size()));
     CHECK(restored.Bindings().size() == preserved);
+
+    // Vehicle possession lifecycle: inputs are disabled until a control seat
+    // is fully occupied, and are neutralised during transitions and suspension.
+    VehicleSession session;
+    CHECK(session.Phase() == VehicleSessionPhase::OnFoot);
+    CHECK(!session.CanDrive());
+    CHECK(session.BeginEntry(VehicleKind::Road, VehicleSeatRole::Passenger) == VehicleTransitionResult::InvalidSeat);
+    CHECK(session.BeginEntry(VehicleKind::Road, VehicleSeatRole::Driver) == VehicleTransitionResult::Accepted);
+    CHECK(session.Phase() == VehicleSessionPhase::Entering);
+    CHECK(!session.CanDrive());
+    CHECK(session.CompleteEntry() == VehicleTransitionResult::Accepted);
+    CHECK(session.CanDrive());
+    session.MutableInput().steer = 0.7f;
+    session.MutableInput().throttle = 0.8f;
+    auto effective = session.EffectiveInput();
+    CHECK(NEAR(effective.steer, 0.7f) && NEAR(effective.throttle, 0.8f));
+    CHECK(session.BeginExit() == VehicleTransitionResult::Accepted);
+    CHECK(!session.CanDrive());
+    effective = session.EffectiveInput();
+    CHECK(NEAR(effective.steer, 0.0f) && NEAR(effective.throttle, 0.0f));
+    CHECK(session.CompleteExit() == VehicleTransitionResult::Accepted);
+    CHECK(session.Phase() == VehicleSessionPhase::OnFoot);
+
+    CHECK(session.BeginEntry(VehicleKind::Aircraft, VehicleSeatRole::PassengerAircraft) == VehicleTransitionResult::Accepted);
+    CHECK(session.CompleteEntry() == VehicleTransitionResult::Accepted);
+    CHECK(!session.CanDrive());
+    session.MutableInput().pitch = 1.0f;
+    CHECK(NEAR(session.EffectiveInput().pitch, 0.0f));
+    CHECK(session.BeginExit() == VehicleTransitionResult::Accepted);
+    session.CancelAndNeutralize();
+    CHECK(session.Phase() == VehicleSessionPhase::Occupying);
+    CHECK(!session.CanDrive());
+    CHECK(NEAR(session.Input().pitch, 0.0f));
+
+    CHECK(session.BeginExit() == VehicleTransitionResult::Accepted);
+    CHECK(session.CompleteExit() == VehicleTransitionResult::Accepted);
+    CHECK(session.BeginEntry(VehicleKind::Aircraft, VehicleSeatRole::Pilot) == VehicleTransitionResult::Accepted);
+    CHECK(session.CompleteEntry() == VehicleTransitionResult::Accepted);
+    CHECK(session.CanDrive());
+    session.MutableInput().roll = -0.6f;
+    CHECK(NEAR(session.EffectiveInput().roll, -0.6f));
 
     profile.Reset();
     CHECK(profile.Bindings().empty());
