@@ -478,7 +478,7 @@ jobs:
           make_latest: false
 
       - name: Publish unified in-game update manifest
-        if: ${{ !contains(github.event.head_commit.message, '[LANDING_ONLY]') && ((github.event_name == 'workflow_dispatch' && inputs.publish_release == true) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[PUBLISH_ANDROID]'))) }}
+        if: ${{ !contains(github.event.head_commit.message, '[LANDING_ONLY]') && contains(github.event.head_commit.message, '[PUBLISH_MANIFEST]') && ((github.event_name == 'workflow_dispatch' && inputs.publish_release == true) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[PUBLISH_ANDROID]'))) }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
