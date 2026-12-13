@@ -20,6 +20,7 @@
 #include "GoodAndEvilWorldInteractable.h"
 #include "GoodAndEvilUserSettings.h"
 #include "GoodAndEvilInputSettingsWidget.h"
+#include "GoodAndEvilTouchHUDWidget.h"
 #include "Blueprint/UserWidget.h"
 #include "UObject/UObjectGlobals.h"
 
@@ -54,21 +55,6 @@ void MapWithDeadZone(UInputMappingContext* Context, UInputAction* Action,
     Mapping.Modifiers.Add(DeadZone);
 }
 
-FTouchInputControl MakeTouchButton(const FTouchInputControl& TextureSource,
-                                   const FKey Key, const FVector2D Center,
-                                   const FVector2D Size, const float Scale) {
-    FTouchInputControl Button;
-    Button.MainInputKey = Key;
-    Button.bTreatAsButton = true;
-    Button.Center = Center;
-    Button.InteractionSize = Size * Scale;
-    Button.VisualSize = Size * Scale;
-    Button.ThumbSize = Size * (0.72f * Scale);
-    Button.InputScale = FVector2D(1.0f, 1.0f);
-    Button.Image1 = TextureSource.Image1;
-    Button.Image2 = TextureSource.Image2;
-    return Button;
-}
 }
 
 AGoodAndEvilCharacter::AGoodAndEvilCharacter() {
@@ -194,14 +180,34 @@ void AGoodAndEvilCharacter::ActivatePlayerTouchInterface() {
     }
 
     const UGoodAndEvilUserSettings* Preferences = UGoodAndEvilUserSettings::Get();
+#if PLATFORM_ANDROID || PLATFORM_IOS
+    if (!TouchHUDWidget) {
+        TouchHUDWidget = CreateWidget<UGoodAndEvilTouchHUDWidget>(
+            PlayerController, UGoodAndEvilTouchHUDWidget::StaticClass());
+        if (TouchHUDWidget) {
+            TouchHUDWidget->AddToPlayerScreen(40);
+        }
+    }
+#endif
+
     const bool bEnabled = Preferences
         ? Preferences->GetTouchControlsEnabled()
         : bTouchControlsEnabled;
     if (bTouchControlsSuspended) {
         DeactivatePlayerTouchInterface();
+        if (TouchHUDWidget) TouchHUDWidget->SetVisibility(ESlateVisibility::Collapsed);
         return;
     }
     if (!bEnabled) {
+#if PLATFORM_ANDROID || PLATFORM_IOS
+        if (TouchHUDWidget) {
+            TouchHUDWidget->SetVisibility(ESlateVisibility::Visible);
+            TouchHUDWidget->ApplyLayout(
+                Preferences && Preferences->GetLeftHandedLayout(),
+                Preferences ? Preferences->GetTouchControlScale() : 1.0f,
+                false);
+        }
+#endif
         DeactivatePlayerTouchInterface();
         return;
     }
@@ -253,11 +259,19 @@ void AGoodAndEvilCharacter::ActivatePlayerTouchInterface() {
         ApplyTouchInterfaceLayout();
         PlayerController->ActivateTouchInterface(RuntimeTouchInterface);
     }
-
+#if PLATFORM_ANDROID || PLATFORM_IOS
+    if (TouchHUDWidget) {
+        TouchHUDWidget->SetVisibility(ESlateVisibility::Visible);
+        TouchHUDWidget->ApplyLayout(
+            Preferences && Preferences->GetLeftHandedLayout(),
+            Preferences ? Preferences->GetTouchControlScale() : 1.0f,
+            true);
+    }
+#endif
 }
 
 void AGoodAndEvilCharacter::ApplyTouchInterfaceLayout() {
-    if (!RuntimeTouchInterface || RuntimeTouchInterface->Controls.Num() < 5) {
+    if (!RuntimeTouchInterface || RuntimeTouchInterface->Controls.Num() < 2) {
         return;
     }
 
@@ -309,26 +323,14 @@ void AGoodAndEvilCharacter::ApplyTouchInterfaceLayout() {
     CameraStick.InteractionSize = FVector2D(0.28f, 0.28f) * Scale;
     CameraStick.ThumbSize = FVector2D(0.10f, 0.10f) * Scale;
 
-    const float ActionSide = LeftInset + SafeWidth * (bLeftHanded ? 0.18f : 0.82f);
-    const float SecondarySide = LeftInset + SafeWidth * (bLeftHanded ? 0.08f : 0.92f);
-    const float ActionY = TopInset + SafeHeight * 0.30f;
-    const float SecondaryY = TopInset + SafeHeight * 0.46f;
-    RuntimeTouchInterface->Controls[2].Center = FVector2D(ActionSide, ActionY);
-    RuntimeTouchInterface->Controls[3].Center = FVector2D(SecondarySide, SecondaryY);
-    RuntimeTouchInterface->Controls[4].Center = FVector2D(0.50f, TopInset + SafeHeight * 0.13f);
-    for (int32 Index = 2; Index < 5; ++Index) {
-        FTouchInputControl& Button = RuntimeTouchInterface->Controls[Index];
-        const float BaseSize = Index == 4 ? 0.052f : 0.070f;
-        Button.VisualSize = FVector2D(BaseSize, BaseSize) * Scale;
-        Button.InteractionSize = FVector2D(BaseSize * 1.20f, BaseSize * 1.20f) * Scale;
-        Button.ThumbSize = FVector2D(BaseSize * 0.72f, BaseSize * 0.72f) * Scale;
-    }
+
 }
 
 void AGoodAndEvilCharacter::SetTouchControlsSuspended(const bool bSuspended) {
     bTouchControlsSuspended = bSuspended;
     if (bSuspended) {
         DeactivatePlayerTouchInterface();
+        if (TouchHUDWidget) TouchHUDWidget->SetVisibility(ESlateVisibility::Collapsed);
     } else {
         RefreshTouchControls();
     }
@@ -356,9 +358,15 @@ void AGoodAndEvilCharacter::RefreshTouchControls() {
     if (APlayerController* PlayerController = Cast<APlayerController>(Controller)) {
 #if PLATFORM_ANDROID || PLATFORM_IOS
         PlayerController->ActivateTouchInterface(RuntimeTouchInterface);
+        if (TouchHUDWidget) {
+            TouchHUDWidget->SetVisibility(ESlateVisibility::Visible);
+            TouchHUDWidget->ApplyLayout(
+                Preferences && Preferences->GetLeftHandedLayout(),
+                Preferences ? Preferences->GetTouchControlScale() : 1.0f,
+                true);
+        }
 #endif
     }
-}
 
 void AGoodAndEvilCharacter::DeactivatePlayerTouchInterface() {
     if (APlayerController* PlayerController = Cast<APlayerController>(Controller)) {
@@ -510,6 +518,18 @@ void AGoodAndEvilCharacter::HandleToggleSettings() {
     if (InputSettingsWidget) {
         InputSettingsWidget->ToggleSettings();
     }
+}
+
+void AGoodAndEvilCharacter::RequestJumpFromTouch() {
+    Jump();
+}
+
+void AGoodAndEvilCharacter::RequestInteractFromTouch() {
+    HandleInteract();
+}
+
+void AGoodAndEvilCharacter::RequestSettingsFromTouch() {
+    HandleToggleSettings();
 }
 
 void AGoodAndEvilCharacter::HandleInteract() {
