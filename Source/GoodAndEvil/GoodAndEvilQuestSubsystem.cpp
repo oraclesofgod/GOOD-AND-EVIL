@@ -110,7 +110,7 @@ bool UGoodAndEvilQuestSubsystem::CompleteObjective(
     }
     else
     {
-        OnQuestStarted.Broadcast(Quest);
+        OnQuestUpdated.Broadcast(Quest);
         SaveProgress();
     }
 
