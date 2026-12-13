@@ -58,12 +58,13 @@ int main() {
     const auto wrong_vehicle = EvaluateRoadVehicleControl(car_input, 0.0f);
     CHECK(NEAR(wrong_vehicle.throttle, 0.0f) && NEAR(wrong_vehicle.steering, 0.0f));
 
+    car_input.kind = VehicleKind::Road;
     RoadVehicleControlTuning safe_tuning;
     safe_tuning.low_speed_steering_scale = NAN;
     safe_tuning.high_speed_steering_scale = 3.0f;
     safe_tuning.speed_for_high_speed_scale_kmh = 0.0f;
     const auto safe_output = EvaluateRoadVehicleControl(car_input, NAN, safe_tuning);
-    CHECK(NEAR(safe_output.steering, 0.0f));
+    CHECK(NEAR(safe_output.steering, 1.0f));
 
     ControllerMappingProfile profile;
     CHECK(profile.Set(InputDeviceFamily::Gamepad, VehicleAction::Throttle, "RT") == BindingResult::Added);
