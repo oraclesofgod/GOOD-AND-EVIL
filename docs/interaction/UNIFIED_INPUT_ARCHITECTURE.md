@@ -65,7 +65,7 @@ The existing `DefaultInput.ini` legacy mappings are a temporary compatibility ba
 
 **Phase B — Shared character actions**
 - Current native handlers route keyboard/gamepad and touch movement/look into shared character functions.
-- Jump and interaction are shared actions across keyboard/controller; touch interaction currently uses a right-side short tap.
+- Jump and interaction are shared character actions across keyboard, controller and the styled UMG touch HUD; settings opens through the same device-aware menu action.
 - A reusable Blueprintable interaction actor base and interface exist, but no test-world actor has been placed.
 
 **Phase C — Touch adapter**
@@ -87,7 +87,7 @@ The existing `DefaultInput.ini` legacy mappings are a temporary compatibility ba
 **Phase E — Settings and glyphs**
 - The live Enhanced Input mapping applies axial dead zones to the four gamepad stick axes (0.16 movement, 0.12 look).
 - Touch camera sensitivity, movement dead zone, control size, handedness, inversion and touch enablement are exposed through persisted user settings; the legacy tap distance/duration fields remain clamped character tuning properties.
-- A portable `InputTuning` helper provides radial dead zones, independent look sensitivities and vertical inversion with bounded values; it has automated tests but is not yet the persisted player-settings implementation.
+- A portable `InputTuning` helper separately provides radial dead zones, independent look sensitivities and vertical inversion with bounded values; it has automated tests, while runtime player preferences are persisted by `UGoodAndEvilUserSettings`.
 - Persisted touch preferences and a runtime settings panel now cover handedness, touch enablement, size, sensitivity, dead zone and vertical inversion. Full keyboard/gamepad remapping profiles and device glyph selection remain outstanding.
 - Display reliable device glyphs; fall back to neutral generic prompts when identity or OS remapping is unknown.
 - Do not ship a glyph that contradicts an OS-level custom mapping.
@@ -130,7 +130,7 @@ Implemented in source, pending Unreal verification:
 - Enhanced Input module dependency and default EnhancedPlayerInput / EnhancedInputComponent classes.
 - Transient runtime Input Actions and an on-foot Mapping Context for keyboard, mouse and gamepad movement, camera, jump and interaction.
 - Shared character movement/look handlers used by Enhanced Input callbacks and the touch adapter.
-- Independent left/right touch tracking; right-side short tap requests contextual interaction.
+- Android/iOS native dual-stick adapter plus safe-zone UMG Jump/Use/Settings action HUD; buttons dispatch shared character semantic entry points.
 - A 300 cm visibility trace checks `UGoodAndEvilWorldInteractable` eligibility before dispatching interaction.
 - `AGoodAndEvilInteractableActor` provides a Blueprintable base with a configurable interaction range and a `ReceiveInteraction` event.
 - Portable gesture recogniser and semantic analogue-intent helpers with automated tests.
