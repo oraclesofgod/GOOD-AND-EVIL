@@ -1,6 +1,7 @@
 #include "GoodAndEvil/VehicleInput.h"
 #include "GoodAndEvil/RoadVehicleControl.h"
 #include "GoodAndEvil/TwoWheelVehicleControl.h"
+#include "GoodAndEvil/AircraftControl.h"
 #include "GoodAndEvil/ControllerMappingProfile.h"
 #include "GoodAndEvil/VehicleSession.h"
 
@@ -98,6 +99,30 @@ int main() {
     bounded_two_wheel.max_assist_lean = NAN;
     const auto bounded_assist = EvaluateMotorcycleControl(motorcycle_input, NAN, bounded_two_wheel);
     CHECK(std::fabs(bounded_assist.assisted_lean) <= 0.25f);
+
+    // Aircraft axes stay distinct, bounded and isolated to aircraft sessions.
+    VehicleInput aircraft_input;
+    aircraft_input.kind = VehicleKind::Aircraft;
+    aircraft_input.pitch = 0.8f;
+    aircraft_input.roll = -0.6f;
+    aircraft_input.yaw = 0.5f;
+    aircraft_input.throttle = 0.7f;
+    aircraft_input.brake = 0.1f;
+    const auto aircraft_control = EvaluateAircraftControl(aircraft_input);
+    CHECK(NEAR(aircraft_control.pitch, 0.77f));
+    CHECK(NEAR(aircraft_control.roll, -0.5775f));
+    CHECK(NEAR(aircraft_control.yaw, 0.325f));
+    CHECK(NEAR(aircraft_control.throttle, 0.7f));
+    CHECK(NEAR(aircraft_control.brake, 0.1f));
+    const auto wrong_aircraft_kind = EvaluateAircraftControl(car_input);
+    CHECK(NEAR(wrong_aircraft_kind.throttle, 0.0f));
+    AircraftControlTuning flight_tuning;
+    flight_tuning.pitch_sensitivity = NAN;
+    flight_tuning.roll_sensitivity = 8.0f;
+    flight_tuning.stability_assist = 8.0f;
+    const auto bounded_flight = EvaluateAircraftControl(aircraft_input, flight_tuning);
+    CHECK(std::isfinite(bounded_flight.pitch));
+    CHECK(std::fabs(bounded_flight.roll) <= 0.6f);
 
     ControllerMappingProfile profile;
     CHECK(profile.Set(InputDeviceFamily::Gamepad, VehicleAction::Throttle, "RT") == BindingResult::Added);
