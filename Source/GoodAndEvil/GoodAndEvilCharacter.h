@@ -41,6 +41,8 @@ public:
     void RequestInteractFromTouch();
     UFUNCTION(BlueprintCallable, Category="Input|Touch")
     void RequestSettingsFromTouch();
+    UFUNCTION(BlueprintCallable, Category="Input|Lifecycle")
+    void CancelTransientInput();
 
     UPROPERTY(BlueprintReadOnly, Category="Input")
     EGoodAndEvilInputFamily ActiveInputFamily = EGoodAndEvilInputFamily::Unknown;
