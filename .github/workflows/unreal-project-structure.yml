@@ -59,6 +59,10 @@ jobs:
               "Source/GoodAndEvil/GoodAndEvilGameMode.cpp",
               "Source/GoodAndEvil/GoodAndEvilGameInstance.h",
               "Source/GoodAndEvil/GoodAndEvilGameInstance.cpp",
+              "Source/GoodAndEvil/GoodAndEvilUserSettings.h",
+              "Source/GoodAndEvil/GoodAndEvilUserSettings.cpp",
+              "Source/GoodAndEvil/GoodAndEvilInputSettingsWidget.h",
+              "Source/GoodAndEvil/GoodAndEvilInputSettingsWidget.cpp",
               "Config/DefaultGame.ini",
               "Config/DefaultEngine.ini",
               "Config/DefaultInput.ini",
@@ -73,9 +77,16 @@ jobs:
           expected_mode = "/Script/GoodAndEvil.GoodAndEvilGameMode"
           assert f"GlobalDefaultGameMode={expected_mode}" in engine_config, "Native game mode is not configured as the project default"
           assert "GameInstanceClass=/Script/GoodAndEvil.GoodAndEvilGameInstance" in engine_config, "Input lifecycle game instance is not configured"
+          assert "GameUserSettingsClassName=/Script/GoodAndEvil.GoodAndEvilUserSettings" in engine_config, "Persistent input settings class is not configured"
           assert "bAllowControllers=True" in engine_config, "Android controller input is not enabled"
           input_config = (root / "Config/DefaultInput.ini").read_text()
           assert "DefaultTouchInterface=/Engine/MobileResources/HUD/DefaultVirtualJoysticks.DefaultVirtualJoysticks" in input_config, "Mobile virtual joystick interface is not configured"
+          settings_cpp = (root / "Source/GoodAndEvil/GoodAndEvilUserSettings.cpp").read_text()
+          settings_widget_cpp = (root / "Source/GoodAndEvil/GoodAndEvilInputSettingsWidget.cpp").read_text()
+          for setting_contract in ("SetLeftHandedLayout", "SetTouchControlScale", "SetTouchCameraSensitivity", "SetTouchMovementDeadZone", "SetInvertTouchLookY", "SaveInputPreferences"):
+              assert setting_contract in settings_cpp, f"Persistent input setting is missing: {setting_contract}"
+          for widget_contract in ("USafeZone", "OnLeftHandedChanged", "OnScaleChanged", "OnSensitivityChanged", "OnDeadZoneChanged", "ToggleSettings"):
+              assert widget_contract in settings_widget_cpp, f"Input settings UI is missing: {widget_contract}"
           lifecycle_source = (root / "Source/GoodAndEvil/GoodAndEvilGameInstance.cpp").read_text()
           for lifecycle_contract in ("HandleInputDeviceConnectionChange", "EInputDeviceConnectionState::Disconnected", "ApplicationWillDeactivateDelegate", "ApplicationWillEnterBackgroundDelegate", "NeutralizeLocalInput", "FlushPressedKeys", "ConsumeMovementInputVector", "StopJumping"):
               assert lifecycle_contract in lifecycle_source, f"Controller disconnect handling is missing: {lifecycle_contract}"
@@ -87,7 +98,7 @@ jobs:
           assert "virtual void Tick(float DeltaSeconds) override;" in character_header, "Touch input polling tick is missing"
           assert "BindTouch(IE_Pressed" in character_cpp and "BindTouch(IE_Released" in character_cpp, "Touch begin/end bindings are missing"
           assert "TouchStarted" in character_cpp and "TouchEnded" in character_cpp, "Touch gesture adapter is missing"
-          for source_contract in ("UEnhancedInputComponent", "MapKey", "ApplyMovementIntent", "ApplyLookIntent", "HandleInteract", "Execute_Interact", "Execute_CanInteract", "UInputDeviceSubsystem", "GetMostRecentlyUsedHardwareDevice", "OnActiveInputFamilyChanged", "UInputModifierDeadZone", "TouchSwipeJumpDistance", "ActivateTouchInterface", "MakeTouchButton", "TouchGestureStartedAtSeconds", "GetViewportSize"):
+          for source_contract in ("UEnhancedInputComponent", "MapKey", "ApplyMovementIntent", "ApplyLookIntent", "HandleInteract", "Execute_Interact", "Execute_CanInteract", "UInputDeviceSubsystem", "GetMostRecentlyUsedHardwareDevice", "OnActiveInputFamilyChanged", "UInputModifierDeadZone", "TouchSwipeJumpDistance", "ActivateTouchInterface", "MakeTouchButton", "TouchGestureStartedAtSeconds", "GetViewportSize", "RebuildDisplayMetrics", "RefreshTouchControls", "HandleToggleSettings", "SettingsAction"):
               assert source_contract in character_cpp, f"Missing unified input/interaction implementation: {source_contract}"
           assert "UFUNCTION(BlueprintNativeEvent" in (root / "Source/GoodAndEvil/GoodAndEvilWorldInteractable.h").read_text(), "Blueprint world-interaction interface is missing"
           interactable_base = (root / "Source/GoodAndEvil/GoodAndEvilInteractableActor.cpp").read_text()
