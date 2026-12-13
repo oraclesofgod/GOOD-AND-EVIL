@@ -80,7 +80,7 @@ void AGoodAndEvilCharacter::HandleJumpCompleted(){StopJumping();}
 void AGoodAndEvilCharacter::HandleInteract(){
  if(!FollowCamera)return;const FVector Start=FollowCamera->GetComponentLocation(),End=Start+FollowCamera->GetForwardVector()*InteractionTraceDistance;FHitResult Hit;
  FCollisionQueryParams Params(SCENE_QUERY_STAT(PlayerInteraction),false,this);Params.AddIgnoredActor(this);
- if(GetWorld()->LineTraceSingleByChannel(Hit,Start,End,ECC_Visibility,Params)){AActor* Target=Hit.GetActor();if(IsValid(Target)&&Target->GetClass()->ImplementsInterface(UGoodAndEvilWorldInteractable::StaticClass()))IGoodAndEvilWorldInteractable::Execute_Interact(Target,this);}
+ if(GetWorld()->LineTraceSingleByChannel(Hit,Start,End,ECC_Visibility,Params)){AActor* Target=Hit.GetActor();if(IsValid(Target)&&Target->GetClass()->ImplementsInterface(UGoodAndEvilWorldInteractable::StaticClass())&&IGoodAndEvilWorldInteractable::Execute_CanInteract(Target,this))IGoodAndEvilWorldInteractable::Execute_Interact(Target,this);}
 }
 void AGoodAndEvilCharacter::TouchStarted(ETouchIndex::Type Finger,FVector Location){
  APlayerController* PC=Cast<APlayerController>(Controller);if(!PC)return;int32 W=0,H=0;PC->GetViewportSize(W,H);if(W<=0||H<=0)return;const FVector2D P(Location.X,Location.Y);
