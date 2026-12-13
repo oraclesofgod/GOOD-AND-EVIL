@@ -210,7 +210,7 @@ void AGoodAndEvilCharacter::ActivatePlayerTouchInterface() {
             TouchHUDWidget->SetVisibility(ESlateVisibility::Visible);
             TouchHUDWidget->ApplyLayout(
                 Preferences && Preferences->GetLeftHandedLayout(),
-                Preferences ? Preferences->GetTouchControlScale() : 1.0f,
+                GetResponsiveTouchScale(Preferences ? Preferences->GetTouchControlScale() : 1.0f),
                 false);
         }
 #endif
@@ -255,7 +255,7 @@ void AGoodAndEvilCharacter::ActivatePlayerTouchInterface() {
         TouchHUDWidget->SetVisibility(ESlateVisibility::Visible);
         TouchHUDWidget->ApplyLayout(
             Preferences && Preferences->GetLeftHandedLayout(),
-            Preferences ? Preferences->GetTouchControlScale() : 1.0f,
+            GetResponsiveTouchScale(Preferences ? Preferences->GetTouchControlScale() : 1.0f),
             true);
     }
 #endif
@@ -269,14 +269,7 @@ void AGoodAndEvilCharacter::ApplyTouchInterfaceLayout() {
     const UGoodAndEvilUserSettings* Preferences = UGoodAndEvilUserSettings::Get();
     const bool bLeftHanded = Preferences && Preferences->GetLeftHandedLayout();
     const float UserScale = Preferences ? Preferences->GetTouchControlScale() : 1.0f;
-    FVector2D ViewportSize(0.0f, 0.0f);
-    if (GEngine && GEngine->GameViewport) {
-        GEngine->GameViewport->GetViewportSize(ViewportSize);
-    }
-    const float ResponsiveScale = ViewportSize.Y > 0.0f
-        ? FMath::Clamp(ViewportSize.Y / 900.0f, 0.80f, 1.20f)
-        : 1.0f;
-    const float Scale = UserScale * ResponsiveScale;
+    const float Scale = GetResponsiveTouchScale(UserScale);
 
     // Read platform safe-area padding and keep touch affordances inside it.
     // Conservative normalized margins remain as a fallback when the platform
@@ -315,6 +308,17 @@ void AGoodAndEvilCharacter::ApplyTouchInterfaceLayout() {
     CameraStick.ThumbSize = FVector2D(0.10f, 0.10f) * Scale;
 
 
+}
+
+float AGoodAndEvilCharacter::GetResponsiveTouchScale(const float UserScale) const {
+    FVector2D ViewportSize(0.0f, 0.0f);
+    if (GEngine && GEngine->GameViewport) {
+        GEngine->GameViewport->GetViewportSize(ViewportSize);
+    }
+    const float ResponsiveScale = ViewportSize.Y > 0.0f
+        ? FMath::Clamp(ViewportSize.Y / 900.0f, 0.80f, 1.20f)
+        : 1.0f;
+    return FMath::Clamp(UserScale, 0.75f, 1.35f) * ResponsiveScale;
 }
 
 void AGoodAndEvilCharacter::SetTouchControlsSuspended(const bool bSuspended) {
