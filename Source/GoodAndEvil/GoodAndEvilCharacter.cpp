@@ -393,6 +393,20 @@ void AGoodAndEvilCharacter::EndPlay(const EEndPlayReason::Type EndPlayReason) {
 
 void AGoodAndEvilCharacter::Tick(const float DeltaSeconds) {
     Super::Tick(DeltaSeconds);
+
+    // Emit a single hold-start event after the finger remains within the
+    // configured drift radius. Gameplay meaning remains Blueprint-owned.
+    if (bTouchGestureActive && !bTouchGestureHolding && !bTouchGestureDragging) {
+        const float Elapsed = GetWorld()
+            ? GetWorld()->GetTimeSeconds() - TouchGestureStartedAtSeconds
+            : 0.0f;
+        if (Elapsed >= 0.42f && FVector2D::Distance(TouchGestureStart, TouchGestureLast) <= 18.0f) {
+            bTouchGestureHolding = true;
+            OnTouchGestureRecognized(EGoodAndEvilTouchGesture::HoldStarted,
+                                     TouchGestureStart, TouchGestureLast, Elapsed);
+        }
+    }
+
     DeviceFamilyPollAccumulator += DeltaSeconds;
     if (DeviceFamilyPollAccumulator >= DeviceFamilyPollInterval) {
         DeviceFamilyPollAccumulator = 0.0f;
@@ -454,6 +468,7 @@ void AGoodAndEvilCharacter::SetupPlayerInputComponent(UInputComponent* Input) {
     }
 
     Input->BindTouch(IE_Pressed, this, &AGoodAndEvilCharacter::TouchStarted);
+    Input->BindTouch(IE_Repeat, this, &AGoodAndEvilCharacter::TouchMoved);
     Input->BindTouch(IE_Released, this, &AGoodAndEvilCharacter::TouchEnded);
 }
 
@@ -539,8 +554,15 @@ void AGoodAndEvilCharacter::RequestSettingsFromTouch() {
 
 void AGoodAndEvilCharacter::CancelTransientInput() {
     // Clear transient pointer/action state whenever focus or a device is lost.
+    if (bTouchGestureHolding) {
+        OnTouchGestureRecognized(EGoodAndEvilTouchGesture::Cancelled,
+                                 TouchGestureStart, TouchGestureLast, 0.0f);
+    }
     bTouchGestureActive = false;
+    bTouchGestureHolding = false;
+    bTouchGestureDragging = false;
     TouchGestureStart = FVector2D::ZeroVector;
+    TouchGestureLast = FVector2D::ZeroVector;
     TouchGestureStartedAtSeconds = 0.0f;
     StopJumping();
     ConsumeMovementInputVector();
@@ -587,9 +609,41 @@ void AGoodAndEvilCharacter::TouchStarted(ETouchIndex::Type Finger, FVector Locat
     }
 
     bTouchGestureActive = true;
+    bTouchGestureHolding = false;
+    bTouchGestureDragging = false;
     TouchGestureFinger = Finger;
     TouchGestureStart = Position;
+    TouchGestureLast = Position;
     TouchGestureStartedAtSeconds = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0f;
+}
+
+void AGoodAndEvilCharacter::TouchMoved(ETouchIndex::Type Finger, FVector Location) {
+    if (!bTouchGestureActive || Finger != TouchGestureFinger) {
+        return;
+    }
+
+    const FVector2D Position(Location.X, Location.Y);
+    const FVector2D Delta = Position - TouchGestureStart;
+    TouchGestureLast = Position;
+    const float Drift = Delta.Size();
+    const float Elapsed = GetWorld()
+        ? GetWorld()->GetTimeSeconds() - TouchGestureStartedAtSeconds
+        : 0.0f;
+
+    if (bTouchGestureHolding && Drift > 18.0f) {
+        bTouchGestureHolding = false;
+        OnTouchGestureRecognized(EGoodAndEvilTouchGesture::HoldEnded,
+                                 TouchGestureStart, Position, Elapsed);
+    }
+
+    if (!bTouchGestureDragging && !bTouchGestureHolding && Drift >= 10.0f) {
+        bTouchGestureDragging = true;
+        OnTouchGestureRecognized(EGoodAndEvilTouchGesture::DragStarted,
+                                 TouchGestureStart, Position, Elapsed);
+    } else if (bTouchGestureDragging) {
+        OnTouchGestureRecognized(EGoodAndEvilTouchGesture::DragUpdated,
+                                 TouchGestureStart, Position, Elapsed);
+    }
 }
 
 void AGoodAndEvilCharacter::TouchEnded(ETouchIndex::Type Finger, FVector Location) {
@@ -603,13 +657,39 @@ void AGoodAndEvilCharacter::TouchEnded(ETouchIndex::Type Finger, FVector Locatio
         ? GetWorld()->GetTimeSeconds() - TouchGestureStartedAtSeconds
         : 1.0f;
 
-    // A deliberate upward flick on the camera side is a quick jump gesture.
-    // The visible Jump button remains the precise/accessibility alternative.
-    if (Elapsed <= TouchGestureMaxDurationSeconds &&
-        Delta.Y <= -TouchSwipeJumpDistance &&
-        FMath::Abs(Delta.X) <= TouchSwipeJumpDistance * 0.8f) {
-        Jump();
+    if (bTouchGestureHolding) {
+        OnTouchGestureRecognized(EGoodAndEvilTouchGesture::HoldEnded,
+                                 TouchGestureStart, Released, Elapsed);
+    } else if (bTouchGestureDragging) {
+        if (Delta.Size() >= TouchSwipeJumpDistance &&
+            Elapsed <= TouchGestureMaxDurationSeconds) {
+            OnTouchGestureRecognized(EGoodAndEvilTouchGesture::Swipe,
+                                     TouchGestureStart, Released, Elapsed);
+            if (Delta.Y <= -TouchSwipeJumpDistance &&
+                FMath::Abs(Delta.X) <= TouchSwipeJumpDistance * 0.8f) {
+                Jump();
+            }
+        } else {
+            OnTouchGestureRecognized(EGoodAndEvilTouchGesture::DragEnded,
+                                     TouchGestureStart, Released, Elapsed);
+        }
+    } else if (Delta.Size() <= TouchTapMaxDistance && Elapsed <= 0.28f) {
+        OnTouchGestureRecognized(EGoodAndEvilTouchGesture::Tap,
+                                 TouchGestureStart, Released, Elapsed);
+        RequestInteractFromTouch();
+    } else if (Delta.Size() >= TouchSwipeJumpDistance &&
+               Elapsed <= TouchGestureMaxDurationSeconds) {
+        OnTouchGestureRecognized(EGoodAndEvilTouchGesture::Swipe,
+                                 TouchGestureStart, Released, Elapsed);
+        if (Delta.Y <= -TouchSwipeJumpDistance &&
+            FMath::Abs(Delta.X) <= TouchSwipeJumpDistance * 0.8f) {
+            Jump();
+        }
     }
 
     bTouchGestureActive = false;
+    bTouchGestureHolding = false;
+    bTouchGestureDragging = false;
+    TouchGestureStart = FVector2D::ZeroVector;
+    TouchGestureLast = FVector2D::ZeroVector;
 }
