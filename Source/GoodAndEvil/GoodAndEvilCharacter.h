@@ -13,6 +13,19 @@ class UGoodAndEvilTouchHUDWidget;
 struct FInputActionValue;
 
 UENUM(BlueprintType)
+enum class EGoodAndEvilTouchGesture : uint8
+{
+    Tap,
+    HoldStarted,
+    HoldEnded,
+    Swipe,
+    DragStarted,
+    DragUpdated,
+    DragEnded,
+    Cancelled
+};
+
+UENUM(BlueprintType)
 enum class EGoodAndEvilInputFamily : uint8
 {
     Unknown UMETA(DisplayName="Unknown"),
@@ -50,6 +63,10 @@ public:
     UFUNCTION(BlueprintImplementableEvent, Category="Input")
     void OnActiveInputFamilyChanged(EGoodAndEvilInputFamily NewFamily);
 
+    UFUNCTION(BlueprintImplementableEvent, Category="Input|Touch")
+    void OnTouchGestureRecognized(EGoodAndEvilTouchGesture Gesture, FVector2D Start,
+                                  FVector2D Current, float DurationSeconds);
+
 protected:
     virtual void SetupPlayerInputComponent(UInputComponent* PlayerInputComponent) override;
 
@@ -73,6 +90,7 @@ private:
     void HandleInteract();
     void HandleToggleSettings();
     void TouchStarted(ETouchIndex::Type FingerIndex, FVector Location);
+    void TouchMoved(ETouchIndex::Type FingerIndex, FVector Location);
     void TouchEnded(ETouchIndex::Type FingerIndex, FVector Location);
 
     UPROPERTY(VisibleAnywhere, Category="Camera")
@@ -102,9 +120,12 @@ private:
 
     float DeviceFamilyPollAccumulator = 0.0f;
     bool bTouchGestureActive = false;
+    bool bTouchGestureHolding = false;
+    bool bTouchGestureDragging = false;
     bool bTouchControlsSuspended = false;
     ETouchIndex::Type TouchGestureFinger = ETouchIndex::Touch1;
     FVector2D TouchGestureStart = FVector2D::ZeroVector;
+    FVector2D TouchGestureLast = FVector2D::ZeroVector;
     float TouchGestureStartedAtSeconds = 0.0f;
     bool bPlayerInputContextAdded = false;
 };
