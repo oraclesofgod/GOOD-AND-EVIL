@@ -12,7 +12,7 @@
 - Native third-person character with transient runtime Input Actions and an on-foot Mapping Context.
 - Keyboard/mouse and gamepad movement, camera, jump and interaction bindings routed through shared character handlers.
 - Touch movement/camera routed through those shared handlers; short right-side tap requests contextual interaction.
-- UGoodAndEvilWorldInteractable BlueprintNativeEvent interface and forward visibility-trace request.
+- UGoodAndEvilWorldInteractable eligibility/interaction interface, forward visibility-trace request, and Blueprintable range-checked interactable actor base.
 - Portable save, gesture and semantic input-intent libraries with independent CMake tests.
 
 ## Not yet included or verified
