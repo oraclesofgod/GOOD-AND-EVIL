@@ -133,10 +133,10 @@ jobs:
           for mapping_contract in ("DuplicateKey", "ReservedKey", "Reset", "Remove"):
               assert mapping_contract in mapping_profile, f"Controller mapping validation is missing: {mapping_contract}"
           vehicle_session = (root / "Source/GoodAndEvilCore/include/GoodAndEvil/VehicleSession.h").read_text()
-          for session_contract in ("BeginEntry", "CompleteEntry", "BeginExit", "CompleteExit", "CanDrive", "EffectiveInput", "CancelAndNeutralize"):
+          for session_contract in ("BeginEntry", "CompleteEntry", "BeginExit", "CompleteExit", "CanDrive", "EffectiveInput", "CancelAndNeutralize", "ForceExit"):
               assert session_contract in vehicle_session, f"Vehicle session lifecycle contract is missing: {session_contract}"
           vehicle_tests = (root / "Source/GoodAndEvilCore/tests/VehicleInputTests.cpp").read_text()
-          for session_test in ("VehicleSession session", "VehicleSeatRole::Passenger", "VehicleSeatRole::Pilot", "VehicleSessionPhase::Entering", "session.EffectiveInput()"):
+          for session_test in ("VehicleSession session", "VehicleSeatRole::Passenger", "VehicleSeatRole::Pilot", "session.ForceExit()", "VehicleSessionPhase::Entering", "session.EffectiveInput()"):
               assert session_test in vehicle_tests, f"Vehicle session lifecycle test is missing: {session_test}"
           vehicle_standard = (root / "docs/interaction/VEHICLE_INPUT_STANDARD.md").read_text()
           for vehicle_type in ("Motorcycle", "Bicycle", "Aircraft", "Watercraft", "Android", "Windows"):
