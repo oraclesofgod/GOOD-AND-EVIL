@@ -108,7 +108,28 @@ Raw hardware input must feed a shared action layer:
 
 Touch gestures, keyboard/mouse and gamepad must not each implement separate copies of gameplay rules. Use Unreal Enhanced Input mapping contexts and modifiers for runtime remapping, dead zones and context-sensitive mappings once the project is opened and validated in the pinned engine.
 
-## 10. Acceptance gates
+## 10. Unreal player-mappable integration route
+
+The UE 5.9 input architecture supports separate, dynamically activated Mapping Contexts for modes such as walking and driving. The official UE 5.9 Lyra settings guidance also uses registered PlayerMappableInputConfig assets, with mappings registered in player settings and activated only when their feature/context is active.
+
+The current source-created transient Input Actions are not yet a complete player-mappable asset configuration. Before a live remapping menu is implemented:
+
+1. Move gameplay Input Actions and Mapping Contexts into real Editor-authored assets; give each remappable action a stable mapping name and PlayerMappableKeySettings metadata.
+2. Register the appropriate PlayerMappableInputConfig(s) with the local player's Enhanced Input user settings.
+3. Build the remapping UI against the active key profile and its mapping names, not raw display strings.
+4. Use the supported user-settings mapping operation and query its failure/conflict result before applying a change.
+5. Save through the engine's supported user-settings persistence path, then rebuild the local player's control mappings and refresh prompts.
+6. Test reset-to-default, duplicate/conflicting keys, multiple profiles, controller hot-plug and platform-specific keys.
+
+The public API references for UEnhancedInputUserSettings, UEnhancedPlayerMappableKeyProfile, and FMapPlayerKeyArgs are documented by Epic. Some API pages currently surfaced for these types are versioned 5.5/5.8 rather than 5.9; exact signatures and persistence calls must therefore be checked against the pinned UE 5.9 headers during the first licensed Editor build. Do not copy an older API signature into production code without that check.
+
+Useful official references:
+- [UE 5.9 Input Overview](https://dev.epicgames.com/documentation/en-us/unreal-engine/input-overview-in-unreal-engine)
+- [UE 5.9 Lyra Input Settings](https://dev.epicgames.com/documentation/en-us/unreal-engine/lyra-input-settings-in-unreal-engine)
+- [Enhanced Input User Settings API](https://dev.epicgames.com/documentation/unreal-engine/API/Plugins/EnhancedInput/UEnhancedInputUserSettings)
+- [MapPlayerKey API](https://dev.epicgames.com/documentation/en-us/unreal-engine/API/Plugins/EnhancedInput/UserSettings/UEnhancedInputUserSettings/MapPlayerKey)
+
+## 11. Acceptance gates
 
 **Gate C1 — Mapping:** movement, camera and jump mappings are present and validated by UnrealBuildTool/Editor.
 
@@ -122,11 +143,11 @@ Touch gestures, keyboard/mouse and gamepad must not each implement separate copi
 
 A configuration entry or source-code assertion alone does not pass a gate. Record controller model, OS version, connection type, engine version, build ID and test outcome.
 
-## 11. Vehicle control scope
+## 12. Vehicle control scope
 
 Vehicle controller requirements are defined in [VEHICLE_INPUT_STANDARD.md](VEHICLE_INPUT_STANDARD.md). The intended contexts cover cars/road vehicles, motorcycles, bicycles, optional aircraft and optional boats, with separate touch, keyboard/mouse and gamepad layouts. No vehicle pawn, vehicle physics, seat transition or vehicle mapping context has been implemented yet. Do not describe driving, riding or flying controls as available.
 
-## 12. Current implementation boundary
+## 13. Current implementation boundary
 
 The character currently creates a transient Unreal Enhanced Input Mapping Context in source, mapping keyboard/mouse and generic gamepad left/right sticks, jump, interact and settings into shared character handlers. `Config/DefaultInput.ini` also retains legacy compatibility mappings. The runtime mapping context and exact UE 5.9 APIs have not been compiled or validated in Unreal Editor.
 
