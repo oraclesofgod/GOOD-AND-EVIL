@@ -130,6 +130,12 @@ void AGoodAndEvilCharacter::CreateRuntimeInputContext() {
 void AGoodAndEvilCharacter::PawnClientRestart() {
     Super::PawnClientRestart();
     AddPlayerInputContext();
+#if PLATFORM_ANDROID || PLATFORM_IOS
+    if (ActiveInputFamily == EGoodAndEvilInputFamily::Unknown) {
+        ActiveInputFamily = EGoodAndEvilInputFamily::Touch;
+        OnActiveInputFamilyChanged(ActiveInputFamily);
+    }
+#endif
     ActivatePlayerTouchInterface();
 }
 
@@ -230,23 +236,8 @@ void AGoodAndEvilCharacter::ActivatePlayerTouchInterface() {
             EngineTouchInterface, this, TEXT("GE_RuntimeTouchInterface"));
 
         if (RuntimeTouchInterface && RuntimeTouchInterface->Controls.Num() > 0) {
-            const FTouchInputControl TextureSource = RuntimeTouchInterface->Controls[0];
-            const float Scale = Preferences ? Preferences->GetTouchControlScale() : 1.0f;
-            const bool bLeftHanded = Preferences && Preferences->GetLeftHandedLayout();
-
-            // Action buttons sit above the camera-side stick, with a mirrored
-            // layout for left-handed play and conservative edge insets.
-            const float ActionSide = bLeftHanded ? 0.18f : 0.82f;
-            const float SecondarySide = bLeftHanded ? 0.08f : 0.92f;
-            RuntimeTouchInterface->Controls.Add(
-                MakeTouchButton(TextureSource, EKeys::SpaceBar,
-                                FVector2D(ActionSide, 0.30f), FVector2D(0.070f, 0.070f), Scale));
-            RuntimeTouchInterface->Controls.Add(
-                MakeTouchButton(TextureSource, EKeys::E,
-                                FVector2D(SecondarySide, 0.46f), FVector2D(0.064f, 0.064f), Scale));
-            RuntimeTouchInterface->Controls.Add(
-                MakeTouchButton(TextureSource, EKeys::F1,
-                                FVector2D(0.50f, 0.13f), FVector2D(0.052f, 0.052f), Scale));
+            // Keep only the two native analog sticks here. The styled UMG
+            // action HUD owns Jump, Use and Settings touch affordances.
             RuntimeTouchInterface->InactiveOpacity = 0.64f;
             RuntimeTouchInterface->ActiveOpacity = 0.96f;
             RuntimeTouchInterface->StartupDelay = 0.0f;
@@ -346,6 +337,15 @@ void AGoodAndEvilCharacter::RefreshTouchControls() {
         : bTouchControlsEnabled;
     if (!bEnabled) {
         DeactivatePlayerTouchInterface();
+#if PLATFORM_ANDROID || PLATFORM_IOS
+        if (TouchHUDWidget) {
+            TouchHUDWidget->SetVisibility(ESlateVisibility::Visible);
+            TouchHUDWidget->ApplyLayout(
+                Preferences && Preferences->GetLeftHandedLayout(),
+                Preferences ? Preferences->GetTouchControlScale() : 1.0f,
+                false);
+        }
+#endif
         return;
     }
 
