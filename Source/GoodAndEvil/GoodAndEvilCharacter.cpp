@@ -604,7 +604,16 @@ void AGoodAndEvilCharacter::TouchStarted(ETouchIndex::Type Finger, FVector Locat
         GEngine->GameViewport->GetViewportSize(ViewportSize);
     }
 
-    if (ViewportSize.X <= 0.0f || Position.X < ViewportSize.X * 0.5f) {
+    // Reserve the left side for movement and the outer-right/lower side
+    // for the camera stick. Gestures are accepted only in the clear central
+    // strip so a normal camera-stick drag cannot accidentally become a jump.
+    const bool bInsideGestureLane =
+        ViewportSize.X > 0.0f && ViewportSize.Y > 0.0f &&
+        Position.X >= ViewportSize.X * 0.54f &&
+        Position.X <= ViewportSize.X * 0.73f &&
+        Position.Y >= ViewportSize.Y * 0.16f &&
+        Position.Y <= ViewportSize.Y * 0.66f;
+    if (!bInsideGestureLane) {
         return;
     }
 
