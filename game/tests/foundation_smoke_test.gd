@@ -5,6 +5,63 @@ extends SceneTree
 ## those assets are currently blocked pending visual and licence approval.
 ## The test verifies that authored project scenes and scripts parse/load.
 
+
+const HERO_ASSETS := [
+	"res://assets/hero/good_and_evil_hero.glb",
+	"res://assets/hero/good_and_evil_hero_mobile.glb",
+]
+const DISTRICT_ASSETS := [
+	"res://assets/world/golden_hour_district/district.glb",
+	"res://assets/world/golden_hour_district/district_mobile.glb",
+]
+
+func _find_nodes_of_type(node: Node, type_name: String) -> Array[Node]:
+	var found: Array[Node] = []
+	if node.is_class(type_name):
+		found.append(node)
+	for child in node.get_children():
+		found.append_array(_find_nodes_of_type(child, type_name))
+	return found
+
+func _validate_candidate_asset(path: String, require_rig: bool, errors: Array[String]) -> void:
+	if not ResourceLoader.exists(path):
+		errors.append("Candidate asset is missing: %s" % path)
+		return
+	var packed := load(path) as PackedScene
+	if packed == null:
+		errors.append("Candidate GLB did not import as PackedScene: %s" % path)
+		return
+	var instance := packed.instantiate()
+	if instance == null or not instance is Node3D:
+		errors.append("Candidate GLB root is not a Node3D: %s" % path)
+		return
+	var meshes := _find_nodes_of_type(instance, "MeshInstance3D")
+	if meshes.is_empty():
+		errors.append("Candidate GLB contains no MeshInstance3D: %s" % path)
+	if require_rig:
+		var skeletons := _find_nodes_of_type(instance, "Skeleton3D")
+		var players := _find_nodes_of_type(instance, "AnimationPlayer")
+		if skeletons.is_empty():
+			errors.append("Hero candidate has no Skeleton3D: %s" % path)
+		if players.is_empty():
+			errors.append("Hero candidate has no AnimationPlayer: %s" % path)
+		else:
+			var player := players[0] as AnimationPlayer
+			var names := PackedStringArray()
+			for clip in player.get_animation_list():
+				names.append(String(clip).to_lower().replace("-", "_").replace(" ", "_"))
+			for required_clip in ["idle", "walk", "run", "wave"]:
+				var found_clip := false
+				for clip_name in names:
+					if clip_name.contains(required_clip):
+						found_clip = true
+						break
+				if not found_clip:
+					errors.append("Hero candidate lacks required '%s' animation: %s" % [required_clip, path])
+		instance.free()
+	else:
+		instance.free()
+
 const REQUIRED_SCENES := [
 	"res://scenes/game_root.tscn",
 	"res://scenes/hero.tscn",
@@ -36,6 +93,11 @@ func _initialize() -> void:
 
 func _run_test() -> void:
 	var errors: Array[String] = []
+
+	for asset_path in HERO_ASSETS:
+		_validate_candidate_asset(asset_path, true, errors)
+	for asset_path in DISTRICT_ASSETS:
+		_validate_candidate_asset(asset_path, false, errors)
 
 	for scene_path in REQUIRED_SCENES:
 		var packed := load(scene_path) as PackedScene
@@ -100,6 +162,6 @@ func _run_test() -> void:
 		quit(1)
 		return
 
-	print("GOOD AND EVIL | candidate scene and script import: PASS")
-	print("Visual hero/district assets remain blocked and are not falsely tested as approved.")
+	print("GOOD AND EVIL | scene/script and candidate GLB structural import: PASS")
+	print("Asset visual quality, licensing acceptance and Android profiling remain separate approval gates.")
 	quit(0)
