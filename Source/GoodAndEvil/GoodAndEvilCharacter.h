@@ -15,6 +15,7 @@ public:
     AGoodAndEvilCharacter();
     virtual void Tick(float DeltaSeconds) override;
     virtual void PawnClientRestart() override;
+    virtual void UnPossessed() override;
     virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 protected:
     virtual void SetupPlayerInputComponent(UInputComponent* PlayerInputComponent) override;
