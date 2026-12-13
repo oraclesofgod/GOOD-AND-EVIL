@@ -1,4 +1,5 @@
 #include "GoodAndEvilUserSettings.h"
+#include "Engine/Engine.h"
 
 UGoodAndEvilUserSettings* UGoodAndEvilUserSettings::Get()
 {
@@ -44,4 +45,5 @@ void UGoodAndEvilUserSettings::SetInvertTouchLookY(const bool bEnabled)
 void UGoodAndEvilUserSettings::SaveInputPreferences()
 {
     SaveSettings();
+    SaveConfig();
 }
