@@ -30,13 +30,35 @@ jobs:
 
           $vswhere = Join-Path "${env:ProgramFiles(x86)}" "Microsoft Visual Studio\Installer\vswhere.exe"
           $vsPath = if (Test-Path $vswhere) {
-            & $vswhere -latest -property installationPath
+            & $vswhere -latest -products * -property installationPath
           } else {
             "not found"
           }
-
+          $vsCppPath = if (Test-Path $vswhere) {
+            & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          } else {
+            ""
+          }
+          $msvcRoot = if ($vsCppPath) { Join-Path $vsCppPath "VC\Tools\MSVC" } else { "" }
+          $msvcVersions = if ($msvcRoot -and (Test-Path $msvcRoot)) {
+            (Get-ChildItem $msvcRoot -Directory | Select-Object -ExpandProperty Name) -join ", "
+          } else {
+            "not found"
+          }
+          $sdkRoot = Join-Path "${env:ProgramFiles(x86)}" "Windows Kits\10\Lib"
+          $windowsSdks = if (Test-Path $sdkRoot) {
+            (Get-ChildItem $sdkRoot -Directory | Select-Object -ExpandProperty Name) -join ", "
+          } else {
+            "not found"
+          }
+          $video = Get-CimInstance Win32_VideoController | ForEach-Object { "$($_.Name) (Driver: $($_.DriverVersion))" }
+          $dotnet = Get-Command dotnet -ErrorAction SilentlyContinue
+          $dotnetSdks = if ($dotnet) { (& dotnet --list-sdks) -join "; " } else { "not found" }
+          $python = Get-Command python -ErrorAction SilentlyContinue
           $emcc = Get-Command emcc -ErrorAction SilentlyContinue
           $git = Get-Command git -ErrorAction SilentlyContinue
+          $adb = Get-Command adb -ErrorAction SilentlyContinue
+          $androidSdk = if ($env:ANDROID_HOME) { $env:ANDROID_HOME } elseif ($env:ANDROID_SDK_ROOT) { $env:ANDROID_SDK_ROOT } else { "not configured" }
 
           $lines = @(
             "# Unreal host feasibility probe",
@@ -47,6 +69,14 @@ jobs:
             "- Visible RAM: $memoryGb GB",
             "- C: drive: $freeDiskGb GB free / $totalDiskGb GB total",
             "- Visual Studio installation: $vsPath",
+            "- Visual Studio C++ workload: $(if ($vsCppPath) { 'present at ' + $vsCppPath } else { 'not found' })",
+            "- MSVC toolsets: $msvcVersions",
+            "- Windows SDK versions: $windowsSdks",
+            "- .NET SDKs: $dotnetSdks",
+            "- Python: $(if ($python) { $python.Source } else { 'not found' })",
+            "- Graphics adapters: $($video -join '; ')",
+            "- Android SDK: $androidSdk",
+            "- Android Debug Bridge: $(if ($adb) { $adb.Source } else { 'not found' })",
             "- Git: $(if ($git) { $git.Source } else { 'not found' })",
             "- Emscripten compiler: $(if ($emcc) { $emcc.Source } else { 'not found' })",
             "",
@@ -54,7 +84,7 @@ jobs:
             "",
             "This is a capacity/tool-presence probe only. It does not download Unreal Engine, access Epic accounts, accept licences, retrieve secrets, install software, compile the game, create a browser build, or package an app.",
             "",
-            "A successful probe is not proof that UE 5.9 fits, launches, compiles, cooks, packages, or runs with this runner. Continue only after a lawful UE 5.9 distribution/build route and exact WebAssembly toolchain are independently confirmed."
+            "A successful probe is not proof that UE 5.9 fits, launches, compiles, cooks, packages, or runs with this runner. This job does not attempt an engine install or build. Continue only after a lawful UE 5.9 distribution/build route and exact WebAssembly toolchain are independently confirmed."
           )
           $lines | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8
           $lines | ForEach-Object { Write-Output $_ }
