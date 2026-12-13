@@ -4,6 +4,7 @@ project(GoodAndEvilCore LANGUAGES CXX)
 add_library(GoodAndEvilCore
     src/SaveStore.cpp
     src/GestureRecognizer.cpp
+    src/InputIntent.cpp
 )
 target_include_directories(GoodAndEvilCore PUBLIC include)
 target_compile_features(GoodAndEvilCore PUBLIC cxx_std_17)
@@ -24,3 +25,7 @@ if(BUILD_TESTING)
     target_link_libraries(GestureRecognizerTests PRIVATE GoodAndEvilCore)
     add_test(NAME GestureRecognizerTests COMMAND GestureRecognizerTests)
 endif()
+
+    add_executable(InputIntentTests tests/InputIntentTests.cpp)
+    target_link_libraries(InputIntentTests PRIVATE GoodAndEvilCore)
+    add_test(NAME InputIntentTests COMMAND InputIntentTests)
