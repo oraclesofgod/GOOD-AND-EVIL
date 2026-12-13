@@ -18,14 +18,25 @@ This distinction matters: GitHub Actions provided repeatable cloud jobs, while G
 
 ## 2. Closest Unreal equivalent: a three-part workflow
 
-### A. GitHub Actions — automated checks
+### A. GitHub Actions — first no-new-infrastructure experiment
 
-Keep GitHub as the source of truth and use Actions for:
+This is the closest low-cost analogue to the earlier Godot workflow and should be tested before buying a workstation.
+
+GitHub currently documents standard hosted Windows runners for public repositories as free and unlimited, with 4 CPUs, 16 GB RAM and 14 GB SSD. These are short-lived automation VMs, not interactive editor desktops, and the published specification does not promise a GPU. They are useful for portable tests and may be enough for a carefully bounded command-line experiment, but the 14 GB disk and lack of a guaranteed GPU are serious constraints for Unreal.
+
+Keep GitHub Actions for:
 - portable C++ tests and repository structure checks (already in place);
-- later UnrealBuildTool/AutomationTool jobs when a lawful, correctly licensed UE 5.9 installation and compatible runner are available;
-- storing logs, checksums and build metadata with each run.
+- a one-off feasibility job that checks runner disk/memory, obtains a lawful UE 5.9 installation through an approved route, verifies the exact WebAssembly toolchain, and attempts a minimal code-only Wasm package;
+- storing logs, checksums and build metadata if the experiment succeeds.
 
-A standard hosted CI runner is an automation worker, not an interactive Unreal Editor desktop. It must not be described as a complete editor workstation. Unreal builds also require the correct engine installation, platform toolchains, storage and licensing setup.
+Important prerequisites and stop conditions:
+- The standard runner does not come with Unreal Engine 5.9 preinstalled. We must not assume the engine can fit in the available disk or be downloaded without an authenticated, permitted Epic distribution route.
+- Epic's WebAssembly packaging guide requires Windows, UE 5.9, Visual Studio's C++ workload, Git and Emscripten SDK 6.0.10 exactly. The project must be C++.
+- A standard runner is not an interactive Unreal Editor and does not provide a guaranteed GPU or physical-device testing.
+- Do not put Epic credentials, signing keys or personal tokens in workflow files or logs. Do not automate account creation or accept terms on the user's behalf.
+- First experiment should be limited to measuring runner capacity and validating toolchain availability. Stop before any paid runner, external account connection, license uncertainty or credential handling.
+
+A standard hosted CI runner is an automation worker, not a complete editor workstation. This free/public-repository route may let us test a small WebAssembly build, but it is not yet proven and cannot be represented as a full Unreal development environment.
 
 ### B. Remote GPU workstation — actual Unreal Editor
 
@@ -81,7 +92,7 @@ The cloud route is not considered proven until all applicable evidence exists:
 ## 6. Current status
 
 - Previous Godot cloud workflow: GitHub Actions + headless Godot checks + Three.js browser build + GitHub Pages preview.
-- Current Unreal workflow: GitHub repository + portable CMake tests + structure validation; no verified UE 5.9 Editor workstation or native package yet.
+- Current Unreal workflow: GitHub repository + portable CMake tests + structure validation; no verified UE 5.9 Editor workstation or native package yet. The first no-new-infrastructure experiment should be a bounded GitHub-hosted Windows runner feasibility check; GitHub lists public-repository standard Windows runners at 4 CPUs, 16 GB RAM and 14 GB SSD, but Unreal is not preinstalled and no GPU is promised.
 - UE 5.9 UBACloud: experimental remote C++ compile acceleration, not a complete editor workstation.
 - UE 5.9 Web target: experimental; Epic documents a Windows UE 5.9 host, C++ project, Visual Studio C++ workload and Emscripten 6.0.10. Project/plugin compatibility remains unproven.
 - AWS reference architecture: proves a cloud GPU workstation pattern exists; no project infrastructure has been deployed and no cost is approved.
