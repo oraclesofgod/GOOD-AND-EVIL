@@ -22,7 +22,8 @@ func _ready() -> void:
 	var hero := _load_authored_scene(hero_scene, hero_anchor, "Hero") as GoodAndEvilHeroController
 	if hero != null and not GoodAndEvilSaveService.checkpoint().is_empty():
 		hero.global_transform = GoodAndEvilSaveService.spawn_transform()
-	_load_authored_scene(presentation_scene, presentation_anchor, "Presentation")
+	if _is_mobile_platform():
+		_load_authored_scene(presentation_scene, presentation_anchor, "Presentation")
 	var prompt := GoodAndEvilInteractionPrompt.new()
 	prompt.name = "InteractionPrompt"
 	add_child(prompt)
@@ -44,3 +45,7 @@ func _load_authored_scene(scene: PackedScene, anchor: Node3D, instance_name: Str
 	instance.name = instance_name
 	anchor.add_child(instance)
 	return instance
+
+
+func _is_mobile_platform() -> bool:
+	return OS.has_feature("android") or OS.has_feature("ios") or OS.has_feature("web")
