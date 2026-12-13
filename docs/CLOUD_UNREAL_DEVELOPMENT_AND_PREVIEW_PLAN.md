@@ -58,6 +58,21 @@ UE 5.9 includes an experimental WebAssembly/WebGPU target with mouse/keyboard, c
 
 This makes a browser preview a credible later proof target for our source-code-first scaffold, but it is not something GitHub Pages can compile by itself. We still need a compatible Windows Unreal 5.9 build host and must test the actual project, enabled plugins, and assets. It is not a replacement for Android APK packaging or physical-device testing. Do not promise that the current project already exports successfully.
 
+## 2.1 Interim web preview is a temporary review surface
+
+The browser preview is an interim development aid for the period before the real in-game application UI and the in-app update system are implemented and integrated.
+
+Its purpose is narrowly to let the user open a browser link and inspect a representative, current view of development while the native application is not yet ready for regular preview. It must:
+- remain clearly labelled **temporary development preview**;
+- be generated from the Unreal project or a deliberately bounded, clearly identified preview representation, without silently becoming a separate replacement game;
+- preserve the approved visual direction and interaction intent; any feature not represented in the preview must be marked as not yet implemented rather than simulated as complete;
+- be disposable/rebuildable and never become the source of truth for game logic, saves, entitlements, player identity or release state;
+- never be described as the Android/Windows application or as proof of native performance, compatibility or packaging.
+
+The real application UI remains a separate native Unreal deliverable. The in-app update experience is also a separate native-app deliverable, implemented against the signed release/update architecture in `docs/IN_APP_UPDATE_ARCHITECTURE.md`. The temporary browser preview does not ship, install, update or replace the app, and its deployment must not be mistaken for the game's update pipeline.
+
+When the native app UI and its update flow are ready, the browser preview may remain as an optional development/demo surface or be retired. It is not a gate that permits lowering the native game's quality target.
+
 ## 3. What each layer does — and does not do
 
 | Layer | Purpose | Does not provide by itself |
