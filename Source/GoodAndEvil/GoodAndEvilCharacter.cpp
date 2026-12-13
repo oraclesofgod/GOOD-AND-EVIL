@@ -327,7 +327,7 @@ void AGoodAndEvilCharacter::TouchEnded(ETouchIndex::Type Finger, FVector Locatio
             ? GetWorld()->GetTimeSeconds() - RightTouchStartedAtSeconds
             : 1.0f;
 
-        if (FVector2D::Distance(RightTouchStart, Released) <= 14.0f && Elapsed <= 0.28f) {
+        if (FVector2D::Distance(RightTouchStart, Released) <= TouchTapMaxDistance && Elapsed <= TouchTapMaxDurationSeconds) {
             HandleInteract();
         }
         bRightTouchActive = false;
@@ -356,7 +356,7 @@ void AGoodAndEvilCharacter::UpdateTouchControls() {
             FVector2D Stick = (FVector2D(X, Y) - LeftTouchOrigin) / TouchMoveRadius;
             Stick.Y *= -1.0f;
             Stick = Stick.GetClampedToMaxSize(1.0f);
-            if (Stick.Size() < 12.0f / TouchMoveRadius) {
+            if (Stick.Size() < TouchDeadZone / TouchMoveRadius) {
                 Stick = FVector2D::ZeroVector;
             }
             ApplyMovementIntent(Stick);
