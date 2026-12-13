@@ -2,6 +2,7 @@
 
 #include "Engine/World.h"
 #include "GameFramework/Character.h"
+#include "GoodAndEvilCharacter.h"
 #include "GameFramework/PlayerController.h"
 #include "Misc/CoreDelegates.h"
 
@@ -12,11 +13,11 @@ void UGoodAndEvilGameInstance::Init()
     ApplicationDeactivateHandle = FCoreDelegates::ApplicationWillDeactivateDelegate.AddUObject(
         this, &UGoodAndEvilGameInstance::HandleApplicationDeactivated);
     ApplicationReactivateHandle = FCoreDelegates::ApplicationHasReactivatedDelegate.AddUObject(
-        this, &UGoodAndEvilGameInstance::HandleApplicationDeactivated);
+        this, &UGoodAndEvilGameInstance::HandleApplicationReactivated);
     ApplicationBackgroundHandle = FCoreDelegates::ApplicationWillEnterBackgroundDelegate.AddUObject(
         this, &UGoodAndEvilGameInstance::HandleApplicationBackgrounded);
     ApplicationForegroundHandle = FCoreDelegates::ApplicationHasEnteredForegroundDelegate.AddUObject(
-        this, &UGoodAndEvilGameInstance::HandleApplicationDeactivated);
+        this, &UGoodAndEvilGameInstance::HandleApplicationForegrounded);
 }
 
 void UGoodAndEvilGameInstance::Shutdown()
@@ -49,6 +50,37 @@ void UGoodAndEvilGameInstance::HandleApplicationDeactivated()
 void UGoodAndEvilGameInstance::HandleApplicationBackgrounded()
 {
     NeutralizeLocalInput(nullptr);
+}
+
+void UGoodAndEvilGameInstance::HandleApplicationReactivated()
+{
+    RefreshLocalInputAfterResume();
+}
+
+void UGoodAndEvilGameInstance::HandleApplicationForegrounded()
+{
+    RefreshLocalInputAfterResume();
+}
+
+void UGoodAndEvilGameInstance::RefreshLocalInputAfterResume()
+{
+    NeutralizeLocalInput(nullptr);
+
+    UWorld* World = GetWorld();
+    if (!World) {
+        return;
+    }
+
+    for (FConstPlayerControllerIterator It = World->GetPlayerControllerIterator(); It; ++It) {
+        APlayerController* PlayerController = It->Get();
+        if (!PlayerController) {
+            continue;
+        }
+        if (AGoodAndEvilCharacter* Character = Cast<AGoodAndEvilCharacter>(PlayerController->GetPawn())) {
+            Character->CancelTransientInput();
+            Character->RefreshTouchControls();
+        }
+    }
 }
 
 void UGoodAndEvilGameInstance::NeutralizeLocalInput(const FPlatformUserId* OnlyPlatformUser)
