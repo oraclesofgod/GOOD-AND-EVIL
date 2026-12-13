@@ -145,7 +145,8 @@ Not yet implemented or verified:
 - Full keyboard/gamepad remapping profiles, vibration settings and controller glyph-selection UI.
 - Unreal Editor-authored Input Action/Mapping Context assets and player remapping profiles.
 - A complete 2D movement/look action contract.
-- Final bespoke HUD art, icons, animations and interaction feedback; direct integration of the portable gesture recogniser.
+- Final bespoke HUD art, icons, animations and interaction feedback.
+- Controller remapping UI, saved per-action bindings, vibration effect asset/configuration and physical haptic validation.
 - Interaction previews, target prioritisation, state/permission checks, cancellation flow and actual interactable world actors.
 - Android Bluetooth/USB-host, Windows wired/wireless or future iOS controller tests.
 - Unreal compilation, packaged builds or physical touch/controller tests.
