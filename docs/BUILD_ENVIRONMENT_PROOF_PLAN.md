@@ -85,9 +85,9 @@ Epic's UE 5.9 release notes specify the following relevant requirements:
 | Target | UE 5.9 requirement | Current runner evidence | Assessment |
 |---|---|---|---|
 | Windows C++ | Visual Studio 2026 recommended; MSVC 14.50 recommended / 14.38 minimum; Windows SDK 10.0.26100.0 default; .NET 10 for VS 2026 | VS 2026 C++ workload, MSVC 14.52.37025 and 14.44.35207, SDK 10.0.26100.0, .NET 10 | Promising match; still needs actual UBT compile |
-| Android SDK | SDK 36 recommended, SDK 34 minimum; Build-tools 36.0.0 | SDK platforms 34–38 were detected; exact build-tools package inventory is being added to the probe | Not yet verified |
-| Android NDK | NDK r27c | Runner has NDK folders 27.3.13750724, 29.0.14206865 and 30.0.16248370 | Exact r27c package is not yet proven present |
-| Android Java | OpenJDK 21.0.3 | Java 17 detected | Mismatch; must provision/verify the UE 5.9 JDK before Android packaging |
+| Android SDK | SDK 36 recommended, SDK 34 minimum; Build-tools 36.0.0 | SDK 36 and Build-tools 36.0.0 are both installed | Present |
+| Android NDK | NDK r27c | Runner has NDK 27.3.13750724, 29.0.14206865 and 30.0.16248370 | Exact required r27c package is not present in the measured inventory |
+| Android Java | OpenJDK 21.0.3 | OpenJDK 17.0.21.1 detected | Mismatch; must provision/verify the UE 5.9 JDK before Android packaging |
 | Android CMake | CMake 3.22.1 | Not yet verified | Unknown |
 | Web/Wasm | Emscripten SDK 6.0.10; WASM_EMSDK_ROOT; Python 3 for packaged launcher; engine built with Wasm platform support | Emscripten absent; Python present | Not ready for browser export |
 
