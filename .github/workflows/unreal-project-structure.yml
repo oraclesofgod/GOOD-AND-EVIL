@@ -78,6 +78,7 @@ jobs:
               "Source/GoodAndEvilCore/include/GoodAndEvil/VehicleSession.h",
               "Source/GoodAndEvilCore/include/GoodAndEvil/RoadVehicleControl.h",
               "Source/GoodAndEvilCore/include/GoodAndEvil/TwoWheelVehicleControl.h",
+              "Source/GoodAndEvilCore/include/GoodAndEvil/AircraftControl.h",
               "Source/GoodAndEvilCore/include/GoodAndEvil/ControllerMappingProfile.h",
               "Source/GoodAndEvilCore/tests/VehicleInputTests.cpp",
           ]
@@ -145,12 +146,15 @@ jobs:
           two_wheel_control = (root / "Source/GoodAndEvilCore/include/GoodAndEvil/TwoWheelVehicleControl.h").read_text()
           for two_wheel_contract in ("TwoWheelControlTuning", "EvaluateMotorcycleControl", "EvaluateBicycleControl", "balance_assist", "output.steering", "output.throttle", "output.brake"):
               assert two_wheel_contract in two_wheel_control, f"Motorcycle/bicycle control model is missing: {two_wheel_contract}"
+          aircraft_control = (root / "Source/GoodAndEvilCore/include/GoodAndEvil/AircraftControl.h").read_text()
+          for aircraft_contract in ("AircraftControlTuning", "EvaluateAircraftControl", "output.pitch", "output.roll", "output.yaw", "output.throttle", "output.brake"):
+              assert aircraft_contract in aircraft_control, f"Aircraft control model is missing: {aircraft_contract}"
           vehicle_session = (root / "Source/GoodAndEvilCore/include/GoodAndEvil/VehicleSession.h").read_text()
           assert "EffectiveRoadControl" in vehicle_session, "Vehicle session does not enforce seat authority for road-car controls"
           for session_contract in ("BeginEntry", "CompleteEntry", "BeginExit", "CompleteExit", "CanDrive", "EffectiveInput", "CancelAndNeutralize", "ForceExit"):
               assert session_contract in vehicle_session, f"Vehicle session lifecycle contract is missing: {session_contract}"
           vehicle_tests = (root / "Source/GoodAndEvilCore/tests/VehicleInputTests.cpp").read_text()
-          for session_test in ("VehicleSession session", "VehicleSeatRole::Passenger", "VehicleSeatRole::Pilot", "session.ForceExit()", "VehicleSessionPhase::Entering", "session.EffectiveInput()", "EvaluateMotorcycleControl", "EvaluateBicycleControl"):
+          for session_test in ("VehicleSession session", "VehicleSeatRole::Passenger", "VehicleSeatRole::Pilot", "session.ForceExit()", "VehicleSessionPhase::Entering", "session.EffectiveInput()", "EvaluateMotorcycleControl", "EvaluateBicycleControl", "EvaluateAircraftControl"):
               assert session_test in vehicle_tests, f"Vehicle session lifecycle test is missing: {session_test}"
           vehicle_standard = (root / "docs/interaction/VEHICLE_INPUT_STANDARD.md").read_text()
           for vehicle_type in ("Motorcycle", "Bicycle", "Aircraft", "Watercraft", "Android", "Windows"):
