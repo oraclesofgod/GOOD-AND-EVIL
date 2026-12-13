@@ -90,7 +90,7 @@ jobs:
           for widget_contract in ("USafeZone", "OnLeftHandedChanged", "OnScaleChanged", "OnSensitivityChanged", "OnDeadZoneChanged", "ToggleSettings"):
               assert widget_contract in settings_widget_cpp, f"Input settings UI is missing: {widget_contract}"
           lifecycle_source = (root / "Source/GoodAndEvil/GoodAndEvilGameInstance.cpp").read_text()
-          for lifecycle_contract in ("HandleInputDeviceConnectionChange", "EInputDeviceConnectionState::Disconnected", "ApplicationWillDeactivateDelegate", "ApplicationWillEnterBackgroundDelegate", "NeutralizeLocalInput", "FlushPressedKeys", "ConsumeMovementInputVector", "StopJumping"):
+          for lifecycle_contract in ("HandleInputDeviceConnectionChange", "EInputDeviceConnectionState::Disconnected", "ApplicationWillDeactivateDelegate", "ApplicationHasReactivatedDelegate", "ApplicationWillEnterBackgroundDelegate", "ApplicationHasEnteredForegroundDelegate", "HandleApplicationReactivated", "HandleApplicationForegrounded", "RefreshLocalInputAfterResume", "NeutralizeLocalInput", "FlushPressedKeys", "ConsumeMovementInputVector", "StopJumping", "CancelTransientInput", "RefreshTouchControls"):
               assert lifecycle_contract in lifecycle_source, f"Controller disconnect handling is missing: {lifecycle_contract}"
           assert "DefaultPlayerInputClass=/Script/EnhancedInput.EnhancedPlayerInput" in input_config, "Enhanced Player Input class is not configured"
           assert "DefaultInputComponentClass=/Script/EnhancedInput.EnhancedInputComponent" in input_config, "Enhanced Input Component class is not configured"
@@ -100,6 +100,8 @@ jobs:
           assert "virtual void Tick(float DeltaSeconds) override;" in character_header, "Touch input polling tick is missing"
           assert "BindTouch(IE_Pressed" in character_cpp and "BindTouch(IE_Released" in character_cpp, "Touch begin/end bindings are missing"
           assert "TouchStarted" in character_cpp and "TouchEnded" in character_cpp, "Touch gesture adapter is missing"
+          assert "GetTouchControlsEnabled" in character_cpp and "bTouchControlsSuspended" in character_cpp, "Touch gesture adapter ignores saved disable/suspension state"
+          assert "CancelTransientInput" in character_cpp, "Character transient-input cancellation is missing"
           for source_contract in ("UEnhancedInputComponent", "MapKey", "ApplyMovementIntent", "ApplyLookIntent", "HandleInteract", "Execute_Interact", "Execute_CanInteract", "UInputDeviceSubsystem", "GetMostRecentlyUsedHardwareDevice", "OnActiveInputFamilyChanged", "UInputModifierDeadZone", "TouchSwipeJumpDistance", "ActivateTouchInterface", "TouchHUDWidget", "TouchGestureStartedAtSeconds", "GetViewportSize", "RebuildDisplayMetrics", "GetResponsiveTouchScale", "RequestJumpFromTouch", "RequestInteractFromTouch", "RequestSettingsFromTouch", "RefreshTouchControls", "HandleToggleSettings", "SettingsAction"):
               assert source_contract in character_cpp, f"Missing unified input/interaction implementation: {source_contract}"
           touch_hud = (root / "Source/GoodAndEvil/GoodAndEvilTouchHUDWidget.cpp").read_text()
