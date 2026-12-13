@@ -1,0 +1,57 @@
+name: Unreal Linux Runner Feasibility Probe
+
+on:
+  push:
+    branches:
+      - production/unreal-clean-start
+    paths:
+      - .github/workflows/unreal-linux-runner-probe.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect-linux-host:
+    name: Inspect free Linux runner capacity
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Inspect host, graphics, disk and toolchains
+        shell: bash
+        run: |
+          set -euo pipefail
+          {
+            echo "# Unreal Linux runner feasibility probe"
+            echo
+            echo "- Runner image: ubuntu-24.04"
+            echo "- CPU:"
+            lscpu | grep -E '^(Model name|CPU\(s\)|Thread|Core|Socket):' || true
+            echo "- Memory:"
+            free -h
+            echo "- Disk:"
+            df -h /
+            echo "- Graphics devices:"
+            if [ -d /dev/dri ]; then ls -la /dev/dri; else echo "/dev/dri not present"; fi
+            if command -v lspci >/dev/null 2>&1; then lspci | grep -Ei 'vga|3d|display' || true; else echo "lspci unavailable"; fi
+            echo "- Vulkan tools:"
+            if command -v vulkaninfo >/dev/null 2>&1; then vulkaninfo --summary 2>&1 | head -80; else echo "vulkaninfo not installed"; fi
+            echo "- OpenGL tools:"
+            if command -v glxinfo >/dev/null 2>&1; then glxinfo -B 2>&1 | head -40; else echo "glxinfo not installed"; fi
+            echo "- C++ toolchain:"
+            clang++ --version 2>&1 | head -3 || true
+            cmake --version | head -1 || true
+            ninja --version 2>&1 || true
+            echo "- Android tools:"
+            echo "ANDROID_HOME=${ANDROID_HOME:-not set}"
+            echo "ANDROID_SDK_ROOT=${ANDROID_SDK_ROOT:-not set}"
+            command -v java || true
+            java -version 2>&1 | head -3 || true
+            command -v adb || true
+            echo
+            echo "## Scope and decision"
+            echo
+            echo "This job only inspects the standard public GitHub Linux runner. It does not download Unreal Engine, access an Epic account, accept licences, install packages, access secrets, compile the game, cook content, or package an app."
+            echo
+            echo "A standard runner is ephemeral. Its capacity is not a persistent workstation. A passing probe does not establish that the UE 5.9 Editor can launch or that a project can compile. Compare the measured resources with Epic's UE 5.9 Linux requirements before any further experiment."
+          } | tee "$GITHUB_STEP_SUMMARY"
