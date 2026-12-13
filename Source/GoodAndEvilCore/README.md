@@ -66,3 +66,8 @@ The `InputIntentTests` target covers dead-zone behaviour, rescaling, diagonal no
 This is not a live Unreal remapping system: the portable library can encode/decode profile bytes, but it does not write them to platform storage, encrypt/authenticate them, provide a key-capture UI, or apply accepted mappings through UE 5.9 Enhanced Input player-mappable settings. This lifecycle model does not perform Unreal possession, collision/seat validation, camera changes, Enhanced Input context activation or vehicle physics; those engine-side systems are not implemented.
 
 `RoadVehicleControl` is the first road-car control adapter above the semantic input model. It attenuates steering as speed rises, keeps throttle/brake/handbrake distinct, and only accepts reverse near a standstill. It rejects non-road vehicle input and sanitises tuning and non-finite speed values. It produces control values only; it is not vehicle physics, a drivable Unreal pawn, a transmission, or a substitute for engine/device testing.
+
+
+## Portable motorcycle and bicycle control adapters
+
+`TwoWheelVehicleControl` provides separate motorcycle and bicycle semantic adapters. Both attenuate steering response as speed rises, keep throttle and service brake independent, and expose a bounded optional balance-assist lean value. The bicycle adapter treats throttle as pedal effort and does not expose reverse or handbrake output. Both reject the wrong vehicle category and sanitise non-finite speed/tuning values. These are control-value calculations only: they are not Chaos vehicle physics, a two-wheel pawn, suspension/balance simulation, or proof of runtime handling.
