@@ -13,6 +13,7 @@ public class GoodAndEvil : ModuleRules
             "Engine",
             "InputCore",
             "EnhancedInput",
+            "ChaosVehicles",
             "UMG",
             "Slate",
             "SlateCore",
