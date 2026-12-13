@@ -4,6 +4,7 @@
 #include <cmath>
 #include <cstdlib>
 #include <iostream>
+#include <vector>
 
 using namespace goodandevil;
 #define CHECK(x) do { if (!(x)) { std::cerr << "CHECK failed line " << __LINE__ << ": " #x "\n"; return EXIT_FAILURE; } } while (false)
@@ -41,7 +42,43 @@ int main() {
     CHECK(profile.Bindings().size() == 1);
     CHECK(profile.Remove(InputDeviceFamily::Gamepad, VehicleAction::Throttle));
     CHECK(profile.Bindings().empty());
-    profile.Set(InputDeviceFamily::Gamepad, VehicleAction::Steer, "LeftStickX");
+
+    // A profile round-trips with deterministic, bounded binary encoding.
+    CHECK(profile.Set(InputDeviceFamily::Gamepad, VehicleAction::Steer, "LeftStickX") == BindingResult::Added);
+    CHECK(profile.Set(InputDeviceFamily::KeyboardMouse, VehicleAction::Throttle, "W") == BindingResult::Added);
+    CHECK(profile.Set(InputDeviceFamily::Touch, VehicleAction::Brake, "RightPedal") == BindingResult::Added);
+    std::vector<std::uint8_t> encoded;
+    CHECK(profile.Serialize(encoded));
+    CHECK(encoded.size() > 7 && encoded.size() <= ControllerMappingProfile::MaxSerializedSize);
+
+    ControllerMappingProfile restored;
+    CHECK(restored.Deserialize(encoded.data(), encoded.size()));
+    CHECK(restored.Bindings().size() == 3);
+    std::vector<std::uint8_t> encoded_again;
+    CHECK(restored.Serialize(encoded_again));
+    CHECK(encoded == encoded_again);
+
+    // Reject corruption, truncation, unsupported versions and trailing bytes.
+    const auto preserved = restored.Bindings().size();
+    auto malformed = encoded;
+    malformed[4] = 99;
+    CHECK(!restored.Deserialize(malformed.data(), malformed.size()));
+    CHECK(restored.Bindings().size() == preserved);
+    CHECK(!restored.Deserialize(encoded.data(), encoded.size() - 1));
+    malformed = encoded;
+    malformed.push_back(0);
+    CHECK(!restored.Deserialize(malformed.data(), malformed.size()));
+    CHECK(!restored.Deserialize(nullptr, 0));
+
+    // Duplicate physical keys and reserved system keys are rejected on load.
+    malformed = encoded;
+    // First entry is Gamepad/Steer; make its key length 1 and key "X".
+    malformed[7] = 1; malformed[8] = 0;
+    malformed.erase(malformed.begin() + 10, malformed.begin() + 19);
+    malformed[9] = 'X';
+    CHECK(!restored.Deserialize(malformed.data(), malformed.size()));
+    CHECK(restored.Bindings().size() == preserved);
+
     profile.Reset();
     CHECK(profile.Bindings().empty());
 
