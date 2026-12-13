@@ -59,6 +59,16 @@ jobs:
           $git = Get-Command git -ErrorAction SilentlyContinue
           $adb = Get-Command adb -ErrorAction SilentlyContinue
           $androidSdk = if ($env:ANDROID_HOME) { $env:ANDROID_HOME } elseif ($env:ANDROID_SDK_ROOT) { $env:ANDROID_SDK_ROOT } else { "not configured" }
+          $androidPlatforms = if ($androidSdk -ne "not configured" -and (Test-Path (Join-Path $androidSdk "platforms"))) {
+            (Get-ChildItem (Join-Path $androidSdk "platforms") -Directory | Select-Object -ExpandProperty Name) -join ", "
+          } else { "not found" }
+          $androidNdk = if ($androidSdk -ne "not configured" -and (Test-Path (Join-Path $androidSdk "ndk"))) {
+            (Get-ChildItem (Join-Path $androidSdk "ndk") -Directory | Select-Object -ExpandProperty Name) -join ", "
+          } else { "not found" }
+          $adbPath = if ($androidSdk -ne "not configured") { Join-Path $androidSdk "platform-tools\adb.exe" } else { "" }
+          $java = Get-Command java -ErrorAction SilentlyContinue
+          $javaVersion = if ($java) { (& java -version 2>&1 | Select-Object -First 1).ToString() } else { "not found" }
+          $gradle = Get-Command gradle -ErrorAction SilentlyContinue
 
           $lines = @(
             "# Unreal host feasibility probe",
@@ -76,7 +86,12 @@ jobs:
             "- Python: $(if ($python) { $python.Source } else { 'not found' })",
             "- Graphics adapters: $($video -join '; ')",
             "- Android SDK: $androidSdk",
-            "- Android Debug Bridge: $(if ($adb) { $adb.Source } else { 'not found' })",
+            "- Android platform packages: $androidPlatforms",
+            "- Android NDK versions: $androidNdk",
+            "- Android Debug Bridge on PATH: $(if ($adb) { $adb.Source } else { 'not found' })",
+            "- Android Debug Bridge in SDK: $(if ($adbPath -and (Test-Path $adbPath)) { $adbPath } else { 'not found' })",
+            "- Java: $javaVersion",
+            "- Gradle: $(if ($gradle) { $gradle.Source } else { 'not found on PATH' })",
             "- Git: $(if ($git) { $git.Source } else { 'not found' })",
             "- Emscripten compiler: $(if ($emcc) { $emcc.Source } else { 'not found' })",
             "",
