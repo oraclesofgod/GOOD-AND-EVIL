@@ -122,7 +122,11 @@ Touch gestures, keyboard/mouse and gamepad must not each implement separate copi
 
 A configuration entry or source-code assertion alone does not pass a gate. Record controller model, OS version, connection type, engine version, build ID and test outcome.
 
-## 11. Current implementation boundary
+## 11. Vehicle control scope
+
+Vehicle controller requirements are defined in [VEHICLE_INPUT_STANDARD.md](VEHICLE_INPUT_STANDARD.md). The intended contexts cover cars/road vehicles, motorcycles, bicycles, optional aircraft and optional boats, with separate touch, keyboard/mouse and gamepad layouts. No vehicle pawn, vehicle physics, seat transition or vehicle mapping context has been implemented yet. Do not describe driving, riding or flying controls as available.
+
+## 12. Current implementation boundary
 
 The project's `Config/DefaultInput.ini` now includes baseline legacy axis/action mappings for a generic gamepad left stick, right stick and primary face-button jump, alongside keyboard/mouse mappings. The character already binds to those shared axis/action names.
 
