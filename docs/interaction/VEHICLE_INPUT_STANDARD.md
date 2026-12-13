@@ -1,6 +1,6 @@
 # GOOD AND EVIL — Vehicle Input and Control Standard
 
-**Status:** Approved input design contract; vehicle pawns, Enhanced Input contexts and runtime behaviour are not yet implemented.
+**Status:** Approved input design contract; portable semantic vehicle-input model and mapping-validation core are committed. Vehicle pawns, Enhanced Input contexts and runtime behaviour are not yet implemented.
 **Engine target:** Unreal Engine 5.9.
 **Platforms:** Android and Windows first; iOS when its platform build route is ready.
 
@@ -130,6 +130,6 @@ Record engine version, build ID, device/OS, controller model, connection type, e
 
 ## 9. Current implementation boundary
 
-The repository currently has an on-foot Enhanced Input source bridge, a touch HUD/settings panel, portable device-state and input-tuning tests, and controller lifecycle source. The portable core CI run 49140643066 passed on Ubuntu and Windows.
+The repository currently has an on-foot Enhanced Input source bridge, a touch HUD/settings panel, portable device-state and input-tuning tests, controller lifecycle source, a bounded portable vehicle-input model, and an in-memory controller-binding validation model. The latter two are now registered in the portable CMake test suite. The portable core CI run 49140643066 passed on Ubuntu and Windows.
 
-Not yet implemented: vehicle pawns/physics, seat and possession transitions, vehicle-specific Enhanced Input contexts, vehicle touch layouts, runtime controller remapping UI/profile persistence, vibration settings/effect assets, Unreal Editor compilation, packaged builds or physical controller/haptic tests. Do not claim vehicle or full controller support is shipped until these gates pass.
+Not yet implemented: vehicle pawns/physics, seat and possession transitions, vehicle-specific Enhanced Input contexts, vehicle touch layouts, live Unreal player-mappable integration, key-capture UI, persistent remapping profiles, vibration settings/effect assets, Unreal Editor compilation, packaged builds or physical controller/haptic tests. Do not claim vehicle or full controller support is shipped until these gates pass.
