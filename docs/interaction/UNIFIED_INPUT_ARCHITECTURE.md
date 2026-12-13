@@ -1,6 +1,6 @@
 # GOOD AND EVIL — Unified Input Architecture
 
-**Status:** Architecture baseline approved for implementation planning; not an Unreal-integrated feature.
+**Status:** First native Enhanced Input integration committed; awaiting Unreal 5.9 compile and device verification.
 **Engine target:** Unreal Engine 5.9.
 **Platforms:** Android and Windows first; iOS when its build/signing and device-test route is ready.
 **Branch:** `production/unreal-clean-start`.
@@ -25,7 +25,7 @@ Do not let a platform adapter call a world interaction directly.
 
 ## 3. Initial Enhanced Input action catalogue
 
-Create these assets in the Unreal Editor after the pinned UE 5.9 project opens successfully. Names below are stable semantic identifiers; physical keys are mapping data, not gameplay logic.
+The target semantic catalogue remains the design contract. The first C++ integration currently creates transient runtime Input Action and Mapping Context objects to avoid inventing binary `.uasset` files outside the Unreal Editor. It uses split 1D movement/look actions as an implementation bridge; the final authorable asset set can consolidate these into 2D actions after Editor validation. Physical keys remain mapping data, not gameplay logic.
 
 | Input Action | Value | Initial purpose |
 |---|---|---|
@@ -59,9 +59,9 @@ The existing `DefaultInput.ini` legacy mappings are a temporary compatibility ba
 **Phase A — Asset and project validation**
 - Open the project in the pinned Unreal 5.9 Editor.
 - Confirm Enhanced Input plugin activation and module availability.
-- Create and inspect the Input Action and Mapping Context assets listed above.
+- The current C++ bridge creates transient `IA_*_Runtime` actions and `IMC_PlayerOnFoot_Runtime` at runtime; replace or migrate these to editor-authored assets once the Unreal Editor toolchain is available.
 - Confirm the Player Controller / Local Player receives the intended mapping contexts.
-- Compile before replacing the current legacy bindings.
+- Compile the current Enhanced Input bridge before removing any remaining legacy config mappings.
 
 **Phase B — Shared character actions**
 - Add a single action entry point for movement, look, jump, interact, cancel and pause.
@@ -71,8 +71,8 @@ The existing `DefaultInput.ini` legacy mappings are a temporary compatibility ba
 - Remove legacy bindings only after equivalent actions compile and pass the proof map.
 
 **Phase C — Touch adapter**
-- Route touch movement and camera deltas through the same movement/look action layer.
-- Feed tap, hold, swipe, drag and cancel events from the portable recogniser into intent requests.
+- Current code routes touch movement and camera deltas through the same `ApplyMovementIntent` / `ApplyLookIntent` functions used by Enhanced Input callbacks.
+- Current right-side short tap (under 14 px and 280 ms) requests the same contextual interaction handler used by keyboard/controller. The portable tap/hold/swipe/drag recogniser is not yet wired into Unreal.
 - Preserve independent pointer capture and cancellation.
 - Add adaptive safe-area layout, handedness and visible accessible alternatives before calling touch controls complete.
 
