@@ -39,6 +39,7 @@ int main() {
     // Pointer identities are independent and cancellation cannot become a tap.
     CHECK(recognizer.Begin(10, {0.0f, 0.0f}, 4000));
     CHECK(recognizer.Begin(11, {100.0f, 100.0f}, 4000));
+    CHECK(!recognizer.Begin(10, {50.0f, 50.0f}, 4010));
     CHECK(recognizer.ActivePointerCount() == 2);
     CHECK(recognizer.Cancel(10, 4050).type == GestureType::Cancelled);
     CHECK(!recognizer.IsTracking(10));
@@ -46,7 +47,7 @@ int main() {
     CHECK(recognizer.End(11, {102.0f, 100.0f}, 4100).type == GestureType::Tap);
 
     // Unknown pointers and duplicate pointer starts are safely ignored.
-    CHECK(!recognizer.Begin(20, {0.0f, 0.0f}, 5000));
+    CHECK(!recognizer.IsTracking(20));
     CHECK(recognizer.End(999, {0.0f, 0.0f}, 5000).type == GestureType::None);
     CHECK(recognizer.ActivePointerCount() == 0);
 
