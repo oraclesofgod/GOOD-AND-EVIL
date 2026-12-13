@@ -1,24 +1,28 @@
 #include "GoodAndEvilCharacter.h"
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
+#include "Engine/Engine.h"
+#include "Engine/GameViewportClient.h"
 #include "EnhancedInputComponent.h"
 #include "EnhancedInputSubsystems.h"
-#include "Engine/LocalPlayer.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/Controller.h"
 #include "GameFramework/InputDeviceSubsystem.h"
-#include "GameFramework/InputSettings.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/SpringArmComponent.h"
+#include "GameFramework/TouchInterface.h"
 #include "InputAction.h"
 #include "InputMappingContext.h"
 #include "InputModifiers.h"
 #include "InputCoreTypes.h"
 #include "GoodAndEvilWorldInteractable.h"
+#include "UObject/UObjectGlobals.h"
 
 namespace {
 constexpr float InteractionTraceDistance = 300.0f;
 constexpr float DeviceFamilyPollInterval = 0.20f;
+constexpr TCHAR DefaultTouchInterfacePath[] =
+    TEXT("/Engine/MobileResources/HUD/DefaultVirtualJoysticks.DefaultVirtualJoysticks");
 
 UInputAction* MakeAxis(UObject* Outer, const FName Name) {
     UInputAction* Action = NewObject<UInputAction>(Outer, Name);
@@ -43,6 +47,22 @@ void MapWithDeadZone(UInputMappingContext* Context, UInputAction* Action,
     DeadZone->UpperThreshold = 1.0f;
     DeadZone->Type = EDeadZoneType::Axial;
     Mapping.Modifiers.Add(DeadZone);
+}
+
+FTouchInputControl MakeTouchButton(const FTouchInputControl& TextureSource,
+                                   const FKey Key, const FVector2D Center,
+                                   const FVector2D Size) {
+    FTouchInputControl Button;
+    Button.MainInputKey = Key;
+    Button.bTreatAsButton = true;
+    Button.Center = Center;
+    Button.InteractionSize = Size;
+    Button.VisualSize = Size;
+    Button.ThumbSize = Size * 0.72f;
+    Button.InputScale = FVector2D(1.0f, 1.0f);
+    Button.Image1 = TextureSource.Image1;
+    Button.Image2 = TextureSource.Image2;
+    return Button;
 }
 }
 
@@ -115,6 +135,7 @@ void AGoodAndEvilCharacter::CreateRuntimeInputContext() {
 void AGoodAndEvilCharacter::PawnClientRestart() {
     Super::PawnClientRestart();
     AddPlayerInputContext();
+    ActivatePlayerTouchInterface();
 }
 
 void AGoodAndEvilCharacter::AddPlayerInputContext() {
@@ -148,20 +169,71 @@ void AGoodAndEvilCharacter::RemovePlayerInputContext() {
     bPlayerInputContextAdded = false;
 }
 
+void AGoodAndEvilCharacter::ActivatePlayerTouchInterface() {
+    if (!bTouchControlsEnabled) {
+        return;
+    }
+
+    APlayerController* PlayerController = Cast<APlayerController>(Controller);
+    if (!PlayerController) {
+        return;
+    }
+
+    if (!RuntimeTouchInterface) {
+        UTouchInterface* EngineTouchInterface =
+            LoadObject<UTouchInterface>(nullptr, DefaultTouchInterfacePath);
+
+        if (!EngineTouchInterface) {
+            UE_LOG(LogTemp, Warning, TEXT("GOOD AND EVIL: default engine touch interface could not be loaded."));
+            return;
+        }
+
+        RuntimeTouchInterface = DuplicateObject<UTouchInterface>(
+            EngineTouchInterface, this, TEXT("GE_RuntimeTouchInterface"));
+
+        if (RuntimeTouchInterface && RuntimeTouchInterface->Controls.Num() > 0) {
+            const FTouchInputControl TextureSource = RuntimeTouchInterface->Controls[0];
+
+            // These visible controls feed the same Space/E mappings used by
+            // keyboard and the corresponding semantic Enhanced Input actions.
+            RuntimeTouchInterface->Controls.Add(
+                MakeTouchButton(TextureSource, EKeys::SpaceBar,
+                                FVector2D(0.84f, 0.78f), FVector2D(0.075f, 0.075f)));
+            RuntimeTouchInterface->Controls.Add(
+                MakeTouchButton(TextureSource, EKeys::E,
+                                FVector2D(0.94f, 0.62f), FVector2D(0.075f, 0.075f)));
+            RuntimeTouchInterface->InactiveOpacity = 0.58f;
+            RuntimeTouchInterface->ActiveOpacity = 0.92f;
+            RuntimeTouchInterface->StartupDelay = 0.0f;
+            RuntimeTouchInterface->TimeUntilDeactive = 0.0f;
+        }
+    }
+
+    if (RuntimeTouchInterface) {
+        PlayerController->ActivateTouchInterface(RuntimeTouchInterface);
+    }
+}
+
+void AGoodAndEvilCharacter::DeactivatePlayerTouchInterface() {
+    if (APlayerController* PlayerController = Cast<APlayerController>(Controller)) {
+        PlayerController->ActivateTouchInterface(nullptr);
+    }
+}
+
 void AGoodAndEvilCharacter::UnPossessed() {
+    DeactivatePlayerTouchInterface();
     RemovePlayerInputContext();
     Super::UnPossessed();
 }
 
 void AGoodAndEvilCharacter::EndPlay(const EEndPlayReason::Type EndPlayReason) {
+    DeactivatePlayerTouchInterface();
     RemovePlayerInputContext();
     Super::EndPlay(EndPlayReason);
 }
 
 void AGoodAndEvilCharacter::Tick(const float DeltaSeconds) {
     Super::Tick(DeltaSeconds);
-    UpdateTouchControls();
-
     DeviceFamilyPollAccumulator += DeltaSeconds;
     if (DeviceFamilyPollAccumulator >= DeviceFamilyPollInterval) {
         DeviceFamilyPollAccumulator = 0.0f;
@@ -170,7 +242,8 @@ void AGoodAndEvilCharacter::Tick(const float DeltaSeconds) {
 }
 
 void AGoodAndEvilCharacter::UpdateActiveInputFamily() {
-    if (!GetPlatformUserId().IsValid()) {
+    APlayerController* PlayerController = Cast<APlayerController>(Controller);
+    if (!PlayerController || !PlayerController->GetPlatformUserId().IsValid()) {
         return;
     }
 
@@ -180,7 +253,7 @@ void AGoodAndEvilCharacter::UpdateActiveInputFamily() {
     }
 
     const FHardwareDeviceIdentifier Hardware =
-        DeviceSubsystem->GetMostRecentlyUsedHardwareDevice(GetPlatformUserId());
+        DeviceSubsystem->GetMostRecentlyUsedHardwareDevice(PlayerController->GetPlatformUserId());
 
     EGoodAndEvilInputFamily NewFamily = EGoodAndEvilInputFamily::Unknown;
     switch (Hardware.PrimaryDeviceType) {
@@ -286,98 +359,43 @@ void AGoodAndEvilCharacter::HandleInteract() {
 }
 
 void AGoodAndEvilCharacter::TouchStarted(ETouchIndex::Type Finger, FVector Location) {
-    if (!bTouchControlsEnabled) {
-        return;
-    }
-
-    APlayerController* PlayerController = Cast<APlayerController>(Controller);
-    if (!PlayerController) {
-        return;
-    }
-
-    int32 Width = 0;
-    int32 Height = 0;
-    PlayerController->GetViewportSize(Width, Height);
-    if (Width <= 0 || Height <= 0) {
+    if (!bTouchControlsEnabled || bTouchGestureActive) {
         return;
     }
 
     const FVector2D Position(Location.X, Location.Y);
-    if (Position.X < static_cast<float>(Width) * 0.5f && !bLeftTouchActive) {
-        bLeftTouchActive = true;
-        LeftTouchFinger = Finger;
-        LeftTouchOrigin = Position;
-    } else if (Position.X >= static_cast<float>(Width) * 0.5f && !bRightTouchActive) {
-        bRightTouchActive = true;
-        RightTouchFinger = Finger;
-        RightTouchPrevious = Position;
-        RightTouchStart = Position;
-        RightTouchStartedAtSeconds = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0f;
+    const FVector2D ViewportSize = GEngine && GEngine->GameViewport
+        ? GEngine->GameViewport->Viewport->GetSizeXY()
+        : FVector2D::ZeroVector;
+
+    if (ViewportSize.X <= 0.0f || Position.X < ViewportSize.X * 0.5f) {
+        return;
     }
+
+    bTouchGestureActive = true;
+    TouchGestureFinger = Finger;
+    TouchGestureStart = Position;
+    TouchGestureStartedAtSeconds = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0f;
 }
 
 void AGoodAndEvilCharacter::TouchEnded(ETouchIndex::Type Finger, FVector Location) {
-    if (bLeftTouchActive && Finger == LeftTouchFinger) {
-        bLeftTouchActive = false;
-    }
-
-    if (bRightTouchActive && Finger == RightTouchFinger) {
-        const FVector2D Released(Location.X, Location.Y);
-        const float Elapsed = GetWorld()
-            ? GetWorld()->GetTimeSeconds() - RightTouchStartedAtSeconds
-            : 1.0f;
-
-        if (FVector2D::Distance(RightTouchStart, Released) <= TouchTapMaxDistance && Elapsed <= TouchTapMaxDurationSeconds) {
-            HandleInteract();
-        }
-        bRightTouchActive = false;
-    }
-}
-
-void AGoodAndEvilCharacter::UpdateTouchControls() {
-    if (!bTouchControlsEnabled) {
-        bLeftTouchActive = false;
-        bRightTouchActive = false;
+    if (!bTouchGestureActive || Finger != TouchGestureFinger) {
         return;
     }
 
-    APlayerController* PlayerController = Cast<APlayerController>(Controller);
-    if (!PlayerController) {
-        return;
+    const FVector2D Released(Location.X, Location.Y);
+    const FVector2D Delta = Released - TouchGestureStart;
+    const float Elapsed = GetWorld()
+        ? GetWorld()->GetTimeSeconds() - TouchGestureStartedAtSeconds
+        : 1.0f;
+
+    // A deliberate upward flick on the camera side is a quick jump gesture.
+    // The visible Jump button remains the precise/accessibility alternative.
+    if (Elapsed <= TouchGestureMaxDurationSeconds &&
+        Delta.Y <= -TouchSwipeJumpDistance &&
+        FMath::Abs(Delta.X) <= TouchSwipeJumpDistance * 0.8f) {
+        Jump();
     }
 
-    if (bLeftTouchActive) {
-        float X = 0.0f;
-        float Y = 0.0f;
-        bool Pressed = false;
-        PlayerController->GetInputTouchState(LeftTouchFinger, X, Y, Pressed);
-
-        if (Pressed) {
-            FVector2D Stick = (FVector2D(X, Y) - LeftTouchOrigin) / TouchMoveRadius;
-            Stick.Y *= -1.0f;
-            Stick = Stick.GetClampedToMaxSize(1.0f);
-            if (Stick.Size() < TouchDeadZone / TouchMoveRadius) {
-                Stick = FVector2D::ZeroVector;
-            }
-            ApplyMovementIntent(Stick);
-        } else {
-            bLeftTouchActive = false;
-        }
-    }
-
-    if (bRightTouchActive) {
-        float X = 0.0f;
-        float Y = 0.0f;
-        bool Pressed = false;
-        PlayerController->GetInputTouchState(RightTouchFinger, X, Y, Pressed);
-
-        if (Pressed) {
-            const FVector2D Position(X, Y);
-            const FVector2D Delta = Position - RightTouchPrevious;
-            ApplyLookIntent(FVector2D(Delta.X * TouchLookSensitivity, -Delta.Y * TouchLookSensitivity));
-            RightTouchPrevious = Position;
-        } else {
-            bRightTouchActive = false;
-        }
-    }
+    bTouchGestureActive = false;
 }
