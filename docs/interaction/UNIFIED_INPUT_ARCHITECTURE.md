@@ -152,3 +152,6 @@ Not yet implemented or verified:
 - Unreal compilation, packaged builds or physical touch/controller tests.
 
 Do not describe this as shipped or device-verified until the Unreal compile and platform evidence gates pass.
+
+
+The gesture recogniser is deliberately restricted to a central safe lane rather than the full camera-stick half of the display. This avoids treating ordinary right-stick camera movement as a swipe/jump gesture. Final lane dimensions still require real-device usability tuning.
