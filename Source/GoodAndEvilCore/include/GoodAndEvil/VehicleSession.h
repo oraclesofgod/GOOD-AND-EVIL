@@ -3,6 +3,7 @@
 #include <cstdint>
 
 #include "GoodAndEvil/VehicleInput.h"
+#include "GoodAndEvil/RoadVehicleControl.h"
 
 namespace goodandevil {
 
@@ -92,6 +93,15 @@ public:
         if (!CanDrive()) result.Neutralize();
         else result.Sanitize();
         return result;
+    }
+
+    // Applies the road-car adapter only for an occupied road-vehicle control
+    // seat. Passengers, transition phases and non-road vehicles stay neutral.
+    RoadVehicleControlOutput EffectiveRoadControl(
+        float speed_kmh,
+        RoadVehicleControlTuning tuning = {}) const noexcept {
+        if (!CanDrive() || kind_ != VehicleKind::Road) return {};
+        return EvaluateRoadVehicleControl(EffectiveInput(), speed_kmh, tuning);
     }
 
 private:
