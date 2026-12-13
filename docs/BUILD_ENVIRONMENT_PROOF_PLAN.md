@@ -88,10 +88,19 @@ Epic's UE 5.9 release notes specify the following relevant requirements:
 | Android SDK | SDK 36 recommended, SDK 34 minimum; Build-tools 36.0.0 | SDK 36 and Build-tools 36.0.0 are both installed | Present |
 | Android NDK | NDK r27c | Runner has NDK 27.3.13750724, 29.0.14206865 and 30.0.16248370 | Exact required r27c package is not present in the measured inventory |
 | Android Java | OpenJDK 21.0.3 | OpenJDK 17.0.21.1 detected | Mismatch; must provision/verify the UE 5.9 JDK before Android packaging |
-| Android CMake | CMake 3.22.1 | Not yet verified | Unknown |
+| Android CMake | CMake 3.22.1 | SDK contains 3.30.5, 3.31.5 and 4.1.2; global CMake is 4.5.0 | Required 3.22.1 is absent |
 | Web/Wasm | Emscripten SDK 6.0.10; WASM_EMSDK_ROOT; Python 3 for packaged launcher; engine built with Wasm platform support | Emscripten absent; Python present | Not ready for browser export |
 
 Source: Epic Games, Unreal Engine 5.9 Release Notes, Platform SDK Upgrades. The Web target is explicitly experimental and has browser minimums iOS 27 and Chromium 133; it is not a guaranteed universal preview target. UE 5.9 release notes also describe web support as limited/experimental and state that projects must use the Wasm-enabled engine build.
+
+
+The expanded probe run 49152733451 also verified:
+- Android SDK platform android-36 and build-tools 36.0.0 are installed.
+- Android NDK revisions present are 27.3.13750724, 29.0.14206865 and 30.0.16248370; none is the exact r27c package named in UE 5.9 release notes.
+- OpenJDK 17.0.21.1 is active, rather than UE 5.9's specified OpenJDK 21.0.3.
+- Android SDK CMake packages are 3.30.5, 3.31.5 and 4.1.2; global CMake is 4.5.0. Required 3.22.1 was not found.
+- Python 3.12 is present; Emscripten is absent.
+- The probe ran with 29.75 GB free disk, 15.99 GB visible RAM and only a Microsoft Hyper-V virtual display adapter.
 
 Decision:
 - The Windows toolchain is the strongest part of the measured runner and is close to the official UE 5.9 baseline.
