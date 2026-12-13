@@ -3,6 +3,7 @@
 #include "Components/CapsuleComponent.h"
 #include "EnhancedInputComponent.h"
 #include "EnhancedInputSubsystems.h"
+#include "Engine/LocalPlayer.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/Controller.h"
 #include "GameFramework/PlayerController.h"
@@ -83,10 +84,16 @@ void AGoodAndEvilCharacter::HandleInteract(){
 void AGoodAndEvilCharacter::TouchStarted(ETouchIndex::Type Finger,FVector Location){
  APlayerController* PC=Cast<APlayerController>(Controller);if(!PC)return;int32 W=0,H=0;PC->GetViewportSize(W,H);if(W<=0||H<=0)return;const FVector2D P(Location.X,Location.Y);
  if(P.X<float(W)*0.5f&&!bLeftTouchActive){bLeftTouchActive=true;LeftTouchFinger=Finger;LeftTouchOrigin=P;}
- else if(P.X>=float(W)*0.5f&&!bRightTouchActive){bRightTouchActive=true;RightTouchFinger=Finger;RightTouchPrevious=P;}
+ else if(P.X>=float(W)*0.5f&&!bRightTouchActive){bRightTouchActive=true;RightTouchFinger=Finger;RightTouchPrevious=P;RightTouchStart=P;RightTouchStartedAtSeconds=GetWorld()?GetWorld()->GetTimeSeconds():0.0f;}
 }
-void AGoodAndEvilCharacter::TouchEnded(ETouchIndex::Type Finger,FVector){
- if(bLeftTouchActive&&Finger==LeftTouchFinger)bLeftTouchActive=false;if(bRightTouchActive&&Finger==RightTouchFinger)bRightTouchActive=false;
+void AGoodAndEvilCharacter::TouchEnded(ETouchIndex::Type Finger,FVector Location){
+ if(bLeftTouchActive&&Finger==LeftTouchFinger)bLeftTouchActive=false;
+ if(bRightTouchActive&&Finger==RightTouchFinger){
+  const FVector2D Released(Location.X,Location.Y);
+  const float Elapsed=GetWorld()?GetWorld()->GetTimeSeconds()-RightTouchStartedAtSeconds:1.0f;
+  if(FVector2D::Distance(RightTouchStart,Released)<=14.0f&&Elapsed<=0.28f)HandleInteract();
+  bRightTouchActive=false;
+ }
 }
 void AGoodAndEvilCharacter::UpdateTouchControls(){
  APlayerController* PC=Cast<APlayerController>(Controller);if(!PC)return;
