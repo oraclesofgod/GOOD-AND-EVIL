@@ -1,0 +1,141 @@
+# GOOD AND EVIL — Unified Input Architecture
+
+**Status:** Architecture baseline approved for implementation planning; not an Unreal-integrated feature.
+**Engine target:** Unreal Engine 5.9.
+**Platforms:** Android and Windows first; iOS when its build/signing and device-test route is ready.
+**Branch:** `production/unreal-clean-start`.
+
+## 1. Non-negotiable rule
+
+Every supported device expresses the same gameplay intent. Touch, keyboard/mouse and physical controllers must not contain separate copies of movement, traversal, interaction or combat rules.
+
+Raw device events are translated into semantic actions. Gameplay validates and executes those actions once, regardless of their source.
+
+## 2. Input layers
+
+1. **Platform/device layer** — Unreal receives keyboard, mouse, touch and controller input from the operating system.
+2. **Device activity layer** — identifies the input family currently being used, observes connection/focus changes and prevents noisy events from rapidly switching prompts.
+3. **Mapping layer** — Enhanced Input mapping contexts translate physical controls into named Input Actions.
+4. **Touch/gesture layer** — pointer ownership and the portable gesture recogniser translate touch movement into the same semantic actions; gestures do not execute gameplay directly.
+5. **Intent/context layer** — checks current player state, target, range, line of sight, traversal feasibility and UI capture before accepting an action.
+6. **Gameplay action layer** — performs the accepted action through shared character/gameplay functions.
+7. **Feedback layer** — displays context prompts, controller glyphs, touch affordances and accessibility feedback.
+
+Do not let a platform adapter call a world interaction directly.
+
+## 3. Initial Enhanced Input action catalogue
+
+Create these assets in the Unreal Editor after the pinned UE 5.9 project opens successfully. Names below are stable semantic identifiers; physical keys are mapping data, not gameplay logic.
+
+| Input Action | Value | Initial purpose |
+|---|---|---|
+| IA_Move | Vector2D | Camera-relative movement |
+| IA_Look | Vector2D | Camera yaw/pitch |
+| IA_Jump | Boolean | Jump request |
+| IA_Interact | Boolean | Contextual interaction request |
+| IA_InteractAlternate | Boolean | Secondary contextual choice |
+| IA_Cancel | Boolean | Cancel/close current interaction |
+| IA_Pause | Boolean | Pause/menu request |
+| IA_MenuNavigate | Axis2D or discrete navigation | Menu navigation |
+
+Initial Mapping Contexts:
+- **IMC_PlayerOnFoot** — movement, look, jump, interact, cancel and pause.
+- **IMC_UI** — menu navigation, confirm, back and focus movement.
+- **IMC_ContextualInteraction** — temporary mappings only while a specific interaction is active.
+
+Future contexts such as vehicles or accessibility presets must be added only when their gameplay exists. Context priority and removal must be explicit so menu input cannot leak into the world.
+
+## 4. Baseline physical mappings
+
+- Keyboard: WASD movement; mouse movement camera; Space jump; configurable interaction/cancel/pause keys.
+- Gamepad: left stick movement; right stick camera; primary south/bottom face button jump initially; remaining buttons assigned only when actions are designed.
+- Touch: adaptive left movement field and right camera field; visible/contextual jump and interaction affordances where needed; gesture recogniser emits semantic requests.
+- All bindings must be remappable. Do not infer a universal button glyph from a controller brand or assume every controller has identical layouts.
+
+The existing `DefaultInput.ini` legacy mappings are a temporary compatibility baseline only. They must not be treated as proof of Enhanced Input integration.
+
+## 5. Enhanced Input implementation sequence
+
+**Phase A — Asset and project validation**
+- Open the project in the pinned Unreal 5.9 Editor.
+- Confirm Enhanced Input plugin activation and module availability.
+- Create and inspect the Input Action and Mapping Context assets listed above.
+- Confirm the Player Controller / Local Player receives the intended mapping contexts.
+- Compile before replacing the current legacy bindings.
+
+**Phase B — Shared character actions**
+- Add a single action entry point for movement, look, jump, interact, cancel and pause.
+- Bind Enhanced Input actions to those entry points.
+- Preserve camera-relative movement and consistent axis normalisation.
+- Keep world-state validation outside the device-specific handlers.
+- Remove legacy bindings only after equivalent actions compile and pass the proof map.
+
+**Phase C — Touch adapter**
+- Route touch movement and camera deltas through the same movement/look action layer.
+- Feed tap, hold, swipe, drag and cancel events from the portable recogniser into intent requests.
+- Preserve independent pointer capture and cancellation.
+- Add adaptive safe-area layout, handedness and visible accessible alternatives before calling touch controls complete.
+
+**Phase D — Device awareness**
+- Observe actual input activity, not merely device connection.
+- Use a short hysteresis window to prevent prompt flicker.
+- On disconnect, focus loss or app suspension, neutralise axes and release held actions.
+- Reconnected devices should resume without resetting player progress.
+- Keep touch available when a controller is connected.
+
+**Phase E — Settings and glyphs**
+- Persist remapping and sensitivity settings through the game's settings layer.
+- Provide independent movement/camera dead zones, camera sensitivities, inversion, response curves and optional vibration intensity.
+- Display the active device's reliable glyphs; fall back to neutral generic prompts when identity or OS remapping is unknown.
+- Do not ship a glyph that contradicts an OS-level custom mapping.
+
+## 6. Controller lifecycle and platform configuration
+
+- Android: verify Unreal's **Allow Bluetooth Controllers** setting; test supported Bluetooth and USB-host controller combinations on real devices.
+- Windows: test wired and wireless controllers recognised by the OS, plus keyboard/mouse parity.
+- iOS/iPadOS: when the platform build phase begins, verify **Allow MFi (Bluetooth) Controllers**, OS remapping behaviour, glyph accuracy and real-device support.
+- Connection support depends on the device, OS, controller, adapter and firmware. Never promise universal compatibility.
+- System Back/Home/menu events must be handled as platform events, not casually bound to gameplay.
+
+## 7. Safety and usability invariants
+
+- A device disconnect cannot leave movement or an action held.
+- A touch pointer captured by UI cannot also move the character.
+- A gesture cannot execute a high-consequence action without a clear preview/confirmation path.
+- Every essential action has an accessible alternative to a complex gesture.
+- Switching input family does not reset or interrupt the current gameplay state.
+- Controller vibration is optional and never required to understand feedback.
+- Input processing must avoid per-frame allocations and use time-based thresholds.
+
+## 8. Validation gates
+
+**U1 — Editor compile:** project opens and compiles in the pinned UE version; mapping assets load without warnings that affect input.
+
+**U2 — Shared action parity:** movement, camera and jump behave consistently through touch, keyboard/mouse and gamepad.
+
+**U3 — Lifecycle:** connect/disconnect, focus loss, suspend/resume and pointer cancellation do not produce stuck input.
+
+**U4 — Accessibility/settings:** remapping, dead zones, sensitivity, handedness, button alternatives and UI scale are exercised.
+
+**U5 — Platform evidence:** record engine version, build ID, device/OS, controller model, connection type and test outcome for Windows and Android. iOS has a separate signed-device gate.
+
+A source file, config entry or CI text check cannot pass these gates. They require Unreal Editor/build and actual input-device evidence.
+
+## 9. Current implementation boundary
+
+Already present:
+- Enhanced Input plugin dependency in the game module.
+- Initial legacy keyboard/mouse/gamepad axis and jump mappings in `Config/DefaultInput.ini`.
+- Early two-zone touch movement/camera experiment in the character.
+- Portable gesture recogniser and automated tests in `GoodAndEvilCore`.
+- Controller support and interaction language standards.
+
+Not yet present or verified:
+- Enhanced Input Action/Mapping Context assets.
+- Unreal-side device manager, hot-plug handling and active-device prompt switching.
+- Shared semantic action implementation across all adapters.
+- Context resolver and world interaction layer.
+- Remapping/calibration/accessibility UI and device-specific glyph system.
+- Unreal compilation, packaged builds or physical controller/touch tests.
+
+Do not remove the legacy input experiment until the replacement compiles and passes the relevant gates. Do not describe gamepad, touch or Enhanced Input support as shipped before those tests pass.
