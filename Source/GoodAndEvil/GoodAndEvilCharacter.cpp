@@ -3,6 +3,7 @@
 #include "Components/CapsuleComponent.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
+#include "GenericPlatform/GenericApplication.h"
 #include "EnhancedInputComponent.h"
 #include "EnhancedInputSubsystems.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -178,18 +179,33 @@ void AGoodAndEvilCharacter::RemovePlayerInputContext() {
 }
 
 void AGoodAndEvilCharacter::ActivatePlayerTouchInterface() {
+    APlayerController* PlayerController = Cast<APlayerController>(Controller);
+    if (!PlayerController) {
+        return;
+    }
+
+    if (!InputSettingsWidget) {
+        InputSettingsWidget = CreateWidget<UGoodAndEvilInputSettingsWidget>(
+            PlayerController, UGoodAndEvilInputSettingsWidget::StaticClass());
+        if (InputSettingsWidget) {
+            InputSettingsWidget->AddToPlayerScreen(50);
+            InputSettingsWidget->SetVisibility(ESlateVisibility::Collapsed);
+        }
+    }
+
     const UGoodAndEvilUserSettings* Preferences = UGoodAndEvilUserSettings::Get();
     const bool bEnabled = Preferences
         ? Preferences->GetTouchControlsEnabled()
         : bTouchControlsEnabled;
     if (!bEnabled) {
+        DeactivatePlayerTouchInterface();
         return;
     }
 
-    APlayerController* PlayerController = Cast<APlayerController>(Controller);
-    if (!PlayerController) {
-        return;
-    }
+#if !PLATFORM_ANDROID && !PLATFORM_IOS
+    // The mobile touch overlay is intentionally not forced onto desktop.
+    return;
+#endif
 
     if (!RuntimeTouchInterface) {
         UTouchInterface* EngineTouchInterface =
@@ -234,14 +250,6 @@ void AGoodAndEvilCharacter::ActivatePlayerTouchInterface() {
         PlayerController->ActivateTouchInterface(RuntimeTouchInterface);
     }
 
-    if (!InputSettingsWidget) {
-        InputSettingsWidget = CreateWidget<UGoodAndEvilInputSettingsWidget>(
-            PlayerController, UGoodAndEvilInputSettingsWidget::StaticClass());
-        if (InputSettingsWidget) {
-            InputSettingsWidget->AddToPlayerScreen(50);
-            InputSettingsWidget->SetVisibility(ESlateVisibility::Collapsed);
-        }
-    }
 }
 
 void AGoodAndEvilCharacter::ApplyTouchInterfaceLayout() {
@@ -251,14 +259,45 @@ void AGoodAndEvilCharacter::ApplyTouchInterfaceLayout() {
 
     const UGoodAndEvilUserSettings* Preferences = UGoodAndEvilUserSettings::Get();
     const bool bLeftHanded = Preferences && Preferences->GetLeftHandedLayout();
-    const float Scale = Preferences ? Preferences->GetTouchControlScale() : 1.0f;
+    const float UserScale = Preferences ? Preferences->GetTouchControlScale() : 1.0f;
+    FVector2D ViewportSize(0.0f, 0.0f);
+    if (GEngine && GEngine->GameViewport) {
+        GEngine->GameViewport->GetViewportSize(ViewportSize);
+    }
+    const float ResponsiveScale = ViewportSize.Y > 0.0f
+        ? FMath::Clamp(ViewportSize.Y / 900.0f, 0.80f, 1.20f)
+        : 1.0f;
+    const float Scale = UserScale * ResponsiveScale;
+
+    // Read platform safe-area padding and keep touch affordances inside it.
+    // Conservative normalized margins remain as a fallback when the platform
+    // reports no insets (or reports them late during startup).
+    FDisplayMetrics Metrics;
+    FDisplayMetrics::RebuildDisplayMetrics(Metrics);
+    const float LeftInset = Metrics.PrimaryDisplayWidth > 0
+        ? FMath::Clamp(Metrics.TitleSafePaddingSize.X / Metrics.PrimaryDisplayWidth, 0.0f, 0.12f)
+        : 0.0f;
+    const float RightInset = Metrics.PrimaryDisplayWidth > 0
+        ? FMath::Clamp(Metrics.TitleSafePaddingSize.Z / Metrics.PrimaryDisplayWidth, 0.0f, 0.12f)
+        : 0.0f;
+    const float TopInset = Metrics.PrimaryDisplayHeight > 0
+        ? FMath::Clamp(Metrics.TitleSafePaddingSize.Y / Metrics.PrimaryDisplayHeight, 0.0f, 0.12f)
+        : 0.0f;
+    const float BottomInset = Metrics.PrimaryDisplayHeight > 0
+        ? FMath::Clamp(Metrics.TitleSafePaddingSize.W / Metrics.PrimaryDisplayHeight, 0.0f, 0.12f)
+        : 0.0f;
+    const float SafeWidth = 1.0f - LeftInset - RightInset;
+    const float SafeHeight = 1.0f - TopInset - BottomInset;
+    const float MovementX = LeftInset + SafeWidth * (bLeftHanded ? 0.82f : 0.18f);
+    const float CameraX = LeftInset + SafeWidth * (bLeftHanded ? 0.18f : 0.82f);
+    const float StickY = TopInset + SafeHeight * 0.78f;
 
     // Engine default touch interface supplies movement and camera sticks at
     // indices 0 and 1. Keep their key mappings; only adapt placement/scale.
     FTouchInputControl& MovementStick = RuntimeTouchInterface->Controls[0];
     FTouchInputControl& CameraStick = RuntimeTouchInterface->Controls[1];
-    MovementStick.Center = FVector2D(bLeftHanded ? 0.82f : 0.18f, 0.78f);
-    CameraStick.Center = FVector2D(bLeftHanded ? 0.18f : 0.82f, 0.78f);
+    MovementStick.Center = FVector2D(MovementX, StickY);
+    CameraStick.Center = FVector2D(CameraX, StickY);
     MovementStick.VisualSize = FVector2D(0.20f, 0.20f) * Scale;
     MovementStick.InteractionSize = FVector2D(0.28f, 0.28f) * Scale;
     MovementStick.ThumbSize = FVector2D(0.10f, 0.10f) * Scale;
@@ -266,11 +305,13 @@ void AGoodAndEvilCharacter::ApplyTouchInterfaceLayout() {
     CameraStick.InteractionSize = FVector2D(0.28f, 0.28f) * Scale;
     CameraStick.ThumbSize = FVector2D(0.10f, 0.10f) * Scale;
 
-    const float ActionSide = bLeftHanded ? 0.18f : 0.82f;
-    const float SecondarySide = bLeftHanded ? 0.08f : 0.92f;
-    RuntimeTouchInterface->Controls[2].Center = FVector2D(ActionSide, 0.30f);
-    RuntimeTouchInterface->Controls[3].Center = FVector2D(SecondarySide, 0.46f);
-    RuntimeTouchInterface->Controls[4].Center = FVector2D(0.50f, 0.13f);
+    const float ActionSide = LeftInset + SafeWidth * (bLeftHanded ? 0.18f : 0.82f);
+    const float SecondarySide = LeftInset + SafeWidth * (bLeftHanded ? 0.08f : 0.92f);
+    const float ActionY = TopInset + SafeHeight * 0.30f;
+    const float SecondaryY = TopInset + SafeHeight * 0.46f;
+    RuntimeTouchInterface->Controls[2].Center = FVector2D(ActionSide, ActionY);
+    RuntimeTouchInterface->Controls[3].Center = FVector2D(SecondarySide, SecondaryY);
+    RuntimeTouchInterface->Controls[4].Center = FVector2D(0.50f, TopInset + SafeHeight * 0.13f);
     for (int32 Index = 2; Index < 5; ++Index) {
         FTouchInputControl& Button = RuntimeTouchInterface->Controls[Index];
         const float BaseSize = Index == 4 ? 0.052f : 0.070f;
