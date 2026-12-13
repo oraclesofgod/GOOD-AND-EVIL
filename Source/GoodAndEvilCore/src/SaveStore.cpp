@@ -1,6 +1,7 @@
 #include "GoodAndEvil/SaveStore.h"
 
 #include <array>
+#include <cstdio>
 #include <fstream>
 #include <limits>
 #include <system_error>
