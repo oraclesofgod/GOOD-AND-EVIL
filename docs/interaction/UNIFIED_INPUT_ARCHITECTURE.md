@@ -91,7 +91,7 @@ The existing `DefaultInput.ini` legacy mappings are a temporary compatibility ba
 
 ## 6. Controller lifecycle and platform configuration
 
-- Android: verify Unreal's **Allow Bluetooth Controllers** setting; test supported Bluetooth and USB-host controller combinations on real devices.
+- Android: Bluetooth controller input is enabled in the project Android runtime settings; test supported Bluetooth and USB-host controller combinations on real devices.
 - Windows: test wired and wireless controllers recognised by the OS, plus keyboard/mouse parity.
 - iOS/iPadOS: when the platform build phase begins, verify **Allow MFi (Bluetooth) Controllers**, OS remapping behaviour, glyph accuracy and real-device support.
 - Connection support depends on the device, OS, controller, adapter and firmware. Never promise universal compatibility.
