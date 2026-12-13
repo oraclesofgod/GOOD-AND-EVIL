@@ -17,6 +17,7 @@
 #include "InputModifiers.h"
 #include "InputCoreTypes.h"
 #include "GoodAndEvilWorldInteractable.h"
+#include "GoodAndEvilUserSettings.h"
 #include "UObject/UObjectGlobals.h"
 
 namespace {
@@ -52,14 +53,14 @@ void MapWithDeadZone(UInputMappingContext* Context, UInputAction* Action,
 
 FTouchInputControl MakeTouchButton(const FTouchInputControl& TextureSource,
                                    const FKey Key, const FVector2D Center,
-                                   const FVector2D Size) {
+                                   const FVector2D Size, const float Scale) {
     FTouchInputControl Button;
     Button.MainInputKey = Key;
     Button.bTreatAsButton = true;
     Button.Center = Center;
-    Button.InteractionSize = Size;
-    Button.VisualSize = Size;
-    Button.ThumbSize = Size * 0.72f;
+    Button.InteractionSize = Size * Scale;
+    Button.VisualSize = Size * Scale;
+    Button.ThumbSize = Size * (0.72f * Scale);
     Button.InputScale = FVector2D(1.0f, 1.0f);
     Button.Image1 = TextureSource.Image1;
     Button.Image2 = TextureSource.Image2;
@@ -171,7 +172,11 @@ void AGoodAndEvilCharacter::RemovePlayerInputContext() {
 }
 
 void AGoodAndEvilCharacter::ActivatePlayerTouchInterface() {
-    if (!bTouchControlsEnabled) {
+    const UGoodAndEvilUserSettings* Preferences = UGoodAndEvilUserSettings::Get();
+    const bool bEnabled = Preferences
+        ? Preferences->GetTouchControlsEnabled()
+        : bTouchControlsEnabled;
+    if (!bEnabled) {
         return;
     }
 
@@ -194,24 +199,64 @@ void AGoodAndEvilCharacter::ActivatePlayerTouchInterface() {
 
         if (RuntimeTouchInterface && RuntimeTouchInterface->Controls.Num() > 0) {
             const FTouchInputControl TextureSource = RuntimeTouchInterface->Controls[0];
+            const float Scale = Preferences ? Preferences->GetTouchControlScale() : 1.0f;
+            const bool bLeftHanded = Preferences && Preferences->GetLeftHandedLayout();
 
-            // These visible controls feed the same Space/E mappings used by
-            // keyboard and the corresponding semantic Enhanced Input actions.
+            // Action buttons sit above the camera-side stick, with a mirrored
+            // layout for left-handed play and conservative edge insets.
+            const float ActionSide = bLeftHanded ? 0.18f : 0.82f;
+            const float SecondarySide = bLeftHanded ? 0.08f : 0.92f;
             RuntimeTouchInterface->Controls.Add(
                 MakeTouchButton(TextureSource, EKeys::SpaceBar,
-                                FVector2D(0.84f, 0.78f), FVector2D(0.075f, 0.075f)));
+                                FVector2D(ActionSide, 0.30f), FVector2D(0.070f, 0.070f), Scale));
             RuntimeTouchInterface->Controls.Add(
                 MakeTouchButton(TextureSource, EKeys::E,
-                                FVector2D(0.94f, 0.62f), FVector2D(0.075f, 0.075f)));
-            RuntimeTouchInterface->InactiveOpacity = 0.58f;
-            RuntimeTouchInterface->ActiveOpacity = 0.92f;
+                                FVector2D(SecondarySide, 0.46f), FVector2D(0.064f, 0.064f), Scale));
+            RuntimeTouchInterface->InactiveOpacity = 0.64f;
+            RuntimeTouchInterface->ActiveOpacity = 0.96f;
             RuntimeTouchInterface->StartupDelay = 0.0f;
             RuntimeTouchInterface->TimeUntilDeactive = 0.0f;
+            ApplyTouchInterfaceLayout();
         }
     }
 
     if (RuntimeTouchInterface) {
+        ApplyTouchInterfaceLayout();
         PlayerController->ActivateTouchInterface(RuntimeTouchInterface);
+    }
+}
+
+void AGoodAndEvilCharacter::ApplyTouchInterfaceLayout() {
+    if (!RuntimeTouchInterface || RuntimeTouchInterface->Controls.Num() < 4) {
+        return;
+    }
+
+    const UGoodAndEvilUserSettings* Preferences = UGoodAndEvilUserSettings::Get();
+    const bool bLeftHanded = Preferences && Preferences->GetLeftHandedLayout();
+    const float Scale = Preferences ? Preferences->GetTouchControlScale() : 1.0f;
+
+    // Engine default touch interface supplies movement and camera sticks at
+    // indices 0 and 1. Keep their key mappings; only adapt placement/scale.
+    FTouchInputControl& MovementStick = RuntimeTouchInterface->Controls[0];
+    FTouchInputControl& CameraStick = RuntimeTouchInterface->Controls[1];
+    MovementStick.Center = FVector2D(bLeftHanded ? 0.82f : 0.18f, 0.78f);
+    CameraStick.Center = FVector2D(bLeftHanded ? 0.18f : 0.82f, 0.78f);
+    MovementStick.VisualSize = FVector2D(0.20f, 0.20f) * Scale;
+    MovementStick.InteractionSize = FVector2D(0.28f, 0.28f) * Scale;
+    MovementStick.ThumbSize = FVector2D(0.10f, 0.10f) * Scale;
+    CameraStick.VisualSize = FVector2D(0.20f, 0.20f) * Scale;
+    CameraStick.InteractionSize = FVector2D(0.28f, 0.28f) * Scale;
+    CameraStick.ThumbSize = FVector2D(0.10f, 0.10f) * Scale;
+
+    const float ActionSide = bLeftHanded ? 0.18f : 0.82f;
+    const float SecondarySide = bLeftHanded ? 0.08f : 0.92f;
+    RuntimeTouchInterface->Controls[2].Center = FVector2D(ActionSide, 0.30f);
+    RuntimeTouchInterface->Controls[3].Center = FVector2D(SecondarySide, 0.46f);
+    for (int32 Index = 2; Index < 4; ++Index) {
+        FTouchInputControl& Button = RuntimeTouchInterface->Controls[Index];
+        Button.VisualSize = FVector2D(0.070f, 0.070f) * Scale;
+        Button.InteractionSize = FVector2D(0.085f, 0.085f) * Scale;
+        Button.ThumbSize = FVector2D(0.050f, 0.050f) * Scale;
     }
 }
 
@@ -319,15 +364,37 @@ void AGoodAndEvilCharacter::ApplyMovementIntent(const FVector2D& Value) {
         return;
     }
 
+    FVector2D Adjusted = Value;
+    if (ActiveInputFamily == EGoodAndEvilInputFamily::Touch) {
+        const UGoodAndEvilUserSettings* Preferences = UGoodAndEvilUserSettings::Get();
+        const float DeadZone = Preferences ? Preferences->GetTouchMovementDeadZone() : 0.12f;
+        const float Magnitude = Adjusted.Size();
+        if (Magnitude <= DeadZone) {
+            return;
+        }
+        Adjusted = Adjusted.GetSafeNormal() *
+            FMath::Clamp((Magnitude - DeadZone) / FMath::Max(0.001f, 1.0f - DeadZone), 0.0f, 1.0f);
+    }
+
     const FRotator YawRotation(0.0f, Controller->GetControlRotation().Yaw, 0.0f);
     const FRotationMatrix RotationMatrix(YawRotation);
-    AddMovementInput(RotationMatrix.GetUnitAxis(EAxis::X), Value.Y);
-    AddMovementInput(RotationMatrix.GetUnitAxis(EAxis::Y), Value.X);
+    AddMovementInput(RotationMatrix.GetUnitAxis(EAxis::X), Adjusted.Y);
+    AddMovementInput(RotationMatrix.GetUnitAxis(EAxis::Y), Adjusted.X);
 }
 
 void AGoodAndEvilCharacter::ApplyLookIntent(const FVector2D& Value) {
-    AddControllerYawInput(Value.X);
-    AddControllerPitchInput(Value.Y);
+    FVector2D Adjusted = Value;
+    if (ActiveInputFamily == EGoodAndEvilInputFamily::Touch) {
+        const UGoodAndEvilUserSettings* Preferences = UGoodAndEvilUserSettings::Get();
+        if (Preferences) {
+            Adjusted *= Preferences->GetTouchCameraSensitivity();
+            if (Preferences->GetInvertTouchLookY()) {
+                Adjusted.Y *= -1.0f;
+            }
+        }
+    }
+    AddControllerYawInput(Adjusted.X);
+    AddControllerPitchInput(Adjusted.Y);
 }
 
 void AGoodAndEvilCharacter::HandleJumpStarted() {
