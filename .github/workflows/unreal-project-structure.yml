@@ -51,27 +51,27 @@ jobs:
               "Source/GoodAndEvil/GoodAndEvil.h",
               "Source/GoodAndEvil/GoodAndEvil.cpp",
               "Source/GoodAndEvil/GoodAndEvilCharacter.h",
-              "Source/GoodAndEvil/GoodAndEvilCharacter.cpp",
+              "Source/GoodAndEvil/GoodAndEvilCharacter.cpp",\n              "Source/GoodAndEvil/GoodAndEvilWorldInteractable.h",
               "Source/GoodAndEvil/GoodAndEvilGameMode.h",
               "Source/GoodAndEvil/GoodAndEvilGameMode.cpp",
               "Config/DefaultGame.ini",
               "Config/DefaultEngine.ini",
               "Config/DefaultInput.ini",
               "docs/interaction/INTERACTION_LANGUAGE_STANDARD.md",
-              "docs/interaction/CONTROLLER_SUPPORT_STANDARD.md",
+              "docs/interaction/CONTROLLER_SUPPORT_STANDARD.md",\n              "docs/interaction/UNIFIED_INPUT_ARCHITECTURE.md",
           ]
           missing = [path for path in required if not (root / path).is_file()]
           assert not missing, f"Missing project or interaction-standard files: {missing}"
 
           engine_config = (root / "Config/DefaultEngine.ini").read_text()
           expected_mode = "/Script/GoodAndEvil.GoodAndEvilGameMode"
-          assert f"GlobalDefaultGameMode={expected_mode}" in engine_config, "Native game mode is not configured as the project default"
+          assert f"GlobalDefaultGameMode={expected_mode}" in engine_config, "Native game mode is not configured as the project default"\n          assert "DefaultPlayerInputClass=/Script/EnhancedInput.EnhancedPlayerInput" in engine_config, "Enhanced Player Input class is not configured"\n          assert "DefaultInputComponentClass=/Script/EnhancedInput.EnhancedInputComponent" in engine_config, "Enhanced Input Component class is not configured"
 
           character_header = (root / "Source/GoodAndEvil/GoodAndEvilCharacter.h").read_text()
           character_cpp = (root / "Source/GoodAndEvil/GoodAndEvilCharacter.cpp").read_text()
           assert "virtual void Tick(float DeltaSeconds) override;" in character_header, "Touch input polling tick is missing"
           assert "BindTouch(IE_Pressed" in character_cpp and "BindTouch(IE_Released" in character_cpp, "Touch begin/end bindings are missing"
-          assert "GetInputTouchState" in character_cpp, "Touch state polling is missing"
+          assert "GetInputTouchState" in character_cpp, "Touch state polling is missing"\n          for source_contract in ("UEnhancedInputComponent", "MapKey", "ApplyMovementIntent", "ApplyLookIntent", "HandleInteract", "Execute_Interact"):\n              assert source_contract in character_cpp, f"Missing unified input/interaction implementation: {source_contract}"\n          assert "UFUNCTION(BlueprintNativeEvent" in (root / "Source/GoodAndEvil/GoodAndEvilWorldInteractable.h").read_text(), "Blueprint world-interaction interface is missing"
 
           input_config = (root / "Config/DefaultInput.ini").read_text()
           for mapping in ("Gamepad_LeftX", "Gamepad_LeftY", "Gamepad_RightX", "Gamepad_RightY", "Gamepad_FaceButton_Bottom"):
@@ -88,10 +88,10 @@ jobs:
           for required_concept in ("adaptive touch", "Contextual action grammar", "Accessibility", "Input architecture requirements", "Validation gates"):
               assert required_concept.lower() in interaction_standard.lower(), f"Interaction standard is missing: {required_concept}"
 
-          print("Project scaffold, game-mode wiring, touch experiment and interaction design standard are present.")
+          print("Project scaffold, Enhanced Input source wiring, world-interaction interface and interaction standards are present.")
           PY
 
       - name: Report validation scope
         run: |
-          echo "This workflow validates repository structure and design-standard presence only."
+          echo "This workflow validates repository structure, source markers and design-standard presence only."
           echo "It does not invoke UnrealBuildTool, compile the project, package a game, or test a device."
