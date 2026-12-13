@@ -42,6 +42,12 @@ jobs:
           set -o pipefail
           godot --headless --editor --path game --quit 2>&1 | tee godot-import.log
 
+      - name: Run real-renderer scene smoke
+        shell: bash
+        run: |
+          set -o pipefail
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --path game --rendering-driver opengl3 --quit-after 120 2>&1 | tee godot-renderer-smoke.log
+
       - name: Run foundation regression tests
         shell: bash
         run: |
@@ -61,6 +67,7 @@ jobs:
           name: godot-validation-logs
           path: |
             godot-import.log
+            godot-renderer-smoke.log
             godot-startup.log
             godot-foundation-test.log
           if-no-files-found: ignore
