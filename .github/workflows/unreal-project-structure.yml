@@ -43,6 +43,8 @@ jobs:
           assert descriptor.get("EngineAssociation") == "5.9", "Unexpected Unreal Engine association"
           modules = descriptor.get("Modules", [])
           assert any(m.get("Name") == "GoodAndEvil" and m.get("Type") == "Runtime" for m in modules), "Runtime module missing"
+          plugins = {p.get("Name"): p.get("Enabled", False) for p in descriptor.get("Plugins", [])}
+          assert plugins.get("ChaosVehiclesPlugin") is True, "Chaos Vehicles plugin is not enabled"
 
           required = [
               "Source/GoodAndEvil.Target.cs",
@@ -80,6 +82,9 @@ jobs:
           ]
           missing = [path for path in required if not (root / path).is_file()]
           assert not missing, f"Missing project or interaction-standard files: {missing}"
+
+          build_rules = (root / "Source/GoodAndEvil/GoodAndEvil.Build.cs").read_text()
+          assert '"ChaosVehicles"' in build_rules, "Chaos Vehicles module dependency is missing"
 
           engine_config = (root / "Config/DefaultEngine.ini").read_text()
           expected_mode = "/Script/GoodAndEvil.GoodAndEvilGameMode"
