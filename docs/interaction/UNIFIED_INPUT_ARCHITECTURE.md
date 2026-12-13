@@ -75,16 +75,16 @@ The existing `DefaultInput.ini` legacy mappings are a temporary compatibility ba
 - A visible, adaptive touch overlay, safe-area handling, handedness settings, contextual jump/action affordances and accessible alternatives are still outstanding. The invisible zones are not the final mobile interface.
 
 **Phase D — Device awareness**
-- A portable `InputDeviceState` state machine now models Touch, Keyboard/Mouse and Gamepad activity, switch hysteresis, connection changes, suspension and one-shot neutralisation requests.
-- Its purpose is to stop prompt flicker and tell the platform adapter when axes/held actions must be cleared.
-- The state machine does not probe hardware itself. An Unreal 5.9 adapter must feed it actual input activity and connection/focus lifecycle events.
-- Unreal's `UInputDeviceSubsystem` exposes the most-recently-used hardware identifier and input-hardware-change notifications; map its primary device type to the portable families rather than guessing controller brands.
-- Reconnected devices should resume without resetting player progress. Touch remains available when a controller is connected.
+- The native character now polls Unreal's `UInputDeviceSubsystem` for the most recently used hardware identifier and maps its primary device type to Touch, Keyboard/Mouse or Gamepad.
+- A Blueprint event, `OnActiveInputFamilyChanged`, is exposed so the future HUD can swap prompts when the active input family changes. The poll interval is 200 ms.
+- A portable `InputDeviceState` state machine separately models activity hysteresis, connection changes, suspension and one-shot neutralisation requests; it has automated tests but is not yet wired into the Unreal lifecycle adapter.
+- Native active-family detection is not the same as a complete connection manager. Immediate disconnect notifications, focus/suspend forwarding, held-action neutralisation and reconnect handling still require the Unreal lifecycle adapter.
+- Reconnected devices must resume without resetting player progress. Touch remains available when a controller is connected.
 
 **Phase E — Settings and glyphs**
-- A portable `InputTuning` helper now applies radial dead zones, independent look sensitivities and vertical inversion with bounded values.
-- Defaults are movement dead zone 0.16, look dead zone 0.12 and neutral sensitivity 1.0.
-- These helpers are not yet persisted in player settings or applied to the Unreal character.
+- The live Enhanced Input mapping applies axial dead zones to the four gamepad stick axes (0.16 movement, 0.12 look).
+- Touch movement radius, camera sensitivity, movement dead zone, tap distance and tap duration are exposed as clamped character tuning properties.
+- A portable `InputTuning` helper provides radial dead zones, independent look sensitivities and vertical inversion with bounded values; it has automated tests but is not yet the persisted player-settings implementation.
 - Persist remapping and tuning through the game's settings layer.
 - Display reliable device glyphs; fall back to neutral generic prompts when identity or OS remapping is unknown.
 - Do not ship a glyph that contradicts an OS-level custom mapping.
@@ -136,8 +136,8 @@ Implemented in source, pending Unreal verification:
 - CI registration for the new device-state and tuning tests.
 
 Not yet implemented or verified:
-- Unreal-side adapter that connects actual device activity, hardware-change/connection events and app focus/suspension to `InputDeviceState`.
-- Applying `InputTuning` to the live Unreal character and persisting those settings.
+- Full Unreal lifecycle adapter for immediate hardware connection/disconnection events and app focus/suspension, plus held-action neutralisation/reconnect handling. Active-family polling alone does not complete this.
+- Persisted player settings and runtime UI for remapping, dead zones, sensitivity and inversion.
 - Unreal Editor-authored Input Action/Mapping Context assets and player remapping profiles.
 - A complete 2D movement/look action contract.
 - Portable gesture recogniser wired into Unreal; adaptive safe-area touch UI; visible accessible jump/interact controls; handedness and UI-scale settings.
