@@ -1,6 +1,6 @@
 # GOOD AND EVIL — Unified Input Architecture
 
-**Status:** First native Enhanced Input integration committed; awaiting Unreal 5.9 compile and device verification.
+**Status:** Shared input source foundation plus portable device-state/tuning core committed; awaiting Unreal 5.9 compile and platform verification.
 **Engine target:** Unreal Engine 5.9.
 **Platforms:** Android and Windows first; iOS when its build/signing and device-test route is ready.
 **Branch:** `production/unreal-clean-start`.
@@ -64,29 +64,29 @@ The existing `DefaultInput.ini` legacy mappings are a temporary compatibility ba
 - Compile the current Enhanced Input bridge before removing any remaining legacy config mappings.
 
 **Phase B — Shared character actions**
-- Add a single action entry point for movement, look, jump, interact, cancel and pause.
-- Bind Enhanced Input actions to those entry points.
-- Preserve camera-relative movement and consistent axis normalisation.
-- Keep world-state validation outside the device-specific handlers.
-- Remove legacy bindings only after equivalent actions compile and pass the proof map.
+- Current native handlers route keyboard/gamepad and touch movement/look into shared character functions.
+- Jump and interaction are shared actions across keyboard/controller; touch interaction currently uses a right-side short tap.
+- A reusable Blueprintable interaction actor base and interface exist, but no test-world actor has been placed.
 
 **Phase C — Touch adapter**
-- Current code routes touch movement and camera deltas through the same `ApplyMovementIntent` / `ApplyLookIntent` functions used by Enhanced Input callbacks.
-- Current right-side short tap (under 14 px and 280 ms) requests the same contextual interaction handler used by keyboard/controller. The portable tap/hold/swipe/drag recogniser is not yet wired into Unreal.
-- Preserve independent pointer capture and cancellation.
-- Add adaptive safe-area layout, handedness and visible accessible alternatives before calling touch controls complete.
+- Current code uses a left movement zone and right camera zone with independent pointer ownership.
+- A short right-side tap (under 14 px drift and 280 ms) requests the same contextual interaction handler used by keyboard/controller.
+- The portable tap/hold/swipe/drag recogniser exists and has automated tests, but is not yet wired into Unreal.
+- A visible, adaptive touch overlay, safe-area handling, handedness settings, contextual jump/action affordances and accessible alternatives are still outstanding. The invisible zones are not the final mobile interface.
 
 **Phase D — Device awareness**
-- Observe actual input activity, not merely device connection.
-- Use a short hysteresis window to prevent prompt flicker.
-- On disconnect, focus loss or app suspension, neutralise axes and release held actions.
-- Reconnected devices should resume without resetting player progress.
-- Keep touch available when a controller is connected.
+- A portable `InputDeviceState` state machine now models Touch, Keyboard/Mouse and Gamepad activity, switch hysteresis, connection changes, suspension and one-shot neutralisation requests.
+- Its purpose is to stop prompt flicker and tell the platform adapter when axes/held actions must be cleared.
+- The state machine does not probe hardware itself. An Unreal 5.9 adapter must feed it actual input activity and connection/focus lifecycle events.
+- Unreal's `UInputDeviceSubsystem` exposes the most-recently-used hardware identifier and input-hardware-change notifications; map its primary device type to the portable families rather than guessing controller brands.
+- Reconnected devices should resume without resetting player progress. Touch remains available when a controller is connected.
 
 **Phase E — Settings and glyphs**
-- Persist remapping and sensitivity settings through the game's settings layer.
-- Provide independent movement/camera dead zones, camera sensitivities, inversion, response curves and optional vibration intensity.
-- Display the active device's reliable glyphs; fall back to neutral generic prompts when identity or OS remapping is unknown.
+- A portable `InputTuning` helper now applies radial dead zones, independent look sensitivities and vertical inversion with bounded values.
+- Defaults are movement dead zone 0.16, look dead zone 0.12 and neutral sensitivity 1.0.
+- These helpers are not yet persisted in player settings or applied to the Unreal character.
+- Persist remapping and tuning through the game's settings layer.
+- Display reliable device glyphs; fall back to neutral generic prompts when identity or OS remapping is unknown.
 - Do not ship a glyph that contradicts an OS-level custom mapping.
 
 ## 6. Controller lifecycle and platform configuration
@@ -127,16 +127,21 @@ Implemented in source, pending Unreal verification:
 - Enhanced Input module dependency and default EnhancedPlayerInput / EnhancedInputComponent classes.
 - Transient runtime Input Actions and an on-foot Mapping Context for keyboard, mouse and gamepad movement, camera, jump and interaction.
 - Shared character movement/look handlers used by Enhanced Input callbacks and the touch adapter.
-- Right-side short touch tap (maximum 14 px drift and 280 ms) requests the same contextual interaction handler used by keyboard/controller.
-- A 300 cm visibility trace checks UGoodAndEvilWorldInteractable eligibility before dispatching interaction.
-- AGoodAndEvilInteractableActor provides a Blueprintable base with a configurable interaction range and a ReceiveInteraction event.
-- Portable gesture recogniser and semantic analogue-intent helpers with automated tests in GoodAndEvilCore.
+- Independent left/right touch tracking; right-side short tap requests contextual interaction.
+- A 300 cm visibility trace checks `UGoodAndEvilWorldInteractable` eligibility before dispatching interaction.
+- `AGoodAndEvilInteractableActor` provides a Blueprintable base with a configurable interaction range and a `ReceiveInteraction` event.
+- Portable gesture recogniser and semantic analogue-intent helpers with automated tests.
+- Portable `InputDeviceState` with activity hysteresis, disconnect/suspend handling and one-shot neutralisation requests.
+- Portable `InputTuning` with radial dead zones, separate look sensitivity and vertical inversion.
+- CI registration for the new device-state and tuning tests.
 
 Not yet implemented or verified:
-- Unreal Editor-authored Input Action/Mapping Context assets and player remapping profiles. Runtime-created mappings are an interim bridge.
-- A complete 2D movement/look action contract, device activity manager, controller hot-plug/focus/suspend handling and active-device prompt switching.
-- Interaction previews, configurable interaction ranges, target prioritisation, state/permission checks, cancellation flow and actual interactable world actors.
-- Portable gesture recogniser wired into Unreal, adaptive safe-area touch UI, visible accessible jump/interact controls and settings.
+- Unreal-side adapter that connects actual device activity, hardware-change/connection events and app focus/suspension to `InputDeviceState`.
+- Applying `InputTuning` to the live Unreal character and persisting those settings.
+- Unreal Editor-authored Input Action/Mapping Context assets and player remapping profiles.
+- A complete 2D movement/look action contract.
+- Portable gesture recogniser wired into Unreal; adaptive safe-area touch UI; visible accessible jump/interact controls; handedness and UI-scale settings.
+- Interaction previews, target prioritisation, state/permission checks, cancellation flow and actual interactable world actors.
 - Android Bluetooth/USB-host, Windows wired/wireless or future iOS controller tests.
 - Unreal compilation, packaged builds or physical touch/controller tests.
 
