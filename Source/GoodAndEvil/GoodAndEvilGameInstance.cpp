@@ -106,6 +106,9 @@ void UGoodAndEvilGameInstance::NeutralizeLocalInput(const FPlatformUserId* OnlyP
             if (ACharacter* Character = Cast<ACharacter>(Pawn)) {
                 Character->StopJumping();
             }
+            if (AGoodAndEvilCharacter* GameCharacter = Cast<AGoodAndEvilCharacter>(Pawn)) {
+                GameCharacter->CancelTransientInput();
+            }
         }
     }
 }
