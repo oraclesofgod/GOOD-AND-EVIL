@@ -78,6 +78,28 @@ Stop and report the exact blocker if any of these is missing:
 
 Do not substitute a mock build, static source check or documentation-only CI job and call it an Unreal build.
 
+### UE 5.9 official platform requirements and measured-runner comparison
+
+Epic's UE 5.9 release notes specify the following relevant requirements:
+
+| Target | UE 5.9 requirement | Current runner evidence | Assessment |
+|---|---|---|---|
+| Windows C++ | Visual Studio 2026 recommended; MSVC 14.50 recommended / 14.38 minimum; Windows SDK 10.0.26100.0 default; .NET 10 for VS 2026 | VS 2026 C++ workload, MSVC 14.52.37025 and 14.44.35207, SDK 10.0.26100.0, .NET 10 | Promising match; still needs actual UBT compile |
+| Android SDK | SDK 36 recommended, SDK 34 minimum; Build-tools 36.0.0 | SDK platforms 34–38 were detected; exact build-tools package inventory is being added to the probe | Not yet verified |
+| Android NDK | NDK r27c | Runner has NDK folders 27.3.13750724, 29.0.14206865 and 30.0.16248370 | Exact r27c package is not yet proven present |
+| Android Java | OpenJDK 21.0.3 | Java 17 detected | Mismatch; must provision/verify the UE 5.9 JDK before Android packaging |
+| Android CMake | CMake 3.22.1 | Not yet verified | Unknown |
+| Web/Wasm | Emscripten SDK 6.0.10; WASM_EMSDK_ROOT; Python 3 for packaged launcher; engine built with Wasm platform support | Emscripten absent; Python present | Not ready for browser export |
+
+Source: Epic Games, Unreal Engine 5.9 Release Notes, Platform SDK Upgrades. The Web target is explicitly experimental and has browser minimums iOS 27 and Chromium 133; it is not a guaranteed universal preview target. UE 5.9 release notes also describe web support as limited/experimental and state that projects must use the Wasm-enabled engine build.
+
+Decision:
+- The Windows toolchain is the strongest part of the measured runner and is close to the official UE 5.9 baseline.
+- Do not treat the currently installed Android SDK/NDK as compatible just because Android folders exist. The detected Java 17 does not match the UE 5.9 OpenJDK 21.0.3 baseline.
+- Before any Android packaging attempt, verify exact SDK 36/build-tools 36.0.0, NDK r27c, CMake 3.22.1 and OpenJDK 21.0.3. Prefer UE Turnkey's engine-matched SDK setup once an engine installation exists.
+- Before any browser preview attempt, provision Emscripten 6.0.10 and use an engine built with Wasm support. This is a separate proof gate from the native Android/Windows app.
+- None of these toolchain checks proves the Unreal project compiles. The first actual build must use UBT/UAT and preserve complete logs.
+
 ## 7. Current status
 
 ### Latest measured runner inspection (2026-12-13)
