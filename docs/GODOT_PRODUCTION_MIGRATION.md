@@ -10,7 +10,7 @@ Move active implementation work to the existing clean Godot native project while
 
 ## 2. Repository findings at migration start
 
-The active project is under `game/`, not at repository root.
+The active project is under `game/`, not at repository root. The branch named `production/godot-world-foundation` currently contains only a README and is not the recoverable runtime project; the usable Godot project is on the `production/visual-foundation-reset` lineage. This distinction prevents us from migrating an empty/documentation-only branch by mistake.
 
 - `game/project.godot` currently identifies a Godot 4.4 project using the GL Compatibility renderer for desktop and mobile.
 - `game/scenes/game_root.tscn` is the composition root. It loads authored hero, world, and presentation scenes.
@@ -94,6 +94,10 @@ No capsule, mannequin, primitive city, flat-colour frontage, or disconnected ass
 - Monetisation, external account linking, and production Elohim's Bible integration.
 - Any paid cloud workstation or service without a separately reviewed and approved cost/terms decision.
 
-## 7. Status reporting rules
+## 7. Automation result at migration start
+
+A first GitHub Actions run (run ID `49165720084`) successfully downloaded and identified Godot `4.4.1.stable.official.49a5bc7b6`, but the import step did not execute: the workflow exposed the versioned executable on `PATH` without creating the `godot` command alias. This was a workflow wiring error, not a project import result. The workflow was corrected to add the alias; the corrected revision has not yet produced a confirmed run, so Godot import/runtime status remains unknown.
+
+## 8. Status reporting rules
 
 A repository commit is not a build. A successful static check is not a playable game. An asset file is not visual approval. A browser preview is not a native package. Report each gate only with logs, screenshots, package hashes, and device evidence that actually exist.
