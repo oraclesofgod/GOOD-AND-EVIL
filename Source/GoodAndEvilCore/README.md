@@ -55,3 +55,12 @@ The Unreal character's existing two-zone touch code remains a temporary experime
 The helper is deliberately small: it does not select the active device, execute gameplay, resolve contextual interactions or replace Unreal Enhanced Input. It is a shared, testable primitive for adapters to use after the engine-side input architecture is implemented.
 
 The `InputIntentTests` target covers dead-zone behaviour, rescaling, diagonal normalisation, over-range values and invalid floating-point input. Passing these portable tests does not prove Unreal integration or physical-device compatibility.
+
+
+## Portable vehicle input and controller binding validation
+
+`VehicleInput` defines bounded semantic vehicle axes and buttons, vehicle categories, capability profiles and neutralisation that preserves the active vehicle category. `ControllerMappingProfile` is an in-memory validation model for per-device bindings: it rejects empty/reserved keys, invalid device/action identifiers and duplicate physical keys, and supports replace/remove/reset operations.
+
+`VehicleInputTests` exercises axis sanitisation (including non-finite values), trigger bounds, neutralisation, vehicle capability differences and binding conflict rules on the portable C++ test matrix.
+
+This is not a live Unreal remapping system: profiles are not persisted, there is no key-capture UI, and accepted mappings are not yet applied through UE 5.9 Enhanced Input player-mappable settings. Vehicle pawns, physics and input contexts are also not implemented.
