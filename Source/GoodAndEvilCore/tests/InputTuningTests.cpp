@@ -6,7 +6,7 @@
 
 using namespace goodandevil;
 
-#define CHECK(condition) do { if (!(condition)) { std::cerr << "CHECK failed at line " << __LINE__ << ": " #condition "\\n"; return EXIT_FAILURE; } } while (false)
+#define CHECK(condition) do { if (!(condition)) { std::cerr << "CHECK failed at line " << __LINE__ << ": " #condition "\n"; return EXIT_FAILURE; } } while (false)
 #define NEAR(a, b) (std::fabs((a) - (b)) < 0.0001f)
 
 int main() {
@@ -35,6 +35,6 @@ int main() {
     const auto clamped = tuning.TuneLook({0.1f, 0.0f});
     CHECK(NEAR(clamped.x, 0.5f));
 
-    std::cout << "InputTuning tests passed\\n";
+    std::cout << "InputTuning tests passed\n";
     return EXIT_SUCCESS;
 }
