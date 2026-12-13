@@ -59,8 +59,8 @@ The `InputIntentTests` target covers dead-zone behaviour, rescaling, diagonal no
 
 ## Portable vehicle input and controller binding validation
 
-`VehicleInput` defines bounded semantic vehicle axes and buttons, vehicle categories, capability profiles and neutralisation that preserves the active vehicle category. `ControllerMappingProfile` is an in-memory validation model for per-device bindings: it rejects empty/reserved keys, invalid device/action identifiers and duplicate physical keys, and supports replace/remove/reset operations.
+`VehicleInput` defines bounded semantic vehicle axes and buttons, vehicle categories, capability profiles and neutralisation that preserves the active vehicle category. `ControllerMappingProfile` validates per-device bindings and supports replace/remove/reset operations. It serialises profiles into a bounded, versioned binary format and rejects malformed, truncated, unsupported, duplicate or reserved-key data without replacing the current in-memory profile.
 
 `VehicleInputTests` exercises axis sanitisation (including non-finite values), trigger bounds, neutralisation, vehicle capability differences and binding conflict rules on the portable C++ test matrix.
 
-This is not a live Unreal remapping system: profiles are not persisted, there is no key-capture UI, and accepted mappings are not yet applied through UE 5.9 Enhanced Input player-mappable settings. Vehicle pawns, physics and input contexts are also not implemented.
+This is not a live Unreal remapping system: the portable library can encode/decode profile bytes, but it does not write them to platform storage, encrypt/authenticate them, provide a key-capture UI, or apply accepted mappings through UE 5.9 Enhanced Input player-mappable settings. Vehicle pawns, physics and input contexts are also not implemented.
