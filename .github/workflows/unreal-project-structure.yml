@@ -57,6 +57,8 @@ jobs:
               "Source/GoodAndEvil/GoodAndEvilInteractableActor.cpp",
               "Source/GoodAndEvil/GoodAndEvilGameMode.h",
               "Source/GoodAndEvil/GoodAndEvilGameMode.cpp",
+              "Source/GoodAndEvil/GoodAndEvilGameInstance.h",
+              "Source/GoodAndEvil/GoodAndEvilGameInstance.cpp",
               "Config/DefaultGame.ini",
               "Config/DefaultEngine.ini",
               "Config/DefaultInput.ini",
@@ -70,9 +72,13 @@ jobs:
           engine_config = (root / "Config/DefaultEngine.ini").read_text()
           expected_mode = "/Script/GoodAndEvil.GoodAndEvilGameMode"
           assert f"GlobalDefaultGameMode={expected_mode}" in engine_config, "Native game mode is not configured as the project default"
+          assert "GameInstanceClass=/Script/GoodAndEvil.GoodAndEvilGameInstance" in engine_config, "Input lifecycle game instance is not configured"
           assert "bAllowControllers=True" in engine_config, "Android controller input is not enabled"
           input_config = (root / "Config/DefaultInput.ini").read_text()
           assert "DefaultTouchInterface=/Engine/MobileResources/HUD/DefaultVirtualJoysticks.DefaultVirtualJoysticks" in input_config, "Mobile virtual joystick interface is not configured"
+          lifecycle_source = (root / "Source/GoodAndEvil/GoodAndEvilGameInstance.cpp").read_text()
+          for lifecycle_contract in ("HandleInputDeviceConnectionChange", "EInputDeviceConnectionState::Disconnected", "FlushPressedKeys", "ConsumeMovementInputVector", "StopJumping"):
+              assert lifecycle_contract in lifecycle_source, f"Controller disconnect handling is missing: {lifecycle_contract}"
           assert "DefaultPlayerInputClass=/Script/EnhancedInput.EnhancedPlayerInput" in input_config, "Enhanced Player Input class is not configured"
           assert "DefaultInputComponentClass=/Script/EnhancedInput.EnhancedInputComponent" in input_config, "Enhanced Input Component class is not configured"
 
