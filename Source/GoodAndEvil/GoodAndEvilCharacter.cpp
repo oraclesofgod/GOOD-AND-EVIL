@@ -322,9 +322,26 @@ void AGoodAndEvilCharacter::ApplyTouchInterfaceLayout() {
 }
 
 void AGoodAndEvilCharacter::RefreshTouchControls() {
-    DeactivatePlayerTouchInterface();
-    RuntimeTouchInterface = nullptr;
-    ActivatePlayerTouchInterface();
+    const UGoodAndEvilUserSettings* Preferences = UGoodAndEvilUserSettings::Get();
+    const bool bEnabled = Preferences
+        ? Preferences->GetTouchControlsEnabled()
+        : bTouchControlsEnabled;
+    if (!bEnabled) {
+        DeactivatePlayerTouchInterface();
+        return;
+    }
+
+    if (!RuntimeTouchInterface) {
+        ActivatePlayerTouchInterface();
+        return;
+    }
+
+    ApplyTouchInterfaceLayout();
+    if (APlayerController* PlayerController = Cast<APlayerController>(Controller)) {
+#if PLATFORM_ANDROID || PLATFORM_IOS
+        PlayerController->ActivateTouchInterface(RuntimeTouchInterface);
+#endif
+    }
 }
 
 void AGoodAndEvilCharacter::DeactivatePlayerTouchInterface() {
