@@ -6,10 +6,18 @@
 #include "GameFramework/SpringArmComponent.h"
 #include "GameFramework/Controller.h"
 #include "Components/InputComponent.h"
+#include "GameFramework/PlayerController.h"
+
+namespace
+{
+    constexpr float TouchMoveRadius = 110.0f;
+    constexpr float TouchLookSensitivity = 0.12f;
+    constexpr float TouchDeadZone = 12.0f;
+}
 
 AGoodAndEvilCharacter::AGoodAndEvilCharacter()
 {
-    PrimaryActorTick.bCanEverTick = false;
+    PrimaryActorTick.bCanEverTick = true;
 
     GetCapsuleComponent()->InitCapsuleSize(42.0f, 96.0f);
 
@@ -38,6 +46,12 @@ AGoodAndEvilCharacter::AGoodAndEvilCharacter()
     FollowCamera->bUsePawnControlRotation = false;
 }
 
+void AGoodAndEvilCharacter::Tick(float DeltaSeconds)
+{
+    Super::Tick(DeltaSeconds);
+    UpdateTouchControls(DeltaSeconds);
+}
+
 void AGoodAndEvilCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
 {
     Super::SetupPlayerInputComponent(PlayerInputComponent);
@@ -50,6 +64,9 @@ void AGoodAndEvilCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInp
     PlayerInputComponent->BindAxis(TEXT("LookUp"), this, &AGoodAndEvilCharacter::LookUpCamera);
     PlayerInputComponent->BindAction(TEXT("Jump"), IE_Pressed, this, &ACharacter::Jump);
     PlayerInputComponent->BindAction(TEXT("Jump"), IE_Released, this, &ACharacter::StopJumping);
+
+    PlayerInputComponent->BindTouch(IE_Pressed, this, &AGoodAndEvilCharacter::TouchStarted);
+    PlayerInputComponent->BindTouch(IE_Released, this, &AGoodAndEvilCharacter::TouchEnded);
 }
 
 void AGoodAndEvilCharacter::MoveForward(float Value)
@@ -78,4 +95,101 @@ void AGoodAndEvilCharacter::TurnCamera(float Value)
 void AGoodAndEvilCharacter::LookUpCamera(float Value)
 {
     AddControllerPitchInput(Value);
+}
+
+void AGoodAndEvilCharacter::TouchStarted(ETouchIndex::Type FingerIndex, FVector Location)
+{
+    APlayerController* PlayerController = Cast<APlayerController>(Controller);
+    if (!PlayerController)
+    {
+        return;
+    }
+
+    int32 ViewportWidth = 0;
+    int32 ViewportHeight = 0;
+    PlayerController->GetViewportSize(ViewportWidth, ViewportHeight);
+    if (ViewportWidth <= 0 || ViewportHeight <= 0)
+    {
+        return;
+    }
+
+    const FVector2D TouchPosition(Location.X, Location.Y);
+    if (TouchPosition.X < static_cast<float>(ViewportWidth) * 0.5f && !bLeftTouchActive)
+    {
+        bLeftTouchActive = true;
+        LeftTouchFinger = FingerIndex;
+        LeftTouchOrigin = TouchPosition;
+    }
+    else if (TouchPosition.X >= static_cast<float>(ViewportWidth) * 0.5f && !bRightTouchActive)
+    {
+        bRightTouchActive = true;
+        RightTouchFinger = FingerIndex;
+        RightTouchPrevious = TouchPosition;
+    }
+}
+
+void AGoodAndEvilCharacter::TouchEnded(ETouchIndex::Type FingerIndex, FVector Location)
+{
+    if (bLeftTouchActive && FingerIndex == LeftTouchFinger)
+    {
+        bLeftTouchActive = false;
+    }
+    if (bRightTouchActive && FingerIndex == RightTouchFinger)
+    {
+        bRightTouchActive = false;
+    }
+}
+
+void AGoodAndEvilCharacter::UpdateTouchControls(float DeltaSeconds)
+{
+    APlayerController* PlayerController = Cast<APlayerController>(Controller);
+    if (!PlayerController)
+    {
+        return;
+    }
+
+    if (bLeftTouchActive)
+    {
+        float X = 0.0f;
+        float Y = 0.0f;
+        bool bPressed = false;
+        PlayerController->GetInputTouchState(LeftTouchFinger, X, Y, bPressed);
+        if (bPressed)
+        {
+            const FVector2D Current(X, Y);
+            FVector2D Stick = (Current - LeftTouchOrigin) / TouchMoveRadius;
+            Stick.Y *= -1.0f;
+            Stick = Stick.GetClampedToMaxSize(1.0f);
+            if (Stick.Size() < (TouchDeadZone / TouchMoveRadius))
+            {
+                Stick = FVector2D::ZeroVector;
+            }
+            MoveForward(Stick.Y);
+            MoveRight(Stick.X);
+        }
+        else
+        {
+            bLeftTouchActive = false;
+        }
+    }
+
+    if (bRightTouchActive)
+    {
+        float X = 0.0f;
+        float Y = 0.0f;
+        bool bPressed = false;
+        PlayerController->GetInputTouchState(RightTouchFinger, X, Y, bPressed);
+        if (bPressed)
+        {
+            const FVector2D Current(X, Y);
+            const FVector2D Delta = Current - RightTouchPrevious;
+            AddControllerYawInput(Delta.X * TouchLookSensitivity);
+            AddControllerPitchInput(-Delta.Y * TouchLookSensitivity);
+            RightTouchPrevious = Current;
+        }
+        else
+        {
+            bRightTouchActive = false;
+        }
+    }
 }
