@@ -63,7 +63,22 @@ jobs:
             (Get-ChildItem (Join-Path $androidSdk "platforms") -Directory | Select-Object -ExpandProperty Name) -join ", "
           } else { "not found" }
           $androidNdk = if ($androidSdk -ne "not configured" -and (Test-Path (Join-Path $androidSdk "ndk"))) {
-            (Get-ChildItem (Join-Path $androidSdk "ndk") -Directory | Select-Object -ExpandProperty Name) -join ", "
+            (Get-ChildItem (Join-Path $androidSdk "ndk") -Directory | ForEach-Object {
+              $properties = Join-Path $_.FullName "source.properties"
+              $revision = if (Test-Path $properties) {
+                (Select-String -Path $properties -Pattern "^Pkg.Revision" | Select-Object -First 1).Line
+              } else { "revision unavailable" }
+              "$($_.Name) [$revision]"
+            }) -join "; "
+          } else { "not found" }
+          $androidBuildTools = if ($androidSdk -ne "not configured" -and (Test-Path (Join-Path $androidSdk "build-tools"))) {
+            (Get-ChildItem (Join-Path $androidSdk "build-tools") -Directory | Select-Object -ExpandProperty Name) -join ", "
+          } else { "not found" }
+          $platformTools = if ($androidSdk -ne "not configured") {
+            $platformToolsProps = Join-Path (Join-Path $androidSdk "platform-tools") "source.properties"
+            if (Test-Path $platformToolsProps) {
+              (Select-String -Path $platformToolsProps -Pattern "^Pkg.Revision" | Select-Object -First 1).Line
+            } else { "not found" }
           } else { "not found" }
           $adbPath = if ($androidSdk -ne "not configured") { Join-Path $androidSdk "platform-tools\adb.exe" } else { "" }
           $java = Get-Command java -ErrorAction SilentlyContinue
@@ -87,7 +102,9 @@ jobs:
             "- Graphics adapters: $($video -join '; ')",
             "- Android SDK: $androidSdk",
             "- Android platform packages: $androidPlatforms",
-            "- Android NDK versions: $androidNdk",
+            "- Android build-tools packages: $androidBuildTools",
+            "- Android NDK packages: $androidNdk",
+            "- Android platform-tools revision: $platformTools",
             "- Android Debug Bridge on PATH: $(if ($adb) { $adb.Source } else { 'not found' })",
             "- Android Debug Bridge in SDK: $(if ($adbPath -and (Test-Path $adbPath)) { $adbPath } else { 'not found' })",
             "- Java: $javaVersion",
