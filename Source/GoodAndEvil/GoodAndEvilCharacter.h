@@ -58,6 +58,7 @@ private:
     void ActivatePlayerTouchInterface();
     void DeactivatePlayerTouchInterface();
     void ApplyTouchInterfaceLayout();
+    float GetResponsiveTouchScale(float UserScale) const;
     void UpdateActiveInputFamily();
     void HandleMoveForward(const FInputActionValue& Value);
     void HandleMoveRight(const FInputActionValue& Value);
