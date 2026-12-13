@@ -1,5 +1,6 @@
 #include "GoodAndEvil/VehicleInput.h"
 #include "GoodAndEvil/RoadVehicleControl.h"
+#include "GoodAndEvil/TwoWheelVehicleControl.h"
 #include "GoodAndEvil/ControllerMappingProfile.h"
 #include "GoodAndEvil/VehicleSession.h"
 
@@ -65,6 +66,38 @@ int main() {
     safe_tuning.speed_for_high_speed_scale_kmh = 0.0f;
     const auto safe_output = EvaluateRoadVehicleControl(car_input, NAN, safe_tuning);
     CHECK(NEAR(safe_output.steering, 1.0f));
+
+    // Motorcycle and bicycle adapters keep throttle/brake independent,
+    // reduce steering response at speed and bound optional balance assistance.
+    VehicleInput motorcycle_input;
+    motorcycle_input.kind = VehicleKind::Motorcycle;
+    motorcycle_input.steer = 0.8f;
+    motorcycle_input.throttle = 0.6f;
+    motorcycle_input.brake = 0.2f;
+    const auto motorcycle_slow = EvaluateMotorcycleControl(motorcycle_input, 0.0f);
+    const auto motorcycle_fast = EvaluateMotorcycleControl(motorcycle_input, 100.0f);
+    CHECK(NEAR(motorcycle_slow.steering, 0.8f));
+    CHECK(NEAR(motorcycle_fast.steering, 0.44f));
+    CHECK(NEAR(motorcycle_slow.throttle, 0.6f));
+    CHECK(NEAR(motorcycle_slow.brake, 0.2f));
+    CHECK(std::fabs(motorcycle_slow.assisted_lean) <= 0.25f);
+
+    VehicleInput bicycle_input = motorcycle_input;
+    bicycle_input.kind = VehicleKind::Bicycle;
+    bicycle_input.reverse = 1.0f;
+    bicycle_input.handbrake = 1.0f;
+    const auto bicycle_output = EvaluateBicycleControl(bicycle_input, 0.0f);
+    CHECK(NEAR(bicycle_output.steering, 0.8f));
+    CHECK(NEAR(bicycle_output.throttle, 0.6f));
+    CHECK(NEAR(bicycle_output.brake, 0.2f));
+    const auto wrong_two_wheel_kind = EvaluateBicycleControl(motorcycle_input, 0.0f);
+    CHECK(NEAR(wrong_two_wheel_kind.throttle, 0.0f));
+
+    TwoWheelControlTuning bounded_two_wheel;
+    bounded_two_wheel.balance_assist = 8.0f;
+    bounded_two_wheel.max_assist_lean = NAN;
+    const auto bounded_assist = EvaluateMotorcycleControl(motorcycle_input, NAN, bounded_two_wheel);
+    CHECK(std::fabs(bounded_assist.assisted_lean) <= 0.25f);
 
     ControllerMappingProfile profile;
     CHECK(profile.Set(InputDeviceFamily::Gamepad, VehicleAction::Throttle, "RT") == BindingResult::Added);
