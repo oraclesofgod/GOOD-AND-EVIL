@@ -37,4 +37,8 @@ if(BUILD_TESTING)
     add_executable(InputTuningTests tests/InputTuningTests.cpp)
     target_link_libraries(InputTuningTests PRIVATE GoodAndEvilCore)
     add_test(NAME InputTuningTests COMMAND InputTuningTests)
+
+    add_executable(VehicleInputTests tests/VehicleInputTests.cpp)
+    target_link_libraries(VehicleInputTests PRIVATE GoodAndEvilCore)
+    add_test(NAME VehicleInputTests COMMAND VehicleInputTests)
 endif()
