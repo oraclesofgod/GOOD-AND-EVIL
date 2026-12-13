@@ -86,7 +86,7 @@ Epic's UE 5.9 release notes specify the following relevant requirements:
 |---|---|---|---|
 | Windows C++ | Visual Studio 2026 recommended; MSVC 14.50 recommended / 14.38 minimum; Windows SDK 10.0.26100.0 default; .NET 10 for VS 2026 | VS 2026 C++ workload, MSVC 14.52.37025 and 14.44.35207, SDK 10.0.26100.0, .NET 10 | Promising match; still needs actual UBT compile |
 | Android SDK | SDK 36 recommended, SDK 34 minimum; Build-tools 36.0.0 | SDK 36 and Build-tools 36.0.0 are both installed | Present |
-| Android NDK | NDK r27c | Runner has NDK 27.3.13750724, 29.0.14206865 and 30.0.16248370 | Exact required r27c package is not present in the measured inventory |
+| Android NDK | NDK r27c | Runner has NDK 27.3.13750724, 29.0.14206865 and 30.0.16248370 | Present: 27.3.13750724 is the r27c package revision |
 | Android Java | OpenJDK 21.0.3 | OpenJDK 17.0.21.1 detected | Mismatch; must provision/verify the UE 5.9 JDK before Android packaging |
 | Android CMake | CMake 3.22.1 | SDK contains 3.30.5, 3.31.5 and 4.1.2; global CMake is 4.5.0 | Required 3.22.1 is absent |
 | Web/Wasm | Emscripten SDK 6.0.10; WASM_EMSDK_ROOT; Python 3 for packaged launcher; engine built with Wasm platform support | Emscripten absent; Python present | Not ready for browser export |
@@ -96,7 +96,7 @@ Source: Epic Games, Unreal Engine 5.9 Release Notes, Platform SDK Upgrades. The 
 
 The expanded probe run 49152733451 also verified:
 - Android SDK platform android-36 and build-tools 36.0.0 are installed.
-- Android NDK revisions present are 27.3.13750724, 29.0.14206865 and 30.0.16248370; none is the exact r27c package named in UE 5.9 release notes.
+- Android NDK revisions present are 27.3.13750724, 29.0.14206865 and 30.0.16248370; 27.3.13750724 is the r27c package revision specified by UE 5.9.
 - OpenJDK 17.0.21.1 is active, rather than UE 5.9's specified OpenJDK 21.0.3.
 - Android SDK CMake packages are 3.30.5, 3.31.5 and 4.1.2; global CMake is 4.5.0. Required 3.22.1 was not found.
 - Python 3.12 is present; Emscripten is absent.
@@ -105,7 +105,7 @@ The expanded probe run 49152733451 also verified:
 Decision:
 - The Windows toolchain is the strongest part of the measured runner and is close to the official UE 5.9 baseline.
 - Do not treat the currently installed Android SDK/NDK as compatible just because Android folders exist. The detected Java 17 does not match the UE 5.9 OpenJDK 21.0.3 baseline.
-- Before any Android packaging attempt, verify exact SDK 36/build-tools 36.0.0, NDK r27c, CMake 3.22.1 and OpenJDK 21.0.3. Prefer UE Turnkey's engine-matched SDK setup once an engine installation exists.
+- SDK 36, Build-tools 36.0.0 and NDK r27c are already present. The active Java and CMake versions do not match the UE 5.9 baseline. Once a lawful UE 5.9 engine installation exists, prefer its Turnkey Android SDK setup to provision engine-matched SDK/NDK/JDK components; then inspect the actual selected paths and validate CMake 3.22.1. Epic documents Turnkey as installing the SDK, NDK and JDK versions required by that engine release. Do not accept any SDK licence or install terms without the required adult review.
 - Before any browser preview attempt, provision Emscripten 6.0.10 and use an engine built with Wasm support. This is a separate proof gate from the native Android/Windows app.
 - None of these toolchain checks proves the Unreal project compiles. The first actual build must use UBT/UAT and preserve complete logs.
 
@@ -113,22 +113,22 @@ Decision:
 
 ### Latest measured runner inspection (2026-12-13)
 
-GitHub Actions workflow run 49152457342 completed successfully, but it only inspected the ephemeral host; it did not compile Unreal or package either platform.
+GitHub Actions workflow run 49152733451 completed successfully, but it only inspected the ephemeral host; it did not compile Unreal or package either platform.
 
 - Windows Server 2025, 4 logical CPUs, 15.99 GB visible RAM.
 - C: volume 149.89 GB total with 29.74 GB free in the latest run.
 - Visual Studio 2026 C++ workload present; MSVC 14.52.37025 and 14.44.35207 available; Windows SDK 10.0.26100.0; .NET 10 SDK present.
 - Graphics: Microsoft Hyper-V Video only; no dedicated GPU exposed.
-- Android SDK present with platforms 34–38 preview levels, NDK 27.3.13750724 / 29.0.14206865 / 30.0.16248370, Java 17 and Gradle. adb.exe exists inside SDK platform-tools but is not on PATH.
+- Android SDK 36 and Build-tools 36.0.0 present; NDK r27c revision 27.3.13750724 is present alongside r29 and r30; Java 17 and Gradle present. adb.exe exists inside SDK platform-tools but is not on PATH.
 - Emscripten not installed.
 - No UE 5.9 engine, Unreal Editor session, project compile, package, or physical-device test was performed.
 
-Decision: this public GitHub runner is suitable for portable CI and potentially bounded command-line automation after an engine route is proven. It is not accepted as the interactive GPU workstation or as evidence of Android packaging readiness. The available free disk is not assumed sufficient for a complete UE 5.9 installation and project dependencies. Exact UE-compatible Android SDK/NDK versions and Emscripten 6.0.10 remain to be verified.
+Decision: this public GitHub runner is suitable for portable CI and potentially bounded command-line automation after an engine route is proven. It is not accepted as the interactive GPU workstation or as evidence of Android packaging readiness. The available free disk is not assumed sufficient for a complete UE 5.9 installation and project dependencies. SDK 36, Build-tools 36.0.0 and NDK r27c are present; UE 5.9's OpenJDK 21.0.3 and CMake 3.22.1 still need to be provisioned/verified. Emscripten 6.0.10 remains a separate requirement for the optional experimental web preview.
 
 
 - Clean Unreal production branch exists.
 - Foundation and update architecture documents are present.
-- No Unreal project file or runtime has been created.
+- Unreal project descriptor and C++ scaffold exist, but there are no imported visual assets/content map, no Unreal Editor session and no Unreal-compiled runtime.
 - No Unreal Editor/build worker has been verified.
 - No Android or Windows Unreal package has been built.
 - No platform test has been run from this workspace.
