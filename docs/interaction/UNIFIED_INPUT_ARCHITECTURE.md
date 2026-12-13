@@ -81,7 +81,9 @@ The existing `DefaultInput.ini` legacy mappings are a temporary compatibility ba
 - The native character now polls Unreal's `UInputDeviceSubsystem` for the most recently used hardware identifier and maps its primary device type to Touch, Keyboard/Mouse or Gamepad.
 - A Blueprint event, `OnActiveInputFamilyChanged`, is exposed so the future HUD can swap prompts when the active input family changes. The poll interval is 200 ms.
 - A portable `InputDeviceState` state machine separately models activity hysteresis, connection changes, suspension and one-shot neutralisation requests; it has automated tests but is not yet wired into the Unreal lifecycle adapter.
-- Native active-family detection is not the same as a complete connection manager. Immediate disconnect notifications, focus/suspend forwarding, held-action neutralisation and reconnect handling still require the Unreal lifecycle adapter.
+- `UGoodAndEvilGameInstance` now receives Unreal controller disconnect notifications and application deactivate/background/reactivate/foreground delegates. Disconnect and loss-of-focus paths flush pressed keys and movement; resume paths neutralise transient state and re-activate the character touch interface.
+- `AGoodAndEvilCharacter::CancelTransientInput()` clears the active touch-gesture pointer and held jump state. The touch gesture adapter now respects the persisted touch-controls setting and the settings-menu suspension state.
+- Native active-family detection is not the same as a complete connection manager. The portable `InputDeviceState` hysteresis/connection model is still not wired into the Unreal lifecycle adapter, and device-specific reconnect behaviour still requires engine and physical-device verification.
 - Reconnected devices must resume without resetting player progress. Touch remains available when a controller is connected.
 
 **Phase E — Settings and glyphs**
