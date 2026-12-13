@@ -128,7 +128,8 @@ Implemented in source, pending Unreal verification:
 - Transient runtime Input Actions and an on-foot Mapping Context for keyboard, mouse and gamepad movement, camera, jump and interaction.
 - Shared character movement/look handlers used by Enhanced Input callbacks and the touch adapter.
 - Right-side short touch tap (maximum 14 px drift and 280 ms) requests the same contextual interaction handler used by keyboard/controller.
-- A 300 cm visibility trace checks UGoodAndEvilWorldInteractable eligibility before dispatching interaction.\n- AGoodAndEvilInteractableActor provides a Blueprintable base with a configurable interaction range and a ReceiveInteraction event.
+- A 300 cm visibility trace checks UGoodAndEvilWorldInteractable eligibility before dispatching interaction.
+- AGoodAndEvilInteractableActor provides a Blueprintable base with a configurable interaction range and a ReceiveInteraction event.
 - Portable gesture recogniser and semantic analogue-intent helpers with automated tests in GoodAndEvilCore.
 
 Not yet implemented or verified:
