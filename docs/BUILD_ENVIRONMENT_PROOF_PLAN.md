@@ -80,6 +80,21 @@ Do not substitute a mock build, static source check or documentation-only CI job
 
 ## 7. Current status
 
+### Latest measured runner inspection (2026-12-13)
+
+GitHub Actions workflow run 49152457342 completed successfully, but it only inspected the ephemeral host; it did not compile Unreal or package either platform.
+
+- Windows Server 2025, 4 logical CPUs, 15.99 GB visible RAM.
+- C: volume 149.89 GB total with 29.74 GB free in the latest run.
+- Visual Studio 2026 C++ workload present; MSVC 14.52.37025 and 14.44.35207 available; Windows SDK 10.0.26100.0; .NET 10 SDK present.
+- Graphics: Microsoft Hyper-V Video only; no dedicated GPU exposed.
+- Android SDK present with platforms 34–38 preview levels, NDK 27.3.13750724 / 29.0.14206865 / 30.0.16248370, Java 17 and Gradle. adb.exe exists inside SDK platform-tools but is not on PATH.
+- Emscripten not installed.
+- No UE 5.9 engine, Unreal Editor session, project compile, package, or physical-device test was performed.
+
+Decision: this public GitHub runner is suitable for portable CI and potentially bounded command-line automation after an engine route is proven. It is not accepted as the interactive GPU workstation or as evidence of Android packaging readiness. The available free disk is not assumed sufficient for a complete UE 5.9 installation and project dependencies. Exact UE-compatible Android SDK/NDK versions and Emscripten 6.0.10 remain to be verified.
+
+
 - Clean Unreal production branch exists.
 - Foundation and update architecture documents are present.
 - No Unreal project file or runtime has been created.
