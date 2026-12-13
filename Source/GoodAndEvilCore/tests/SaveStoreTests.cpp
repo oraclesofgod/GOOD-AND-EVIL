@@ -1,12 +1,14 @@
 #include "GoodAndEvil/SaveStore.h"
 
-#include <cassert>
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
 #include <string>
 
 using namespace goodandevil;
+
+#define CHECK(condition) do { if (!(condition)) { std::cerr << "CHECK failed at line " << __LINE__ << ": " #condition "\\n"; return EXIT_FAILURE; } } while (false)
 
 int main() {
     const auto root = std::filesystem::temp_directory_path() / "goodandevil-save-store-tests";
@@ -22,7 +24,7 @@ int main() {
     first.revision = 1;
     first.payload = {'c','h','a','p','t','e','r','-','1'};
     auto write1 = store.Write(first);
-    assert(write1.status == SaveStatus::Ok);
+    CHECK(write1.status == SaveStatus::Ok);
 
     auto read1 = store.ReadBest();
     assert(read1.status == SaveStatus::Ok);
