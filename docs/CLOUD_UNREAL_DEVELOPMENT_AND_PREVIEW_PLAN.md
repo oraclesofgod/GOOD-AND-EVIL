@@ -43,9 +43,9 @@ No workstation has been created. Do not launch paid compute, create a billing ac
 
 ### C. Browser preview — possible additional preview path
 
-Unreal Engine 5.9 release notes describe an experimental WebAssembly/WebGPU target with mouse/keyboard, controller and touch support. The release notes currently limit this experimental feature to code-based projects.
+UE 5.9 includes an experimental WebAssembly/WebGPU target with mouse/keyboard, controller and touch support. Epic's current packaging guide requires a UE 5.9 Windows host, a C++ project, Visual Studio with the C++ workload, Git and Emscripten SDK 6.0.10 exactly; Chrome or Edge on Windows is used for testing. Epic describes the target as experimental, and release notes limit it to code-based projects at this stage.
 
-This may eventually let us publish a lightweight browser preview through a static host such as GitHub Pages, similar to the old preview workflow. It is not a replacement for Android APK packaging, and we must first prove that our exact project, plugins, rendering path and assets are compatible. Do not promise that the current project can already produce this build.
+This makes a browser preview a credible later proof target for our source-code-first scaffold, but it is not something GitHub Pages can compile by itself. We still need a compatible Windows Unreal 5.9 build host and must test the actual project, enabled plugins, and assets. It is not a replacement for Android APK packaging or physical-device testing. Do not promise that the current project already exports successfully.
 
 ## 3. What each layer does — and does not do
 
@@ -61,10 +61,11 @@ This may eventually let us publish a lightweight browser preview through a stati
 
 1. Keep the existing Unreal branch and legacy Godot branch isolated and safe.
 2. Continue GitHub-hosted portable tests; do not add more unverified runtime features while the engine route is blocked.
-3. Verify whether a lawful, age-eligible, affordable UE 5.9 remote GPU workstation can be made available. Obtain a written quote and exact technical specification before any commitment.
-4. In parallel, verify the UE 5.9 experimental web target against a minimal code-only proof project. Treat this as optional browser preview, not the production platform.
-5. Once a workstation is approved and available, open the actual project in UE 5.9, compile, fix real errors, create the first compact playable slice and produce labelled Editor/build evidence.
-6. Use the workstation/automation pipeline to package Windows and Android, then test on real devices with logs and checksums.
+3. First ask for written confirmation that a free pilot can accept this exact UE 5.9 project. SpeedrunCI's public pricing currently shows a $0 plan for planning/docs/repository features, while Speedrun Builds are on paid plans; Starter is listed at $99/month. Its free pilot is an evaluation offer, not a promise of free ongoing builds. Its public FAQ lists UE 5.3–5.8 and UE 6, and asks users of other versions to contact them, so UE 5.9 must be explicitly confirmed. No account, repository connection or commitment should be made before an eligible adult reviews the terms and all costs.
+4. If a pilot is unavailable or cannot support UE 5.9, compare a time-limited adult-approved remote GPU workstation quote against other lawful options. Do not start paid compute.
+5. In parallel, prepare a minimal code-only UE 5.9 WebAssembly proof plan. Treat browser export as optional and experimental, not the production platform; it still needs a compatible Windows Unreal host and the exact Emscripten toolchain.
+6. Once an approved workstation is actually available, open the project in UE 5.9, compile, fix real errors, create the first compact playable slice and produce labelled Editor/build evidence.
+7. Use the workstation/automation pipeline to package Windows and Android, then test on real devices with logs and checksums.
 
 ## 5. Acceptance gates
 
@@ -82,12 +83,15 @@ The cloud route is not considered proven until all applicable evidence exists:
 - Previous Godot cloud workflow: GitHub Actions + headless Godot checks + Three.js browser build + GitHub Pages preview.
 - Current Unreal workflow: GitHub repository + portable CMake tests + structure validation; no verified UE 5.9 Editor workstation or native package yet.
 - UE 5.9 UBACloud: experimental remote C++ compile acceleration, not a complete editor workstation.
-- UE 5.9 Web target: experimental and currently documented for code-based projects only; compatibility with this game is unproven.
+- UE 5.9 Web target: experimental; Epic documents a Windows UE 5.9 host, C++ project, Visual Studio C++ workload and Emscripten 6.0.10. Project/plugin compatibility remains unproven.
 - AWS reference architecture: proves a cloud GPU workstation pattern exists; no project infrastructure has been deployed and no cost is approved.
 
 ## Sources
 
 - Epic, Unreal Engine 5.9 Release Notes: https://dev.epicgames.com/documentation/unreal-engine/unreal-engine-5-9-release-notes
+- Epic, Packaging your project for WebAssembly: https://dev.epicgames.com/documentation/unreal-engine/packaging-your-project-for-webassembly
+- SpeedrunCI, current pricing: https://speedrun.team/en/pricing
+- SpeedrunCI, engine-version FAQ and pilot: https://speedrun.ci/
 - Epic, Horde / Unreal Build Accelerator remote compilation: https://dev.epicgames.com/documentation/unreal-engine/horde-unreal-build-accelerator-and-remote-compilation-tutorial-for-unreal-engine
 - AWS, Guidance for a Game Production Environment on AWS: https://docs.aws.amazon.com/solutions/game-production-environment-on-aws/
 - GitHub, Self-hosted runner requirements: https://docs.github.com/en/actions/reference/runners/self-hosted-runners
