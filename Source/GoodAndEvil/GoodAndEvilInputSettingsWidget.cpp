@@ -17,6 +17,7 @@
 #include "Components/VerticalBoxSlot.h"
 #include "Blueprint/WidgetTree.h"
 #include "GameFramework/PlayerController.h"
+#include "GoodAndEvilCharacter.h"
 
 namespace
 {
@@ -163,9 +164,8 @@ void UGoodAndEvilInputSettingsWidget::ToggleSettings()
     SetVisibility(bOpening ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
     if (APlayerController* PC = GetOwningPlayer()) {
         if (bOpening) {
-            FInputModeGameAndUI Mode;
+            FInputModeUIOnly Mode;
             Mode.SetWidgetToFocus(TakeWidget());
-            Mode.SetHideCursorDuringCapture(false);
             PC->SetInputMode(Mode);
             PC->bShowMouseCursor = true;
             SetKeyboardFocus();
@@ -173,6 +173,11 @@ void UGoodAndEvilInputSettingsWidget::ToggleSettings()
             FInputModeGameOnly Mode;
             PC->SetInputMode(Mode);
             PC->bShowMouseCursor = false;
+        }
+    }
+    if (!bOpening) {
+        if (UGoodAndEvilUserSettings* Settings = UGoodAndEvilUserSettings::Get()) {
+            Settings->SaveInputPreferences();
         }
     }
     if (bOpening) {
@@ -186,6 +191,9 @@ void UGoodAndEvilInputSettingsWidget::OnTouchEnabledChanged(const bool bChecked)
     if (UGoodAndEvilUserSettings* Settings = UGoodAndEvilUserSettings::Get()) {
         Settings->SetTouchControlsEnabled(bChecked);
     }
+    if (APlayerController* PC = GetOwningPlayer()) {
+        if (AGoodAndEvilCharacter* Character = Cast<AGoodAndEvilCharacter>(PC->GetPawn())) Character->RefreshTouchControls();
+    }
 }
 
 void UGoodAndEvilInputSettingsWidget::OnLeftHandedChanged(const bool bChecked)
@@ -193,6 +201,9 @@ void UGoodAndEvilInputSettingsWidget::OnLeftHandedChanged(const bool bChecked)
     if (bRefreshing) return;
     if (UGoodAndEvilUserSettings* Settings = UGoodAndEvilUserSettings::Get()) {
         Settings->SetLeftHandedLayout(bChecked);
+    }
+    if (APlayerController* PC = GetOwningPlayer()) {
+        if (AGoodAndEvilCharacter* Character = Cast<AGoodAndEvilCharacter>(PC->GetPawn())) Character->RefreshTouchControls();
     }
 }
 
@@ -207,16 +218,23 @@ void UGoodAndEvilInputSettingsWidget::OnInvertLookChanged(const bool bChecked)
 void UGoodAndEvilInputSettingsWidget::OnScaleChanged(const float Value)
 {
     const float Actual = 0.75f + Value * 0.60f;
-    if (ScaleValueText) ScaleValueText->SetText(FText::AsNumber(Actual, &FNumberFormattingOptions().SetMaximumFractionalDigits(2)));
+    FNumberFormattingOptions Format;
+    Format.SetMaximumFractionalDigits(2);
+    if (ScaleValueText) ScaleValueText->SetText(FText::AsNumber(Actual, &Format));
     if (!bRefreshing) {
         if (UGoodAndEvilUserSettings* Settings = UGoodAndEvilUserSettings::Get()) Settings->SetTouchControlScale(Actual);
+        if (APlayerController* PC = GetOwningPlayer()) {
+            if (AGoodAndEvilCharacter* Character = Cast<AGoodAndEvilCharacter>(PC->GetPawn())) Character->RefreshTouchControls();
+        }
     }
 }
 
 void UGoodAndEvilInputSettingsWidget::OnSensitivityChanged(const float Value)
 {
     const float Actual = 0.5f + Value * 1.5f;
-    if (SensitivityValueText) SensitivityValueText->SetText(FText::AsNumber(Actual, &FNumberFormattingOptions().SetMaximumFractionalDigits(2)));
+    FNumberFormattingOptions Format;
+    Format.SetMaximumFractionalDigits(2);
+    if (SensitivityValueText) SensitivityValueText->SetText(FText::AsNumber(Actual, &Format));
     if (!bRefreshing) {
         if (UGoodAndEvilUserSettings* Settings = UGoodAndEvilUserSettings::Get()) Settings->SetTouchCameraSensitivity(Actual);
     }
@@ -225,7 +243,9 @@ void UGoodAndEvilInputSettingsWidget::OnSensitivityChanged(const float Value)
 void UGoodAndEvilInputSettingsWidget::OnDeadZoneChanged(const float Value)
 {
     const float Actual = 0.05f + Value * 0.25f;
-    if (DeadZoneValueText) DeadZoneValueText->SetText(FText::AsNumber(Actual, &FNumberFormattingOptions().SetMaximumFractionalDigits(2)));
+    FNumberFormattingOptions Format;
+    Format.SetMaximumFractionalDigits(2);
+    if (DeadZoneValueText) DeadZoneValueText->SetText(FText::AsNumber(Actual, &Format));
     if (!bRefreshing) {
         if (UGoodAndEvilUserSettings* Settings = UGoodAndEvilUserSettings::Get()) Settings->SetTouchMovementDeadZone(Actual);
     }
