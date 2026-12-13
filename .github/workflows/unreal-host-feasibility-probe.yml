@@ -1,6 +1,11 @@
 name: Unreal Host Feasibility Probe
 
 on:
+  push:
+    branches:
+      - production/unreal-clean-start
+    paths:
+      - .github/workflows/unreal-host-feasibility-probe.yml
   workflow_dispatch:
 
 permissions:
