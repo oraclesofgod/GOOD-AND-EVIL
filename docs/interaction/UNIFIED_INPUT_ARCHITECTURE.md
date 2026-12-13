@@ -151,6 +151,12 @@ Not yet implemented or verified:
 - Android Bluetooth/USB-host, Windows wired/wireless or future iOS controller tests.
 - Unreal compilation, packaged builds or physical touch/controller tests.
 
+## 10. Contextual vehicle input
+
+The cross-platform vehicle control contract is defined in [VEHICLE_INPUT_STANDARD.md](VEHICLE_INPUT_STANDARD.md). It covers road vehicles, motorcycles, bicycles, optional aircraft and optional watercraft, with touch, keyboard/mouse and gamepad layouts feeding shared semantic actions. Vehicle contexts must activate only after valid possession and must neutralise/remove cleanly on exit, disconnect, focus loss or blocking UI. The vehicle pawns, physics, seat transitions and runtime mapping contexts do not yet exist; this is a design contract, not implemented vehicle gameplay.
+
+Controller remapping and haptics are also specified there. Runtime remapping must use verified UE 5.9 player-mappable Enhanced Input facilities; vibration requires real platform-supported effects and physical-device tests. Neither is currently complete.
+
 Do not describe this as shipped or device-verified until the Unreal compile and platform evidence gates pass.
 
 
