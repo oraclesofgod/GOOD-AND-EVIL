@@ -34,27 +34,17 @@ void PositionButton(UCanvasPanelSlot* Slot, const bool bLeftHanded,
                     const float Width, const float Height, const float Scale)
 {
     if (!Slot) return;
+    const float Direction = bLeftHanded ? 1.0f : -1.0f;
     const float AnchorX = bLeftHanded ? 0.0f : 1.0f;
-    const float ScaledXDistance = XDistance * Scale;
-    const float ScaledYDistance = YDistance * Scale;
-    const float ScaledWidth = Width * Scale;
-    const float ScaledHeight = Height * Scale;
-
     Slot->SetAnchors(FAnchors(AnchorX, 1.0f, AnchorX, 1.0f));
     Slot->SetAlignment(FVector2D(bLeftHanded ? 0.0f : 1.0f, 1.0f));
 
-    // Canvas offsets are left, top, right, bottom—not x/y/width/height.
-    // Use matching edge offsets so the slot's actual size remains Width x Height.
-    const float Left = bLeftHanded
-        ? ScaledXDistance
-        : -(ScaledXDistance + ScaledWidth);
-    const float Right = bLeftHanded
-        ? ScaledXDistance + ScaledWidth
-        : -ScaledXDistance;
-    Slot->SetOffsets(FMargin(Left,
-                             -(ScaledYDistance + ScaledHeight),
-                             Right,
-                             -ScaledYDistance));
+    // With identical anchors, offsets represent position (left/top) and size
+    // (right/bottom), not four independent edge coordinates.
+    Slot->SetOffsets(FMargin(Direction * XDistance * Scale,
+                             -YDistance * Scale,
+                             Width * Scale,
+                             Height * Scale));
 }
 }
 
