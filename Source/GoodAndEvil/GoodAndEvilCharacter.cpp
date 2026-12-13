@@ -367,6 +367,7 @@ void AGoodAndEvilCharacter::RefreshTouchControls() {
         }
 #endif
     }
+}
 
 void AGoodAndEvilCharacter::DeactivatePlayerTouchInterface() {
     if (APlayerController* PlayerController = Cast<APlayerController>(Controller)) {
