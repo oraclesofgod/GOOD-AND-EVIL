@@ -86,7 +86,7 @@ jobs:
           character_cpp = (root / "Source/GoodAndEvil/GoodAndEvilCharacter.cpp").read_text()
           assert "virtual void Tick(float DeltaSeconds) override;" in character_header, "Touch input polling tick is missing"
           assert "BindTouch(IE_Pressed" in character_cpp and "BindTouch(IE_Released" in character_cpp, "Touch begin/end bindings are missing"
-          assert "GetInputTouchState" in character_cpp, "Touch state polling is missing"
+          assert "TouchStarted" in character_cpp and "TouchEnded" in character_cpp, "Touch gesture adapter is missing"
           for source_contract in ("UEnhancedInputComponent", "MapKey", "ApplyMovementIntent", "ApplyLookIntent", "HandleInteract", "Execute_Interact", "Execute_CanInteract", "UInputDeviceSubsystem", "GetMostRecentlyUsedHardwareDevice", "OnActiveInputFamilyChanged", "UInputModifierDeadZone", "TouchSwipeJumpDistance", "ActivateTouchInterface", "MakeTouchButton", "TouchGestureStartedAtSeconds", "GetViewportSize"):
               assert source_contract in character_cpp, f"Missing unified input/interaction implementation: {source_contract}"
           assert "UFUNCTION(BlueprintNativeEvent" in (root / "Source/GoodAndEvil/GoodAndEvilWorldInteractable.h").read_text(), "Blueprint world-interaction interface is missing"
