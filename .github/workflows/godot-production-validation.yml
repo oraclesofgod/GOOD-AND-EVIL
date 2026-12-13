@@ -1,0 +1,59 @@
+name: Godot production validation
+
+on:
+  push:
+    branches:
+      - production/godot-production-migration
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: godot-production-validation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  import-and-startup:
+    name: Godot 4.4.1 headless import and startup
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Install Godot 4.4.1
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/godot"
+          curl --fail --location --retry 3 \
+            "https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip" \
+            --output "$RUNNER_TEMP/godot/godot.zip"
+          unzip -q "$RUNNER_TEMP/godot/godot.zip" -d "$RUNNER_TEMP/godot"
+          chmod +x "$RUNNER_TEMP/godot/Godot_v4.4.1-stable_linux.x86_64"
+          echo "$RUNNER_TEMP/godot" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/godot/Godot_v4.4.1-stable_linux.x86_64" --version
+
+      - name: Import project resources
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --editor --path game --quit 2>&1 | tee godot-import.log
+
+      - name: Run main-scene startup smoke
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --path game --quit-after 120 2>&1 | tee godot-startup.log
+
+      - name: Upload validation logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: godot-validation-logs
+          path: |
+            godot-import.log
+            godot-startup.log
+          if-no-files-found: ignore
+          retention-days: 14
