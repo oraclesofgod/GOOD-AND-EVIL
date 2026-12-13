@@ -84,6 +84,11 @@ jobs:
           $java = Get-Command java -ErrorAction SilentlyContinue
           $javaVersion = if ($java) { (& java -version 2>&1 | Select-Object -First 1).ToString() } else { "not found" }
           $gradle = Get-Command gradle -ErrorAction SilentlyContinue
+          $cmake = Get-Command cmake -ErrorAction SilentlyContinue
+          $cmakeVersion = if ($cmake) { (& cmake --version | Select-Object -First 1).ToString() } else { "not found on PATH" }
+          $androidCmake = if ($androidSdk -ne "not configured" -and (Test-Path (Join-Path $androidSdk "cmake"))) {
+            (Get-ChildItem (Join-Path $androidSdk "cmake") -Directory | Select-Object -ExpandProperty Name) -join ", "
+          } else { "not found" }
 
           $lines = @(
             "# Unreal host feasibility probe",
@@ -109,6 +114,8 @@ jobs:
             "- Android Debug Bridge in SDK: $(if ($adbPath -and (Test-Path $adbPath)) { $adbPath } else { 'not found' })",
             "- Java: $javaVersion",
             "- Gradle: $(if ($gradle) { $gradle.Source } else { 'not found on PATH' })",
+            "- CMake on PATH: $cmakeVersion",
+            "- Android SDK CMake packages: $androidCmake",
             "- Git: $(if ($git) { $git.Source } else { 'not found' })",
             "- Emscripten compiler: $(if ($emcc) { $emcc.Source } else { 'not found' })",
             "",
