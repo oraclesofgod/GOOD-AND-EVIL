@@ -123,19 +123,20 @@ A source file, config entry or CI text check cannot pass these gates. They requi
 
 ## 9. Current implementation boundary
 
-Already present:
-- Enhanced Input plugin dependency in the game module.
-- Initial legacy keyboard/mouse/gamepad axis and jump mappings in `Config/DefaultInput.ini`.
-- Early two-zone touch movement/camera experiment in the character.
-- Portable gesture recogniser and automated tests in `GoodAndEvilCore`.
-- Controller support and interaction language standards.
+Implemented in source, pending Unreal verification:
+- Enhanced Input module dependency and default EnhancedPlayerInput / EnhancedInputComponent classes.
+- Transient runtime Input Actions and an on-foot Mapping Context for keyboard, mouse and gamepad movement, camera, jump and interaction.
+- Shared character movement/look handlers used by Enhanced Input callbacks and the touch adapter.
+- Right-side short touch tap (maximum 14 px drift and 280 ms) requests the same contextual interaction handler used by keyboard/controller.
+- A 300 cm visibility trace calls the UGoodAndEvilWorldInteractable BlueprintNativeEvent interface on eligible actors.
+- Portable gesture recogniser and semantic analogue-intent helpers with automated tests in GoodAndEvilCore.
 
-Not yet present or verified:
-- Enhanced Input Action/Mapping Context assets.
-- Unreal-side device manager, hot-plug handling and active-device prompt switching.
-- Shared semantic action implementation across all adapters.
-- Context resolver and world interaction layer.
-- Remapping/calibration/accessibility UI and device-specific glyph system.
-- Unreal compilation, packaged builds or physical controller/touch tests.
+Not yet implemented or verified:
+- Unreal Editor-authored Input Action/Mapping Context assets and player remapping profiles. Runtime-created mappings are an interim bridge.
+- A complete 2D movement/look action contract, device activity manager, controller hot-plug/focus/suspend handling and active-device prompt switching.
+- Interaction previews, configurable interaction ranges, target prioritisation, state/permission checks, cancellation flow and actual interactable world actors.
+- Portable gesture recogniser wired into Unreal, adaptive safe-area touch UI, visible accessible jump/interact controls and settings.
+- Android Bluetooth/USB-host, Windows wired/wireless or future iOS controller tests.
+- Unreal compilation, packaged builds or physical touch/controller tests.
 
-Do not remove the legacy input experiment until the replacement compiles and passes the relevant gates. Do not describe gamepad, touch or Enhanced Input support as shipped before those tests pass.
+Do not describe this as shipped or device-verified until the Unreal compile and platform evidence gates pass.
