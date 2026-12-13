@@ -57,17 +57,22 @@ public:
         return VehicleTransitionResult::Accepted;
     }
 
+    // Used for ejection, vehicle destruction or authoritative possession loss.
+    // Unlike focus loss, this ends the session immediately.
+    void ForceExit() noexcept {
+        input_ = VehicleInput{};
+        kind_ = VehicleKind::Road;
+        seat_ = VehicleSeatRole::None;
+        phase_ = VehicleSessionPhase::OnFoot;
+    }
+
+    // Focus loss/disconnect neutralises controls but preserves the occupied
+    // seat; a separate authoritative event decides whether the player exits.
     void CancelAndNeutralize() noexcept {
         input_.Neutralize();
-        if (phase_ == VehicleSessionPhase::Entering || phase_ == VehicleSessionPhase::Exiting) {
-            phase_ = phase_ == VehicleSessionPhase::Entering
-                ? VehicleSessionPhase::OnFoot : VehicleSessionPhase::Occupying;
-            if (phase_ == VehicleSessionPhase::OnFoot) {
-                kind_ = VehicleKind::Road;
-                seat_ = VehicleSeatRole::None;
-                input_ = VehicleInput{};
-            }
-        }
+        if (phase_ == VehicleSessionPhase::Entering) ForceExit();
+        else if (phase_ == VehicleSessionPhase::Exiting)
+            phase_ = VehicleSessionPhase::Occupying;
     }
 
     bool CanDrive() const noexcept {
@@ -91,6 +96,7 @@ public:
 
 private:
     static bool SeatMatches(VehicleKind kind, VehicleSeatRole seat) noexcept {
+        if (seat == VehicleSeatRole::Passenger) return true;
         switch (kind) {
             case VehicleKind::Road:
             case VehicleKind::Motorcycle:
