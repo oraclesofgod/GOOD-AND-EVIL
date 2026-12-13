@@ -197,6 +197,10 @@ void AGoodAndEvilCharacter::ActivatePlayerTouchInterface() {
     const bool bEnabled = Preferences
         ? Preferences->GetTouchControlsEnabled()
         : bTouchControlsEnabled;
+    if (bTouchControlsSuspended) {
+        DeactivatePlayerTouchInterface();
+        return;
+    }
     if (!bEnabled) {
         DeactivatePlayerTouchInterface();
         return;
@@ -321,7 +325,19 @@ void AGoodAndEvilCharacter::ApplyTouchInterfaceLayout() {
     }
 }
 
+void AGoodAndEvilCharacter::SetTouchControlsSuspended(const bool bSuspended) {
+    bTouchControlsSuspended = bSuspended;
+    if (bSuspended) {
+        DeactivatePlayerTouchInterface();
+    } else {
+        RefreshTouchControls();
+    }
+}
+
 void AGoodAndEvilCharacter::RefreshTouchControls() {
+    if (bTouchControlsSuspended) {
+        return;
+    }
     const UGoodAndEvilUserSettings* Preferences = UGoodAndEvilUserSettings::Get();
     const bool bEnabled = Preferences
         ? Preferences->GetTouchControlsEnabled()
