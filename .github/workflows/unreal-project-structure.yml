@@ -73,6 +73,7 @@ jobs:
               "docs/interaction/UNIFIED_INPUT_ARCHITECTURE.md",
               "docs/interaction/VEHICLE_INPUT_STANDARD.md",
               "Source/GoodAndEvilCore/include/GoodAndEvil/VehicleInput.h",
+              "Source/GoodAndEvilCore/include/GoodAndEvil/VehicleSession.h",
               "Source/GoodAndEvilCore/include/GoodAndEvil/ControllerMappingProfile.h",
               "Source/GoodAndEvilCore/tests/VehicleInputTests.cpp",
           ]
@@ -131,6 +132,12 @@ jobs:
               assert vehicle_action in vehicle_input, f"Vehicle semantic input action is missing: {vehicle_action}"
           for mapping_contract in ("DuplicateKey", "ReservedKey", "Reset", "Remove"):
               assert mapping_contract in mapping_profile, f"Controller mapping validation is missing: {mapping_contract}"
+          vehicle_session = (root / "Source/GoodAndEvilCore/include/GoodAndEvil/VehicleSession.h").read_text()
+          for session_contract in ("BeginEntry", "CompleteEntry", "BeginExit", "CompleteExit", "CanDrive", "EffectiveInput", "CancelAndNeutralize"):
+              assert session_contract in vehicle_session, f"Vehicle session lifecycle contract is missing: {session_contract}"
+          vehicle_tests = (root / "Source/GoodAndEvilCore/tests/VehicleInputTests.cpp").read_text()
+          for session_test in ("VehicleSession session", "VehicleSeatRole::Passenger", "VehicleSeatRole::Pilot", "VehicleSessionPhase::Entering", "session.EffectiveInput()"):
+              assert session_test in vehicle_tests, f"Vehicle session lifecycle test is missing: {session_test}"
           vehicle_standard = (root / "docs/interaction/VEHICLE_INPUT_STANDARD.md").read_text()
           for vehicle_type in ("Motorcycle", "Bicycle", "Aircraft", "Watercraft", "Android", "Windows"):
               assert vehicle_type.lower() in vehicle_standard.lower(), f"Vehicle input standard is missing: {vehicle_type}"
