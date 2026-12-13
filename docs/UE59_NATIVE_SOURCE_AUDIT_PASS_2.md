@@ -5,36 +5,36 @@ Branch: `production/unreal-clean-start`
 
 ## Scope
 
-This pass continued the static review of the native touch HUD, settings panel, input lifecycle, and mobile layout code after the first audit. It is source inspection only; it does not establish Unreal Header Tool, Unreal Build Tool, Editor, packaging, or device compatibility.
+This pass continued static review of the native touch HUD, settings panel, input lifecycle, and mobile layout code. It is source inspection only; it does not establish Unreal Header Tool, Unreal Build Tool, Editor, packaging, or device compatibility.
 
-## Correction made
+## Touch HUD offset review — correction to the audit
 
-The custom touch HUD's `PositionButton` helper was passing x/y/width/height-like values directly to `UCanvasPanelSlot::SetOffsets(FMargin)`. Canvas slot offsets are edge coordinates (left, top, right, bottom). The previous values could therefore produce incorrect or negative slot dimensions and misplaced action buttons.
+An attempted change to `PositionButton` was made in commit `9cf544247c23f506e2a8459126e7250e0acf2712`, based on an incorrect interpretation that `FMargin` always represented four independent edges.
 
-The helper now computes all four edges explicitly for both left- and right-handed anchors. The intended button width and height are preserved, and the bottom/right or bottom/left spacing is scaled consistently.
+Epic's `UCanvasPanelSlot::SetOffsets` documentation explicitly says offsets can represent position and size, or margins depending on the anchor points. Here the slot uses identical minimum and maximum anchors, so the four values are position (left/top) and size (right/bottom). The original implementation's position-and-size form was appropriate.
 
-Commit: `9cf544247c23f506e2a8459126e7250e0acf2712`.
+The attempted change was therefore reverted in commit `cebe87fd048a0511fc23b700e5c4049a8033999b`. The earlier statement that this was a confirmed geometry bug was incorrect. The final code restores the original fixed-anchor position/size offsets. Actual visual placement remains unverified until tested in Unreal.
 
-## Verified by source inspection
+Reference: Epic's [UCanvasPanelSlot::SetOffsets documentation](https://dev.epicgames.com/documentation/unreal-engine/API/Runtime/UMG/Components/UCanvasPanelSlot/SetOffsets?application_version=5.5).
 
-- Touch HUD action buttons call the shared character jump, interact, and settings entry points.
-- Settings controls persist touch enablement, handedness, UI scale, camera sensitivity, movement dead zone, and vertical look inversion on panel close.
-- Movement dead zone is applied in the touch movement path.
-- Camera sensitivity and vertical inversion are applied in the touch look path.
+## Other source observations
+
+- Touch HUD action buttons call shared character jump, interact, and settings entry points.
+- Settings controls cover touch enablement, handedness, UI scale, camera sensitivity, movement dead zone, and vertical look inversion.
 - Settings menu suspends gameplay touch controls while open and restores them on close.
-- The central gesture lane is kept away from the outer camera-stick interaction zone by the preceding touch-lane correction.
 - Input cancellation clears transient gesture state, stops jump, and consumes pending movement input on focus/device lifecycle events.
+- The central gesture lane was narrowed in the previous audit to reduce overlap with the camera-stick interaction zone.
 
 ## Remaining risks — not certified
 
 - The default engine virtual joystick asset's control order and emitted key mappings are assumed, not verified in an Unreal Editor session.
-- The runtime-created Enhanced Input actions/mapping context and all exact UE 5.9 APIs still require UHT/UBT compilation.
+- Runtime-created Enhanced Input actions/mapping context and exact UE 5.9 APIs still require UHT/UBT compilation.
 - Touch safe-area calculations and UMG geometry need viewport testing on devices with cutouts and gesture navigation.
-- Sensitivity/dead-zone interaction with the engine virtual-stick axis modifiers needs hands-on tuning.
+- Sensitivity/dead-zone interaction with engine virtual-stick axis modifiers needs hands-on tuning.
 - Device-family detection, Bluetooth/wired gamepad hotplug, settings persistence, and gesture behavior need Android and Windows runtime tests.
 - No actual map, imported character mesh, animation assets, or placed interaction actor is present in the clean Unreal content tree.
 - No Unreal Editor launch, compile, cook, package, physical install, or performance test has occurred.
 
 ## Next acceptance gate
 
-Run a lawful UE 5.9 installation on a suitable, licensed host; compile the project with UHT/UBT; open an Editor test map; verify the touch HUD geometry and input lifecycle in PIE; then package and test on a physical Android device and Windows. Portable CMake tests and repository structure checks are supporting checks only.
+Run a lawful UE 5.9 installation on a suitable, licensed host; compile the project with UHT/UBT; open an Editor test map; verify touch HUD geometry and input lifecycle in PIE; then package and test on a physical Android device and Windows. Portable CMake tests and repository structure checks are supporting checks only.
