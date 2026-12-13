@@ -1,11 +1,9 @@
-# GOOD AND EVIL
+# GOOD AND EVIL — Unreal Production Workspace
 
-This default branch is retained as a compatibility endpoint for older Android installations.
+This branch is the clean production workspace for the Unreal Engine 5 implementation.
 
-The active native game source is maintained on `milestone/01-city-environment`. The former browser/Three.js prototype and its feasibility workflow have been retired and removed from this branch.
+It intentionally starts without the previous Godot runtime, legacy updater, old asset loaders, or previous project workflows. Those remain in historical branches and releases for preservation only; they are not dependencies of this workspace.
 
-The legacy Android updater reads its public release manifest from:
+GitHub is the source of truth. Runtime implementation begins only after the Unreal build environment and Android/Windows packaging route are proven.
 
-`game/update/update_manifest.json`
-
-That manifest is maintained here only to bootstrap older installed versions to the current native Android application.
+See `docs/FOUNDATION-OPERATING-RULES.md` for the operating contract.

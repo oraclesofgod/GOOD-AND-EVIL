@@ -1,9 +1,0 @@
-{
-  "version_code": 12,
-  "version_name": "0.1.10",
-  "mandatory": false,
-  "release_notes": "GOOD AND EVIL 0.1.10 full-game Android update. Includes the landing page, gameplay entry point, mobile district and hero assets, and permanent updater. Existing save data is retained during an in-place update.",
-  "file_size_bytes": 658107427,
-  "sha256": "74d3a1cc1f5a40d59566b8e0cd1f1d5224b31a856e979525de8c584cc0765d2b",
-  "download_url": "https://github.com/oraclesofgod/GOOD-AND-EVIL/releases/download/android-apk-v0.1.10-build-264/GOOD_AND_EVIL.apk"
-}
