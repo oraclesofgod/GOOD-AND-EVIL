@@ -96,7 +96,9 @@ No capsule, mannequin, primitive city, flat-colour frontage, or disconnected ass
 
 ## 7. Automation result at migration start
 
-A first GitHub Actions run (run ID `49165720084`) successfully downloaded and identified Godot `4.4.1.stable.official.49a5bc7b6`, but the import step did not execute: the workflow exposed the versioned executable on `PATH` without creating the `godot` command alias. This was a workflow wiring error, not a project import result. The workflow was corrected to add the alias; the corrected revision has not yet produced a confirmed run, so Godot import/runtime status remains unknown.
+The first GitHub Actions run (run ID `49165720084`) exposed a workflow command-path mistake before project import. The alias was corrected. The next run (run ID `49165813765`, commit `8c4e77f22cc0763ce83342dac1cbacc1edc081ca`) completed successfully: Godot `4.4.1.stable.official.49a5bc7b6` imported the project and completed a 120-frame headless main-scene startup. The import log nevertheless reports `Parameter \"t\" is null` from Godot's dummy headless rendering texture storage while importing each GLB. This did not fail the process, but it means texture/material appearance is not validated by this headless run; the GLB materials must be checked in a real renderer. The log also reports no ADB daemon on the runner, so this was not an Android device test.
+
+An existing regression script at `game/tests/foundation_smoke_test.gd` was added to the CI workflow to exercise required scene/script loading, door state transitions, and persistent story-decision/flag behaviour. Its newly wired CI run is pending confirmation; do not report it as passed until its own job log confirms the `GOOD AND EVIL | candidate scene and script import: PASS` marker.
 
 ## 8. Status reporting rules
 
