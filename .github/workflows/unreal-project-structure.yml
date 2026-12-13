@@ -53,7 +53,8 @@ jobs:
               "Source/GoodAndEvil/GoodAndEvilCharacter.h",
               "Source/GoodAndEvil/GoodAndEvilCharacter.cpp",
               "Source/GoodAndEvil/GoodAndEvilWorldInteractable.h",
-              "Source/GoodAndEvil/GoodAndEvilWorldInteractable.h",
+              "Source/GoodAndEvil/GoodAndEvilInteractableActor.h",
+              "Source/GoodAndEvil/GoodAndEvilInteractableActor.cpp",
               "Source/GoodAndEvil/GoodAndEvilGameMode.h",
               "Source/GoodAndEvil/GoodAndEvilGameMode.cpp",
               "Config/DefaultGame.ini",
@@ -61,7 +62,6 @@ jobs:
               "Config/DefaultInput.ini",
               "docs/interaction/INTERACTION_LANGUAGE_STANDARD.md",
               "docs/interaction/CONTROLLER_SUPPORT_STANDARD.md",
-              "docs/interaction/UNIFIED_INPUT_ARCHITECTURE.md",
               "docs/interaction/UNIFIED_INPUT_ARCHITECTURE.md",
           ]
           missing = [path for path in required if not (root / path).is_file()]
@@ -82,6 +82,8 @@ jobs:
           for source_contract in ("UEnhancedInputComponent", "MapKey", "ApplyMovementIntent", "ApplyLookIntent", "HandleInteract", "Execute_Interact", "Execute_CanInteract"):
               assert source_contract in character_cpp, f"Missing unified input/interaction implementation: {source_contract}"
           assert "UFUNCTION(BlueprintNativeEvent" in (root / "Source/GoodAndEvil/GoodAndEvilWorldInteractable.h").read_text(), "Blueprint world-interaction interface is missing"
+          interactable_base = (root / "Source/GoodAndEvil/GoodAndEvilInteractableActor.cpp").read_text()
+          assert "CanInteract_Implementation" in interactable_base and "ReceiveInteraction" in interactable_base, "Reusable interactable actor base is incomplete"
 
           input_config = (root / "Config/DefaultInput.ini").read_text()
           for mapping in ("Gamepad_LeftX", "Gamepad_LeftY", "Gamepad_RightX", "Gamepad_RightY", "Gamepad_FaceButton_Bottom"):
