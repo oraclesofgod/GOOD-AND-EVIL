@@ -10,8 +10,20 @@ class GOODANDEVIL_API UGoodAndEvilGameInstance : public UGameInstance
     GENERATED_BODY()
 
 public:
+    virtual void Init() override;
+    virtual void Shutdown() override;
     virtual void HandleInputDeviceConnectionChange(
         EInputDeviceConnectionState NewConnectionState,
         FPlatformUserId PlatformUserId,
         FInputDeviceId InputDeviceId) override;
+
+private:
+    void HandleApplicationDeactivated();
+    void HandleApplicationBackgrounded();
+    void NeutralizeLocalInput(const FPlatformUserId* OnlyPlatformUser);
+
+    FDelegateHandle ApplicationDeactivateHandle;
+    FDelegateHandle ApplicationReactivateHandle;
+    FDelegateHandle ApplicationBackgroundHandle;
+    FDelegateHandle ApplicationForegroundHandle;
 };
