@@ -90,7 +90,7 @@ The existing `DefaultInput.ini` legacy mappings are a temporary compatibility ba
 - The live Enhanced Input mapping applies axial dead zones to the four gamepad stick axes (0.16 movement, 0.12 look).
 - Touch camera sensitivity, movement dead zone, control size, handedness, inversion and touch enablement are exposed through persisted user settings; the legacy tap distance/duration fields remain clamped character tuning properties.
 - A portable `InputTuning` helper separately provides radial dead zones, independent look sensitivities and vertical inversion with bounded values; it has automated tests, while runtime player preferences are persisted by `UGoodAndEvilUserSettings`.
-- Persisted touch preferences and a runtime settings panel now cover handedness, touch enablement, size, sensitivity, dead zone and vertical inversion. Full keyboard/gamepad remapping profiles and device glyph selection remain outstanding.
+- Persisted touch preferences and a runtime settings panel now cover handedness, touch enablement, size, sensitivity, dead zone and vertical inversion. Full keyboard/gamepad remapping profiles, vibration controls/effects and device glyph selection remain outstanding.
 - Display reliable device glyphs; fall back to neutral generic prompts when identity or OS remapping is unknown.
 - Do not ship a glyph that contradicts an OS-level custom mapping.
 
