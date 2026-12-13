@@ -8,6 +8,7 @@ on:
       - "GoodAndEvil.uproject"
       - "Source/**"
       - "Config/**"
+      - "docs/interaction/**"
       - ".github/workflows/unreal-project-structure.yml"
   pull_request:
     branches:
@@ -16,6 +17,7 @@ on:
       - "GoodAndEvil.uproject"
       - "Source/**"
       - "Config/**"
+      - "docs/interaction/**"
       - ".github/workflows/unreal-project-structure.yml"
   workflow_dispatch:
 
@@ -29,7 +31,7 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v4
 
-      - name: Validate project descriptor, game mode and source files
+      - name: Validate project descriptor, game mode, touch foundation and interaction standard
         shell: bash
         run: |
           python3 - <<'PY'
@@ -55,21 +57,32 @@ jobs:
               "Config/DefaultGame.ini",
               "Config/DefaultEngine.ini",
               "Config/DefaultInput.ini",
+              "docs/interaction/INTERACTION_LANGUAGE_STANDARD.md",
           ]
           missing = [path for path in required if not (root / path).is_file()]
-          assert not missing, f"Missing project scaffold files: {missing}"
+          assert not missing, f"Missing project or interaction-standard files: {missing}"
 
           engine_config = (root / "Config/DefaultEngine.ini").read_text()
           expected_mode = "/Script/GoodAndEvil.GoodAndEvilGameMode"
           assert f"GlobalDefaultGameMode={expected_mode}" in engine_config, "Native game mode is not configured as the project default"
 
-          character_header = (root / "Source/GoodAndEvil/GoodAndEvilCharacter.h").read_text()\n          character_cpp = (root / "Source/GoodAndEvil/GoodAndEvilCharacter.cpp").read_text()\n          assert "virtual void Tick(float DeltaSeconds) override;" in character_header, "Touch input polling tick is missing"\n          assert "BindTouch(IE_Pressed" in character_cpp and "BindTouch(IE_Released" in character_cpp, "Touch begin/end bindings are missing"\n          assert "GetInputTouchState" in character_cpp, "Touch state polling is missing"\n          game_mode = (root / "Source/GoodAndEvil/GoodAndEvilGameMode.cpp").read_text()
+          character_header = (root / "Source/GoodAndEvil/GoodAndEvilCharacter.h").read_text()
+          character_cpp = (root / "Source/GoodAndEvil/GoodAndEvilCharacter.cpp").read_text()
+          assert "virtual void Tick(float DeltaSeconds) override;" in character_header, "Touch input polling tick is missing"
+          assert "BindTouch(IE_Pressed" in character_cpp and "BindTouch(IE_Released" in character_cpp, "Touch begin/end bindings are missing"
+          assert "GetInputTouchState" in character_cpp, "Touch state polling is missing"
+
+          game_mode = (root / "Source/GoodAndEvil/GoodAndEvilGameMode.cpp").read_text()
           assert "DefaultPawnClass = AGoodAndEvilCharacter::StaticClass();" in game_mode, "Game mode does not select the native player character"
 
-          print("Project descriptor, required C++ scaffold, and default game-mode wiring are present.")
+          interaction_standard = (root / "docs/interaction/INTERACTION_LANGUAGE_STANDARD.md").read_text()
+          for required_concept in ("adaptive touch", "Contextual action grammar", "Accessibility", "Input architecture requirements", "Validation gates"):
+              assert required_concept.lower() in interaction_standard.lower(), f"Interaction standard is missing: {required_concept}"
+
+          print("Project scaffold, game-mode wiring, touch experiment and interaction design standard are present.")
           PY
 
       - name: Report validation scope
         run: |
-          echo "This workflow validates repository structure and configuration only."
+          echo "This workflow validates repository structure and design-standard presence only."
           echo "It does not invoke UnrealBuildTool, compile the project, package a game, or test a device."
