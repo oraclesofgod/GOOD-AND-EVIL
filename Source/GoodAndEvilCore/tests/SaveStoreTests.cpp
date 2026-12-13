@@ -27,37 +27,37 @@ int main() {
     CHECK(write1.status == SaveStatus::Ok);
 
     auto read1 = store.ReadBest();
-    assert(read1.status == SaveStatus::Ok);
-    assert(read1.snapshot.revision == 1);
-    assert(read1.snapshot.payload == first.payload);
+    CHECK(read1.status == SaveStatus::Ok);
+    CHECK(read1.snapshot.revision == 1);
+    CHECK(read1.snapshot.payload == first.payload);
 
     SaveSnapshot second = first;
     second.revision = 2;
     second.parent_cloud_revision = 7;
     second.payload = {'c','h','a','p','t','e','r','-','2'};
     auto write2 = store.Write(second);
-    assert(write2.status == SaveStatus::Ok);
-    assert(std::filesystem::exists(store.BackupPath()));
+    CHECK(write2.status == SaveStatus::Ok);
+    CHECK(std::filesystem::exists(store.BackupPath()));
 
     // Corrupt the active file. Recovery must load revision 1 and leave the
     // damaged active file in place for later diagnostics/recovery handling.
     {
         std::fstream file(active, std::ios::binary | std::ios::in | std::ios::out);
-        assert(file.good());
+        CHECK(file.good());
         file.seekp(-1, std::ios::end);
         file.put('X');
     }
 
     auto recovered = store.ReadBest();
-    assert(recovered.status == SaveStatus::RecoveredPrevious);
-    assert(recovered.snapshot.revision == 1);
-    assert(recovered.snapshot.payload == first.payload);
-    assert(std::filesystem::exists(active));
+    CHECK(recovered.status == SaveStatus::RecoveredPrevious);
+    CHECK(recovered.snapshot.revision == 1);
+    CHECK(recovered.snapshot.payload == first.payload);
+    CHECK(std::filesystem::exists(active));
 
     SaveSnapshot too_large;
     too_large.payload.resize(SaveStore::MaxPayloadBytes + 1u);
     auto rejected = store.Write(too_large);
-    assert(rejected.status == SaveStatus::TooLarge);
+    CHECK(rejected.status == SaveStatus::TooLarge);
 
     std::filesystem::remove_all(root, ec);
     std::cout << "SaveStore tests passed\n";
