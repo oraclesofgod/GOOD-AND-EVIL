@@ -113,7 +113,7 @@ void UGoodAndEvilInputSettingsWidget::BuildSettingsPanel()
     Scroll->AddChild(Content);
 
     AddText(WidgetTree, Content, TEXT("CONTROL SETTINGS"), 23.0f, FMargin(0.0f, 0.0f, 0.0f, 3.0f));
-    AddText(WidgetTree, Content, TEXT("Tune your controls. Changes apply now and save when you close."), 12.0f,
+    AddText(WidgetTree, Content, TEXT("Changes take effect when you close this panel and save automatically."), 12.0f,
             FMargin(0.0f, 0.0f, 0.0f, 16.0f));
 
     TouchEnabledCheck = AddCheck(WidgetTree, Content, TEXT("Show mobile touch controls"));
