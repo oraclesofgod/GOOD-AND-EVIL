@@ -74,6 +74,7 @@ jobs:
               "docs/interaction/VEHICLE_INPUT_STANDARD.md",
               "Source/GoodAndEvilCore/include/GoodAndEvil/VehicleInput.h",
               "Source/GoodAndEvilCore/include/GoodAndEvil/VehicleSession.h",
+              "Source/GoodAndEvilCore/include/GoodAndEvil/RoadVehicleControl.h",
               "Source/GoodAndEvilCore/include/GoodAndEvil/ControllerMappingProfile.h",
               "Source/GoodAndEvilCore/tests/VehicleInputTests.cpp",
           ]
@@ -132,7 +133,11 @@ jobs:
               assert vehicle_action in vehicle_input, f"Vehicle semantic input action is missing: {vehicle_action}"
           for mapping_contract in ("DuplicateKey", "ReservedKey", "Reset", "Remove"):
               assert mapping_contract in mapping_profile, f"Controller mapping validation is missing: {mapping_contract}"
+          road_control = (root / "Source/GoodAndEvilCore/include/GoodAndEvil/RoadVehicleControl.h").read_text()
+          for road_contract in ("RoadVehicleControlTuning", "EvaluateRoadVehicleControl", "speed_for_high_speed_scale_kmh", "reverse_engagement_speed_kmh", "output.steering", "output.throttle", "output.brake", "output.reverse", "output.handbrake"):
+              assert road_contract in road_control, f"Road vehicle control model is missing: {road_contract}"
           vehicle_session = (root / "Source/GoodAndEvilCore/include/GoodAndEvil/VehicleSession.h").read_text()
+          assert "EffectiveRoadControl" in vehicle_session, "Vehicle session does not enforce seat authority for road-car controls"
           for session_contract in ("BeginEntry", "CompleteEntry", "BeginExit", "CompleteExit", "CanDrive", "EffectiveInput", "CancelAndNeutralize", "ForceExit"):
               assert session_contract in vehicle_session, f"Vehicle session lifecycle contract is missing: {session_contract}"
           vehicle_tests = (root / "Source/GoodAndEvilCore/tests/VehicleInputTests.cpp").read_text()
