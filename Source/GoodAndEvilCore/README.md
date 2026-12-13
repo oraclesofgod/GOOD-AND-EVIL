@@ -71,3 +71,8 @@ This is not a live Unreal remapping system: the portable library can encode/deco
 ## Portable motorcycle and bicycle control adapters
 
 `TwoWheelVehicleControl` provides separate motorcycle and bicycle semantic adapters. Both attenuate steering response as speed rises, keep throttle and service brake independent, and expose a bounded optional balance-assist lean value. The bicycle adapter treats throttle as pedal effort and does not expose reverse or handbrake output. Both reject the wrong vehicle category and sanitise non-finite speed/tuning values. These are control-value calculations only: they are not Chaos vehicle physics, a two-wheel pawn, suspension/balance simulation, or proof of runtime handling.
+
+
+## Portable aircraft control adapter
+
+`AircraftControl` preserves separate pitch, roll, yaw, throttle and brake channels, applies bounded per-axis sensitivities and a configurable conservative control-authority damping factor, and rejects non-aircraft vehicle input. It produces bounded control values only; it is not an aircraft pawn, aerodynamic model, flight controller, takeoff/landing system or playable aircraft.
