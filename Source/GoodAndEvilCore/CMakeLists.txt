@@ -5,6 +5,7 @@ add_library(GoodAndEvilCore
     src/SaveStore.cpp
     src/GestureRecognizer.cpp
     src/InputIntent.cpp
+    src/InputDeviceState.cpp
 )
 target_include_directories(GoodAndEvilCore PUBLIC include)
 target_compile_features(GoodAndEvilCore PUBLIC cxx_std_17)
@@ -28,4 +29,12 @@ if(BUILD_TESTING)
     add_executable(InputIntentTests tests/InputIntentTests.cpp)
     target_link_libraries(InputIntentTests PRIVATE GoodAndEvilCore)
     add_test(NAME InputIntentTests COMMAND InputIntentTests)
+
+    add_executable(InputDeviceStateTests tests/InputDeviceStateTests.cpp)
+    target_link_libraries(InputDeviceStateTests PRIVATE GoodAndEvilCore)
+    add_test(NAME InputDeviceStateTests COMMAND InputDeviceStateTests)
+
+    add_executable(InputTuningTests tests/InputTuningTests.cpp)
+    target_link_libraries(InputTuningTests PRIVATE GoodAndEvilCore)
+    add_test(NAME InputTuningTests COMMAND InputTuningTests)
 endif()
