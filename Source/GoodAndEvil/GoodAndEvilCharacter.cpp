@@ -537,6 +537,15 @@ void AGoodAndEvilCharacter::RequestSettingsFromTouch() {
     HandleToggleSettings();
 }
 
+void AGoodAndEvilCharacter::CancelTransientInput() {
+    // Clear transient pointer/action state whenever focus or a device is lost.
+    bTouchGestureActive = false;
+    TouchGestureStart = FVector2D::ZeroVector;
+    TouchGestureStartedAtSeconds = 0.0f;
+    StopJumping();
+    ConsumeMovementInputVector();
+}
+
 void AGoodAndEvilCharacter::HandleInteract() {
     if (!FollowCamera) {
         return;
@@ -559,7 +568,11 @@ void AGoodAndEvilCharacter::HandleInteract() {
 }
 
 void AGoodAndEvilCharacter::TouchStarted(ETouchIndex::Type Finger, FVector Location) {
-    if (!bTouchControlsEnabled || bTouchGestureActive) {
+    const UGoodAndEvilUserSettings* Preferences = UGoodAndEvilUserSettings::Get();
+    const bool bTouchEnabled = Preferences
+        ? Preferences->GetTouchControlsEnabled()
+        : bTouchControlsEnabled;
+    if (!bTouchEnabled || bTouchControlsSuspended || bTouchGestureActive) {
         return;
     }
 
