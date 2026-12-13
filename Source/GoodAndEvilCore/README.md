@@ -29,3 +29,20 @@ Requires CMake 3.16+ and a C++17 compiler.
 - Cloud sync, conflict resolution and content delivery are not implemented by this library.
 
 Do not ship this core as a finished player save system until platform-specific crash-consistency, storage lifecycle, migration and device tests pass.
+
+
+## Portable semantic gesture recogniser
+
+`GestureRecognizer` is an engine-independent input primitive for the interaction system. It tracks pointer identities independently and classifies tap, hold, swipe, drag-start/update/end and cancellation events. Swipe events preserve the complete movement vector; the recogniser does not impose a fixed up/down/left/right action mapping.
+
+The recogniser:
+- Uses elapsed milliseconds and movement thresholds rather than frame counts.
+- Emits hold-start once and a separate hold-end event.
+- Distinguishes continuous drag from a completed swipe.
+- Ignores duplicate active pointer IDs and unknown pointer events.
+- Supports explicit cancellation so interrupted touches do not become accidental taps.
+- Emits semantic events only; it does not execute gameplay or resolve world targets.
+
+Build and run the new `GestureRecognizerTests` target through the same CMake/CTest commands above. These tests prove portable classification logic only. They do not prove Unreal integration, touch-screen behaviour, usability, input latency or Android device compatibility.
+
+The Unreal character's existing two-zone touch code remains a temporary experiment. The portable recogniser is not yet wired into Unreal's input router or UI.
