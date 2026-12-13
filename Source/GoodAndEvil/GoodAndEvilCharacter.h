@@ -7,6 +7,7 @@ class UCameraComponent;
 class USpringArmComponent;
 class UInputAction;
 class UInputMappingContext;
+class UTouchInterface;
 struct FInputActionValue;
 
 UENUM(BlueprintType)
@@ -42,6 +43,8 @@ private:
     void CreateRuntimeInputContext();
     void AddPlayerInputContext();
     void RemovePlayerInputContext();
+    void ActivatePlayerTouchInterface();
+    void DeactivatePlayerTouchInterface();
     void UpdateActiveInputFamily();
     void HandleMoveForward(const FInputActionValue& Value);
     void HandleMoveRight(const FInputActionValue& Value);
@@ -54,7 +57,6 @@ private:
     void HandleInteract();
     void TouchStarted(ETouchIndex::Type FingerIndex, FVector Location);
     void TouchEnded(ETouchIndex::Type FingerIndex, FVector Location);
-    void UpdateTouchControls();
 
     UPROPERTY(VisibleAnywhere, Category="Camera")
     TObjectPtr<USpringArmComponent> CameraBoom;
@@ -67,28 +69,21 @@ private:
     UPROPERTY(Transient) TObjectPtr<UInputAction> LookUpAction;
     UPROPERTY(Transient) TObjectPtr<UInputAction> JumpAction;
     UPROPERTY(Transient) TObjectPtr<UInputAction> InteractAction;
+    UPROPERTY(Transient) TObjectPtr<UTouchInterface> RuntimeTouchInterface;
 
     UPROPERTY(EditDefaultsOnly, Category="Input|Touch")
     bool bTouchControlsEnabled = true;
-    UPROPERTY(EditDefaultsOnly, Category="Input|Touch", meta=(ClampMin="40.0", ClampMax="300.0"))
-    float TouchMoveRadius = 110.0f;
-    UPROPERTY(EditDefaultsOnly, Category="Input|Touch", meta=(ClampMin="0.01", ClampMax="1.0"))
-    float TouchLookSensitivity = 0.12f;
-    UPROPERTY(EditDefaultsOnly, Category="Input|Touch", meta=(ClampMin="0.0", ClampMax="40.0"))
-    float TouchDeadZone = 12.0f;
     UPROPERTY(EditDefaultsOnly, Category="Input|Touch", meta=(ClampMin="4.0", ClampMax="40.0"))
     float TouchTapMaxDistance = 14.0f;
-    UPROPERTY(EditDefaultsOnly, Category="Input|Touch", meta=(ClampMin="0.08", ClampMax="0.6"))
-    float TouchTapMaxDurationSeconds = 0.28f;
+    UPROPERTY(EditDefaultsOnly, Category="Input|Touch", meta=(ClampMin="30.0", ClampMax="300.0"))
+    float TouchSwipeJumpDistance = 90.0f;
+    UPROPERTY(EditDefaultsOnly, Category="Input|Touch", meta=(ClampMin="0.08", ClampMax="0.8"))
+    float TouchGestureMaxDurationSeconds = 0.45f;
 
     float DeviceFamilyPollAccumulator = 0.0f;
-    bool bLeftTouchActive = false;
-    bool bRightTouchActive = false;
-    FVector2D LeftTouchOrigin = FVector2D::ZeroVector;
-    FVector2D RightTouchPrevious = FVector2D::ZeroVector;
-    FVector2D RightTouchStart = FVector2D::ZeroVector;
-    float RightTouchStartedAtSeconds = 0.0f;
-    ETouchIndex::Type LeftTouchFinger = ETouchIndex::Touch1;
-    ETouchIndex::Type RightTouchFinger = ETouchIndex::Touch2;
+    bool bTouchGestureActive = false;
+    ETouchIndex::Type TouchGestureFinger = ETouchIndex::Touch1;
+    FVector2D TouchGestureStart = FVector2D::ZeroVector;
+    float TouchGestureStartedAtSeconds = 0.0f;
     bool bPlayerInputContextAdded = false;
 };
