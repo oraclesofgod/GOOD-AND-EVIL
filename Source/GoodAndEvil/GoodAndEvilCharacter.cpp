@@ -610,7 +610,7 @@ void AGoodAndEvilCharacter::TouchStarted(ETouchIndex::Type Finger, FVector Locat
     const bool bInsideGestureLane =
         ViewportSize.X > 0.0f && ViewportSize.Y > 0.0f &&
         Position.X >= ViewportSize.X * 0.54f &&
-        Position.X <= ViewportSize.X * 0.73f &&
+        Position.X <= ViewportSize.X * 0.66f &&
         Position.Y >= ViewportSize.Y * 0.16f &&
         Position.Y <= ViewportSize.Y * 0.66f;
     if (!bInsideGestureLane) {
