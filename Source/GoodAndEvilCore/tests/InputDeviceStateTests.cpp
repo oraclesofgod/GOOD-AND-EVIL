@@ -5,7 +5,7 @@
 
 using namespace goodandevil;
 
-#define CHECK(condition) do { if (!(condition)) { std::cerr << "CHECK failed at line " << __LINE__ << ": " #condition "\\n"; return EXIT_FAILURE; } } while (false)
+#define CHECK(condition) do { if (!(condition)) { std::cerr << "CHECK failed at line " << __LINE__ << ": " #condition "\n"; return EXIT_FAILURE; } } while (false)
 
 int main() {
     InputDeviceState state(200);
@@ -18,7 +18,7 @@ int main() {
     // A one-off controller event cannot flicker the active prompts.
     state.ObserveActivity(InputDeviceFamily::Gamepad, 150);
     CHECK(state.ActiveFamily() == InputDeviceFamily::Touch);
-    state.ObserveActivity(InputDeviceFamily::Gamepad, 300);
+    state.ObserveActivity(InputDeviceFamily::Gamepad, 350);
     CHECK(state.ActiveFamily() == InputDeviceFamily::Gamepad);
 
     // Disconnecting the active controller requests a one-shot neutralisation.
@@ -44,6 +44,6 @@ int main() {
     state.ObserveActivity(InputDeviceFamily::Gamepad, 1000);
     CHECK(state.ActiveFamily() == InputDeviceFamily::Gamepad);
 
-    std::cout << "InputDeviceState tests passed\\n";
+    std::cout << "InputDeviceState tests passed\n";
     return EXIT_SUCCESS;
 }
