@@ -15,7 +15,8 @@ public class GoodAndEvil : ModuleRules
             "EnhancedInput",
             "UMG",
             "Slate",
-            "SlateCore"
+            "SlateCore",
+            "ApplicationCore"
         });
     }
 }
