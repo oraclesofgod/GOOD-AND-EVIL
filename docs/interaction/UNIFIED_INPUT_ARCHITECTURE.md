@@ -69,10 +69,11 @@ The existing `DefaultInput.ini` legacy mappings are a temporary compatibility ba
 - A reusable Blueprintable interaction actor base and interface exist, but no test-world actor has been placed.
 
 **Phase C — Touch adapter**
-- Current code uses a left movement zone and right camera zone with independent pointer ownership.
-- A short right-side tap (under 14 px drift and 280 ms) requests the same contextual interaction handler used by keyboard/controller.
-- The portable tap/hold/swipe/drag recogniser exists and has automated tests, but is not yet wired into Unreal.
-- A visible, adaptive touch overlay, safe-area handling, handedness settings, contextual jump/action affordances and accessible alternatives are still outstanding. The invisible zones are not the final mobile interface.
+- The character now activates a runtime clone of Unreal's engine `DefaultVirtualJoysticks` touch interface. The left and right virtual sticks feed the same Gamepad_LeftX/Y and Gamepad_RightX/Y Enhanced Input mappings used by physical controllers.
+- Two visible on-screen action controls are appended to the runtime touch interface: Jump sends the Space key and Interact sends E. Both route into the same Enhanced Input actions as keyboard and gamepad.
+- A deliberate upward flick on the camera-side touch area requests Jump; the visible Jump button remains the precise/accessibility alternative.
+- Touch controls are activated on local possession and deactivated on unpossession/end play. The runtime interface is cloned from the engine asset so project-wide engine content is not modified.
+- The portable tap/hold/swipe/drag recogniser still has automated tests but is not yet directly wired into Unreal; the current native upward-flick recogniser is a small adapter-level gesture.
 
 **Phase D — Device awareness**
 - The native character now polls Unreal's `UInputDeviceSubsystem` for the most recently used hardware identifier and maps its primary device type to Touch, Keyboard/Mouse or Gamepad.
@@ -140,7 +141,7 @@ Not yet implemented or verified:
 - Persisted player settings and runtime UI for remapping, dead zones, sensitivity and inversion.
 - Unreal Editor-authored Input Action/Mapping Context assets and player remapping profiles.
 - A complete 2D movement/look action contract.
-- Portable gesture recogniser wired into Unreal; adaptive safe-area touch UI; visible accessible jump/interact controls; handedness and UI-scale settings.
+- Final custom futuristic touch art/layout, adaptive safe-area touch UI, handedness and UI-scale settings; direct integration of the portable gesture recogniser.
 - Interaction previews, target prioritisation, state/permission checks, cancellation flow and actual interactable world actors.
 - Android Bluetooth/USB-host, Windows wired/wireless or future iOS controller tests.
 - Unreal compilation, packaged builds or physical touch/controller tests.
