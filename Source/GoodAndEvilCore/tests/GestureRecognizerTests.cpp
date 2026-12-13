@@ -24,6 +24,11 @@ int main() {
     CHECK(swipe.delta.x == 80.0f);
     CHECK(swipe.delta.y == -30.0f);
 
+    // A swipe remains a swipe even when the platform reports intermediate move events.
+    CHECK(recognizer.Begin(22, {0.0f, 0.0f}, 1400));
+    CHECK(recognizer.Move(22, {60.0f, -20.0f}, 1500).type == GestureType::DragStarted);
+    CHECK(recognizer.End(22, {80.0f, -30.0f}, 1550).type == GestureType::Swipe);
+
     // A hold is emitted once, then closed explicitly.
     CHECK(recognizer.Begin(3, {5.0f, 5.0f}, 2000));
     CHECK(recognizer.Update(3, 2420).type == GestureType::HoldStarted);
