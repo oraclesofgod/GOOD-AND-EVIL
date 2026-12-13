@@ -53,6 +53,7 @@ jobs:
               "Source/GoodAndEvil/GoodAndEvilCharacter.h",
               "Source/GoodAndEvil/GoodAndEvilCharacter.cpp",
               "Source/GoodAndEvil/GoodAndEvilWorldInteractable.h",
+              "Source/GoodAndEvil/GoodAndEvilWorldInteractable.h",
               "Source/GoodAndEvil/GoodAndEvilGameMode.h",
               "Source/GoodAndEvil/GoodAndEvilGameMode.cpp",
               "Config/DefaultGame.ini",
@@ -60,6 +61,7 @@ jobs:
               "Config/DefaultInput.ini",
               "docs/interaction/INTERACTION_LANGUAGE_STANDARD.md",
               "docs/interaction/CONTROLLER_SUPPORT_STANDARD.md",
+              "docs/interaction/UNIFIED_INPUT_ARCHITECTURE.md",
               "docs/interaction/UNIFIED_INPUT_ARCHITECTURE.md",
           ]
           missing = [path for path in required if not (root / path).is_file()]
