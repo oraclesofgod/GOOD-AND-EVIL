@@ -1,0 +1,693 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "GOOD AND EVIL Game Services API",
+    "version": "1.0.0",
+    "description": "Proposed provider-neutral contract only; no deployed service is implied."
+  },
+  "servers": [
+    {
+      "url": "https://api.example.invalid/v1",
+      "description": "Placeholder URL; not a live endpoint."
+    }
+  ],
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "paths": {
+    "/devices": {
+      "post": {
+        "operationId": "registerDevice",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeviceRegistration"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Registered",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Device"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/saves/{slotId}/head": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/SlotId"
+        }
+      ],
+      "get": {
+        "operationId": "getSaveHead",
+        "responses": {
+          "200": {
+            "description": "Cloud save head",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SaveHead"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/saves/{slotId}/revisions/{operationId}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/SlotId"
+        },
+        {
+          "name": "operationId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 16
+          }
+        }
+      ],
+      "put": {
+        "operationId": "submitSaveRevision",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 16
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveUpload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SaveAccepted"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SaveConflict"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/content/catalogue": {
+      "get": {
+        "operationId": "getContentCatalogue",
+        "parameters": [
+          {
+            "name": "platform",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "android",
+                "windows"
+              ]
+            }
+          },
+          {
+            "name": "build",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Catalogue",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentCatalogue"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/content/packs/{packId}/manifest": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/PackId"
+        }
+      ],
+      "get": {
+        "operationId": "getContentManifest",
+        "responses": {
+          "200": {
+            "description": "Signed manifest",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentManifest"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/content/packs/{packId}/download-session": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/PackId"
+        }
+      ],
+      "post": {
+        "operationId": "createContentDownloadSession",
+        "responses": {
+          "201": {
+            "description": "Short-lived download session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DownloadSession"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Entitlement or compatibility check failed"
+          }
+        }
+      }
+    },
+    "/entitlements/verify": {
+      "post": {
+        "operationId": "verifyEntitlement",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EntitlementVerificationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Verification result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Entitlement"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "Short-lived identity-provider access token; never a password."
+      }
+    },
+    "parameters": {
+      "SlotId": {
+        "name": "slotId",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        }
+      },
+      "PackId": {
+        "name": "packId",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9._-]{1,127}$"
+        }
+      }
+    },
+    "responses": {
+      "Unauthorized": {
+        "description": "Authentication required or expired",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ApiError"
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "ApiError": {
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "object",
+            "required": [
+              "code",
+              "message",
+              "retryable",
+              "correlation_id"
+            ],
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              },
+              "retryable": {
+                "type": "boolean"
+              },
+              "correlation_id": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
+      },
+      "DeviceRegistration": {
+        "type": "object",
+        "required": [
+          "device_id",
+          "platform",
+          "app_build"
+        ],
+        "properties": {
+          "device_id": {
+            "type": "string",
+            "minLength": 16
+          },
+          "platform": {
+            "type": "string",
+            "enum": [
+              "android",
+              "windows"
+            ]
+          },
+          "app_build": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Device": {
+        "type": "object",
+        "required": [
+          "device_id",
+          "registered_at",
+          "status"
+        ],
+        "properties": {
+          "device_id": {
+            "type": "string"
+          },
+          "registered_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "revoked"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "SaveHead": {
+        "type": "object",
+        "required": [
+          "slot_id",
+          "cloud_revision",
+          "updated_at"
+        ],
+        "properties": {
+          "slot_id": {
+            "type": "string"
+          },
+          "cloud_revision": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      },
+      "SaveUpload": {
+        "type": "object",
+        "required": [
+          "schema_version",
+          "game_build",
+          "device_id",
+          "parent_cloud_revision",
+          "local_revision",
+          "operation_id",
+          "payload_hash",
+          "payload"
+        ],
+        "properties": {
+          "schema_version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "game_build": {
+            "type": "string"
+          },
+          "device_id": {
+            "type": "string"
+          },
+          "parent_cloud_revision": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "local_revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "operation_id": {
+            "type": "string",
+            "minLength": 16
+          },
+          "payload_hash": {
+            "type": "string",
+            "pattern": "^[a-fA-F0-9]{64}$"
+          },
+          "payload": {
+            "type": "object",
+            "description": "Validated game state only; excludes credentials, payment data and raw facial captures."
+          }
+        },
+        "additionalProperties": false
+      },
+      "SaveAccepted": {
+        "type": "object",
+        "required": [
+          "status",
+          "cloud_revision",
+          "accepted_at"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "accepted",
+              "merged"
+            ]
+          },
+          "cloud_revision": {
+            "type": "string"
+          },
+          "accepted_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      },
+      "SaveConflict": {
+        "type": "object",
+        "required": [
+          "status",
+          "conflict_id",
+          "cloud_head_revision",
+          "submitted_revision"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "conflict"
+          },
+          "conflict_id": {
+            "type": "string"
+          },
+          "cloud_head_revision": {
+            "type": "string"
+          },
+          "submitted_revision": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ContentCatalogue": {
+        "type": "object",
+        "required": [
+          "generated_at",
+          "packs"
+        ],
+        "properties": {
+          "generated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "packs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "pack_id",
+                "version",
+                "download_size_bytes",
+                "installed_size_bytes"
+              ],
+              "properties": {
+                "pack_id": {
+                  "type": "string"
+                },
+                "version": {
+                  "type": "string"
+                },
+                "download_size_bytes": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "installed_size_bytes": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "ContentManifest": {
+        "type": "object",
+        "required": [
+          "pack_id",
+          "version",
+          "platform",
+          "files",
+          "signature"
+        ],
+        "properties": {
+          "pack_id": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "platform": {
+            "type": "string",
+            "enum": [
+              "android",
+              "windows"
+            ]
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "path",
+                "sha256"
+              ],
+              "properties": {
+                "path": {
+                  "type": "string"
+                },
+                "sha256": {
+                  "type": "string",
+                  "pattern": "^[a-fA-F0-9]{64}$"
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "signature": {
+            "type": "string",
+            "description": "Publisher signature over canonical manifest bytes, excluding this field."
+          }
+        },
+        "additionalProperties": false
+      },
+      "DownloadSession": {
+        "type": "object",
+        "required": [
+          "expires_at",
+          "files"
+        ],
+        "properties": {
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "path",
+                "url"
+              ],
+              "properties": {
+                "path": {
+                  "type": "string"
+                },
+                "url": {
+                  "type": "string",
+                  "format": "uri"
+                }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "EntitlementVerificationRequest": {
+        "type": "object",
+        "required": [
+          "platform",
+          "product_id",
+          "purchase_reference"
+        ],
+        "properties": {
+          "platform": {
+            "type": "string",
+            "enum": [
+              "google_play",
+              "windows_store",
+              "other_approved"
+            ]
+          },
+          "product_id": {
+            "type": "string"
+          },
+          "purchase_reference": {
+            "type": "string",
+            "maxLength": 4096
+          }
+        },
+        "additionalProperties": false
+      },
+      "Entitlement": {
+        "type": "object",
+        "required": [
+          "product_id",
+          "status",
+          "verified_at"
+        ],
+        "properties": {
+          "product_id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "revoked",
+              "expired",
+              "pending"
+            ]
+          },
+          "verified_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  }
+}
