@@ -102,6 +102,9 @@ jobs:
           assert "TouchStarted" in character_cpp and "TouchEnded" in character_cpp, "Touch gesture adapter is missing"
           assert "GetTouchControlsEnabled" in character_cpp and "bTouchControlsSuspended" in character_cpp, "Touch gesture adapter ignores saved disable/suspension state"
           assert "CancelTransientInput" in character_cpp, "Character transient-input cancellation is missing"
+          assert "OnTouchGestureRecognized" in character_header and "EGoodAndEvilTouchGesture" in character_header, "Touch gesture event contract is missing"
+          for gesture_contract in ("BindTouch(IE_Repeat", "TouchMoved", "HoldStarted", "DragStarted", "DragUpdated", "DragEnded", "RequestInteractFromTouch", "EGoodAndEvilTouchGesture::Swipe"):
+              assert gesture_contract in character_cpp, f"Native touch gesture integration is missing: {gesture_contract}"
           for source_contract in ("UEnhancedInputComponent", "MapKey", "ApplyMovementIntent", "ApplyLookIntent", "HandleInteract", "Execute_Interact", "Execute_CanInteract", "UInputDeviceSubsystem", "GetMostRecentlyUsedHardwareDevice", "OnActiveInputFamilyChanged", "UInputModifierDeadZone", "TouchSwipeJumpDistance", "ActivateTouchInterface", "TouchHUDWidget", "TouchGestureStartedAtSeconds", "GetViewportSize", "RebuildDisplayMetrics", "GetResponsiveTouchScale", "RequestJumpFromTouch", "RequestInteractFromTouch", "RequestSettingsFromTouch", "RefreshTouchControls", "HandleToggleSettings", "SettingsAction"):
               assert source_contract in character_cpp, f"Missing unified input/interaction implementation: {source_contract}"
           touch_hud = (root / "Source/GoodAndEvil/GoodAndEvilTouchHUDWidget.cpp").read_text()
