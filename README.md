@@ -55,16 +55,17 @@ The milestone is not complete until it is genuinely playable, stable, and visual
 
 ## Engine and runtime
 
-Godot is the current native-engine candidate in the clean `game/` project. It is not yet irrevocably locked. The production reset branch must verify its asset import, character pipeline, visual quality, Android packaging, and device performance before the engine decision is final.
+Godot is the active production implementation route in the clean `game/` project. The final engine lock remains conditional on verified asset import, character pipeline, visual quality, Android and Windows packaging, controller coverage, and device performance. Unreal work is preserved separately as a benchmark and fallback reference; it is not the active production dependency.
 
 ## Branch policy
 
 - `main`: preserved; not the active rebuild work area.
 - `production/rebuild-foundation`: preserved as the earlier clean-rebuild attempt; frozen for reference.
-- `production/visual-foundation-reset`: active working branch for the visual foundation reset.
+- `production/visual-foundation-reset`: preserved baseline for the visual foundation reset.
+- `production/godot-production-migration`: active Godot migration and production work branch.
 - `prototypes/threejs/` and `prototypes/godot/`: frozen references only; not production runtime sources.
 
-Do not merge the reset branch into `main` until the visual, gameplay, licence, and Android acceptance gates are met.
+Do not merge the migration branch into `main` until the visual, gameplay, licence, controller, Android, and Windows acceptance gates are met.
 
 ## Repository
 
