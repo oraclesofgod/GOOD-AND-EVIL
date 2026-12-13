@@ -46,3 +46,12 @@ The recogniser:
 Build and run the new `GestureRecognizerTests` target through the same CMake/CTest commands above. These tests prove portable classification logic only. They do not prove Unreal integration, touch-screen behaviour, usability, input latency or Android device compatibility.
 
 The Unreal character's existing two-zone touch code remains a temporary experiment. The portable recogniser is not yet wired into Unreal's input router or UI.
+
+
+## Portable semantic input intents
+
+`InputIntent` defines engine-independent source and gameplay-action identifiers for touch, keyboard/mouse and gamepad. Its analogue normalisation helper applies a configurable radial dead zone, rescales the remaining range and clamps the vector magnitude so diagonal input does not exceed the unit circle. Non-finite device values are neutralised.
+
+The helper is deliberately small: it does not select the active device, execute gameplay, resolve contextual interactions or replace Unreal Enhanced Input. It is a shared, testable primitive for adapters to use after the engine-side input architecture is implemented.
+
+The `InputIntentTests` target covers dead-zone behaviour, rescaling, diagonal normalisation, over-range values and invalid floating-point input. Passing these portable tests does not prove Unreal integration or physical-device compatibility.
