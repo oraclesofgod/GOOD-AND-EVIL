@@ -58,6 +58,7 @@ jobs:
               "Config/DefaultEngine.ini",
               "Config/DefaultInput.ini",
               "docs/interaction/INTERACTION_LANGUAGE_STANDARD.md",
+              "docs/interaction/CONTROLLER_SUPPORT_STANDARD.md",
           ]
           missing = [path for path in required if not (root / path).is_file()]
           assert not missing, f"Missing project or interaction-standard files: {missing}"
@@ -71,6 +72,14 @@ jobs:
           assert "virtual void Tick(float DeltaSeconds) override;" in character_header, "Touch input polling tick is missing"
           assert "BindTouch(IE_Pressed" in character_cpp and "BindTouch(IE_Released" in character_cpp, "Touch begin/end bindings are missing"
           assert "GetInputTouchState" in character_cpp, "Touch state polling is missing"
+
+          input_config = (root / "Config/DefaultInput.ini").read_text()
+          for mapping in ("Gamepad_LeftX", "Gamepad_LeftY", "Gamepad_RightX", "Gamepad_RightY", "Gamepad_FaceButton_Bottom"):
+              assert mapping in input_config, f"Missing baseline gamepad mapping: {mapping}"
+
+          controller_standard = (root / "docs/interaction/CONTROLLER_SUPPORT_STANDARD.md").read_text()
+          for required_concept in ("Android", "Windows", "iOS", "Bluetooth", "wired", "hot-plug", "dead-zone"):
+              assert required_concept.lower() in controller_standard.lower(), f"Controller standard is missing: {required_concept}"
 
           game_mode = (root / "Source/GoodAndEvil/GoodAndEvilGameMode.cpp").read_text()
           assert "DefaultPawnClass = AGoodAndEvilCharacter::StaticClass();" in game_mode, "Game mode does not select the native player character"
