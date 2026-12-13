@@ -18,6 +18,8 @@
 #include "InputCoreTypes.h"
 #include "GoodAndEvilWorldInteractable.h"
 #include "GoodAndEvilUserSettings.h"
+#include "GoodAndEvilInputSettingsWidget.h"
+#include "Blueprint/UserWidget.h"
 #include "UObject/UObjectGlobals.h"
 
 namespace {
@@ -110,6 +112,8 @@ void AGoodAndEvilCharacter::CreateRuntimeInputContext() {
     JumpAction->ValueType = EInputActionValueType::Boolean;
     InteractAction = NewObject<UInputAction>(this, TEXT("IA_Interact_Runtime"));
     InteractAction->ValueType = EInputActionValueType::Boolean;
+    SettingsAction = NewObject<UInputAction>(this, TEXT("IA_Settings_Runtime"));
+    SettingsAction->ValueType = EInputActionValueType::Boolean;
 
     if (!PlayerMappingContext) {
         return;
@@ -132,6 +136,8 @@ void AGoodAndEvilCharacter::CreateRuntimeInputContext() {
     PlayerMappingContext->MapKey(JumpAction, EKeys::Gamepad_FaceButton_Bottom);
     PlayerMappingContext->MapKey(InteractAction, EKeys::E);
     PlayerMappingContext->MapKey(InteractAction, EKeys::Gamepad_FaceButton_Right);
+    PlayerMappingContext->MapKey(SettingsAction, EKeys::F1);
+    PlayerMappingContext->MapKey(SettingsAction, EKeys::Gamepad_Special_Right);
 }
 
 void AGoodAndEvilCharacter::PawnClientRestart() {
@@ -212,6 +218,9 @@ void AGoodAndEvilCharacter::ActivatePlayerTouchInterface() {
             RuntimeTouchInterface->Controls.Add(
                 MakeTouchButton(TextureSource, EKeys::E,
                                 FVector2D(SecondarySide, 0.46f), FVector2D(0.064f, 0.064f), Scale));
+            RuntimeTouchInterface->Controls.Add(
+                MakeTouchButton(TextureSource, EKeys::F1,
+                                FVector2D(0.50f, 0.13f), FVector2D(0.052f, 0.052f), Scale));
             RuntimeTouchInterface->InactiveOpacity = 0.64f;
             RuntimeTouchInterface->ActiveOpacity = 0.96f;
             RuntimeTouchInterface->StartupDelay = 0.0f;
@@ -224,10 +233,19 @@ void AGoodAndEvilCharacter::ActivatePlayerTouchInterface() {
         ApplyTouchInterfaceLayout();
         PlayerController->ActivateTouchInterface(RuntimeTouchInterface);
     }
+
+    if (!InputSettingsWidget) {
+        InputSettingsWidget = CreateWidget<UGoodAndEvilInputSettingsWidget>(
+            PlayerController, UGoodAndEvilInputSettingsWidget::StaticClass());
+        if (InputSettingsWidget) {
+            InputSettingsWidget->AddToPlayerScreen(50);
+            InputSettingsWidget->SetVisibility(ESlateVisibility::Collapsed);
+        }
+    }
 }
 
 void AGoodAndEvilCharacter::ApplyTouchInterfaceLayout() {
-    if (!RuntimeTouchInterface || RuntimeTouchInterface->Controls.Num() < 4) {
+    if (!RuntimeTouchInterface || RuntimeTouchInterface->Controls.Num() < 5) {
         return;
     }
 
@@ -252,12 +270,20 @@ void AGoodAndEvilCharacter::ApplyTouchInterfaceLayout() {
     const float SecondarySide = bLeftHanded ? 0.08f : 0.92f;
     RuntimeTouchInterface->Controls[2].Center = FVector2D(ActionSide, 0.30f);
     RuntimeTouchInterface->Controls[3].Center = FVector2D(SecondarySide, 0.46f);
-    for (int32 Index = 2; Index < 4; ++Index) {
+    RuntimeTouchInterface->Controls[4].Center = FVector2D(0.50f, 0.13f);
+    for (int32 Index = 2; Index < 5; ++Index) {
         FTouchInputControl& Button = RuntimeTouchInterface->Controls[Index];
-        Button.VisualSize = FVector2D(0.070f, 0.070f) * Scale;
-        Button.InteractionSize = FVector2D(0.085f, 0.085f) * Scale;
-        Button.ThumbSize = FVector2D(0.050f, 0.050f) * Scale;
+        const float BaseSize = Index == 4 ? 0.052f : 0.070f;
+        Button.VisualSize = FVector2D(BaseSize, BaseSize) * Scale;
+        Button.InteractionSize = FVector2D(BaseSize * 1.20f, BaseSize * 1.20f) * Scale;
+        Button.ThumbSize = FVector2D(BaseSize * 0.72f, BaseSize * 0.72f) * Scale;
     }
+}
+
+void AGoodAndEvilCharacter::RefreshTouchControls() {
+    DeactivatePlayerTouchInterface();
+    RuntimeTouchInterface = nullptr;
+    ActivatePlayerTouchInterface();
 }
 
 void AGoodAndEvilCharacter::DeactivatePlayerTouchInterface() {
@@ -335,6 +361,7 @@ void AGoodAndEvilCharacter::SetupPlayerInputComponent(UInputComponent* Input) {
         Enhanced->BindAction(JumpAction, ETriggerEvent::Completed, this, &AGoodAndEvilCharacter::HandleJumpCompleted);
         Enhanced->BindAction(JumpAction, ETriggerEvent::Canceled, this, &AGoodAndEvilCharacter::HandleJumpCompleted);
         Enhanced->BindAction(InteractAction, ETriggerEvent::Started, this, &AGoodAndEvilCharacter::HandleInteract);
+        Enhanced->BindAction(SettingsAction, ETriggerEvent::Started, this, &AGoodAndEvilCharacter::HandleToggleSettings);
     } else {
         UE_LOG(LogTemp, Error, TEXT("GOOD AND EVIL requires EnhancedInputComponent; check DefaultInput.ini."));
     }
@@ -403,6 +430,12 @@ void AGoodAndEvilCharacter::HandleJumpStarted() {
 
 void AGoodAndEvilCharacter::HandleJumpCompleted() {
     StopJumping();
+}
+
+void AGoodAndEvilCharacter::HandleToggleSettings() {
+    if (InputSettingsWidget) {
+        InputSettingsWidget->ToggleSettings();
+    }
 }
 
 void AGoodAndEvilCharacter::HandleInteract() {
