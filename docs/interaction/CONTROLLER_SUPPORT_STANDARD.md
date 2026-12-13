@@ -1,6 +1,6 @@
 # GOOD AND EVIL — Physical Controller Support Standard
 
-**Status:** Platform and interaction requirement; initial keyboard/gamepad mappings committed, full controller integration pending Unreal validation.
+**Status:** On-foot Enhanced Input source mappings and lifecycle foundation committed; runtime remapping, haptics and platform validation remain outstanding.
 **Platforms:** Android, Windows, and iOS when the project enters its Apple build phase.
 
 ## 1. Requirement
