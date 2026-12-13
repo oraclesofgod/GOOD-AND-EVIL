@@ -66,7 +66,6 @@ USlider* AddSlider(UWidgetTree* Tree, UVerticalBox* Box, const FString& LabelTex
     SliderSlot->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
     ValueText = Tree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass());
     ValueText->SetColorAndOpacity(FSlateColor(FLinearColor(0.45f, 0.82f, 1.0f, 1.0f)));
-    ValueText->SetMinDesiredWidth(54.0f);
     ValueText->SetJustification(ETextJustify::Right);
     UHorizontalBoxSlot* ValueSlot = Row->AddChildToHorizontalBox(ValueText);
     ValueSlot->SetPadding(FMargin(12.0f, 0.0f, 0.0f, 0.0f));
@@ -92,12 +91,16 @@ void UGoodAndEvilInputSettingsWidget::BuildSettingsPanel()
     UOverlay* Root = WidgetTree->ConstructWidget<UOverlay>(UOverlay::StaticClass());
     WidgetTree->RootWidget = Root;
 
+    USafeZone* SafeZone = WidgetTree->ConstructWidget<USafeZone>(USafeZone::StaticClass());
+    SafeZone->SetSidesToPad(true, true, true, true);
+    UOverlaySlot* RootSlot = Root->AddChildToOverlay(SafeZone);
+    RootSlot->SetHorizontalAlignment(HAlign_Fill);
+    RootSlot->SetVerticalAlignment(VAlign_Fill);
+
     USizeBox* PanelSize = WidgetTree->ConstructWidget<USizeBox>(USizeBox::StaticClass());
-    PanelSize->SetWidthOverride(470.0f);
-    PanelSize->SetMaxDesiredHeight(650.0f);
-    UOverlaySlot* RootSlot = Root->AddChildToOverlay(PanelSize);
-    RootSlot->SetHorizontalAlignment(HAlign_Center);
-    RootSlot->SetVerticalAlignment(VAlign_Center);
+    PanelSize->SetMaxDesiredWidth(470.0f);
+    PanelSize->SetMaxDesiredHeight(620.0f);
+    SafeZone->SetContent(PanelSize);
 
     UBorder* Panel = WidgetTree->ConstructWidget<UBorder>(UBorder::StaticClass());
     Panel->SetBrushColor(FLinearColor(0.025f, 0.045f, 0.075f, 0.97f));
@@ -168,7 +171,7 @@ void UGoodAndEvilInputSettingsWidget::ToggleSettings()
             Mode.SetWidgetToFocus(TakeWidget());
             PC->SetInputMode(Mode);
             PC->bShowMouseCursor = true;
-            SetKeyboardFocus();
+            if (CloseButton) CloseButton->SetKeyboardFocus();
         } else {
             FInputModeGameOnly Mode;
             PC->SetInputMode(Mode);
