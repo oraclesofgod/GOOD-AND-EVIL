@@ -121,6 +121,9 @@ int main() {
     CHECK(session.BeginEntry(VehicleKind::Road, VehicleSeatRole::Passenger) == VehicleTransitionResult::Accepted);
     CHECK(session.CompleteEntry() == VehicleTransitionResult::Accepted);
     CHECK(!session.CanDrive());
+    const auto passenger_car_control = session.EffectiveRoadControl(0.0f);
+    CHECK(NEAR(passenger_car_control.throttle, 0.0f));
+    CHECK(NEAR(passenger_car_control.steering, 0.0f));
     session.ForceExit();
     CHECK(session.Phase() == VehicleSessionPhase::OnFoot);
     CHECK(session.BeginEntry(VehicleKind::Road, VehicleSeatRole::Driver) == VehicleTransitionResult::Accepted);
@@ -132,6 +135,10 @@ int main() {
     session.MutableInput().throttle = 0.8f;
     auto effective = session.EffectiveInput();
     CHECK(NEAR(effective.steer, 0.7f) && NEAR(effective.throttle, 0.8f));
+    const auto driving_control = session.EffectiveRoadControl(0.0f);
+    CHECK(NEAR(driving_control.steering, 0.7f));
+    CHECK(NEAR(driving_control.throttle, 0.8f));
+    CHECK(NEAR(driving_control.reverse, 0.0f));
     CHECK(session.BeginExit() == VehicleTransitionResult::Accepted);
     CHECK(!session.CanDrive());
     effective = session.EffectiveInput();
