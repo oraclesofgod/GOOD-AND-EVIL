@@ -14,6 +14,15 @@ func _capture_scene() -> void:
 	root.add_child(scene)
 	current_scene = scene
 
+	var hero := scene.find_child("Hero", true, false)
+	if hero != null:
+		var players := hero.find_children("*", "AnimationPlayer", true, false)
+		for player_node in players:
+			var animation_player := player_node as AnimationPlayer
+			print("GOOD AND EVIL | hero animation node: %s" % animation_player.get_path())
+			print("GOOD AND EVIL | imported animation clips: %s" % str(animation_player.get_animation_list()))
+			print("GOOD AND EVIL | current animation: %s" % animation_player.current_animation)
+
 	for _frame in range(120):
 		await process_frame
 
