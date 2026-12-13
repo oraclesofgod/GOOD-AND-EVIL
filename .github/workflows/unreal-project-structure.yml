@@ -71,6 +71,10 @@ jobs:
               "docs/interaction/INTERACTION_LANGUAGE_STANDARD.md",
               "docs/interaction/CONTROLLER_SUPPORT_STANDARD.md",
               "docs/interaction/UNIFIED_INPUT_ARCHITECTURE.md",
+              "docs/interaction/VEHICLE_INPUT_STANDARD.md",
+              "Source/GoodAndEvilCore/include/GoodAndEvil/VehicleInput.h",
+              "Source/GoodAndEvilCore/include/GoodAndEvil/ControllerMappingProfile.h",
+              "Source/GoodAndEvilCore/tests/VehicleInputTests.cpp",
           ]
           missing = [path for path in required if not (root / path).is_file()]
           assert not missing, f"Missing project or interaction-standard files: {missing}"
@@ -118,6 +122,18 @@ jobs:
           input_config = (root / "Config/DefaultInput.ini").read_text()
           for mapping in ("Gamepad_LeftX", "Gamepad_LeftY", "Gamepad_RightX", "Gamepad_RightY", "Gamepad_FaceButton_Bottom"):
               assert mapping in input_config, f"Missing baseline gamepad mapping: {mapping}"
+
+          core_cmake = (root / "Source/GoodAndEvilCore/CMakeLists.txt").read_text()
+          assert "VehicleInputTests" in core_cmake, "Vehicle input portable tests are not registered"
+          vehicle_input = (root / "Source/GoodAndEvilCore/include/GoodAndEvil/VehicleInput.h").read_text()
+          mapping_profile = (root / "Source/GoodAndEvilCore/include/GoodAndEvil/ControllerMappingProfile.h").read_text()
+          for vehicle_action in ("Steer", "Pitch", "Roll", "Yaw", "Throttle", "Brake", "Reverse", "Handbrake", "Exit"):
+              assert vehicle_action in vehicle_input, f"Vehicle semantic input action is missing: {vehicle_action}"
+          for mapping_contract in ("DuplicateKey", "ReservedKey", "Reset", "Remove"):
+              assert mapping_contract in mapping_profile, f"Controller mapping validation is missing: {mapping_contract}"
+          vehicle_standard = (root / "docs/interaction/VEHICLE_INPUT_STANDARD.md").read_text()
+          for vehicle_type in ("Motorcycle", "Bicycle", "Aircraft", "Watercraft", "Android", "Windows"):
+              assert vehicle_type.lower() in vehicle_standard.lower(), f"Vehicle input standard is missing: {vehicle_type}"
 
           controller_standard = (root / "docs/interaction/CONTROLLER_SUPPORT_STANDARD.md").read_text()
           for required_concept in ("Android", "Windows", "iOS", "Bluetooth", "wired", "hot-plug", "dead-zone"):
