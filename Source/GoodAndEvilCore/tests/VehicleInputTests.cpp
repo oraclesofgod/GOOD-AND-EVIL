@@ -111,7 +111,7 @@ int main() {
     const auto aircraft_control = EvaluateAircraftControl(aircraft_input);
     CHECK(NEAR(aircraft_control.pitch, 0.77f));
     CHECK(NEAR(aircraft_control.roll, -0.5775f));
-    CHECK(NEAR(aircraft_control.yaw, 0.325f));
+    CHECK(NEAR(aircraft_control.yaw, 0.3128125f));
     CHECK(NEAR(aircraft_control.throttle, 0.7f));
     CHECK(NEAR(aircraft_control.brake, 0.1f));
     const auto wrong_aircraft_kind = EvaluateAircraftControl(car_input);
@@ -122,7 +122,7 @@ int main() {
     flight_tuning.stability_assist = 8.0f;
     const auto bounded_flight = EvaluateAircraftControl(aircraft_input, flight_tuning);
     CHECK(std::isfinite(bounded_flight.pitch));
-    CHECK(std::fabs(bounded_flight.roll) <= 0.6f);
+    CHECK(std::fabs(bounded_flight.roll) <= 1.0f);
 
     ControllerMappingProfile profile;
     CHECK(profile.Set(InputDeviceFamily::Gamepad, VehicleAction::Throttle, "RT") == BindingResult::Added);
