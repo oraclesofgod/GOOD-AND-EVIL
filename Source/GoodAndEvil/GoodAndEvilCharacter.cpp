@@ -49,6 +49,7 @@ void AGoodAndEvilCharacter::RemovePlayerInputContext(){
  APlayerController* PC=Cast<APlayerController>(Controller);ULocalPlayer* LP=PC?PC->GetLocalPlayer():nullptr;UEnhancedInputLocalPlayerSubsystem* S=LP?ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(LP):nullptr;
  if(S&&PlayerMappingContext&&bPlayerInputContextAdded)S->RemoveMappingContext(PlayerMappingContext);bPlayerInputContextAdded=false;
 }
+void AGoodAndEvilCharacter::UnPossessed(){RemovePlayerInputContext();Super::UnPossessed();}
 void AGoodAndEvilCharacter::EndPlay(const EEndPlayReason::Type Reason){RemovePlayerInputContext();Super::EndPlay(Reason);}
 void AGoodAndEvilCharacter::Tick(float DeltaSeconds){Super::Tick(DeltaSeconds);UpdateTouchControls();}
 void AGoodAndEvilCharacter::SetupPlayerInputComponent(UInputComponent* Input){
