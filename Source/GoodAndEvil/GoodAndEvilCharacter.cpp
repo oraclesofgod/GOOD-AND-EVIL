@@ -48,6 +48,8 @@ void AGoodAndEvilCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInp
     PlayerInputComponent->BindAxis(TEXT("MoveRight"), this, &AGoodAndEvilCharacter::MoveRight);
     PlayerInputComponent->BindAxis(TEXT("Turn"), this, &AGoodAndEvilCharacter::TurnCamera);
     PlayerInputComponent->BindAxis(TEXT("LookUp"), this, &AGoodAndEvilCharacter::LookUpCamera);
+    PlayerInputComponent->BindAction(TEXT("Jump"), IE_Pressed, this, &ACharacter::Jump);
+    PlayerInputComponent->BindAction(TEXT("Jump"), IE_Released, this, &ACharacter::StopJumping);
 }
 
 void AGoodAndEvilCharacter::MoveForward(float Value)
