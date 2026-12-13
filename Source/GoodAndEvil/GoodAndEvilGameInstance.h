@@ -19,8 +19,11 @@ public:
 
 private:
     void HandleApplicationDeactivated();
+    void HandleApplicationReactivated();
     void HandleApplicationBackgrounded();
+    void HandleApplicationForegrounded();
     void NeutralizeLocalInput(const FPlatformUserId* OnlyPlatformUser);
+    void RefreshLocalInputAfterResume();
 
     FDelegateHandle ApplicationDeactivateHandle;
     FDelegateHandle ApplicationReactivateHandle;
