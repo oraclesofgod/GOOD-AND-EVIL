@@ -166,6 +166,9 @@ void UGoodAndEvilInputSettingsWidget::ToggleSettings()
     const bool bOpening = GetVisibility() != ESlateVisibility::Visible;
     SetVisibility(bOpening ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
     if (APlayerController* PC = GetOwningPlayer()) {
+        if (AGoodAndEvilCharacter* Character = Cast<AGoodAndEvilCharacter>(PC->GetPawn())) {
+            Character->SetTouchControlsSuspended(bOpening);
+        }
         if (bOpening) {
             FInputModeUIOnly Mode;
             Mode.SetWidgetToFocus(TakeWidget());
