@@ -1,4 +1,5 @@
 #include "GoodAndEvil/VehicleInput.h"
+#include "GoodAndEvil/RoadVehicleControl.h"
 #include "GoodAndEvil/ControllerMappingProfile.h"
 #include "GoodAndEvil/VehicleSession.h"
 
@@ -33,6 +34,36 @@ int main() {
     CHECK(car.supports_gears && car.supports_handbrake);
     CHECK(aircraft.supports_flight_axes && !aircraft.supports_gears);
     CHECK(!bicycle.supports_gears && !bicycle.supports_handbrake);
+
+    // First road-vehicle control adapter: speed-sensitive steering and safe reverse.
+    VehicleInput car_input;
+    car_input.kind = VehicleKind::Road;
+    car_input.steer = 1.0f;
+    car_input.throttle = 0.75f;
+    car_input.brake = 0.25f;
+    car_input.reverse = 1.0f;
+    car_input.handbrake = 0.5f;
+    const auto low_speed = EvaluateRoadVehicleControl(car_input, 0.0f);
+    const auto high_speed = EvaluateRoadVehicleControl(car_input, 120.0f);
+    CHECK(NEAR(low_speed.steering, 1.0f));
+    CHECK(NEAR(high_speed.steering, 0.38f));
+    CHECK(NEAR(low_speed.throttle, 0.0f));
+    CHECK(NEAR(low_speed.reverse, 1.0f));
+    CHECK(NEAR(high_speed.throttle, 0.75f));
+    CHECK(NEAR(high_speed.reverse, 0.0f));
+    CHECK(NEAR(high_speed.brake, 0.25f));
+    CHECK(NEAR(high_speed.handbrake, 0.5f));
+
+    car_input.kind = VehicleKind::Aircraft;
+    const auto wrong_vehicle = EvaluateRoadVehicleControl(car_input, 0.0f);
+    CHECK(NEAR(wrong_vehicle.throttle, 0.0f) && NEAR(wrong_vehicle.steering, 0.0f));
+
+    RoadVehicleControlTuning safe_tuning;
+    safe_tuning.low_speed_steering_scale = NAN;
+    safe_tuning.high_speed_steering_scale = 3.0f;
+    safe_tuning.speed_for_high_speed_scale_kmh = 0.0f;
+    const auto safe_output = EvaluateRoadVehicleControl(car_input, NAN, safe_tuning);
+    CHECK(NEAR(safe_output.steering, 0.0f));
 
     ControllerMappingProfile profile;
     CHECK(profile.Set(InputDeviceFamily::Gamepad, VehicleAction::Throttle, "RT") == BindingResult::Added);
