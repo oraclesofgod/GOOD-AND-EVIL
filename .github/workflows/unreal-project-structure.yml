@@ -29,7 +29,7 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v4
 
-      - name: Validate project descriptor and required source files
+      - name: Validate project descriptor, game mode and source files
         shell: bash
         run: |
           python3 - <<'PY'
@@ -41,20 +41,35 @@ jobs:
           assert descriptor.get("EngineAssociation") == "5.9", "Unexpected Unreal Engine association"
           modules = descriptor.get("Modules", [])
           assert any(m.get("Name") == "GoodAndEvil" and m.get("Type") == "Runtime" for m in modules), "Runtime module missing"
+
           required = [
               "Source/GoodAndEvil.Target.cs",
               "Source/GoodAndEvilEditor.Target.cs",
               "Source/GoodAndEvil/GoodAndEvil.Build.cs",
               "Source/GoodAndEvil/GoodAndEvil.h",
               "Source/GoodAndEvil/GoodAndEvil.cpp",
+              "Source/GoodAndEvil/GoodAndEvilCharacter.h",
+              "Source/GoodAndEvil/GoodAndEvilCharacter.cpp",
+              "Source/GoodAndEvil/GoodAndEvilGameMode.h",
+              "Source/GoodAndEvil/GoodAndEvilGameMode.cpp",
               "Config/DefaultGame.ini",
+              "Config/DefaultEngine.ini",
+              "Config/DefaultInput.ini",
           ]
           missing = [path for path in required if not (root / path).is_file()]
           assert not missing, f"Missing project scaffold files: {missing}"
-          print("Project descriptor is valid JSON; UE 5.9 association and required scaffold files are present.")
+
+          engine_config = (root / "Config/DefaultEngine.ini").read_text()
+          expected_mode = "/Script/GoodAndEvil.GoodAndEvilGameMode"
+          assert f"GlobalDefaultGameMode={expected_mode}" in engine_config, "Native game mode is not configured as the project default"
+
+          game_mode = (root / "Source/GoodAndEvil/GoodAndEvilGameMode.cpp").read_text()
+          assert "DefaultPawnClass = AGoodAndEvilCharacter::StaticClass();" in game_mode, "Game mode does not select the native player character"
+
+          print("Project descriptor, required C++ scaffold, and default game-mode wiring are present.")
           PY
 
       - name: Report validation scope
         run: |
-          echo "This workflow validates repository structure only."
+          echo "This workflow validates repository structure and configuration only."
           echo "It does not invoke UnrealBuildTool, compile the project, package a game, or test a device."
