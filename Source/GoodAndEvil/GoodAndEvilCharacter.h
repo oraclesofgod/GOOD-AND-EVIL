@@ -8,6 +8,7 @@ class USpringArmComponent;
 class UInputAction;
 class UInputMappingContext;
 class UTouchInterface;
+class UGoodAndEvilInputSettingsWidget;
 struct FInputActionValue;
 
 UENUM(BlueprintType)
@@ -29,6 +30,8 @@ public:
     virtual void PawnClientRestart() override;
     virtual void UnPossessed() override;
     virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+    UFUNCTION(BlueprintCallable, Category="Input|Touch")
+    void RefreshTouchControls();
 
     UPROPERTY(BlueprintReadOnly, Category="Input")
     EGoodAndEvilInputFamily ActiveInputFamily = EGoodAndEvilInputFamily::Unknown;
@@ -56,6 +59,7 @@ private:
     void HandleJumpStarted();
     void HandleJumpCompleted();
     void HandleInteract();
+    void HandleToggleSettings();
     void TouchStarted(ETouchIndex::Type FingerIndex, FVector Location);
     void TouchEnded(ETouchIndex::Type FingerIndex, FVector Location);
 
