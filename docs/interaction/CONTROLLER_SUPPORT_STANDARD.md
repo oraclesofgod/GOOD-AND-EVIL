@@ -128,6 +128,6 @@ Vehicle controller requirements are defined in [VEHICLE_INPUT_STANDARD.md](VEHIC
 
 ## 12. Current implementation boundary
 
-The project's `Config/DefaultInput.ini` now includes baseline legacy axis/action mappings for a generic gamepad left stick, right stick and primary face-button jump, alongside keyboard/mouse mappings. The character already binds to those shared axis/action names.
+The character currently creates a transient Unreal Enhanced Input Mapping Context in source, mapping keyboard/mouse and generic gamepad left/right sticks, jump, interact and settings into shared character handlers. `Config/DefaultInput.ini` also retains legacy compatibility mappings. The runtime mapping context and exact UE 5.9 APIs have not been compiled or validated in Unreal Editor.
 
 This is an initial mapping foundation only. It has not been compiled in Unreal, tested with a physical controller, or verified on Android/Windows/iOS. Android Bluetooth and iOS Bluetooth project settings still require configuration and validation in Unreal Editor. Enhanced Input assets, hot-plug device management, active-device prompt switching, glyph handling, remapping UI and calibration settings are not yet implemented.
