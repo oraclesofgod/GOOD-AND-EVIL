@@ -3,6 +3,31 @@
 #include "Engine/World.h"
 #include "GameFramework/Character.h"
 #include "GameFramework/PlayerController.h"
+#include "Misc/CoreDelegates.h"
+
+void UGoodAndEvilGameInstance::Init()
+{
+    Super::Init();
+
+    ApplicationDeactivateHandle = FCoreDelegates::ApplicationWillDeactivateDelegate.AddUObject(
+        this, &UGoodAndEvilGameInstance::HandleApplicationDeactivated);
+    ApplicationReactivateHandle = FCoreDelegates::ApplicationHasReactivatedDelegate.AddUObject(
+        this, &UGoodAndEvilGameInstance::HandleApplicationDeactivated);
+    ApplicationBackgroundHandle = FCoreDelegates::ApplicationWillEnterBackgroundDelegate.AddUObject(
+        this, &UGoodAndEvilGameInstance::HandleApplicationBackgrounded);
+    ApplicationForegroundHandle = FCoreDelegates::ApplicationHasEnteredForegroundDelegate.AddUObject(
+        this, &UGoodAndEvilGameInstance::HandleApplicationDeactivated);
+}
+
+void UGoodAndEvilGameInstance::Shutdown()
+{
+    FCoreDelegates::ApplicationWillDeactivateDelegate.Remove(ApplicationDeactivateHandle);
+    FCoreDelegates::ApplicationHasReactivatedDelegate.Remove(ApplicationReactivateHandle);
+    FCoreDelegates::ApplicationWillEnterBackgroundDelegate.Remove(ApplicationBackgroundHandle);
+    FCoreDelegates::ApplicationHasEnteredForegroundDelegate.Remove(ApplicationForegroundHandle);
+
+    Super::Shutdown();
+}
 
 void UGoodAndEvilGameInstance::HandleInputDeviceConnectionChange(
     const EInputDeviceConnectionState NewConnectionState,
@@ -11,10 +36,23 @@ void UGoodAndEvilGameInstance::HandleInputDeviceConnectionChange(
 {
     Super::HandleInputDeviceConnectionChange(NewConnectionState, PlatformUserId, InputDeviceId);
 
-    if (NewConnectionState != EInputDeviceConnectionState::Disconnected) {
-        return;
+    if (NewConnectionState == EInputDeviceConnectionState::Disconnected) {
+        NeutralizeLocalInput(&PlatformUserId);
     }
+}
 
+void UGoodAndEvilGameInstance::HandleApplicationDeactivated()
+{
+    NeutralizeLocalInput(nullptr);
+}
+
+void UGoodAndEvilGameInstance::HandleApplicationBackgrounded()
+{
+    NeutralizeLocalInput(nullptr);
+}
+
+void UGoodAndEvilGameInstance::NeutralizeLocalInput(const FPlatformUserId* OnlyPlatformUser)
+{
     UWorld* World = GetWorld();
     if (!World) {
         return;
@@ -22,12 +60,14 @@ void UGoodAndEvilGameInstance::HandleInputDeviceConnectionChange(
 
     for (FConstPlayerControllerIterator It = World->GetPlayerControllerIterator(); It; ++It) {
         APlayerController* PlayerController = It->Get();
-        if (!PlayerController || PlayerController->GetPlatformUserId() != PlatformUserId) {
+        if (!PlayerController) {
             continue;
         }
 
-        // Clear held keys and any movement request accumulated before the
-        // device disappeared. The next connected device starts from neutral.
+        if (OnlyPlatformUser && PlayerController->GetPlatformUserId() != *OnlyPlatformUser) {
+            continue;
+        }
+
         PlayerController->FlushPressedKeys();
         if (APawn* Pawn = PlayerController->GetPawn()) {
             Pawn->ConsumeMovementInputVector();
