@@ -137,7 +137,7 @@ Implemented in source, pending Unreal verification:
 - CI registration for the new device-state and tuning tests.
 
 Not yet implemented or verified:
-- Full Unreal lifecycle adapter for immediate hardware connection/disconnection events and app focus/suspension, plus held-action neutralisation/reconnect handling. Active-family polling alone does not complete this.
+- App focus/suspend/resume forwarding and broader multi-device pairing policy. Controller disconnect neutralisation is implemented in the custom GameInstance source but still needs Unreal compile and platform tests.
 - Persisted player settings and runtime UI for remapping, dead zones, sensitivity and inversion.
 - Unreal Editor-authored Input Action/Mapping Context assets and player remapping profiles.
 - A complete 2D movement/look action contract.
