@@ -1,0 +1,55 @@
+name: Unreal Host Feasibility Probe
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect-host:
+    name: Inspect free Windows runner capabilities
+    runs-on: windows-2025
+    timeout-minutes: 10
+    steps:
+      - name: Record runner capacity and toolchain availability
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $os = Get-CimInstance Win32_OperatingSystem
+          $cpu = Get-CimInstance Win32_Processor | Select-Object -First 1
+          $disk = Get-CimInstance Win32_LogicalDisk -Filter "DeviceID='C:'"
+          $memoryGb = [math]::Round($os.TotalVisibleMemorySize / 1MB, 2)
+          $freeDiskGb = [math]::Round($disk.FreeSpace / 1GB, 2)
+          $totalDiskGb = [math]::Round($disk.Size / 1GB, 2)
+
+          $vswhere = Join-Path "${env:ProgramFiles(x86)}" "Microsoft Visual Studio\Installer\vswhere.exe"
+          $vsPath = if (Test-Path $vswhere) {
+            & $vswhere -latest -property installationPath
+          } else {
+            "not found"
+          }
+
+          $emcc = Get-Command emcc -ErrorAction SilentlyContinue
+          $git = Get-Command git -ErrorAction SilentlyContinue
+
+          $lines = @(
+            "# Unreal host feasibility probe",
+            "",
+            "- Runner image: windows-2025",
+            "- CPU: $($cpu.Name)",
+            "- Logical processors: $($cpu.NumberOfLogicalProcessors)",
+            "- Visible RAM: $memoryGb GB",
+            "- C: drive: $freeDiskGb GB free / $totalDiskGb GB total",
+            "- Visual Studio installation: $vsPath",
+            "- Git: $(if ($git) { $git.Source } else { 'not found' })",
+            "- Emscripten compiler: $(if ($emcc) { $emcc.Source } else { 'not found' })",
+            "",
+            "## Scope and safety",
+            "",
+            "This is a capacity/tool-presence probe only. It does not download Unreal Engine, access Epic accounts, accept licences, retrieve secrets, install software, compile the game, create a browser build, or package an app.",
+            "",
+            "A successful probe is not proof that UE 5.9 fits, launches, compiles, cooks, packages, or runs with this runner. Continue only after a lawful UE 5.9 distribution/build route and exact WebAssembly toolchain are independently confirmed."
+          )
+          $lines | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8
+          $lines | ForEach-Object { Write-Output $_ }
