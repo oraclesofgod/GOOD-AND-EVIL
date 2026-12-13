@@ -38,6 +38,30 @@ Important prerequisites and stop conditions:
 
 A standard hosted CI runner is an automation worker, not a complete editor workstation. This free/public-repository route may let us test a small WebAssembly build, but it is not yet proven and cannot be represented as a full Unreal development environment.
 
+### A1. Measured GitHub Windows runner result (2026-12-13)
+
+The feasibility workflow was expanded and executed successfully on the public-repository windows-2025 runner. Run 49152457342 completed successfully. This was an environment inspection only, not an Unreal build.
+
+Observed on that ephemeral runner:
+- 4 logical CPUs and 15.99 GB visible RAM.
+- C: volume 149.89 GB total, with 29.74 GB free after the runner image was provisioned (a separate run reported 26.85 GB free).
+- Visual Studio 2026 Enterprise with the C++ workload present.
+- MSVC toolsets 14.44.35207 and 14.52.37025 available; Windows SDK 10.0.26100.0 present.
+- .NET 10 SDK present.
+- Graphics adapter reported only as Microsoft Hyper-V Video; no dedicated GPU was exposed.
+- Android SDK at C:\Android\android-sdk, Android platform packages including 34–38 preview levels, NDK 27.3.13750724, 29.0.14206865 and 30.0.16248370, Java 17 and Gradle present. adb.exe exists inside the SDK platform-tools directory but is not on PATH.
+- Emscripten is not installed.
+
+Interpretation:
+- The runner has a promising Windows C++ toolchain and a substantial Android SDK footprint for automation.
+- It is not a visual Unreal workstation: no dedicated GPU was exposed, no interactive desktop/editor session is provided, and Unreal Engine is not installed.
+- The measured free disk is not enough evidence that the full UE 5.9 engine plus project dependencies can be installed safely. Do not attempt an engine download/install on this runner without a separately proven size and lawful distribution route.
+- The exact Emscripten 6.0.10 requirement is not currently met.
+- Android SDK presence alone does not prove that the versions are compatible with UE 5.9 or that an APK can be packaged or installed. No device is attached and no Android package has been built.
+- Keep this runner for repository tests, orchestration and bounded automation. Do not claim browser preview, Unreal compilation, native packaging or device validation from this result.
+
+The expanded probe is at .github/workflows/unreal-host-feasibility-probe.yml. Its successful result is a host inspection, not a project build.
+
 ### B. Remote GPU workstation — actual Unreal Editor
 
 For full visual development, the technical shape is a cloud Windows workstation with:
