@@ -70,12 +70,13 @@ int main() {
     CHECK(!restored.Deserialize(malformed.data(), malformed.size()));
     CHECK(!restored.Deserialize(nullptr, 0));
 
-    // Duplicate physical keys and reserved system keys are rejected on load.
+    // Invalid device IDs and zero-length keys are rejected without mutation.
     malformed = encoded;
-    // First entry is Gamepad/Steer; make its key length 1 and key "X".
-    malformed[7] = 1; malformed[8] = 0;
-    malformed.erase(malformed.begin() + 10, malformed.begin() + 19);
-    malformed[9] = 'X';
+    malformed[7] = 0xff;
+    CHECK(!restored.Deserialize(malformed.data(), malformed.size()));
+    malformed = encoded;
+    malformed[9] = 0;
+    malformed[10] = 0;
     CHECK(!restored.Deserialize(malformed.data(), malformed.size()));
     CHECK(restored.Bindings().size() == preserved);
 
