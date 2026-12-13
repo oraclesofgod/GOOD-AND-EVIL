@@ -77,6 +77,8 @@ private:
     UPROPERTY(Transient) TObjectPtr<UInputAction> JumpAction;
     UPROPERTY(Transient) TObjectPtr<UInputAction> InteractAction;
     UPROPERTY(Transient) TObjectPtr<UTouchInterface> RuntimeTouchInterface;
+    UPROPERTY(Transient) TObjectPtr<UGoodAndEvilInputSettingsWidget> InputSettingsWidget;
+    UPROPERTY(Transient) TObjectPtr<UInputAction> SettingsAction;
 
     UPROPERTY(EditDefaultsOnly, Category="Input|Touch")
     bool bTouchControlsEnabled = true;
