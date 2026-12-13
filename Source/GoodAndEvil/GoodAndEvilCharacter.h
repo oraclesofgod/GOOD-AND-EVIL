@@ -76,6 +76,10 @@ private:
     float TouchLookSensitivity = 0.12f;
     UPROPERTY(EditDefaultsOnly, Category="Input|Touch", meta=(ClampMin="0.0", ClampMax="40.0"))
     float TouchDeadZone = 12.0f;
+    UPROPERTY(EditDefaultsOnly, Category="Input|Touch", meta=(ClampMin="4.0", ClampMax="40.0"))
+    float TouchTapMaxDistance = 14.0f;
+    UPROPERTY(EditDefaultsOnly, Category="Input|Touch", meta=(ClampMin="0.08", ClampMax="0.6"))
+    float TouchTapMaxDurationSeconds = 0.28f;
 
     float DeviceFamilyPollAccumulator = 0.0f;
     bool bLeftTouchActive = false;
