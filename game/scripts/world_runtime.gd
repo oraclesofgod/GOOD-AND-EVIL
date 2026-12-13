@@ -3,7 +3,8 @@ class_name GoodAndEvilDistrictRuntime
 
 const NPC_SCENE: PackedScene = preload("res://scenes/npc.tscn")
 
-@export_file("*.glb") var desktop_district_path: String = "res://assets/world/golden_hour_district/district.glb"
+# The current desktop and mobile GLBs are byte-identical; share one import until a distinct desktop asset exists.
+@export_file("*.glb") var desktop_district_path: String = "res://assets/world/golden_hour_district/district_mobile.glb"
 @export_file("*.glb") var mobile_district_path: String = "res://assets/world/golden_hour_district/district_mobile.glb"
 @export_file("*.json") var desktop_manifest_path: String = "res://assets/world/golden_hour_district/district_manifest_desktop.json"
 @export_file("*.json") var mobile_manifest_path: String = "res://assets/world/golden_hour_district/district_manifest_mobile.json"

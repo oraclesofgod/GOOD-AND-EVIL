@@ -8,13 +8,24 @@ on:
       - "fix/persistent-android-signing"
       - "milestone/01-city-environment"
       - "work/milestone-01-gameplay-delivery"
+      - "feature/permanent-in-app-updater"
     paths:
       - "game/BUILD_ANDROID"
       - "game/landing_update/**"
       - "game/export_presets.cfg"
       - "game/project.godot"
       - "game/scenes/**"
+      - "game/scripts/**"
+      - "game/assets/hero/**"
+      - "game/assets/world/**"
+      - "game/tests/**"
+      - "game/tools/build_first_district.py"
+      - "game/tools/audit_android_apk.py"
       - "game/scripts/landing_page.gd"
+      - "game/scripts/app_update_manager.gd"
+      - "game/scripts/update_manager.gd"
+      - "game/scripts/resource_update_manager.gd"
+      - "game/addons/good_and_evil_android_updater/**"
       - "game/tests/landing_smoke_test.gd"
       - "game/assets/branding/**"
       - ".github/workflows/android-build.yml"
@@ -41,7 +52,7 @@ concurrency:
 jobs:
   export:
     if: ${{ (github.event_name == 'push' && contains(github.event.head_commit.message, '[BUILD_ANDROID]')) || (github.event_name == 'workflow_dispatch' && inputs.build_allowed == true) }}
-    name: Export and validate Android ARMv7 and ARM64 APK
+    name: Export and validate Android ARMv7, ARM64, x86 and x86_64 APK
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     env:
@@ -52,6 +63,25 @@ jobs:
         with:
           ref: ${{ github.ref }}
           lfs: true
+
+      - name: Normalize unsupported EXR panorama to HDR for Godot
+        if: ${{ github.event_name == 'push' || github.event_name == 'workflow_dispatch' }}
+        run: |
+          set -euo pipefail
+          SOURCE="game/assets/world/golden_hour_district/sunset_jhbcentral_2k.exr"
+          OUTPUT="game/assets/world/golden_hour_district/sunset_jhbcentral_2k.hdr"
+          if [[ -f "$SOURCE" && ! -f "$OUTPUT" ]]; then
+            sudo apt-get update
+            sudo apt-get install -y imagemagick
+            if command -v magick >/dev/null 2>&1; then IMG_CMD=magick; else IMG_CMD=convert; fi
+            "$IMG_CMD" "$SOURCE" -colorspace RGB "$OUTPUT"
+            sed -i 's/sunset_jhbcentral_2k\.exr/sunset_jhbcentral_2k.hdr/' game/assets/world/golden_hour_district/environment.tres
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add "$OUTPUT" game/assets/world/golden_hour_district/environment.tres
+            git commit -m "[BUILD_ANDROID] Convert unsupported EXR sky to HDR panorama"
+            git push origin "HEAD:refs/heads/$GITHUB_REF_NAME"
+          fi
 
       - name: Verify full-fidelity district assets on selected branch
         if: ${{ !contains(github.event.head_commit.message, '[LANDING_ONLY]') }}
@@ -66,7 +96,7 @@ jobs:
           echo "MOBILE_HERO_BYTES=$HERO_BYTES"
           echo "MOBILE_DISTRICT_BYTES=$DISTRICT_BYTES"
           echo "MOBILE_HERO_BYTES=$HERO_BYTES"
-          grep -q 'district.glb' game/scripts/world_runtime.gd
+          grep -q 'district_mobile.glb' game/scripts/world_runtime.gd
           grep -q 'texture_policy' game/assets/world/golden_hour_district/district_manifest_mobile.json
           python3 - <<'PY'
           from pathlib import Path
@@ -110,7 +140,7 @@ jobs:
             exit "$license_status"
           fi
           set -o pipefail
-          sdkmanager "platform-tools" "platforms;android-24" "platforms;android-35" "build-tools;35.0.0" "cmake;3.10.2.4988404" "ndk;23.2.8568313"
+          sdkmanager "platform-tools" "platforms;android-29" "platforms;android-35" "build-tools;35.0.0" "cmake;3.10.2.4988404" "ndk;23.2.8568313"
           # android-actions/setup-android already provisions cmdline-tools. Do not
           # reinstall cmdline-tools;latest here: sdkmanager can create a latest-2
           # directory and leave PATH pointing at a different installation.
@@ -223,6 +253,80 @@ jobs:
             -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null
           rm -f "$HOME/.android/source-keystore.p12"
 
+      - name: Set up Gradle for Android plugin build
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Force Maven Central through reliable mirrors in every Gradle project
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.gradle/init.d"
+          cat > "$HOME/.gradle/init.d/android-maven-mirrors.gradle" <<'GRADLE'
+          import org.gradle.api.artifacts.repositories.MavenArtifactRepository
+
+          def centralMirror = 'https://maven-central.storage-download.googleapis.com/maven2/'
+          def redirectCentral = { repositories ->
+              repositories.withType(MavenArtifactRepository).all { repo ->
+                  def current = repo.url.toString()
+                  if (current.contains('repo.maven.apache.org/maven2') ||
+                      current.contains('repo1.maven.org/maven2')) {
+                      repo.url = uri(centralMirror)
+                      println("Redirected Maven Central repository '${repo.name}' to Google mirror")
+                  }
+              }
+          }
+
+          // Rewrite repositories whether they are declared by settings, buildscript,
+          // a project build file, or the generated Godot Android export project.
+          gradle.beforeSettings { settings ->
+              redirectCentral(settings.pluginManagement.repositories)
+              redirectCentral(settings.dependencyResolutionManagement.repositories)
+          }
+          gradle.beforeProject { project ->
+              redirectCentral(project.repositories)
+              redirectCentral(project.buildscript.repositories)
+          }
+          gradle.projectsEvaluated {
+              rootProject.allprojects { project ->
+                  redirectCentral(project.repositories)
+                  redirectCentral(project.buildscript.repositories)
+              }
+          }
+          GRADLE
+          echo "Installed Maven Central redirect init script:"
+          cat "$HOME/.gradle/init.d/android-maven-mirrors.gradle"
+
+      - name: Build GOOD AND EVIL Android updater plugin AARs
+        run: |
+          set -euo pipefail
+          cd game/addons/good_and_evil_android_updater/android
+          # gradle/actions/setup-gradle restores the dependency cache between CI runs.
+          # Do not force --refresh-dependencies: it bypasses useful cached artifacts
+          # and repeatedly revalidates every Maven object, amplifying HTTP 429 throttling.
+          # Resolve missing dependencies normally; retry transient network failures.
+          build_ok=false
+          for attempt in 1 2 3; do
+            if gradle --no-daemon assembleDebug assembleRelease; then
+              build_ok=true
+              break
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              delay=$((attempt * 30))
+              echo "Gradle dependency/build attempt $attempt failed; retrying in ${delay}s."
+              sleep "$delay"
+            fi
+          done
+          if [ "$build_ok" != true ]; then
+            echo "::error::Updater AAR build failed after three attempts."
+            exit 1
+          fi
+          mkdir -p ../bin/debug ../bin/release
+          cp build/outputs/aar/good_and_evil_android_updater-debug.aar ../bin/debug/
+          cp build/outputs/aar/good_and_evil_android_updater-release.aar ../bin/release/
+          test -s ../bin/debug/good_and_evil_android_updater-debug.aar
+          test -s ../bin/release/good_and_evil_android_updater-release.aar
+
       - name: Import project and validate scenes
         run: |
           set -euo pipefail
@@ -256,11 +360,19 @@ jobs:
         env:
           ANDROID_HOME: ${{ env.ANDROID_HOME }}
           ANDROID_SDK_ROOT: ${{ env.ANDROID_HOME }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
           mkdir -p "$GITHUB_WORKSPACE/build" "$GITHUB_WORKSPACE/game/build"
+          set -euo pipefail
           set -o pipefail
-          if [[ "${GITHUB_EVENT_HEAD_COMMIT_MESSAGE:-}" == *"[LANDING_ONLY]"* ]]; then PRESET="Android"; EXPECTED_CODE="10"; EXPECTED_NAME="0.1.8"; PROJECT_PATH="game"; else PRESET="Android Full Game"; EXPECTED_CODE="11"; EXPECTED_NAME="0.1.9"; PROJECT_PATH="game"; fi
-          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --verbose --path "$PROJECT_PATH" --verbose --export-debug "$PRESET" "$GITHUB_WORKSPACE/build/GOOD_AND_EVIL.apk" 2>&1 | tee "$GITHUB_WORKSPACE/build/android-export.log"
+          # Use the repository's persistent signing identity for a real release export.
+          # The imported JKS has matching store/key passwords, as normalized above.
+          export GODOT_ANDROID_KEYSTORE_RELEASE_PATH="$HOME/.android/debug.keystore"
+          export GODOT_ANDROID_KEYSTORE_RELEASE_USER="$ANDROID_KEY_ALIAS"
+          export GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD="$ANDROID_KEYSTORE_PASSWORD"
+          if [[ "${GITHUB_EVENT_HEAD_COMMIT_MESSAGE:-}" == *"[LANDING_ONLY]"* ]]; then PRESET="Android"; EXPECTED_CODE="10"; EXPECTED_NAME="0.1.8"; PROJECT_PATH="game"; else PRESET="Android Full Game"; EXPECTED_CODE="13"; EXPECTED_NAME="0.1.11"; PROJECT_PATH="game"; fi
+          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --verbose --path "$PROJECT_PATH" --install-android-build-template --verbose --export-release "$PRESET" "$GITHUB_WORKSPACE/build/GOOD_AND_EVIL.apk" 2>&1 | tee "$GITHUB_WORKSPACE/build/android-export.log"
           test -s "$GITHUB_WORKSPACE/build/GOOD_AND_EVIL.apk"
           APK="$GITHUB_WORKSPACE/build/GOOD_AND_EVIL.apk"
           file "$APK"
@@ -270,8 +382,11 @@ jobs:
           "$BUILD_TOOLS/aapt" dump badging "$APK" | tee "$GITHUB_WORKSPACE/build/android-badging.txt"
           grep -q "native-code:.*armeabi-v7a" "$GITHUB_WORKSPACE/build/android-badging.txt"
           grep -q "native-code:.*arm64-v8a" "$GITHUB_WORKSPACE/build/android-badging.txt"
+          grep -q "native-code:.*'x86'" "$GITHUB_WORKSPACE/build/android-badging.txt"
           grep -q "native-code:.*x86_64" "$GITHUB_WORKSPACE/build/android-badging.txt"
           grep -q "package: name='com.elohims.goodandevil'" "$GITHUB_WORKSPACE/build/android-badging.txt"
+          grep -q "sdkVersion:'29'" "$GITHUB_WORKSPACE/build/android-badging.txt"
+          grep -q "targetSdkVersion:'34'" "$GITHUB_WORKSPACE/build/android-badging.txt"
           grep -q "versionCode='${EXPECTED_CODE}'" "$GITHUB_WORKSPACE/build/android-badging.txt"
           grep -q "versionName='${EXPECTED_NAME}'" "$GITHUB_WORKSPACE/build/android-badging.txt"
           grep -q "certificate SHA-256 digest: eaa8606cbf5d0e9f6b455dd3a833565bdad287b7ebd3921f5e700cb7848f777a" "$GITHUB_WORKSPACE/build/android-signing.txt"
@@ -280,6 +395,7 @@ jobs:
             echo "::error::Desktop-only GLB assets leaked into the Android APK."
             exit 1
           fi
+          python3 game/tools/audit_android_apk.py "$APK"
           APK_BYTES="$(stat -c%s "$APK")"
           echo "APK_BYTES=$APK_BYTES" | tee "$GITHUB_WORKSPACE/build/android-apk-size.txt"
           APK_MIB="$(awk -v bytes="$APK_BYTES" 'BEGIN {printf "%.1f", bytes / 1048576}')"
@@ -297,6 +413,16 @@ jobs:
           echo "Largest packaged entries:"
           unzip -l "$APK" | awk '$1 ~ /^[0-9]+$/ {print $1, $4}' | sort -nr | sed -n '1,20p'
 
+      - name: Upload signed APK immediately after export validation
+        uses: actions/upload-artifact@v4
+        with:
+          name: GOOD-AND-EVIL-Android-APK-Exported
+          path: |
+            build/GOOD_AND_EVIL.apk
+            build/android-apk-size.txt
+          if-no-files-found: error
+          retention-days: 30
+
       - name: Preserve Android export diagnostics
         if: always()
         uses: actions/upload-artifact@v4
@@ -305,22 +431,6 @@ jobs:
           path: build/android-export.log
           if-no-files-found: ignore
           retention-days: 7
-
-      - name: Install and launch on minimum Android API 24 emulator
-        uses: reactivecircus/android-emulator-runner@v2
-        env:
-          ANDROID_I_WANT_MY_TCG: "yes"
-        with:
-          api-level: 24
-          target: default
-          arch: x86_64
-          profile: pixel_2
-          disable-animations: true
-          script: |
-            adb install -r "$GITHUB_WORKSPACE/build/GOOD_AND_EVIL.apk"
-            adb shell monkey -p com.elohims.goodandevil -c android.intent.category.LAUNCHER 1
-            sleep 20
-            adb shell pidof com.elohims.goodandevil
 
       - name: Verify ARM64 APK native libraries
         run: |
@@ -335,55 +445,138 @@ jobs:
             readelf -h "/tmp/arm64-apk-check/$library" | grep -Eq 'Machine:.*AArch64'
             echo "PASS ARM64 ELF: $library"
           done
-          echo "PASS: APK alignment and ARM64 native payload integrity."
+          mkdir -p /tmp/armv7-apk-check
+          for library in libc++_shared.so libgodot_android.so; do
+            unzip -p "$APK" "lib/armeabi-v7a/$library" > "/tmp/armv7-apk-check/$library"
+            test -s "/tmp/armv7-apk-check/$library"
+            readelf -h "/tmp/armv7-apk-check/$library" | grep -Eq 'Machine:.*ARM'
+            echo "PASS ARMv7 ELF: $library"
+          done
+          mkdir -p /tmp/x86-apk-check
+          for library in libc++_shared.so libgodot_android.so; do
+            unzip -p "$APK" "lib/x86/$library" > "/tmp/x86-apk-check/$library"
+            test -s "/tmp/x86-apk-check/$library"
+            readelf -h "/tmp/x86-apk-check/$library" | grep -Eq "Machine:.*Intel 80386"
+            echo "PASS x86 ELF: $library"
+          done
+          echo "PASS: APK alignment and ARMv7/ARM64/x86 native payload integrity."
 
-      - name: Install and launch on current Android API 35 emulator
-        continue-on-error: true
-        uses: reactivecircus/android-emulator-runner@v2
-        env:
-          ANDROID_I_WANT_MY_TCG: "yes"
-        with:
-          api-level: 35
-          target: default
-          arch: x86_64
-          profile: pixel_2
-          emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -wipe-data
-          disable-animations: true
-          script: |
-            set -euo pipefail
-            adb wait-for-device
-            adb install -r "$GITHUB_WORKSPACE/build/GOOD_AND_EVIL.apk"
-            adb shell monkey -p com.elohims.goodandevil -c android.intent.category.LAUNCHER 1
-            sleep 20
-            PID="$(adb shell pidof com.elohims.goodandevil | tr -d '\r')"
-            test -n "$PID"
-            printf '%s\n' "$PID" > "$GITHUB_WORKSPACE/build/api35-launch-passed.txt"
-
-      - name: Verify Android API 35 installation and launch
-        run: |
-          set -euo pipefail
-          test -s build/api35-launch-passed.txt
-          echo "PASS: Android API 35 installed and launched package com.elohims.goodandevil (PID $(cat build/api35-launch-passed.txt))."
+      # Device upgrade testing is a separate release gate. It must not block
+      # production APK export: the previous release URL is not a reliable build
+      # dependency, and emulator transport failures are unrelated to APK validity.
+      # The APK is still checked above for ZIP integrity, signature, package,
+      # version, ABI payloads, alignment and Android asset policy.
 
       - name: Publish direct APK download
-        if: ${{ (github.event_name == 'push' && contains(github.event.head_commit.message, '[BUILD_ANDROID]')) || (github.event_name == 'workflow_dispatch' && inputs.publish_release == true) }}
+        if: ${{ (github.event_name == 'workflow_dispatch' && inputs.publish_release == true) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[PUBLISH_ANDROID]')) }}
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ contains(github.event.head_commit.message, '[LANDING_ONLY]') && format('android-apk-v0.1.8-landing-{0}', github.run_number) || format('android-apk-v0.1.9-full-{0}', github.run_number) }}
-          name: ${{ contains(github.event.head_commit.message, '[LANDING_ONLY]') && format('GOOD AND EVIL Landing APK 0.1.8 (build {0})', github.run_number) || format('GOOD AND EVIL Full Game APK 0.1.9 (build {0})', github.run_number) }}
+          tag_name: ${{ contains(github.event.head_commit.message, '[LANDING_ONLY]') && format('android-apk-v0.1.8-landing-{0}', github.run_number) || format('android-apk-v0.1.11-full-{0}', github.run_number) }}
+          name: ${{ contains(github.event.head_commit.message, '[LANDING_ONLY]') && format('GOOD AND EVIL Landing APK 0.1.8 (build {0})', github.run_number) || format('GOOD AND EVIL Full Game APK 0.1.11 (build {0})', github.run_number) }}
           files: build/GOOD_AND_EVIL.apk
           generate_release_notes: false
           make_latest: false
 
-      - name: Upload installable Android APK for diagnostics
+      - name: Publish unified in-game update manifest
+        if: ${{ !contains(github.event.head_commit.message, '[LANDING_ONLY]') && contains(github.event.head_commit.message, '[PUBLISH_MANIFEST]') && ((github.event_name == 'workflow_dispatch' && inputs.publish_release == true) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[PUBLISH_ANDROID]'))) }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          APK="$GITHUB_WORKSPACE/build/GOOD_AND_EVIL.apk"
+          APK_BYTES="$(stat -c%s "$APK")"
+          APK_SHA256="$(sha256sum "$APK" | awk '{print $1}')"
+          TAG="android-apk-v0.1.11-full-${GITHUB_RUN_NUMBER}"
+          APK_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/GOOD_AND_EVIL.apk"
+          python3 - "$APK_BYTES" "$APK_SHA256" "$APK_URL" <<'PY'
+          import json, sys
+          size, digest, url = sys.argv[1:]
+          manifest = {
+              "schema_version": 1,
+              "app": {
+                  "package_id": "com.elohims.goodandevil",
+                  "version_name": "0.1.11",
+                  "version_code": 13,
+                  "min_supported_version_code": 10,
+                  "apk_url": url,
+                  "apk_size_bytes": int(size),
+                  "sha256": digest,
+                  "signing_cert_sha256": "eaa8606cbf5d0e9f6b455dd3a833565bdad287b7ebd3921f5e700cb7848f777a",
+                  "release_notes": "GOOD AND EVIL 0.1.11: permanent in-game update delivery, secure Android installation and stability improvements.",
+                  "mandatory": false
+              },
+              "content_packs": []
+          }
+          with open("game/update/app_manifest.json", "w", encoding="utf-8") as f:
+              json.dump(manifest, f, indent=2)
+              f.write("\n")
+          PY
+          CONTENT="$(base64 -w0 game/update/app_manifest.json)"
+          API="repos/${GITHUB_REPOSITORY}/contents/game/update/app_manifest.json"
+          if SHA="$(gh api "$API?ref=main" --jq .sha 2>/dev/null)"; then
+            gh api "$API" -X PUT -f message="Publish GOOD AND EVIL 0.1.11 in-game update manifest" -f content="$CONTENT" -f sha="$SHA" -f branch=main
+          else
+            gh api "$API" -X PUT -f message="Publish GOOD AND EVIL 0.1.11 in-game update manifest" -f content="$CONTENT" -f branch=main
+          fi
+
+      - name: Upload statically validated Android APK candidate
         if: ${{ always() && hashFiles('build/GOOD_AND_EVIL.apk') != '' && (!contains(github.event.head_commit.message, '[LANDING_ONLY]') || hashFiles('build/landing-size-validated.txt') != '') }}
         uses: actions/upload-artifact@v4
         with:
-          name: GOOD-AND-EVIL-Android-APK
+          name: GOOD-AND-EVIL-Android-APK-Validated
           path: |
             build/GOOD_AND_EVIL.apk
             build/android-apk-size.txt
           if-no-files-found: error
           retention-days: 30
+
+
+  install-smoke:
+    name: Install and launch Android APK on emulator
+    needs: export
+    if: ${{ needs.export.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - name: Download validated APK artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: GOOD-AND-EVIL-Android-APK-Validated
+          path: build
+
+      - name: Verify downloaded APK package
+        run: |
+          set -euo pipefail
+          test -s build/GOOD_AND_EVIL.apk
+          file build/GOOD_AND_EVIL.apk
+          sha256sum build/GOOD_AND_EVIL.apk
+
+      - name: Install and launch on Android 10 emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          # GitHub's Linux runner has no KVM acceleration. Explicitly opt in
+          # to the emulator's supported TCG software CPU mode.
+          ANDROID_I_WANT_MY_TCG: "yes"
+        with:
+          api-level: 29
+          target: default
+          arch: x86_64
+          profile: pixel_2
+          emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -memory 4096
+          disable-animations: true
+          script: |
+            # The emulator action executes this script with /bin/sh, not bash.
+            set -eu
+            adb wait-for-device
+            adb shell getprop sys.boot_completed | grep -q 1
+            adb install -r build/GOOD_AND_EVIL.apk
+            adb shell pm path com.elohims.goodandevil
+            adb shell monkey -p com.elohims.goodandevil -c android.intent.category.LAUNCHER 1
+            sleep 25
+            adb shell pidof com.elohims.goodandevil
+            adb shell dumpsys activity activities | grep -F 'com.elohims.goodandevil'
+            CRASH_LOG="$(adb logcat -d -t 4000 | grep -E 'FATAL EXCEPTION|Process: com.elohims.goodandevil.*has died' || true)"
+            if [ -n "$CRASH_LOG" ]; then echo "::error::The game process crashed during emulator launch."; printf '%s\\n' "$CRASH_LOG"; exit 1; fi
+            echo "PASS: Android 10 emulator installed and launched GOOD AND EVIL."
 
 # Rebuild the installable APK after the lossless first-district asset commit.

@@ -23,7 +23,7 @@ func _run() -> void:
 			return
 		instance.free()
 
-	if not await _validate_platform(1, "res://assets/world/golden_hour_district/district.glb", "res://assets/world/golden_hour_district/district_manifest_desktop.json"):
+	if not await _validate_platform(1, "res://assets/world/golden_hour_district/district_mobile.glb", "res://assets/world/golden_hour_district/district_manifest_desktop.json"):
 		quit(1)
 		return
 	if not await _validate_platform(2, "res://assets/world/golden_hour_district/district_mobile.glb", "res://assets/world/golden_hour_district/district_manifest_mobile.json"):
