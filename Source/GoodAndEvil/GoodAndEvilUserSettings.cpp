@@ -9,7 +9,6 @@ UGoodAndEvilUserSettings* UGoodAndEvilUserSettings::Get()
 void UGoodAndEvilUserSettings::SetTouchControlsEnabled(const bool bEnabled)
 {
     bTouchControlsEnabled = bEnabled;
-    SaveInputPreferences();
 }
 
 void UGoodAndEvilUserSettings::SetLeftHandedLayout(const bool bEnabled)
