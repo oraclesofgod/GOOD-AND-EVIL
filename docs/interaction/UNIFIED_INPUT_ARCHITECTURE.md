@@ -69,11 +69,13 @@ The existing `DefaultInput.ini` legacy mappings are a temporary compatibility ba
 - A reusable Blueprintable interaction actor base and interface exist, but no test-world actor has been placed.
 
 **Phase C — Touch adapter**
-- The character now activates a runtime clone of Unreal's engine `DefaultVirtualJoysticks` touch interface. The left and right virtual sticks feed the same Gamepad_LeftX/Y and Gamepad_RightX/Y Enhanced Input mappings used by physical controllers.
-- Two visible on-screen action controls are appended to the runtime touch interface: Jump sends the Space key and Interact sends E. Both route into the same Enhanced Input actions as keyboard and gamepad.
-- A deliberate upward flick on the camera-side touch area requests Jump; the visible Jump button remains the precise/accessibility alternative.
-- Touch controls are activated on local possession and deactivated on unpossession/end play. The runtime interface is cloned from the engine asset so project-wide engine content is not modified.
-- The portable tap/hold/swipe/drag recogniser still has automated tests but is not yet directly wired into Unreal; the current native upward-flick recogniser is a small adapter-level gesture.
+- The character activates a runtime clone of Unreal's engine `DefaultVirtualJoysticks` interface on Android/iOS only. Its two analog sticks feed the same Gamepad_LeftX/Y and Gamepad_RightX/Y Enhanced Input mappings used by physical controllers.
+- A custom UMG touch HUD supplies styled Jump, Use and Settings buttons. These call the same character-level semantic action entry points as keyboard/gamepad; they do not duplicate gameplay rules.
+- The HUD and control settings panel are wrapped in UMG SafeZone widgets. Virtual stick centers use display safe-area padding with conservative normalized fallbacks; sizes respond to viewport height and the player's scale setting.
+- Left-handed mode mirrors movement/camera stick placement and the action-button side. The settings panel exposes touch enablement, handedness, control size, camera sensitivity, movement dead zone and vertical inversion. Changes apply immediately and are saved when the panel closes.
+- A Settings action is available from the touch HUD, F1 and the gamepad menu/special-right key. Opening settings suspends the gameplay touch overlay and switches to UI-only input; closing restores gameplay input.
+- Touch controls are activated on local possession and deactivated on unpossession/end play. The runtime joystick interface is cloned from the engine asset so project-wide engine content is not modified.
+- The portable tap/hold/swipe/drag recogniser still has automated tests but is not yet directly wired into Unreal; the current native upward-flick recogniser is a separate small adapter-level gesture.
 
 **Phase D — Device awareness**
 - The native character now polls Unreal's `UInputDeviceSubsystem` for the most recently used hardware identifier and maps its primary device type to Touch, Keyboard/Mouse or Gamepad.
@@ -84,9 +86,9 @@ The existing `DefaultInput.ini` legacy mappings are a temporary compatibility ba
 
 **Phase E — Settings and glyphs**
 - The live Enhanced Input mapping applies axial dead zones to the four gamepad stick axes (0.16 movement, 0.12 look).
-- Touch movement radius, camera sensitivity, movement dead zone, tap distance and tap duration are exposed as clamped character tuning properties.
+- Touch camera sensitivity, movement dead zone, control size, handedness, inversion and touch enablement are exposed through persisted user settings; the legacy tap distance/duration fields remain clamped character tuning properties.
 - A portable `InputTuning` helper provides radial dead zones, independent look sensitivities and vertical inversion with bounded values; it has automated tests but is not yet the persisted player-settings implementation.
-- Persist remapping and tuning through the game's settings layer.
+- Persisted touch preferences and a runtime settings panel now cover handedness, touch enablement, size, sensitivity, dead zone and vertical inversion. Full keyboard/gamepad remapping profiles and device glyph selection remain outstanding.
 - Display reliable device glyphs; fall back to neutral generic prompts when identity or OS remapping is unknown.
 - Do not ship a glyph that contradicts an OS-level custom mapping.
 
@@ -138,10 +140,10 @@ Implemented in source, pending Unreal verification:
 
 Not yet implemented or verified:
 - Broader multi-device pairing policy and platform verification of app lifecycle events. Controller disconnect and app suspend/focus neutralisation are implemented in the custom GameInstance source but still need Unreal compile and platform tests.
-- Persisted player settings and runtime UI for remapping, dead zones, sensitivity and inversion.
+- Full keyboard/gamepad remapping profiles, vibration settings and controller glyph-selection UI.
 - Unreal Editor-authored Input Action/Mapping Context assets and player remapping profiles.
 - A complete 2D movement/look action contract.
-- Final custom futuristic touch art/layout, adaptive safe-area touch UI, handedness and UI-scale settings; direct integration of the portable gesture recogniser.
+- Final bespoke HUD art, icons, animations and interaction feedback; direct integration of the portable gesture recogniser.
 - Interaction previews, target prioritisation, state/permission checks, cancellation flow and actual interactable world actors.
 - Android Bluetooth/USB-host, Windows wired/wireless or future iOS controller tests.
 - Unreal compilation, packaged builds or physical touch/controller tests.
