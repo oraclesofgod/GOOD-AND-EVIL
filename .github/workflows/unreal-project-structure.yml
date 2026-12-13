@@ -63,7 +63,7 @@ jobs:
           expected_mode = "/Script/GoodAndEvil.GoodAndEvilGameMode"
           assert f"GlobalDefaultGameMode={expected_mode}" in engine_config, "Native game mode is not configured as the project default"
 
-          game_mode = (root / "Source/GoodAndEvil/GoodAndEvilGameMode.cpp").read_text()
+          character_header = (root / "Source/GoodAndEvil/GoodAndEvilCharacter.h").read_text()\n          character_cpp = (root / "Source/GoodAndEvil/GoodAndEvilCharacter.cpp").read_text()\n          assert "virtual void Tick(float DeltaSeconds) override;" in character_header, "Touch input polling tick is missing"\n          assert "BindTouch(IE_Pressed" in character_cpp and "BindTouch(IE_Released" in character_cpp, "Touch begin/end bindings are missing"\n          assert "GetInputTouchState" in character_cpp, "Touch state polling is missing"\n          game_mode = (root / "Source/GoodAndEvil/GoodAndEvilGameMode.cpp").read_text()
           assert "DefaultPawnClass = AGoodAndEvilCharacter::StaticClass();" in game_mode, "Game mode does not select the native player character"
 
           print("Project descriptor, required C++ scaffold, and default game-mode wiring are present.")
