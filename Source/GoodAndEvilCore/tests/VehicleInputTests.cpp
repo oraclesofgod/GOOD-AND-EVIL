@@ -86,7 +86,11 @@ int main() {
     VehicleSession session;
     CHECK(session.Phase() == VehicleSessionPhase::OnFoot);
     CHECK(!session.CanDrive());
-    CHECK(session.BeginEntry(VehicleKind::Road, VehicleSeatRole::Passenger) == VehicleTransitionResult::InvalidSeat);
+    CHECK(session.BeginEntry(VehicleKind::Road, VehicleSeatRole::Passenger) == VehicleTransitionResult::Accepted);
+    CHECK(session.CompleteEntry() == VehicleTransitionResult::Accepted);
+    CHECK(!session.CanDrive());
+    session.ForceExit();
+    CHECK(session.Phase() == VehicleSessionPhase::OnFoot);
     CHECK(session.BeginEntry(VehicleKind::Road, VehicleSeatRole::Driver) == VehicleTransitionResult::Accepted);
     CHECK(session.Phase() == VehicleSessionPhase::Entering);
     CHECK(!session.CanDrive());
@@ -121,6 +125,10 @@ int main() {
     CHECK(session.CanDrive());
     session.MutableInput().roll = -0.6f;
     CHECK(NEAR(session.EffectiveInput().roll, -0.6f));
+    session.ForceExit();
+    CHECK(session.Phase() == VehicleSessionPhase::OnFoot);
+    CHECK(session.Seat() == VehicleSeatRole::None);
+    CHECK(NEAR(session.Input().roll, 0.0f));
 
     profile.Reset();
     CHECK(profile.Bindings().empty());
