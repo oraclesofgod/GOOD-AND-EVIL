@@ -1,0 +1,60 @@
+name: Unreal project structure validation
+
+on:
+  push:
+    branches:
+      - production/unreal-clean-start
+    paths:
+      - "GoodAndEvil.uproject"
+      - "Source/**"
+      - "Config/**"
+      - ".github/workflows/unreal-project-structure.yml"
+  pull_request:
+    branches:
+      - production/unreal-clean-start
+    paths:
+      - "GoodAndEvil.uproject"
+      - "Source/**"
+      - "Config/**"
+      - ".github/workflows/unreal-project-structure.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-project-scaffold:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Validate project descriptor and required source files
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          root = Path(".")
+          descriptor = json.loads((root / "GoodAndEvil.uproject").read_text())
+          assert descriptor.get("EngineAssociation") == "5.9", "Unexpected Unreal Engine association"
+          modules = descriptor.get("Modules", [])
+          assert any(m.get("Name") == "GoodAndEvil" and m.get("Type") == "Runtime" for m in modules), "Runtime module missing"
+          required = [
+              "Source/GoodAndEvil.Target.cs",
+              "Source/GoodAndEvilEditor.Target.cs",
+              "Source/GoodAndEvil/GoodAndEvil.Build.cs",
+              "Source/GoodAndEvil/GoodAndEvil.h",
+              "Source/GoodAndEvil/GoodAndEvil.cpp",
+              "Config/DefaultGame.ini",
+          ]
+          missing = [path for path in required if not (root / path).is_file()]
+          assert not missing, f"Missing project scaffold files: {missing}"
+          print("Project descriptor is valid JSON; UE 5.9 association and required scaffold files are present.")
+          PY
+
+      - name: Report validation scope
+        run: |
+          echo "This workflow validates repository structure only."
+          echo "It does not invoke UnrealBuildTool, compile the project, package a game, or test a device."
