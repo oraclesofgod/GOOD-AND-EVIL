@@ -63,6 +63,8 @@ jobs:
               "Source/GoodAndEvil/GoodAndEvilUserSettings.cpp",
               "Source/GoodAndEvil/GoodAndEvilInputSettingsWidget.h",
               "Source/GoodAndEvil/GoodAndEvilInputSettingsWidget.cpp",
+              "Source/GoodAndEvil/GoodAndEvilTouchHUDWidget.h",
+              "Source/GoodAndEvil/GoodAndEvilTouchHUDWidget.cpp",
               "Config/DefaultGame.ini",
               "Config/DefaultEngine.ini",
               "Config/DefaultInput.ini",
@@ -100,6 +102,9 @@ jobs:
           assert "TouchStarted" in character_cpp and "TouchEnded" in character_cpp, "Touch gesture adapter is missing"
           for source_contract in ("UEnhancedInputComponent", "MapKey", "ApplyMovementIntent", "ApplyLookIntent", "HandleInteract", "Execute_Interact", "Execute_CanInteract", "UInputDeviceSubsystem", "GetMostRecentlyUsedHardwareDevice", "OnActiveInputFamilyChanged", "UInputModifierDeadZone", "TouchSwipeJumpDistance", "ActivateTouchInterface", "MakeTouchButton", "TouchGestureStartedAtSeconds", "GetViewportSize", "RebuildDisplayMetrics", "RefreshTouchControls", "HandleToggleSettings", "SettingsAction"):
               assert source_contract in character_cpp, f"Missing unified input/interaction implementation: {source_contract}"
+          touch_hud = (root / "Source/GoodAndEvil/GoodAndEvilTouchHUDWidget.cpp").read_text()
+          for hud_contract in ("USafeZone", "JUMP", "USE", "SET", "RequestJumpFromTouch", "RequestInteractFromTouch", "RequestSettingsFromTouch", "SetAnchors", "SetOffsets"):
+              assert hud_contract in touch_hud, f"Styled touch HUD is missing: {hud_contract}"
           assert "UFUNCTION(BlueprintNativeEvent" in (root / "Source/GoodAndEvil/GoodAndEvilWorldInteractable.h").read_text(), "Blueprint world-interaction interface is missing"
           interactable_base = (root / "Source/GoodAndEvil/GoodAndEvilInteractableActor.cpp").read_text()
           assert "CanInteract_Implementation" in interactable_base and "ReceiveInteraction" in interactable_base, "Reusable interactable actor base is incomplete"
