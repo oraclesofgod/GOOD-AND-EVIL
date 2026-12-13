@@ -16,7 +16,7 @@ Raw device events are translated into semantic actions. Gameplay validates and e
 1. **Platform/device layer** — Unreal receives keyboard, mouse, touch and controller input from the operating system.
 2. **Device activity layer** — identifies the input family currently being used, observes connection/focus changes and prevents noisy events from rapidly switching prompts.
 3. **Mapping layer** — Enhanced Input mapping contexts translate physical controls into named Input Actions.
-4. **Touch/gesture layer** — pointer ownership and the portable gesture recogniser translate touch movement into the same semantic actions; gestures do not execute gameplay directly.
+4. **Touch/gesture layer** — pointer ownership and the native Unreal gesture adapter classify tap, hold, swipe and drag events; touch requests feed the same semantic gameplay actions. Gestures do not bypass gameplay validation.
 5. **Intent/context layer** — checks current player state, target, range, line of sight, traversal feasibility and UI capture before accepting an action.
 6. **Gameplay action layer** — performs the accepted action through shared character/gameplay functions.
 7. **Feedback layer** — displays context prompts, controller glyphs, touch affordances and accessibility feedback.
@@ -75,7 +75,7 @@ The existing `DefaultInput.ini` legacy mappings are a temporary compatibility ba
 - Left-handed mode mirrors movement/camera stick placement and the action-button side. The settings panel exposes touch enablement, handedness, control size, camera sensitivity, movement dead zone and vertical inversion. Changes apply immediately and are saved when the panel closes.
 - A Settings action is available from the touch HUD, F1 and the gamepad menu/special-right key. Opening settings suspends the gameplay touch overlay and switches to UI-only input; closing restores gameplay input.
 - Touch controls are activated on local possession and deactivated on unpossession/end play. The runtime joystick interface is cloned from the engine asset so project-wide engine content is not modified.
-- The portable tap/hold/swipe/drag recogniser still has automated tests but is not yet directly wired into Unreal; the current native upward-flick recogniser is a separate small adapter-level gesture.
+- The native Unreal touch adapter classifies tap, hold-start/end, swipe and drag-start/update/end and exposes `OnTouchGestureRecognized`. Tap requests interaction; upward swipe preserves the jump shortcut; other gesture events are exposed for Blueprint gameplay/UI handling. The portable `GestureRecognizer` remains separately tested and is not directly wired into this adapter. The central gesture lane avoids the camera stick but needs real-device usability testing.
 
 **Phase D — Device awareness**
 - The native character now polls Unreal's `UInputDeviceSubsystem` for the most recently used hardware identifier and maps its primary device type to Touch, Keyboard/Mouse or Gamepad.
@@ -135,7 +135,7 @@ Implemented in source, pending Unreal verification:
 - Android/iOS native dual-stick adapter plus safe-zone UMG Jump/Use/Settings action HUD; buttons dispatch shared character semantic entry points.
 - A 300 cm visibility trace checks `UGoodAndEvilWorldInteractable` eligibility before dispatching interaction.
 - `AGoodAndEvilInteractableActor` provides a Blueprintable base with a configurable interaction range and a `ReceiveInteraction` event.
-- Portable gesture recogniser and semantic analogue-intent helpers with automated tests.
+- Native touch gesture adapter with tap/hold/swipe/drag events and shared tap-interaction/upward-swipe-jump requests; portable gesture recogniser and semantic analogue-intent helpers also have separate automated tests.
 - Portable `InputDeviceState` with activity hysteresis, disconnect/suspend handling and one-shot neutralisation requests.
 - Portable `InputTuning` with radial dead zones, separate look sensitivity and vertical inversion.
 - CI registration for the new device-state and tuning tests.
