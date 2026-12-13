@@ -48,6 +48,13 @@ jobs:
           set -o pipefail
           LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --path game --rendering-driver opengl3 --quit-after 120 2>&1 | tee godot-renderer-smoke.log
 
+      - name: Capture rendered game scene
+        shell: bash
+        run: |
+          set -o pipefail
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --path game --rendering-driver opengl3 --resolution 1280x720 --script res://tests/capture_rendered_scene.gd 2>&1 | tee godot-capture.log
+          test -s /tmp/good-and-evil-godot-capture.png
+
       - name: Run foundation regression tests
         shell: bash
         run: |
@@ -68,6 +75,8 @@ jobs:
           path: |
             godot-import.log
             godot-renderer-smoke.log
+            godot-capture.log
+            /tmp/good-and-evil-godot-capture.png
             godot-startup.log
             godot-foundation-test.log
           if-no-files-found: ignore
