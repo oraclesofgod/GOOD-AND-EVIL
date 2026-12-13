@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Subsystems/GameInstanceSubsystem.h"
+#include "GameFramework/SaveGame.h"
 #include "GoodAndEvilQuestSubsystem.generated.h"
 
 UENUM(BlueprintType)
@@ -110,6 +111,9 @@ public:
 
     UPROPERTY(BlueprintAssignable, Category="GOOD AND EVIL|Quests|Events")
     FGoodAndEvilObjectiveCompleted OnObjectiveCompleted;
+
+    UPROPERTY(BlueprintAssignable, Category="GOOD AND EVIL|Quests|Events")
+    FGoodAndEvilQuestStateChanged OnQuestUpdated;
 
     UPROPERTY(BlueprintAssignable, Category="GOOD AND EVIL|Quests|Events")
     FGoodAndEvilQuestStateChanged OnQuestCompleted;
