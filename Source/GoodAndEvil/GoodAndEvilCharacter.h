@@ -49,6 +49,8 @@ private:
     bool bRightTouchActive=false;
     FVector2D LeftTouchOrigin=FVector2D::ZeroVector;
     FVector2D RightTouchPrevious=FVector2D::ZeroVector;
+    FVector2D RightTouchStart=FVector2D::ZeroVector;
+    float RightTouchStartedAtSeconds=0.0f;
     ETouchIndex::Type LeftTouchFinger=ETouchIndex::Touch1;
     ETouchIndex::Type RightTouchFinger=ETouchIndex::Touch2;
     bool bPlayerInputContextAdded=false;
