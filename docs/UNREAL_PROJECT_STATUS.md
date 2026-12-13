@@ -8,7 +8,7 @@
 
 - GoodAndEvil.uproject with the 5.9 engine association.
 - Runtime and editor target definitions, C++ game module and Enhanced Input dependency.
-- Enhanced Input selected as the default player input and input component classes in Config/DefaultInput.ini.
+- Enhanced Input selected as the default player input and input component classes in Config/DefaultInput.ini.\n- Android controller input enabled in DefaultEngine.ini; physical Bluetooth/USB-host compatibility remains untested.
 - Native third-person character with transient runtime Input Actions and an on-foot Mapping Context.
 - Keyboard/mouse and gamepad movement, camera, jump and interaction bindings routed through shared character handlers.
 - Touch movement/camera routed through those shared handlers; short right-side tap requests contextual interaction.
