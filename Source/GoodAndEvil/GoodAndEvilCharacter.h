@@ -9,6 +9,7 @@ class UInputAction;
 class UInputMappingContext;
 class UTouchInterface;
 class UGoodAndEvilInputSettingsWidget;
+class UGoodAndEvilTouchHUDWidget;
 struct FInputActionValue;
 
 UENUM(BlueprintType)
@@ -34,6 +35,12 @@ public:
     void RefreshTouchControls();
     UFUNCTION(BlueprintCallable, Category="Input|Touch")
     void SetTouchControlsSuspended(bool bSuspended);
+    UFUNCTION(BlueprintCallable, Category="Input|Touch")
+    void RequestJumpFromTouch();
+    UFUNCTION(BlueprintCallable, Category="Input|Touch")
+    void RequestInteractFromTouch();
+    UFUNCTION(BlueprintCallable, Category="Input|Touch")
+    void RequestSettingsFromTouch();
 
     UPROPERTY(BlueprintReadOnly, Category="Input")
     EGoodAndEvilInputFamily ActiveInputFamily = EGoodAndEvilInputFamily::Unknown;
@@ -78,6 +85,7 @@ private:
     UPROPERTY(Transient) TObjectPtr<UInputAction> InteractAction;
     UPROPERTY(Transient) TObjectPtr<UTouchInterface> RuntimeTouchInterface;
     UPROPERTY(Transient) TObjectPtr<UGoodAndEvilInputSettingsWidget> InputSettingsWidget;
+    UPROPERTY(Transient) TObjectPtr<UGoodAndEvilTouchHUDWidget> TouchHUDWidget;
     UPROPERTY(Transient) TObjectPtr<UInputAction> SettingsAction;
 
     UPROPERTY(EditDefaultsOnly, Category="Input|Touch")
