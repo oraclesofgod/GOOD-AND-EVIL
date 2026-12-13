@@ -364,9 +364,10 @@ void AGoodAndEvilCharacter::TouchStarted(ETouchIndex::Type Finger, FVector Locat
     }
 
     const FVector2D Position(Location.X, Location.Y);
-    const FVector2D ViewportSize = GEngine && GEngine->GameViewport
-        ? GEngine->GameViewport->Viewport->GetSizeXY()
-        : FVector2D::ZeroVector;
+    FVector2D ViewportSize = FVector2D::ZeroVector;
+    if (GEngine && GEngine->GameViewport) {
+        GEngine->GameViewport->GetViewportSize(ViewportSize);
+    }
 
     if (ViewportSize.X <= 0.0f || Position.X < ViewportSize.X * 0.5f) {
         return;
