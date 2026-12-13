@@ -1,6 +1,6 @@
 # GOOD AND EVIL — Vehicle Input and Control Standard
 
-**Status:** Approved input design contract; portable semantic vehicle-input model, mapping-validation core and seat/possession lifecycle contract are committed. Unreal vehicle pawns, Enhanced Input contexts and runtime behaviour are not yet implemented.
+**Status:** Approved input design contract; portable semantic vehicle-input model, mapping-validation core, seat/possession lifecycle contract and first road-car control adapter are committed. Unreal vehicle pawns, Enhanced Input contexts and runtime behaviour are not yet implemented.
 **Engine target:** Unreal Engine 5.9.
 **Platforms:** Android and Windows first; iOS when its platform build route is ready.
 
@@ -130,6 +130,6 @@ Record engine version, build ID, device/OS, controller model, connection type, e
 
 ## 9. Current implementation boundary
 
-The repository currently has an on-foot Enhanced Input source bridge, a touch HUD/settings panel, portable device-state and input-tuning tests, controller lifecycle source, a bounded portable vehicle-input model, a controller-binding validation model with bounded versioned binary serialisation, and a portable vehicle seat/possession state machine with passenger access, driver/pilot gating, focus-loss neutralisation and forced-exit handling. Vehicle input, profile persistence-format and vehicle-session lifecycle tests are registered in the portable CMake test suite. The portable core CI run 49141774269 passed on Ubuntu and Windows.
+The repository currently has an on-foot Enhanced Input source bridge, a touch HUD/settings panel, portable device-state and input-tuning tests, controller lifecycle source, a bounded portable vehicle-input model, a controller-binding validation model with bounded versioned binary serialisation, a portable vehicle seat/possession state machine with passenger access, driver/pilot gating, focus-loss neutralisation and forced-exit handling, and a first road-car control adapter with speed-sensitive steering and standstill-gated reverse. Vehicle input, profile persistence-format and vehicle-session lifecycle tests are registered in the portable CMake test suite. The portable core CI run 49141774269 passed on Ubuntu and Windows.
 
-Not yet implemented: Unreal vehicle pawns/physics, actual Unreal seat and possession transitions, vehicle-specific Enhanced Input contexts, vehicle touch layouts, live Unreal player-mappable integration, key-capture UI, platform profile file storage/encryption, vibration settings/effect assets, Unreal Editor compilation, packaged builds or physical controller/haptic tests. Do not claim vehicle or full controller support is shipped until these gates pass.
+Not yet implemented: Unreal vehicle pawns/physics, actual Unreal seat and possession transitions, vehicle-specific Enhanced Input contexts, vehicle touch layouts, live Unreal player-mappable integration, key-capture UI, platform profile file storage/encryption, vibration settings/effect assets, Unreal Editor compilation, packaged builds or physical controller/haptic tests. The road-car adapter is a portable control-value calculation only; it does not yet drive a Chaos vehicle or define a complete handling/physics model. Do not claim vehicle or full controller support is shipped until these gates pass.
