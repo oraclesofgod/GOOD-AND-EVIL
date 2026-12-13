@@ -45,6 +45,7 @@ private:
     void RemovePlayerInputContext();
     void ActivatePlayerTouchInterface();
     void DeactivatePlayerTouchInterface();
+    void ApplyTouchInterfaceLayout();
     void UpdateActiveInputFamily();
     void HandleMoveForward(const FInputActionValue& Value);
     void HandleMoveRight(const FInputActionValue& Value);
