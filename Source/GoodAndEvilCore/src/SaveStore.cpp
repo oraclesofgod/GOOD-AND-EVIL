@@ -4,12 +4,12 @@
 #include <fstream>
 #include <limits>
 #include <system_error>
+#include <utility>
 
 namespace goodandevil {
 namespace {
 
 constexpr std::array<std::uint8_t, 8> Magic{{'G','A','E','S','A','V','E','1'}};
-constexpr std::uint32_t HeaderBytes = 8u + 4u + 4u + 8u + 8u + 8u + 4u;
 
 void Put32(std::ostream& out, std::uint32_t value) {
     for (unsigned i = 0; i < 4; ++i) out.put(static_cast<char>((value >> (i * 8u)) & 0xffu));
