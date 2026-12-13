@@ -128,7 +128,13 @@ A settings toggle alone does not constitute working vibration. Acceptance requir
 
 Record engine version, build ID, device/OS, controller model, connection type, effective bindings and test result. Source checks and portable unit tests are not substitutes for Editor compilation or physical-device tests.
 
-## 9. Current implementation boundary
+## 9. Unreal vehicle engine foundation
+
+The project descriptor now enables Epic's `ChaosVehiclesPlugin`, and the game module declares the `ChaosVehicles` dependency. This selects the standard Chaos wheeled-vehicle route for the first car rather than inventing a custom vehicle physics solver. Epic's UE 5.9 setup guidance identifies the required vehicle assets: a vehicle skeletal mesh, physics asset, animation blueprint, vehicle pawn, wheel classes and engine torque curve. The movement component and wheel setup must be configured against the actual imported vehicle skeleton and wheel-bone names.
+
+This repository change is project configuration only. It has not yet been opened in Unreal Editor or compiled with UnrealBuildTool. The plugin's availability and exact UE 5.9 module/API compatibility must be confirmed by the real editor/toolchain before any runtime vehicle class is added. No vehicle mesh, wheel assets, physics asset, animation blueprint, torque curve or drivable map is present yet. See Epic's [Chaos Vehicles setup guide](https://dev.epicgames.com/documentation/unreal-engine/how-to-set-up-vehicles-in-unreal-engine?lang=en-US).
+
+## 10. Current implementation boundary
 
 The repository currently has an on-foot Enhanced Input source bridge, a touch HUD/settings panel, portable device-state and input-tuning tests, controller lifecycle source, a bounded portable vehicle-input model, a controller-binding validation model with bounded versioned binary serialisation, a portable vehicle seat/possession state machine with passenger access, driver/pilot gating, focus-loss neutralisation and forced-exit handling, and a first road-car control adapter with speed-sensitive steering and standstill-gated reverse. The vehicle session now exposes `EffectiveRoadControl`, which applies those controls only when the player is fully occupying a road vehicle's driver seat; passengers, transition phases and non-road vehicle sessions receive neutral road-car output. Vehicle input, profile persistence-format, vehicle-session lifecycle and road-car seat-authority integration tests are registered in the portable CMake test suite. The road-car adapter's initial portable core CI run 49143445746 passed on Ubuntu and Windows. The subsequent seat-authority integration is undergoing its own CI run.
 
