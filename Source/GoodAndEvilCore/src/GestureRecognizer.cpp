@@ -83,6 +83,12 @@ GestureEvent GestureRecognizer::End(std::uint64_t pointer_id, GesturePoint posit
     state.current = position;
 
     if (state.dragging) {
+        const std::uint64_t elapsed = timestamp_ms >= state.started_at_ms
+            ? timestamp_ms - state.started_at_ms : 0;
+        if (Distance(state.start, position) >= config_.swipe_min_distance &&
+            elapsed <= config_.swipe_max_duration_ms) {
+            return MakeEvent(GestureType::Swipe, pointer_id, state, timestamp_ms);
+        }
         return MakeEvent(GestureType::DragEnded, pointer_id, state, timestamp_ms);
     }
     if (state.holding) {
