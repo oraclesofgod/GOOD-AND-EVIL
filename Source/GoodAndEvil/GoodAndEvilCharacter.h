@@ -32,6 +32,8 @@ public:
     virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
     UFUNCTION(BlueprintCallable, Category="Input|Touch")
     void RefreshTouchControls();
+    UFUNCTION(BlueprintCallable, Category="Input|Touch")
+    void SetTouchControlsSuspended(bool bSuspended);
 
     UPROPERTY(BlueprintReadOnly, Category="Input")
     EGoodAndEvilInputFamily ActiveInputFamily = EGoodAndEvilInputFamily::Unknown;
@@ -87,6 +89,7 @@ private:
 
     float DeviceFamilyPollAccumulator = 0.0f;
     bool bTouchGestureActive = false;
+    bool bTouchControlsSuspended = false;
     ETouchIndex::Type TouchGestureFinger = ETouchIndex::Touch1;
     FVector2D TouchGestureStart = FVector2D::ZeroVector;
     float TouchGestureStartedAtSeconds = 0.0f;
