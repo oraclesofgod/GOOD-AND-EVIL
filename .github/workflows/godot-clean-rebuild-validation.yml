@@ -53,5 +53,8 @@ jobs:
       - name: Run appearance and assembly regression tests
         run: godot --headless --path new-game --script res://tests/test_character_appearance.gd
 
+      - name: Run platform and content-manifest contract tests
+        run: godot --headless --path new-game --script res://tests/test_platform_and_manifest.gd
+
       - name: Verify configured main-scene startup
         run: godot --headless --path new-game --quit-after 120
