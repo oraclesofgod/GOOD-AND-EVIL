@@ -17,9 +17,13 @@ func _on_target_activated(target_id: String) -> void:
 	if target_id != "district_marker" or objective_complete:
 		return
 	objective_complete = true
-	SaveService.save_progress(OBJECTIVE_ID, true, Vector3(0, 0, 5))
+	var player := get_parent().get_node_or_null("Player")
+	var checkpoint: Vector3 = player.global_position if player else Vector3(0, 0, 5)
+	SaveService.save_progress(OBJECTIVE_ID, true, checkpoint)
 	_publish_objective()
 
+func get_objective_text() -> String:
+	return "Objective complete: inspect the district marker." if objective_complete else "Objective: find and inspect the district marker."
+
 func _publish_objective() -> void:
-	var text := "Objective complete: inspect the district marker." if objective_complete else "Objective: find and inspect the district marker."
-	objective_changed.emit(text, objective_complete)
+	objective_changed.emit(get_objective_text(), objective_complete)
