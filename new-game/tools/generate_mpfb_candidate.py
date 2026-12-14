@@ -29,18 +29,29 @@ def main() -> None:
     if "--" not in sys.argv:
         fail("Expected arguments after --: MPFB source root and output directory")
     separator = sys.argv.index("--")
-    source_root = Path(sys.argv[separator + 1]).resolve()
+    mpfb_root = Path(sys.argv[separator + 1]).resolve()
     output_root = Path(sys.argv[separator + 2]).resolve()
     output_root.mkdir(parents=True, exist_ok=True)
-    sys.path.insert(0, str(source_root))
 
     import bpy
-    import mpfb
 
-    if tuple(mpfb.VERSION) != (2, 0, 18):
-        fail(f"Unexpected MPFB version: {mpfb.VERSION}")
-
-    mpfb.register()
+    # MPFB is installed and enabled as a Blender 4.2 extension by the CI workflow.
+    # Resolve its extension-qualified package name rather than assuming a fixed prefix.
+    root_module = None
+    for module_name in list(sys.modules):
+        if module_name.endswith(".mpfb") or module_name == "mpfb":
+            root_module = importlib.import_module(module_name)
+            break
+    if root_module is None:
+        bpy.ops.preferences.addon_enable(module="bl_ext.user_default.mpfb")
+        for module_name in list(sys.modules):
+            if module_name.endswith(".mpfb") or module_name == "mpfb":
+                root_module = importlib.import_module(module_name)
+                break
+    if root_module is None:
+        fail("MPFB extension did not load into Blender")
+    if tuple(root_module.VERSION) != (2, 0, 18):
+        fail(f"Unexpected MPFB version: {root_module.VERSION}")
 
     HumanService = dynamic_import("mpfb.services.humanservice", "HumanService")
     AssetService = dynamic_import("mpfb.services.assetservice", "AssetService")
@@ -59,6 +70,10 @@ def main() -> None:
         "hair": ("hair", "afro01.mhclo", "Hair"),
         "clothing": ("clothes", "male_casualsuit04.mhclo", "Clothes"),
     }
+    data_root = mpfb_root / "data"
+    if not data_root.is_dir():
+        fail(f"Installed MPFB data root is missing: {data_root}")
+
     resolved = {}
     for key, value in chosen.items():
         path = AssetService.find_asset_absolute_path(value[1], asset_subdir=value[0])
@@ -165,8 +180,8 @@ def main() -> None:
         "selected_assets": {
             key: {
                 "asset_path": value,
-                "asset_pack_relative_path": str(Path(value).relative_to(source_root / "mpfb" / "data"))
-                if str(value).startswith(str(source_root / "mpfb" / "data")) else Path(value).name,
+                "asset_pack_relative_path": str(Path(value).relative_to(data_root))
+                if str(value).startswith(str(data_root)) else Path(value).name,
             }
             for key, value in resolved.items()
         },
