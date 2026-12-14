@@ -92,20 +92,21 @@ jobs:
                   raise SystemExit(f"Expected asset folder missing after extraction: {required}")
           PY
 
-      - name: Generate and structurally validate GLB candidate
+      - name: Generate distinct male and female candidates
         run: |
-          mkdir -p .build/candidate
-          .build/blender/blender-4.2.23-linux-x64/blender \
-            --background \
-            --python new-game/tools/generate_mpfb_candidate.py \
-            -- "$MPFB_DIR" .build/candidate
-          test -s .build/candidate/good_and_evil_mpfb_evaluation.glb
-          test -s .build/candidate/provenance.json
+          mkdir -p .build/candidate/male .build/candidate/female
+          BLENDER="$PWD/.build/blender/blender-4.2.23-linux-x64/blender"
+          for FOUNDATION in male female; do
+            "$BLENDER" --background \
+              --python new-game/tools/generate_mpfb_candidate.py \
+              -- "$MPFB_DIR" ".build/candidate/$FOUNDATION" "$FOUNDATION"
+            test -s ".build/candidate/$FOUNDATION/good_and_evil_$FOUNDATION_evaluation.glb"
+            test -s ".build/candidate/$FOUNDATION/provenance.json"
+          done
 
-      - name: Download Godot 4.4.1 and import-test candidate
+      - name: Import-test and render both foundations in Godot 4.4.1
         run: |
-          mkdir -p new-game/assets/evaluation .build/godot
-          cp .build/candidate/good_and_evil_mpfb_evaluation.glb new-game/assets/evaluation/
+          mkdir -p new-game/assets/evaluation .build/godot .build/candidate/renders
           curl --fail --location --retry 5 --retry-all-errors \
             https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip \
             --output .build/source/godot-4.4.1.zip
@@ -113,25 +114,32 @@ jobs:
           GODOT="$(find .build/godot -maxdepth 2 -type f -name 'Godot_v4.4.1-stable_linux.x86_64' -print -quit)"
           test -n "$GODOT"
           chmod +x "$GODOT"
-          "$GODOT" --headless --editor --path new-game --import
-          "$GODOT" --headless --path new-game --script res://tools/validate_imported_character.gd
           sudo apt-get update
           sudo apt-get install -y xvfb libgl1-mesa-dri
-          mkdir -p .build
-          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a "$GODOT" \
-            --path new-game \
-            --rendering-method gl_compatibility \
-            --resolution 1280x720 \
-            --script res://tools/render_character_diagnostic.gd
-          test -s .build/good-and-evil-godot-character-diagnostic.png
+          for FOUNDATION in male female; do
+            cp ".build/candidate/$FOUNDATION/good_and_evil_$FOUNDATION_evaluation.glb" \
+              new-game/assets/evaluation/good_and_evil_mpfb_evaluation.glb
+            "$GODOT" --headless --editor --path new-game --import
+            "$GODOT" --headless --path new-game --script res://tools/validate_imported_character.gd
+            LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a "$GODOT" \
+              --path new-game \
+              --rendering-method gl_compatibility \
+              --resolution 1280x720 \
+              --script res://tools/render_character_diagnostic.gd
+            test -s .build/good-and-evil-godot-character-diagnostic.png
+            cp .build/good-and-evil-godot-character-diagnostic.png \
+              ".build/candidate/renders/good-and-evil-$FOUNDATION-godot-diagnostic.png"
+          done
 
-      - name: Upload non-publishing evaluation candidate
+      - name: Upload non-publishing dual-character evaluation
         uses: actions/upload-artifact@v4
         with:
-          name: good-and-evil-mpfb-character-candidate
+          name: good-and-evil-mpfb-dual-character-candidates
           path: |
-            .build/candidate/good_and_evil_mpfb_evaluation.glb
-            .build/candidate/provenance.json
-            .build/good-and-evil-godot-character-diagnostic.png
+            .build/candidate/male/*.glb
+            .build/candidate/male/provenance.json
+            .build/candidate/female/*.glb
+            .build/candidate/female/provenance.json
+            .build/candidate/renders/*.png
           if-no-files-found: error
           retention-days: 14
