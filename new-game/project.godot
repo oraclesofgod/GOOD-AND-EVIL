@@ -3,10 +3,13 @@ config_version=5
 [application]
 config/name="GOOD & EVIL"
 config/description="A Christian narrative open-world experience."
-run/main_scene="res://scenes/character_creation/character_creator.tscn"
+run/main_scene="res://scenes/world/vertical_slice_world.tscn"
 config/features=PackedStringArray("4.4")
 
 [rendering]
 renderer/rendering_method="forward_plus"
 renderer/rendering_method.mobile="mobile"
 textures/default_filters/use_nearest_mipmap_filter=false
+
+[autoload]
+Session="*res://scripts/core/game_session.gd"
