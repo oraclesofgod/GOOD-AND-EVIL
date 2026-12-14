@@ -68,6 +68,10 @@ Uses a bounded forward sensor and a common interactable contract. The sensor dis
 ### World
 Owns district composition, ground collision, navigation regions, spawn points, streaming boundaries and interactable registration. A district must be coherent and navigable before its footprint expands.
 
+### District street network
+
+The district is designed as a connected neighbourhood street network, not a single straight road or a uniform grid. Its layout contract includes a primary street with a gentle curve, a four-way junction, a T-junction, narrower connecting side streets and at least one secondary bend. A compact roundabout may be used only where the road graph benefits from it. Road widths, curb returns, sidewalks, pedestrian crossings, building plots and future vehicle turning clearances must be designed together. Junctions and curves require continuous rendered surfaces and matching collision with no gaps or raised seams. Street centre-lines and junction topology are established before building placement. This is a design requirement; it does not claim these road features are already implemented.
+
 ### Narrative and mission state
 Owns objective state, dialogue progression, completion conditions and rewards. It receives interaction events and emits objective changes. It does not manipulate player transforms directly.
 
