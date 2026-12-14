@@ -44,6 +44,17 @@ jobs:
           BLENDER="$PWD/.build/blender/blender-4.2.23-linux-x64/blender"
           "$BLENDER" --version | head -n 3
 
+      - name: Package and enable MPFB 2.0.18 extension
+        run: |
+          mkdir -p .build/extension
+          (cd .build/mpfb/src/mpfb && zip -qr "$GITHUB_WORKSPACE/.build/extension/mpfb-2.0.18.zip" .)
+          .build/blender/blender-4.2.23-linux-x64/blender --command extension validate .build/extension/mpfb-2.0.18.zip
+          .build/blender/blender-4.2.23-linux-x64/blender --command extension install-file -r user_default -e "$PWD/.build/extension/mpfb-2.0.18.zip"
+          MPFB_DIR="$(find "$HOME/.config/blender/4.2/extensions/user_default" -maxdepth 2 -name blender_manifest.toml -print -quit | xargs dirname)"
+          test -n "$MPFB_DIR"
+          test -f "$MPFB_DIR/blender_manifest.toml"
+          echo "MPFB_DIR=$MPFB_DIR" >> "$GITHUB_ENV"
+
       - name: Download and verify official CC0 system assets
         run: |
           curl --fail --location --retry 5 --retry-all-errors \
@@ -51,12 +62,13 @@ jobs:
             https://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip \
             --output .build/source/makehuman_system_assets_cc0.zip
           echo "b542127a8e25547c7c29c19f2d1d2adb9a664c80396ecd694095dbc8028a0107  .build/source/makehuman_system_assets_cc0.zip" | sha256sum --check
-          mkdir -p .build/mpfb/src/mpfb/data
           python3 - <<'PY'
+          import os
           from pathlib import Path
           from zipfile import ZipFile
           archive = Path(".build/source/makehuman_system_assets_cc0.zip")
-          destination = Path(".build/mpfb/src/mpfb/data")
+          destination = Path(os.environ["MPFB_DIR"]) / "data"
+          destination.mkdir(parents=True, exist_ok=True)
           with ZipFile(archive) as zf:
               bad = zf.testzip()
               if bad:
@@ -82,9 +94,9 @@ jobs:
         run: |
           mkdir -p .build/candidate
           .build/blender/blender-4.2.23-linux-x64/blender \
-            --background --factory-startup \
+            --background \
             --python new-game/tools/generate_mpfb_candidate.py \
-            -- .build/mpfb/src .build/candidate
+            -- "$MPFB_DIR" .build/candidate
           test -s .build/candidate/good_and_evil_mpfb_evaluation.glb
           test -s .build/candidate/provenance.json
 
