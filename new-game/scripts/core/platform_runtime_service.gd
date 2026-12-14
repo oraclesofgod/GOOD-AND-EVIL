@@ -13,7 +13,7 @@ const ContentPackInstaller = preload("res://scripts/updates/content_pack_install
 
 func _ready() -> void:
 	var errors := ensure_runtime_directories()
-	errors.append_array(ContentPackInstaller.recover_all_pending_activations(CONTENT_ROOT))
+	errors.append_array(ContentPackInstaller.recover_all_pending_activations(CONTENT_ROOT, CONTENT_STAGING, CONTENT_BACKUPS))
 	for error_message in errors:
 		push_error(error_message)
 
