@@ -1,31 +1,41 @@
 # Rendering Strategy and Visual Quality Plan
 
-Status: renderer not yet approved for production.
+Status: platform-specific renderer profiles configured; device approval pending.
+
+## Renderer direction
+
+This project is not choosing Compatibility simply because it is lightweight.
+
+- **Desktop: Forward+** — high-quality desktop rendering profile.
+- **Android: Mobile** — Godot's renderer designed for mobile GPUs, with a richer feature set than Compatibility while keeping mobile constraints in view.
+- **Compatibility:** not the default target. It may be considered only as a separately validated fallback if a target device cannot run Mobile reliably.
+
+Godot allows a desktop rendering method and a mobile-specific rendering method to be configured separately in the same project. The clean project is configured accordingly. This is preferable to forcing Forward+ on every phone: Forward+ is the desktop high-end renderer, while Mobile is the renderer intended for modern mobile hardware.
+
+A renderer setting is not a performance guarantee. Some Android devices may lack suitable Vulkan support or have unstable drivers; others may run Mobile but require quality-tier adjustments. We will define the supported-device floor from actual tests rather than pretending all phones are equivalent.
 
 ## Correct engine comparison
 
-Godot is not limited to weak visuals. Its 3D quality depends on the renderer, assets, materials, lighting, animation, scene design, shaders and the target hardware. The difference from Unreal is not simply a switch labelled "extra effects": the engines have different rendering pipelines, feature coverage, tooling and performance characteristics.
+Godot is not limited to weak visuals. Its 3D quality depends on the renderer, assets, materials, lighting, animation, scene design, shaders and target hardware. The difference from Unreal is not simply a switch labelled "extra effects": the engines have different rendering pipelines, feature coverage, tooling and performance characteristics.
 
-Godot supports physically based materials, normal maps, custom shaders, fog, glow, tonemapping and custom full-screen post-processing. More advanced built-in features vary by renderer. For example, Godot's Compatibility renderer does not provide volumetric fog, screen-space reflections, SDFGI or VoxelGI; Forward+ supports more of these advanced features, while Mobile offers a middle path with a mobile-oriented feature set. Custom effects can approximate selected missing features, but they do not automatically reproduce the same quality, stability or cost as a native pipeline feature.
+Godot supports physically based materials, normal maps, custom shaders, fog, glow, tonemapping and custom full-screen post-processing. More advanced built-in features vary by renderer. Forward+ supports the broadest advanced feature set; Mobile offers a mobile-oriented subset; Compatibility prioritises broad hardware reach over advanced 3D effects. Custom effects can approximate selected missing effects, but do not automatically reproduce the same quality, stability or cost as a native pipeline feature.
 
-## Renderer candidates
+## Benchmark gate
 
-- **Compatibility:** broadest older-device reach and OpenGL support. Useful fallback candidate; not automatically the best choice for a visually ambitious 3D target.
-- **Mobile:** first serious candidate for newer Android hardware and desktop. Supports many advanced effects while targeting mobile GPUs.
-- **Forward+:** desktop high-quality profile for supported hardware. Not the Android baseline.
+Create one controlled benchmark scene using only new-generation assets. Keep geometry, camera, textures, lighting intent and quality settings comparable. Test:
+- Android Mobile renderer on the actual target phone(s);
+- Forward+ on the target Windows PC/GPU class;
+- Compatibility only if a specific device-compatibility case justifies testing it.
 
-## Decision method
-
-Create one controlled benchmark scene using only new-generation assets. Keep geometry, camera, textures, lighting intent and quality settings comparable. Build and capture it with Compatibility and Mobile on Android, and Forward+ on supported desktop. Record:
-
+Record:
 - average and 1% low frame rate / frame time;
 - GPU and CPU frame time where measurable;
 - memory use and loading time;
 - battery/thermal behavior during a sustained session;
 - shadow quality, material response, reflections, ambient occlusion, fog and transparency;
-- visual stability and artifacting.
+- visual stability, driver issues and artifacting.
 
-Select a primary renderer only after reviewing actual captures and measurements. Do not select Compatibility merely because it is the lightest, and do not select Mobile merely because it has more effects.
+The visual review must compare real captures from the same scene. No renderer is approved merely from a feature checklist.
 
 ## Where visual realism comes from
 
