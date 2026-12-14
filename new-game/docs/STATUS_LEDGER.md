@@ -11,7 +11,8 @@ Last updated: 2026-12-14
 - Legacy dependency prohibition documented.
 - CI workflow scoped exclusively to `new-game/**`.
 - Architecture defined for game runtime, character creation, Android shell, content delivery, update service and build/release pipeline.
-- Character creation specification established: modular body/face/hair/clothing options, saved appearance profile, creator preview and compatibility/deformation gates.
+- Character creation specification now requires two distinct authored foundations (male and female), each with its own compatible asset family, body proportions, face options, rig/deformation review and clothing matrix. Shared rigs are permitted only after validation.
+- Fitness/gym progression design contract added: gameplay attributes are stored separately from player-controlled appearance; foundation-specific physique morphs are bounded, gradual, reversible and clothing-tested. This is design documentation only; no gym or fitness gameplay is implemented.
 - First interactive character-creator scene added as the development entry point: body-frame selection, stature slider, face presets, skin/hair swatches, hairstyle/outfit selection, randomise, and local appearance save/load.
 - A live 2D proportion/colour study is wired to body frame, stature, face preset, skin, hair, and adjustable facial feature controls. It is explicitly diagnostic artwork, not the final 3D hero asset.
 - Creator supports local appearance profile save/load; slider and selector state is restored from the saved profile.
@@ -27,9 +28,10 @@ Last updated: 2026-12-14
 - Latest Godot validation after the MPFB preflight setup: [49317064179](https://github.com/oraclesofgod/GOOD-AND-EVIL/actions/runs/49317064179), passed the clean Godot project validation.
 - MPFB preflight: [49317100258](https://github.com/oraclesofgod/GOOD-AND-EVIL/actions/runs/49317100258), commit `d0fd75877f969dc652193bacdd85cc3a3db1b871`, completed successfully. It downloaded and integrity-checked the official 280,737,770-byte CC0 system archive; verified MPFB v2.0.18 manifest/API and the game-engine rig; discovered 20 clothes, 10 hair, 2 eye, 12 eyebrow, 4 eyelash and 23 skin assets.
 - The MPFB preflight found no licence/readme entries inside the archive. This is not a licence failure, but provenance must be recorded against the official CC0 asset-pack and project licence statements before any asset is approved.
-- A separate non-publishing character-candidate workflow now installs Blender 4.2.23 and MPFB 2.0.18 as an actual Blender extension, extracts the checksum-pinned CC0 pack into MPFB's installed data root, and runs a scripted adult-human generation/export attempt. Current run: [49323776484](https://github.com/oraclesofgod/GOOD-AND-EVIL/actions/runs/49323776484), commit `2c49fae`; it is still in progress at the Blender download step.
+- The non-publishing MPFB candidate workflow generated a male-only evaluation GLB and passed Godot 4.4.1 structural import validation in [49327305107](https://github.com/oraclesofgod/GOOD-AND-EVIL/actions/runs/49327305107), commit `18b3547b731733749e961e59b7c1eb5fc408426b`. The candidate reports 6 mesh instances, 6 materials, 1 skeleton, 53 bones and 2 morph channels. This proves one male candidate imported; it does not prove visual quality, locomotion, Android compatibility or female support. Candidate remains NOT_APPROVED.
+- The first evaluation's single skeleton belongs only to the male test GLB. The architecture now explicitly requires a separately authored female foundation and separate evaluation. MPFB's available female-compatible material/clothing assets must be inspected before generating that candidate; no automatic reuse of the male outfit is allowed.
 - First integration attempt [49323548411](https://github.com/oraclesofgod/GOOD-AND-EVIL/actions/runs/49323548411) downloaded Blender and the asset pack successfully but failed because MPFB was imported as a plain Python package rather than installed as a Blender extension. The workflow and generator were corrected to install/enable the extension before generation. No model was produced by that failed attempt.
-- No generated GLB has yet passed validation. The candidate workflow is not a publishing or promotion workflow.
+- The candidate workflow is not a publishing or promotion workflow. The male GLB passed structural import validation but has not passed final visual/deformation review; the female candidate has not yet been generated.
 - Verified steps: pinned Godot 4.4.1 installation, import of `new-game/` only, headless boot of `new-game/` only, and character appearance/catalog/assembler tests.
 - This verifies project import/startup and the appearance-data schema. It does not verify a playable character, visual quality, Android renderer compatibility or a release build.
 
@@ -43,7 +45,8 @@ These are historical references only. No previous hero, district, scene, materia
 
 ## Not yet built or verified
 
-- Original custom hero mesh, rig, materials, modular body/face/hair/clothing assets and animation set.
+- Production-quality male and female hero meshes, their rig(s), materials, modular body/face/hair/clothing assets and animation set.
+- Actual gym location/interactions, workout progression, fitness attribute persistence and foundation-specific physique morph integration.
 - MPFB 2.0.18 is pinned for controlled CC0 asset-pipeline evaluation. The official asset archive and required API entry points passed preflight. The pinned `AssetService` does not provide the previously assumed `install_asset_pack_zip` method, so the generation workflow must extract the pack into the configured data root and verify asset discovery. No MPFB export has yet been generated, imported or approved. See [3D Character Source and Build Pipeline](CHARACTER_SOURCE_AND_BUILD_PIPELINE.md).
 - Production 3D character preview, original hero mesh/rig, modular asset assembly and gameplay character integration.
 - Android Mobile renderer benchmark on representative real devices; desktop Forward+ visual/performance benchmark.
@@ -58,9 +61,11 @@ These are historical references only. No previous hero, district, scene, materia
 
 ## Immediate sequence
 
-1. Complete the active Blender/MPFB candidate build and fix any integration errors from its logs.
-2. Reconcile the actual exported mesh/face-morph hierarchy with the current modular asset catalog and assembler.
-3. Validate Godot GLB import, materials, skeleton, facial morphs and locomotion deformation; capture a tagged actual render.
-4. Only then promote the character asset and build the live creator preview around it.
-5. Benchmark Mobile on Android and Forward+ on desktop with the same art target.
-6. Build one compact, visually coherent environment vertical slice.
+1. Inspect the male candidate's tagged Godot render, correct framing/material issues and complete deformation review.
+2. Inspect MPFB's female-compatible CC0 assets and generate a separate female evaluation candidate with its own provenance.
+3. Compare both foundations' rigs, morphs, clothing compatibility and animation deformation; do not assume one skeleton fits both.
+4. Reconcile the validated asset hierarchy with the character catalog/assembler and appearance profile.
+5. Implement the 3D creator preview only after both foundations pass the asset gates.
+6. Implement the gym loop, separate fitness attributes and optional gradual physique morph progression.
+7. Benchmark Mobile on Android and Forward+ on desktop with the same art target.
+8. Build one compact, visually coherent environment vertical slice.
