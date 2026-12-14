@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Generate one non-publishing MPFB 2.0.18 evaluation character in Blender.
+"""Generate one non-publishing male or female MPFB 2.0.18 evaluation candidate.
 
-This creates a rigged adult human candidate, not a production-approved hero.
+Each foundation is generated with its own body macro, skin and fitted outfit.
+Candidates are technical evaluations, not production-approved heroes.
 All selected assets are resolved from the pinned official CC0 system pack.
 """
 from __future__ import annotations
