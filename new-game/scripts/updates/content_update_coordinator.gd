@@ -30,11 +30,13 @@ var _active_pack: Dictionary = {}
 var _download_destination := ""
 var _auto_install_after_download := false
 var _verified_downloads: Dictionary = {}
+const MINIMUM_FREE_SPACE_RESERVE_BYTES := 32 * 1024 * 1024
 
 @onready var _request: HTTPRequest = HTTPRequest.new()
 
 func _ready() -> void:
 	_request.timeout = request_timeout_seconds
+	_request.max_redirects = 0
 	_request.use_threads = true
 	_request.body_size_limit = 1024 * 1024
 	_request.request_completed.connect(_on_request_completed)
@@ -77,8 +79,20 @@ func download_verified_pack(pack_id: String, destination_path: String) -> Error:
 	var absolute_destination := ProjectSettings.globalize_path(destination_path).simplify_path()
 	var parent_error := DirAccess.make_dir_recursive_absolute(absolute_destination.get_base_dir())
 	if parent_error != OK and parent_error != ERR_ALREADY_EXISTS:
+		_active_pack.clear()
 		_set_state(State.FAILED, "Unable to create the content download directory.")
 		return parent_error
+	var download_directory := DirAccess.open(absolute_destination.get_base_dir())
+	if download_directory == null:
+		_active_pack.clear()
+		_set_state(State.FAILED, "Unable to inspect available storage before downloading.")
+		return ERR_CANT_OPEN
+	var available_bytes := download_directory.get_space_left()
+	var required_bytes := int(_active_pack.get("size_bytes", 0)) + MINIMUM_FREE_SPACE_RESERVE_BYTES
+	if available_bytes > 0 and available_bytes < required_bytes:
+		_active_pack.clear()
+		_set_state(State.FAILED, "Not enough free storage for this download while preserving a 32 MiB safety reserve.")
+		return ERR_OUT_OF_MEMORY
 	if FileAccess.file_exists(absolute_destination):
 		var remove_error := DirAccess.remove_absolute(absolute_destination)
 		if remove_error != OK:
@@ -86,6 +100,7 @@ func download_verified_pack(pack_id: String, destination_path: String) -> Error:
 			return remove_error
 	_download_destination = absolute_destination
 	_request.download_file = _download_destination
+	_request.timeout = 0.0
 	_set_state(State.DOWNLOADING_PACK, "Downloading authenticated content pack: %s." % pack_id)
 	var error := _request.request(str(_active_pack["url"]), PackedStringArray(["Accept: application/octet-stream"]), HTTPClient.METHOD_GET)
 	if error != OK:
@@ -100,6 +115,7 @@ func cancel_update_request() -> Error:
 		return ERR_UNAVAILABLE
 	_request.cancel_request()
 	_request.download_file = ""
+	_request.timeout = request_timeout_seconds
 	_remove_download_file()
 	_set_state(State.READY if not verified_manifest.is_empty() else State.IDLE, "Update request cancelled; active content remains unchanged.")
 	return OK
@@ -213,6 +229,7 @@ func _handle_manifest_response(result: int, response_code: int, body: PackedByte
 
 func _handle_pack_response(result: int, response_code: int) -> void:
 	_request.download_file = ""
+	_request.timeout = request_timeout_seconds
 	if result != HTTPRequest.RESULT_SUCCESS or response_code != 200:
 		_remove_download_file()
 		_set_state(State.FAILED, "Content download failed; active content remains unchanged.")
