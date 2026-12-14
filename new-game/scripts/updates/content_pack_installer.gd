@@ -183,7 +183,7 @@ static func extract_archive(package_path: String, staging_path: String) -> Packe
 	return errors
 
 static func activate_staged_pack(staging_path: String, active_path: String, backup_path: String) -> PackedStringArray:
-	var errors := recover_pending_activation(active_path)
+	var errors := recover_pending_activation(active_path, staging_path.get_base_dir(), backup_path.get_base_dir())
 	if not errors.is_empty():
 		return errors
 	var staging := ProjectSettings.globalize_path(staging_path)
@@ -215,7 +215,7 @@ static func activate_staged_pack(staging_path: String, active_path: String, back
 	_remove_journal(journal_path)
 	return errors
 
-static func recover_all_pending_activations(content_root: String) -> PackedStringArray:
+static func recover_all_pending_activations(content_root: String, staging_root: String, backup_root: String) -> PackedStringArray:
 	var errors := PackedStringArray()
 	var root := ProjectSettings.globalize_path(content_root)
 	if not DirAccess.dir_exists_absolute(root):
@@ -228,10 +228,10 @@ static func recover_all_pending_activations(content_root: String) -> PackedStrin
 			errors.append("An activation journal has no corresponding pack name.")
 			continue
 		var active_path := root.path_join(active_name)
-		errors.append_array(recover_pending_activation(active_path))
+		errors.append_array(recover_pending_activation(active_path, staging_root, backup_root))
 	return errors
 
-static func recover_pending_activation(active_path: String) -> PackedStringArray:
+static func recover_pending_activation(active_path: String, staging_root: String, backup_root: String) -> PackedStringArray:
 	var errors := PackedStringArray()
 	var active := ProjectSettings.globalize_path(active_path)
 	var journal_path := active + ".activation.json"
@@ -246,6 +246,11 @@ static func recover_pending_activation(active_path: String) -> PackedStringArray
 	var backup := str(journal.get("backup", ""))
 	if int(journal.get("schema", 0)) != 1 or str(journal.get("active", "")) != active or staging.is_empty() or backup.is_empty():
 		errors.append("Activation journal paths or schema are invalid.")
+		return errors
+	var safe_staging_root := ProjectSettings.globalize_path(staging_root).simplify_path()
+	var safe_backup_root := ProjectSettings.globalize_path(backup_root).simplify_path()
+	if not _is_direct_child_path(staging, safe_staging_root) or not _is_direct_child_path(backup, safe_backup_root):
+		errors.append("Activation journal points outside the managed staging or backup directories; preserving all files.")
 		return errors
 	var active_exists := DirAccess.dir_exists_absolute(active)
 	var staging_exists := DirAccess.dir_exists_absolute(staging)
@@ -267,6 +272,17 @@ static func recover_pending_activation(active_path: String) -> PackedStringArray
 		return errors
 	errors.append("Activation state is ambiguous; preserving all files.")
 	return errors
+
+static func _is_direct_child_path(candidate: String, expected_parent: String) -> bool:
+	var normalized_candidate := candidate.simplify_path()
+	var normalized_parent := expected_parent.simplify_path()
+	if normalized_candidate == normalized_parent or normalized_candidate.get_base_dir() != normalized_parent:
+		return false
+	var leaf := normalized_candidate.get_file()
+	var regex := RegEx.new()
+	if regex.compile("^[A-Za-z0-9][A-Za-z0-9_-]{0,95}$") != OK:
+		return false
+	return regex.search(leaf) != null
 
 static func _write_journal(path: String, value: Dictionary) -> Error:
 	var temporary := path + ".tmp"
