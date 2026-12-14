@@ -11,6 +11,10 @@ func _ready() -> void:
 			target.activated.connect(_on_target_activated)
 	var saved := SaveService.load_progress()
 	objective_complete = bool(saved.get("completed", false))
+	if objective_complete:
+		for target in get_tree().get_nodes_in_group("mission_interactables"):
+			if target.has_method("set"):
+				target.set("has_activated", true)
 	_publish_objective()
 
 func _on_target_activated(target_id: String) -> void:
