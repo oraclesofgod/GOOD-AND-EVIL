@@ -28,12 +28,27 @@ Extraction refuses to merge into an existing staging directory and removes parti
 
 The journal is a local crash-recovery aid, not a cryptographic trust boundary. Ambiguous or malformed states are preserved for manual recovery.
 
+## Publisher signing workflow
+
+Generate the publisher keypair in a controlled offline environment (not in CI and not in the game repository):
+
+```bash
+openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 -out publisher-private.pem
+openssl pkey -in publisher-private.pem -pubout -out publisher-public.pem
+```
+
+Keep the private key offline with restricted access and backups. Only the public key belongs in the shipped application. Never paste or commit the private key. The signing utility signs the exact payload bytes with OpenSSL RSA/SHA-256 and emits the runtime envelope:
+
+```bash
+python new-game/tools/sign_content_manifest.py manifest-payload.json publisher-private.pem manifest-envelope.json
+```
+
+The payload file must be a UTF-8 JSON object. Its exact text is preserved in the envelope and is what the game verifies. The signing tool is not run by CI and does not provision or publish a production key. The current app public-key setting remains empty, so production update checks stay fail-closed.
+
 ## Still required before production use
 
-- Provision and pin the real publisher public key and operate an independent private-key signing process.
-- Add a deterministic pack-builder tool and publish-format documentation for asset authors.
+- Generate the production keypair in a controlled offline environment and pin only its public key in a reviewed release build.
 - Add authenticated end-to-end HTTP tests, cancellation/retry/backoff, storage-space checks and network lifecycle handling.
-- Integrate recovery at application startup and define pack-specific active/staging/backup paths.
 - Integrate validated data/assets into runtime loading and offline startup.
 - Validate filesystem rename and crash recovery on actual Android and Windows devices.
 - Test large packages and representative asset sizes on target hardware; the index bound is metadata-only and is not a small download cap.
