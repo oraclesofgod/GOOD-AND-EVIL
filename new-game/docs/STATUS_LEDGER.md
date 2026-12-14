@@ -38,7 +38,7 @@ These are historical references only. No previous hero, district, scene, materia
 ## Not yet built or verified
 
 - Original custom hero mesh, rig, materials, modular body/face/hair/clothing assets and animation set.
-- MPFB 2 selected for a controlled CC0 asset-pipeline evaluation; no MPFB export has yet been generated, imported or approved. See [3D Character Source and Build Pipeline](CHARACTER_SOURCE_AND_BUILD_PIPELINE.md).
+- MPFB 2.0.18 pinned for controlled CC0 asset-pipeline evaluation; official asset-pack URL and version-specific service API were checked. The pinned `AssetService` does not provide the previously assumed `install_asset_pack_zip` method, so automation must extract the pack into the configured data root and verify asset discovery. No MPFB export has yet been generated, imported or approved. See [3D Character Source and Build Pipeline](CHARACTER_SOURCE_AND_BUILD_PIPELINE.md).
 - Production 3D character preview, original hero mesh/rig, modular asset assembly and gameplay character integration.
 - Android Mobile renderer benchmark on representative real devices; desktop Forward+ visual/performance benchmark.
 - Fresh environment art pipeline and coherent environment vertical slice.
