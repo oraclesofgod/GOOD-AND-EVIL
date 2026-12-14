@@ -2,6 +2,7 @@ extends SceneTree
 
 const ManifestValidator = preload("res://scripts/updates/content_manifest_validator.gd")
 const PlatformService = preload("res://scripts/core/platform_runtime_service.gd")
+const SignatureVerifier = preload("res://scripts/updates/content_manifest_signature_verifier.gd")
 
 func _initialize() -> void:
 	var manifest := {
@@ -45,6 +46,8 @@ func _initialize() -> void:
 	invalid["content_packs"][0]["url"] = "https://user:password@updates.example.invalid/pack"
 	if not _expect(not ManifestValidator.validate(invalid, 1, 1).is_empty(), "URLs with embedded credentials must be rejected."):
 		return
+	if not _test_manifest_signature_verification():
+		return
 	var platform := PlatformService.new()
 	if not _expect(not platform.platform_id().is_empty(), "Platform service must identify the running platform."):
 		return
@@ -52,6 +55,23 @@ func _initialize() -> void:
 		return
 	print("PASS: platform runtime and content-manifest validation tests.")
 	quit(0)
+
+func _test_manifest_signature_verification() -> bool:
+	var crypto := Crypto.new()
+	var private_key := crypto.generate_rsa(2048)
+	if not _expect(private_key != null, "A test RSA signing key must be generated."):
+		return false
+	var payload := "{\\"channel\\":\\"stable\\",\\"content_manifest_version\\":3}"
+	var signature := crypto.sign(HashingContext.HASH_SHA256, payload.to_utf8_buffer().sha256_buffer(), private_key)
+	var public_key_pem := private_key.save_to_string(true)
+	var signature_base64 := Marshalls.raw_to_base64(signature)
+	if not _expect(SignatureVerifier.verify_payload(payload, signature_base64, public_key_pem), "A correctly signed manifest payload must verify."):
+		return false
+	if not _expect(not SignatureVerifier.verify_payload(payload + " ", signature_base64, public_key_pem), "Any payload alteration must invalidate its signature."):
+		return false
+	if not _expect(not SignatureVerifier.verify_payload(payload, signature_base64, ""), "A missing publisher key must fail closed."):
+		return false
+	return true
 
 func _expect(condition: bool, message: String) -> bool:
 	if condition:
