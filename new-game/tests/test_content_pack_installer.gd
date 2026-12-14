@@ -96,7 +96,7 @@ func _test_interrupted_activation_recovery() -> bool:
 		return false
 	jf.store_string(JSON.stringify(journal))
 	jf.close()
-	if not _expect(Installer.recover_pending_activation(active).is_empty(), "Interrupted activation must recover."):
+	if not _expect(Installer.recover_pending_activation(active, staging.get_base_dir(), backup.get_base_dir()).is_empty(), "Interrupted activation must recover."):
 		return false
 	if not _expect(FileAccess.get_file_as_string(active.path_join("previous.json")) == "last-known-good", "Recovery must restore previous content."):
 		return false
@@ -141,7 +141,7 @@ func _test_startup_recovery_scan() -> bool:
 		return false
 	jf.store_string(JSON.stringify(journal))
 	jf.close()
-	var recovery_errors := Installer.recover_all_pending_activations(root)
+	var recovery_errors := Installer.recover_all_pending_activations(root, staging.get_base_dir(), backup.get_base_dir())
 	if not _expect(recovery_errors.is_empty(), "Startup recovery scan must restore interrupted packs: " + str(recovery_errors)):
 		return false
 	if not _expect(FileAccess.get_file_as_string(active.path_join("previous.json")) == "startup-recovered", "Startup recovery scan must restore last-known-good content."):
