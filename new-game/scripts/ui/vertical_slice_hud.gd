@@ -17,9 +17,12 @@ func _ready() -> void:
 		_on_objective_changed(mission.get_objective_text(), mission.objective_complete)
 
 func _on_interaction_prompt_changed(prompt: String) -> void:
-	mission_label.text = "E  •  " + prompt if not prompt.is_empty() else ""
+	if OS.has_feature("mobile"):
+		prompt_label.text = "TAP INTERACT" if not prompt.is_empty() else ""
+	else:
+		prompt_label.text = "E  •  " + prompt if not prompt.is_empty() else "WASD / Arrows: Move    Shift: Sprint    Space: Jump    E: Interact    Right mouse: Look    Esc: Pause"
 
-func _on_objective_changed(objective_text: String, is_complete: bool) -> void:
+func _on_objective_changed(objective_text: String, _is_complete: bool) -> void:
 	mission_label.text = objective_text
 
 func _unhandled_input(event: InputEvent) -> void:
