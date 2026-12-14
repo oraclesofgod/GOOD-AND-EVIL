@@ -3,6 +3,7 @@ extends SceneTree
 const Appearance = preload("res://scripts/character/character_appearance.gd")
 const AssetDefinition = preload("res://scripts/character/character_asset_definition.gd")
 const AssetCatalog = preload("res://scripts/character/character_asset_catalog.gd")
+const Assembler = preload("res://scripts/character/character_assembler.gd")
 
 
 func _initialize() -> void:
@@ -73,6 +74,12 @@ func _test_asset_catalog(appearance: Resource) -> void:
 
 	var invalid = _make_asset(&"", AssetDefinition.AssetType.HEAD)
 	assert(not invalid.metadata_errors().is_empty(), "Missing asset IDs must be rejected.")
+
+	var assembler = Assembler.new()
+	var assembly_errors: PackedStringArray = assembler.assemble(
+		null, null, null, [], 2, &"hero_rig_v1", &"hero_skeleton_v1"
+	)
+	assert(not assembly_errors.is_empty(), "Assembler must fail safely when required runtime nodes are missing.")
 
 
 func _make_asset(asset_id: StringName, asset_type: int) -> Resource:
