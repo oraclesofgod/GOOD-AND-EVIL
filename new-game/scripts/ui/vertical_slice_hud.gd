@@ -13,6 +13,7 @@ func _ready() -> void:
 	var mission := get_parent().get_node_or_null("MissionDirector")
 	if mission and mission.has_signal("objective_changed"):
 		mission.objective_changed.connect(_on_objective_changed)
+		_on_objective_changed(mission.get_objective_text(), mission.objective_complete)
 
 func _on_interaction_prompt_changed(prompt: String) -> void:
 	mission_label.text = "E  •  " + prompt if not prompt.is_empty() else ""
