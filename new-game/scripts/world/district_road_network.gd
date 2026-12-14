@@ -104,7 +104,7 @@ func _add_strip(points: PackedVector2Array, _unused_width: float, y: float, mate
 	for i in range(points.size() - 1):
 		var base := i * 2
 		indices.append_array(PackedInt32Array([base, base + 2, base + 1, base + 1, base + 2, base + 3]))
-	_create_surface(vertices, indices, material, node_prefix)
+	_create_surface(vertices, indices, material, node_prefix, create_collision)
 
 func _add_junction(center: Vector2, radius: float, node_name: String) -> void:
 	var vertices := PackedVector3Array()
@@ -118,7 +118,7 @@ func _add_junction(center: Vector2, radius: float, node_name: String) -> void:
 		indices.append_array(PackedInt32Array([0, ((i + 1) % segments) + 1, i + 1]))
 	_create_surface(vertices, indices, road_material, node_name)
 
-func _create_surface(vertices: PackedVector3Array, indices: PackedInt32Array, material: Material, node_name: String) -> void:
+func _create_surface(vertices: PackedVector3Array, indices: PackedInt32Array, material: Material, node_name: String, create_collision: bool = true) -> void:
 	var normals := PackedVector3Array()
 	for _vertex in vertices:
 		normals.append(Vector3.UP)
