@@ -20,7 +20,7 @@ permissions:
 
 concurrency:
   group: godot-clean-rebuild-validation-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   godot-validation:
