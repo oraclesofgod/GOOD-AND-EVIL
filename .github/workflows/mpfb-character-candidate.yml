@@ -27,7 +27,7 @@ jobs:
       - name: Check out GOOD & EVIL
         uses: actions/checkout@v4
         with:
-          ref: production/godot-clean-rebuild
+          ref: ${{ github.sha }}
 
       - name: Check out pinned MPFB 2.0.18
         uses: actions/checkout@v4
