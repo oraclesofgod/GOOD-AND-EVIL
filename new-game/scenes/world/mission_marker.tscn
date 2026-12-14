@@ -1,0 +1,27 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/interaction/interaction_target.gd" id="1_target"]
+
+[sub_resource type="BoxShape3D" id="Marker_collision"]
+size = Vector3(1.2, 1.6, 0.5)
+
+[sub_resource type="BoxMesh" id="Marker_mesh"]
+size = Vector3(1.2, 1.6, 0.5)
+
+[sub_resource type="StandardMaterial3D" id="Marker_material"]
+albedo_color = Color(0.72, 0.54, 0.25, 1)
+metallic = 0.25
+roughness = 0.4
+
+[node name="DistrictMarker" type="StaticBody3D" groups=["mission_interactables"]]
+position = Vector3(0, 0.8, -3)
+script = ExtResource("1_target")
+target_id = "district_marker"
+prompt_text = "Inspect the district marker"
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+shape = SubResource("Marker_collision")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="."]
+mesh = SubResource("Marker_mesh")
+material_override = SubResource("Marker_material")
