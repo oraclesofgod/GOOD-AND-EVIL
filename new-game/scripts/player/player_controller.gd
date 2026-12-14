@@ -29,7 +29,7 @@ func _physics_process(delta: float) -> void:
 	var right := camera_basis.x
 	right.y = 0.0
 	right = right.normalized()
-	var direction := (right * input_2d.x + forward * input_2d.y).normalized()
+	var direction := (right * input_2d.x - forward * input_2d.y).normalized()
 	var speed := sprint_speed if Input.is_action_pressed("sprint") else walk_speed
 	var target_velocity := direction * speed
 	velocity.x = move_toward(velocity.x, target_velocity.x, acceleration * delta)
