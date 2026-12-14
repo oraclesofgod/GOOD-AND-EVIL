@@ -10,7 +10,7 @@ static func verify_payload(payload_text: String, signature_base64: String, publi
 	if signature.is_empty():
 		return false
 	var key := CryptoKey.new()
-	if key.load_from_string(public_key_pem, false) != OK or not key.is_public_only():
+	if key.load_from_string(public_key_pem, true) != OK or not key.is_public_only():
 		return false
 	var hash_context := HashingContext.new()
 	if hash_context.start(HashingContext.HASH_SHA256) != OK:
