@@ -20,8 +20,7 @@ Last updated: 2026-12-14
 
 - The first workflow execution failed before project import because the downloaded Godot executable was not added to PATH correctly.
 - The workflow path handling has been corrected, including persistence to later steps.
-- The clean project import and boot both passed on Godot 4.4.1 in run `49206373217` (commit `3f1e60d`). This verifies the fresh project shell, not a playable game or visual quality.
-- A character appearance resource and validation test have now been added; the new CI run including that test is pending.
+- The clean project import, boot and character appearance validation test all passed on Godot 4.4.1 in run `49206495178` (commit `86b9c2a`). This verifies the fresh project shell and appearance-data validation, not a playable game or visual quality.
 
 ## Preserved but not imported
 
@@ -33,7 +32,7 @@ These are historical references only. No previous hero, district, scene, materia
 
 ## Not yet built
 
-- Verified Godot 4.4.1 import and startup from the new project root (passed once; rerun with character test pending).
+- Verified Godot 4.4.1 import, startup and character appearance validation from the new project root.
 - Android renderer benchmark on representative real devices; desktop Forward+ benchmark.
 - Original customisable hero mesh, rig, materials, modular parts and animation set.
 - Character creator UI, appearance profile save/load implementation and modular asset assembly.
