@@ -20,7 +20,9 @@ const OUTFIT_TONES := [Color("#263b4b"), Color("#4c3d35"), Color("#35493c"), Col
 
 func _ready() -> void:
 	appearance = CharacterAppearance.new()
+	_load_saved_profile()
 	_build_interface()
+	_sync_controls_from_profile()
 	_sync_preview()
 	get_viewport().size_changed.connect(_layout_refresh)
 
@@ -160,6 +162,10 @@ func _build_interface() -> void:
 	var footer_spacer := Control.new()
 	footer_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	footer.add_child(footer_spacer)
+	var load_button := Button.new()
+	load_button.text = "LOAD"
+	footer.add_child(load_button)
+	load_button.pressed.connect(_load_profile)
 	var random_button := Button.new()
 	random_button.text = "RANDOMISE"
 	footer.add_child(random_button)
@@ -272,6 +278,26 @@ func _randomise() -> void:
 	_on_skin_selected(SKIN_TONES[rng.randi_range(0, SKIN_TONES.size() - 1)])
 	_on_hair_colour_selected(HAIR_TONES[rng.randi_range(0, HAIR_TONES.size() - 1)])
 	status_label.text = "RANDOMISED • NOT SAVED"
+
+func _load_saved_profile() -> void:
+	if not ResourceLoader.exists(PROFILE_PATH):
+		return
+	var loaded := ResourceLoader.load(PROFILE_PATH) as CharacterAppearance
+	if loaded != null and loaded.validation_errors().is_empty():
+		appearance = loaded
+
+func _sync_controls_from_profile() -> void:
+	body_select.select(appearance.body_frame)
+	face_select.select(maxi(0, [&"head_base_a", &"head_base_b", &"head_soft_a", &"head_strong_a"].find(appearance.head_preset)))
+	hair_select.select(maxi(0, [&"short_classic", &"tapered", &"curly"].find(appearance.hair_style)))
+	outfit_select.select(maxi(0, [&"wayfarer", &"earthbound", &"field", &"evening"].find(appearance.outfit_id)))
+	stature_value.text = "%.2f" % appearance.stature_scale
+
+func _load_profile() -> void:
+	_load_saved_profile()
+	_sync_controls_from_profile()
+	_sync_preview()
+	status_label.text = "APPEARANCE LOADED" if ResourceLoader.exists(PROFILE_PATH) else "NO SAVED APPEARANCE"
 
 func _save_profile() -> void:
 	var errors := appearance.validation_errors()
