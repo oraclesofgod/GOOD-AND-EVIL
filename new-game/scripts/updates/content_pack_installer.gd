@@ -50,10 +50,11 @@ static func validate_archive_entries(entries: PackedStringArray) -> PackedString
 		if not _is_safe_relative_path(path):
 			errors.append("Content package contains an unsafe path.")
 			continue
-		if seen.has(path):
-			errors.append("Content package contains duplicate paths.")
+		var portable_path := path.to_lower()
+		if seen.has(portable_path):
+			errors.append("Content package contains duplicate or case-colliding paths.")
 			continue
-		seen[path] = true
+		seen[portable_path] = true
 		var extension := path.get_extension().to_lower()
 		if extension in FORBIDDEN_EXTENSIONS or not extension in ALLOWED_EXTENSIONS:
 			errors.append("Content package contains a disallowed file type.")
@@ -292,16 +293,11 @@ static func _remove_journal(path: String) -> void:
 static func _is_safe_relative_path(path: String) -> bool:
 	if path.is_empty() or path.begins_with("/") or path.contains(":") or path.contains(String.chr(92)):
 		return false
-	var seen_casefolded := {}
 	for segment in path.split("/"):
 		if segment.is_empty() or segment == "." or segment == ".." or segment.ends_with(".") or segment.ends_with(" "):
 			return false
 		if not _matches_safe_segment(segment):
 			return false
-		var folded := segment.to_lower()
-		if seen_casefolded.has(folded):
-			return false
-		seen_casefolded[folded] = true
 		var stem := segment.get_basename().to_upper()
 		if stem in ["CON", "PRN", "AUX", "NUL"]:
 			return false
