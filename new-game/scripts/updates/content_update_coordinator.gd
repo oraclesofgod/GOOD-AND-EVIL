@@ -251,7 +251,8 @@ func _set_state(next_state: State, message: String) -> void:
 	state_changed.emit(state, message)
 
 static func _is_expected_download_destination(pack_id: String, version: int, destination_path: String) -> bool:
-	if not pack_id.is_valid_identifier() or version <= 0:
+	var id_regex := RegEx.new()
+	if id_regex.compile("^[a-z0-9][a-z0-9_-]{0,63}$") != OK or id_regex.search(pack_id) == null or version <= 0:
 		return false
 	var expected := ProjectSettings.globalize_path("user://cache/downloads").path_join("%s_%d.gae" % [pack_id, version]).simplify_path()
 	var supplied := ProjectSettings.globalize_path(destination_path).simplify_path()
