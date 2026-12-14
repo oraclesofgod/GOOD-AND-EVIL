@@ -3,6 +3,7 @@ extends SceneTree
 const ManifestValidator = preload("res://scripts/updates/content_manifest_validator.gd")
 const PlatformService = preload("res://scripts/core/platform_runtime_service.gd")
 const SignatureVerifier = preload("res://scripts/updates/content_manifest_signature_verifier.gd")
+const UpdateCoordinator = preload("res://scripts/updates/content_update_coordinator.gd")
 const EXTERNAL_TEST_PUBLIC_KEY := """-----BEGIN PUBLIC KEY-----
 MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA0h6yr1n8O4zIqgIfunUC
 OhwlRTx+KzoKoM9z5CTxo/v+whQ9EzwJ0V9ALc4B7gu3p6cNGed5ve1cwjsIgrd9
@@ -59,6 +60,12 @@ func _initialize() -> void:
 	if not _expect(not ManifestValidator.validate(invalid, 1, 1).is_empty(), "URLs with embedded credentials must be rejected."):
 		return
 	if not _test_manifest_signature_verification():
+		return
+	if not _expect(UpdateCoordinator._is_expected_download_destination("district-intro", 2, "user://cache/downloads/district-intro_2.gae"), "A canonical cache destination must be accepted."):
+		return
+	if not _expect(not UpdateCoordinator._is_expected_download_destination("district-intro", 2, "user://important/savegame.dat"), "A download must not target an arbitrary user file."):
+		return
+	if not _expect(not UpdateCoordinator._is_expected_download_destination("../outside", 2, "user://cache/downloads/outside_2.gae"), "A pack ID containing traversal must be rejected."):
 		return
 	var platform := PlatformService.new()
 	if not _expect(not platform.platform_id().is_empty(), "Platform service must identify the running platform."):
