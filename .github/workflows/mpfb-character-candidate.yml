@@ -100,6 +100,20 @@ jobs:
           test -s .build/candidate/good_and_evil_mpfb_evaluation.glb
           test -s .build/candidate/provenance.json
 
+      - name: Download Godot 4.4.1 and import-test candidate
+        run: |
+          mkdir -p new-game/assets/evaluation .build/godot
+          cp .build/candidate/good_and_evil_mpfb_evaluation.glb new-game/assets/evaluation/
+          curl --fail --location --retry 5 --retry-all-errors \
+            https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip \
+            --output .build/source/godot-4.4.1.zip
+          unzip -q .build/source/godot-4.4.1.zip -d .build/godot
+          GODOT="$(find .build/godot -maxdepth 2 -type f -name 'Godot_v4.4.1-stable_linux.x86_64' -print -quit)"
+          test -n "$GODOT"
+          chmod +x "$GODOT"
+          "$GODOT" --headless --editor --path new-game --import
+          "$GODOT" --headless --path new-game --script res://tools/validate_imported_character.gd
+
       - name: Upload non-publishing evaluation candidate
         uses: actions/upload-artifact@v4
         with:
