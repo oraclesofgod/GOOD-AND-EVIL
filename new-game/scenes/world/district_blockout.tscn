@@ -1,0 +1,129 @@
+[gd_scene load_steps=13 format=3]
+
+[sub_resource type="StandardMaterial3D" id="Mat_ground"]
+albedo_color = Color(0.31, 0.33, 0.31, 1)
+roughness = 0.95
+
+[sub_resource type="StandardMaterial3D" id="Mat_road"]
+albedo_color = Color(0.075, 0.085, 0.095, 1)
+roughness = 0.88
+
+[sub_resource type="StandardMaterial3D" id="Mat_sidewalk"]
+albedo_color = Color(0.48, 0.47, 0.43, 1)
+roughness = 0.92
+
+[sub_resource type="StandardMaterial3D" id="Mat_building_a"]
+albedo_color = Color(0.42, 0.39, 0.34, 1)
+roughness = 0.9
+
+[sub_resource type="StandardMaterial3D" id="Mat_building_b"]
+albedo_color = Color(0.31, 0.36, 0.38, 1)
+roughness = 0.9
+
+[sub_resource type="BoxShape3D" id="Ground_shape"]
+size = Vector3(54, 1, 54)
+
+[sub_resource type="BoxMesh" id="Ground_mesh"]
+size = Vector3(54, 1, 54)
+
+[sub_resource type="BoxShape3D" id="Road_shape"]
+size = Vector3(11, 0.16, 54)
+
+[sub_resource type="BoxMesh" id="Road_mesh"]
+size = Vector3(11, 0.16, 54)
+
+[sub_resource type="BoxShape3D" id="Sidewalk_shape"]
+size = Vector3(3.2, 0.3, 54)
+
+[sub_resource type="BoxMesh" id="Sidewalk_mesh"]
+size = Vector3(3.2, 0.3, 54)
+
+[sub_resource type="BoxShape3D" id="Building_shape"]
+size = Vector3(10, 10, 13)
+
+[sub_resource type="BoxMesh" id="Building_mesh"]
+size = Vector3(10, 10, 13)
+
+[node name="DistrictBlockout" type="Node3D"]
+
+[node name="Ground" type="StaticBody3D" parent="."]
+position = Vector3(0, -0.5, 0)
+
+[node name="Collision" type="CollisionShape3D" parent="Ground"]
+shape = SubResource("Ground_shape")
+
+[node name="Visual" type="MeshInstance3D" parent="Ground"]
+mesh = SubResource("Ground_mesh")
+material_override = SubResource("Mat_ground")
+
+[node name="Road" type="StaticBody3D" parent="."]
+position = Vector3(0, 0.02, 0)
+
+[node name="Collision" type="CollisionShape3D" parent="Road"]
+shape = SubResource("Road_shape")
+
+[node name="Visual" type="MeshInstance3D" parent="Road"]
+mesh = SubResource("Road_mesh")
+material_override = SubResource("Mat_road")
+
+[node name="LeftSidewalk" type="StaticBody3D" parent="."]
+position = Vector3(-7.1, 0.12, 0)
+
+[node name="Collision" type="CollisionShape3D" parent="LeftSidewalk"]
+shape = SubResource("Sidewalk_shape")
+
+[node name="Visual" type="MeshInstance3D" parent="LeftSidewalk"]
+mesh = SubResource("Sidewalk_mesh")
+material_override = SubResource("Mat_sidewalk")
+
+[node name="RightSidewalk" type="StaticBody3D" parent="."]
+position = Vector3(7.1, 0.12, 0)
+
+[node name="Collision" type="CollisionShape3D" parent="RightSidewalk"]
+shape = SubResource("Sidewalk_shape")
+
+[node name="Visual" type="MeshInstance3D" parent="RightSidewalk"]
+mesh = SubResource("Sidewalk_mesh")
+material_override = SubResource("Mat_sidewalk")
+
+[node name="Buildings" type="Node3D" parent="."]
+
+[node name="WestFront" type="StaticBody3D" parent="Buildings"]
+position = Vector3(-17, 5, -14)
+
+[node name="Collision" type="CollisionShape3D" parent="Buildings/WestFront"]
+shape = SubResource("Building_shape")
+
+[node name="Visual" type="MeshInstance3D" parent="Buildings/WestFront"]
+mesh = SubResource("Building_mesh")
+material_override = SubResource("Mat_building_a")
+
+[node name="WestRear" type="StaticBody3D" parent="Buildings"]
+position = Vector3(-17, 5, 14)
+
+[node name="Collision" type="CollisionShape3D" parent="Buildings/WestRear"]
+shape = SubResource("Building_shape")
+
+[node name="Visual" type="MeshInstance3D" parent="Buildings/WestRear"]
+mesh = SubResource("Building_mesh")
+material_override = SubResource("Mat_building_b")
+
+[node name="EastFront" type="StaticBody3D" parent="Buildings"]
+position = Vector3(17, 5, -14)
+
+[node name="Collision" type="CollisionShape3D" parent="Buildings/EastFront"]
+shape = SubResource("Building_shape")
+
+[node name="Visual" type="MeshInstance3D" parent="Buildings/EastFront"]
+mesh = SubResource("Building_mesh")
+material_override = SubResource("Mat_building_b")
+
+[node name="EastRear" type="StaticBody3D" parent="Buildings"]
+position = Vector3(17, 5, 14)
+
+[node name="Collision" type="CollisionShape3D" parent="Buildings/EastRear"]
+shape = SubResource("Building_shape")
+
+[node name="Visual" type="MeshInstance3D" parent="Buildings/EastRear"]
+mesh = SubResource("Building_mesh")
+material_override = SubResource("Mat_building_a")
