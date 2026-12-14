@@ -52,5 +52,8 @@ jobs:
       - name: Boot fresh project only
         run: godot --headless --path new-game --quit-after 2
 
-      - name: Validate character appearance data
-        run: godot --headless --path new-game --script res://tests/test_character_appearance.gd
+      - name: Validate character appearance, catalog, and assembler
+        shell: bash
+        run: |
+          set -euo pipefail
+          godot --headless --path new-game --script res://tests/test_character_appearance.gd

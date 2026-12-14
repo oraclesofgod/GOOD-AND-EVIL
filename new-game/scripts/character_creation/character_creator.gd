@@ -29,7 +29,7 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_layout_refresh)
 
 func _layout_refresh() -> void:
-	queue_sort()
+	queue_redraw()
 
 func _build_interface() -> void:
 	var background := ColorRect.new()
