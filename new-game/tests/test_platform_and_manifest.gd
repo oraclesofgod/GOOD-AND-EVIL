@@ -37,6 +37,14 @@ func _initialize() -> void:
 	invalid["content_packs"].append(invalid["content_packs"][0].duplicate(true))
 	if not _expect(not ManifestValidator.validate(invalid, 1, 1).is_empty(), "Duplicate content IDs must be rejected."):
 		return
+	invalid = manifest.duplicate(true)
+	invalid["content_packs"][0]["size_bytes"] = "1024"
+	if not _expect(not ManifestValidator.validate(invalid, 1, 1).is_empty(), "String values must not be coerced into numeric size fields."):
+		return
+	invalid = manifest.duplicate(true)
+	invalid["content_packs"][0]["url"] = "https://user:password@updates.example.invalid/pack"
+	if not _expect(not ManifestValidator.validate(invalid, 1, 1).is_empty(), "URLs with embedded credentials must be rejected."):
+		return
 	var platform := PlatformService.new()
 	if not _expect(not platform.platform_id().is_empty(), "Platform service must identify the running platform."):
 		return
