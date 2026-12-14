@@ -17,6 +17,9 @@ var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 
 func _ready() -> void:
 	GameInput.ensure_actions()
+	var touch_controls := get_node_or_null("MobileControls/TouchSurface")
+	if touch_controls and touch_controls.has_signal("look_delta"):
+		touch_controls.look_delta.connect(camera_rig.apply_touch_look)
 	interaction_ray.add_exception(self)
 	var saved := SaveService.load_progress()
 	if saved.has("checkpoint"):
