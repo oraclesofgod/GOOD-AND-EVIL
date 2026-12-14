@@ -33,5 +33,7 @@ Do not expand into a large world until all gates pass:
 ## Evidence standard
 Every visual review must use an actual engine render, not a mockup presented as gameplay. Tag screenshots with project, Godot version, commit, actual-render status, and diagnostic/approved status. Record device and quality settings for performance captures.
 
-## Resource discipline
-No paid asset, subscription, hosting service, or external spend without explicit approval. Prefer original project work and clearly licensed free assets. A free asset is not automatically suitable; visual fit and license provenance must both be checked.
+## Quality-first resource policy
+The project will not impose an arbitrary small download-size ceiling that forces visibly weak production assets. We are willing to accept larger installs and optional high-resolution content packs when they materially improve the game. Preserve high-quality source masters and build platform-appropriate runtime variants. Manage memory, load time, frame time, battery and thermal behavior through measured streaming, texture formats, LODs and packaging—not by lowering the authored art standard. File size is an acceptable trade-off, not a quality metric.
+
+No paid asset, subscription, hosting service, or external spend without explicit approval. Prefer original project work and clearly licensed assets; visual fit and licence provenance must both be checked. See [Asset Quality and Content Delivery Policy](docs/ASSET_QUALITY_AND_DELIVERY_POLICY.md).
