@@ -18,6 +18,7 @@ func apply_profile(profile: CharacterAppearance) -> void:
 	stature = profile.stature_scale
 	skin = profile.skin_tone
 	hair = profile.hair_color
+	head_preset = String(profile.head_preset)
 	queue_redraw()
 
 func _draw() -> void:
@@ -30,10 +31,9 @@ func _draw() -> void:
 	var waist_w := s.x * (0.115 if body_frame == 0 else 0.13)
 	var hip_w := s.x * (0.15 if body_frame == 0 else 0.17)
 	var torso_top := s.y * 0.34
-	var torso_bottom := s.y * 0.61
-	var leg_bottom := s.y * 0.91
-	var center := Vector2(cx, s.y * 0.54)
-	draw_rect(Rect2(Vector2.ZERO, s), Color("#111923"), true)
+	var torso_bottom := s.y * (0.61 + (stature - 1.0) * 0.18)
+	var leg_bottom := s.y * (0.91 + (stature - 1.0) * 0.25)
+		draw_rect(Rect2(Vector2.ZERO, s), Color("#111923"), true)
 	draw_circle(Vector2(cx, s.y * 0.48), s.x * 0.38, Color("#182635"))
 	draw_circle(Vector2(cx, s.y * 0.48), s.x * 0.29, Color("#1d3040"))
 	# Temporary silhouette geometry is intentionally a proportion/colour study.
