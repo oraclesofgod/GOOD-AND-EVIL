@@ -70,7 +70,11 @@ func download_verified_pack(pack_id: String, destination_path: String) -> Error:
 			break
 	if _active_pack.is_empty():
 		return ERR_DOES_NOT_EXIST
-	var absolute_destination := ProjectSettings.globalize_path(destination_path)
+	var selected_version := int(_active_pack.get("version", 0))
+	if not _is_expected_download_destination(pack_id, selected_version, destination_path):
+		_active_pack.clear()
+		return ERR_INVALID_PARAMETER
+	var absolute_destination := ProjectSettings.globalize_path(destination_path).simplify_path()
 	var parent_error := DirAccess.make_dir_recursive_absolute(absolute_destination.get_base_dir())
 	if parent_error != OK and parent_error != ERR_ALREADY_EXISTS:
 		_set_state(State.FAILED, "Unable to create the content download directory.")
@@ -86,9 +90,19 @@ func download_verified_pack(pack_id: String, destination_path: String) -> Error:
 	var error := _request.request(str(_active_pack["url"]), PackedStringArray(["Accept: application/octet-stream"]), HTTPClient.METHOD_GET)
 	if error != OK:
 		_request.download_file = ""
+		_remove_download_file()
 		_set_state(State.FAILED, "Unable to start the content download.")
 	return error
 
+
+func cancel_update_request() -> Error:
+	if state not in [State.FETCHING_MANIFEST, State.DOWNLOADING_PACK]:
+		return ERR_UNAVAILABLE
+	_request.cancel_request()
+	_request.download_file = ""
+	_remove_download_file()
+	_set_state(State.READY if not verified_manifest.is_empty() else State.IDLE, "Update request cancelled; active content remains unchanged.")
+	return OK
 
 func download_and_install_pack(pack_id: String) -> Error:
 	if state != State.READY:
@@ -235,6 +249,13 @@ func _remove_download_file() -> void:
 func _set_state(next_state: State, message: String) -> void:
 	state = next_state
 	state_changed.emit(state, message)
+
+static func _is_expected_download_destination(pack_id: String, version: int, destination_path: String) -> bool:
+	if not pack_id.is_valid_identifier() or version <= 0:
+		return false
+	var expected := ProjectSettings.globalize_path("user://cache/downloads").path_join("%s_%d.gae" % [pack_id, version]).simplify_path()
+	var supplied := ProjectSettings.globalize_path(destination_path).simplify_path()
+	return supplied == expected
 
 func _is_https_url(value: String) -> bool:
 	if value.contains("@") or value.contains("\\") or value.contains(" "):
