@@ -52,6 +52,29 @@ MPFB can provide a rigged human with morph targets and separately attached asset
 
 Do not pretend a face preset is a separate mesh if it is only a morph profile. Do not register metadata for assets that do not exist.
 
+
+## Version-pinned MPFB implementation notes
+
+The controlled evaluation is pinned to **MPFB 2.0.18** (official release tag) and Blender 4.2 or later. The official extension manifest declares the MPFB extension ID as `mpfb`, version `2.0.18`, with a minimum Blender version of `4.2.0`.
+
+The official MakeHuman system-assets pack download is:
+
+- https://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip
+- Published pack size: approximately 267 MB.
+- The pack page identifies its included core assets as CC0.
+
+For MPFB 2.0.18, the verified service entry points are:
+
+- `HumanService.create_human(...)` for the base human;
+- `HumanService.add_builtin_rig(basemesh, rig_name, ...)` for the built-in rig;
+- `HumanService.add_mhclo_asset(path, basemesh, ...)` for separately equipped mesh assets;
+- `HumanService.set_character_skin(path, basemesh, skin_type=...)` for skin material setup;
+- `AssetService.update_all_asset_lists()` and `AssetService.get_asset_list(...)` for asset discovery.
+
+**Important API correction:** the pinned MPFB 2.0.18 `AssetService` source does not expose an `install_asset_pack_zip` method. Do not build automation around that method name. The CI evaluation should extract the official pack into MPFB's configured user-data root, preserving its category folders (for example `clothes/`, `hair/`, `skins/`, and `eyes/`), then refresh the asset lists and verify that the required source files are discoverable before generating anything. Pack metadata is not a substitute for checking the actual files.
+
+The first automation should be a non-publishing evaluation job: it must produce a candidate artifact and provenance report, never silently commit or promote a generated model. If any expected asset, material, rig, or export capability is missing, the job must fail with a clear diagnostic rather than substituting a different asset unnoticed.
+
 ## Screenshot evidence gate
 
 Every visual milestone must include a fresh capture from the actual Godot project. The visible tag must show:
