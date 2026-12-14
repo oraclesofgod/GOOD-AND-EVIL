@@ -32,6 +32,20 @@ This is an authoring tool, not a runtime dependency. The game will receive expor
 - Use a game-engine-friendly material setup and a game-oriented rig. Prefer glTF/GLB for Godot import; verify material maps, armature hierarchy, weights, facial shape keys and animation clips after import.
 - Do not ship the MPFB add-on, Blender, editor cache, unused source pack or unneeded authoring files in the Android package.
 
+## Two-foundation evaluation plan
+
+The current first candidate is a male-only pipeline probe. Its one skeleton describes that one exported male candidate; it is not the target character-system architecture.
+
+The next asset evaluation must produce two separately identified candidates:
+- a male candidate generated from a male body foundation and a compatible male outfit/face/hair selection;
+- a female candidate generated from a female body foundation and a separately verified compatible outfit/face/hair selection.
+
+Do not simply change the gender macro on the existing script and assume the result is a production female character. First inspect MPFB's supported gender controls and the official pack's actual female-compatible assets. Select and record a suitable skin/material and clothing set for the female candidate. If the pinned CC0 pack does not contain suitable assets, report the gap and evaluate an independently licensed alternative; do not silently reuse an incompatible male garment.
+
+Export each candidate to its own GLB and provenance report. Validate each model's skeleton, weights, morph targets, materials and clothing independently in Godot. A shared rig is a hypothesis to test, not a requirement. Compare bone hierarchy, bind pose, scale and animation deformation before deciding whether both foundations can use one skeleton profile.
+
+Neither candidate becomes a final hero asset merely because import succeeds. Both require full-body and close-up visual review, deformation tests, clothing checks and actual Godot captures.
+
 ## First evaluation asset
 
 Build a neutral, fully clothed adult character candidate with:
