@@ -1,6 +1,6 @@
 # Platform, Native Integration and Update Foundation
 
-Status: foundational runtime service and manifest structure validator implemented; native bridges, signed delivery and installers are NOT implemented.
+Status: platform runtime, manifest structure validation, RSA publisher-signature verification and an HTTPS download coordinator are implemented as foundations. Production key provisioning, end-to-end delivery, activation and native bridges remain outstanding.
 
 ## Platform targets
 
