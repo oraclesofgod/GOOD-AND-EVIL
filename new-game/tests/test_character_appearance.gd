@@ -29,6 +29,9 @@ func _initialize() -> void:
 	var profile: Dictionary = appearance.to_profile_dictionary()
 	assert(profile["schema_version"] == 2, "Profile must use schema version 2.")
 	assert(profile["facial_features"]["jaw_width"] == 0.72)
+	assert(profile["facial_features"]["eye_spacing"] == 0.43)
+	assert(profile["facial_features"]["nose_width"] == 0.47)
+	assert(profile["facial_features"]["lip_fullness"] == 0.55)
 	assert(profile["head_preset"] == "head_base_a")
 	assert(profile.has("skin_tone") and profile.has("hair_color") and profile.has("outfit_id"))
 
