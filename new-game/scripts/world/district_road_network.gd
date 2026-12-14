@@ -87,13 +87,17 @@ func _add_junction(center: Vector2, radius: float, node_name: String) -> void:
 		var angle := TAU * float(i) / float(segments)
 		vertices.append(Vector3(center.x + cos(angle) * radius, ROAD_Y, center.y + sin(angle) * radius))
 	for i in range(segments):
-		indices.append_array(PackedInt32Array([0, i + 1, ((i + 1) % segments) + 1]))
+		indices.append_array(PackedInt32Array([0, ((i + 1) % segments) + 1, i + 1]))
 	_create_surface(vertices, indices, road_material, node_name)
 
 func _create_surface(vertices: PackedVector3Array, indices: PackedInt32Array, material: Material, node_name: String) -> void:
+	var normals := PackedVector3Array()
+	for _vertex in vertices:
+		normals.append(Vector3.UP)
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = vertices
+	arrays[Mesh.ARRAY_NORMAL] = normals
 	arrays[Mesh.ARRAY_INDEX] = indices
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
