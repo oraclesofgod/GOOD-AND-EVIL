@@ -97,11 +97,39 @@ jobs:
           mkdir -p .build/candidate/male .build/candidate/female
           BLENDER="$PWD/.build/blender/blender-4.2.23-linux-x64/blender"
           for FOUNDATION in male female; do
+            set +e
             "$BLENDER" --background \
               --python new-game/tools/generate_mpfb_candidate.py \
               -- "$MPFB_DIR" ".build/candidate/$FOUNDATION" "$FOUNDATION"
-            test -s ".build/candidate/$FOUNDATION/good_and_evil_$FOUNDATION_evaluation.glb"
-            test -s ".build/candidate/$FOUNDATION/provenance.json"
+            BLENDER_STATUS=$?
+            set -e
+            GLB=".build/candidate/$FOUNDATION/good_and_evil_$FOUNDATION_evaluation.glb"
+            PROVENANCE=".build/candidate/$FOUNDATION/provenance.json"
+            # Blender can return a non-zero shutdown status after a completed export.
+            # Never accept that status by itself: independently verify both outputs.
+            python3 - "$GLB" "$PROVENANCE" "$FOUNDATION" <<'PY'
+          import json, pathlib, sys
+          glb = pathlib.Path(sys.argv[1])
+          provenance = pathlib.Path(sys.argv[2])
+          foundation = sys.argv[3]
+          if not glb.is_file() or glb.stat().st_size < 100_000:
+              raise SystemExit(f"Missing or undersized {foundation} GLB")
+          with glb.open("rb") as stream:
+              header = stream.read(12)
+          if len(header) != 12 or header[:4] != b"glTF" or int.from_bytes(header[4:8], "little") != 2:
+              raise SystemExit(f"Invalid {foundation} GLB header")
+          if not provenance.is_file():
+              raise SystemExit(f"Missing {foundation} provenance report")
+          report = json.loads(provenance.read_text(encoding="utf-8"))
+          if report.get("status") != "GENERATED_CANDIDATE" or report.get("approval") != "NOT_APPROVED":
+              raise SystemExit(f"Unexpected {foundation} candidate status")
+          if report.get("foundation") != foundation or report.get("export", {}).get("file") != glb.name:
+              raise SystemExit(f"{foundation} provenance does not match its GLB")
+          print(f"Verified {foundation} candidate: {glb.stat().st_size} bytes; Blender exit={sys.argv[4] if len(sys.argv) > 4 else 'recorded separately'}")
+          PY
+            if [ "$BLENDER_STATUS" -ne 0 ]; then
+              echo "::warning::Blender exited with status $BLENDER_STATUS after producing structurally verified $FOUNDATION outputs; continuing to Godot import validation."
+            fi
           done
 
       - name: Import-test and render both foundations in Godot 4.4.1
