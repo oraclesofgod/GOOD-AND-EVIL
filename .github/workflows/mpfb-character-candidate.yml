@@ -61,7 +61,7 @@ jobs:
             --user-agent "GOOD-AND-EVIL-CI/1.0" \
             https://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip \
             --output .build/source/makehuman_system_assets_cc0.zip
-          echo "b542127a8e25547c7c29c19f2d1d2adb9a664c80396ecd694193dbc8028a0107  .build/source/makehuman_system_assets_cc0.zip" | sha256sum --check
+          echo "b542127a8e25547c7c29c19f2d1d2adb9a664c80396ecd694095dbc8028a0107  .build/source/makehuman_system_assets_cc0.zip" | sha256sum --check
           python3 - <<'PY'
           import os
           from pathlib import Path
