@@ -1,6 +1,8 @@
 extends CharacterBody3D
 class_name PlayerController
 
+signal interaction_prompt_changed(prompt: String)
+
 @export var walk_speed := 4.2
 @export var sprint_speed := 6.4
 @export var jump_velocity := 4.8
@@ -8,11 +10,27 @@ class_name PlayerController
 @export var rotation_speed := 12.0
 
 @onready var camera_rig: ThirdPersonCamera = $CameraRig
+@onready var interaction_ray: RayCast3D = $CameraRig/PitchPivot/SpringArm3D/Camera3D/InteractionRay
+var current_interaction_prompt := ""
 
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 
 func _ready() -> void:
 	GameInput.ensure_actions()
+
+func _process(_delta: float) -> void:
+	var prompt := ""
+	if interaction_ray.is_colliding():
+		var target := interaction_ray.get_collider()
+		if target != null and target.has_method("interact"):
+			prompt = str(target.get("prompt_text"))
+	if prompt != current_interaction_prompt:
+		current_interaction_prompt = prompt
+		interaction_prompt_changed.emit(prompt)
+	if Input.is_action_just_pressed("interact") and interaction_ray.is_colliding():
+		var target := interaction_ray.get_collider()
+		if target != null and target.has_method("interact"):
+			target.interact(self)
 
 func _physics_process(delta: float) -> void:
 	if not is_on_floor():
