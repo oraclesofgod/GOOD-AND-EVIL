@@ -127,3 +127,13 @@ A development blockout may be used only to test scale, collision and camera. It 
 - Added generated-key signature tests, including altered-payload and missing-key rejection.
 - The coordinator does not activate or mount downloaded packs. No production public key or private signing process has been provisioned. No physical Android/Windows interoperability test has been completed.
 - ZIP extraction still reads each archive entry into memory; production-scale asset packaging and activation remain blocked on a safer format and end-to-end tests.
+
+
+## 2026-12-15 streaming content-pack and activation recovery checkpoint
+
+- Replaced ZIP runtime extraction with GAE v1 streaming asset packs: fixed magic, bounded JSON index, contiguous payload ranges and per-file SHA-256.
+- Asset payloads are copied in 64 KiB chunks; no complete asset is loaded into memory. The 16 MiB index bound limits metadata parsing only, not pack or asset quality/size.
+- Index validation rejects unsafe/duplicate paths, unsupported extensions, malformed ranges, overlaps, gaps and mismatched per-file hashes. Script/native code, APK/PCK and Godot scene/resource payloads remain prohibited.
+- Added a recovery journal before directory swaps. If interrupted after moving the old active pack aside, recovery restores the last-known-good backup. Backups are retained.
+- Added CI fixtures for package writing/streaming extraction, byte-for-byte output verification, activation with backup retention and simulated interrupted-activation recovery.
+- The network coordinator is not yet wired to invoke extraction/activation automatically; startup recovery, pack-specific directory policy, deterministic production pack-builder, end-to-end network tests and physical Android/Windows validation remain outstanding.

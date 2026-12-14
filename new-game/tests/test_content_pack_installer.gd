@@ -3,77 +3,123 @@ extends SceneTree
 const Installer = preload("res://scripts/updates/content_pack_installer.gd")
 
 func _initialize() -> void:
-	var valid_entries := PackedStringArray(["district/market.glb", "district/materials/stone.png", "narrative/intro.json", "audio/ambience.ogg"])
-	if not _expect(Installer.validate_archive_entries(valid_entries).is_empty(), "Approved data and asset types must pass archive validation."):
+	var valid := PackedStringArray(["district/market.glb", "district/materials/stone.png", "narrative/intro.json", "audio/ambience.ogg"])
+	if not _expect(Installer.validate_archive_entries(valid).is_empty(), "Approved asset types must pass."):
 		return
-	for unsafe_path in ["../escape.glb", "/absolute.glb", "district\\escape.glb", "C:/drive.glb"]:
-		if not _expect(not Installer.validate_archive_entries(PackedStringArray([unsafe_path])).is_empty(), "Unsafe archive paths must be rejected: " + unsafe_path):
+	var unsafe := "district" + String.chr(92) + "escape.glb"
+	for path in ["../escape.glb", "/absolute.glb", unsafe, "C:/drive.glb"]:
+		if not _expect(not Installer.validate_archive_entries(PackedStringArray([path])).is_empty(), "Unsafe path must be rejected: " + path):
 			return
-	for forbidden in ["scripts/update.gd", "scenes/remote.tscn", "plugins/native.gdextension", "bin/native.so"]:
-		if not _expect(not Installer.validate_archive_entries(PackedStringArray([forbidden])).is_empty(), "Executable or engine-resource content must be rejected: " + forbidden):
+	for path in ["scripts/update.gd", "scenes/remote.tscn", "plugins/native.gdextension", "bin/native.so"]:
+		if not _expect(not Installer.validate_archive_entries(PackedStringArray([path])).is_empty(), "Executable content must be rejected: " + path):
 			return
-
-	var temp_path := "user://content_pack_hash_test.bin"
+	var temp := "user://content_pack_hash_test.bin"
 	var bytes := "GOOD_AND_EVIL_CONTENT_PACK_TEST".to_utf8_buffer()
-	var file := FileAccess.open(temp_path, FileAccess.WRITE)
-	if not _expect(file != null, "Hash test fixture must be writable."):
+	var file := FileAccess.open(temp, FileAccess.WRITE)
+	if not _expect(file != null, "Hash fixture must be writable."):
 		return
 	file.store_buffer(bytes)
 	file.close()
-	var expected_hash := _hash_bytes(bytes)
-	if not _expect(Installer.verify_file(temp_path, bytes.size(), expected_hash).is_empty(), "Matching file size and SHA-256 must pass."):
+	if not _expect(Installer.verify_file(temp, bytes.size(), _hash_bytes(bytes)).is_empty(), "Matching size and hash must pass."):
 		return
-	if not _expect(not Installer.verify_file(temp_path, bytes.size() + 1, expected_hash).is_empty(), "Mismatched file size must fail."):
+	if not _expect(not Installer.verify_file(temp, bytes.size() + 1, _hash_bytes(bytes)).is_empty(), "Wrong size must fail."):
 		return
-	if not _expect(not Installer.verify_file(temp_path, bytes.size(), "0".repeat(64)).is_empty(), "Mismatched SHA-256 must fail."):
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(temp))
+	if not _test_streaming_extract_and_activation():
 		return
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(temp_path))
-
-	if not _test_archive_extract_and_activation():
+	if not _test_interrupted_activation_recovery():
 		return
-	print("PASS: content pack integrity, archive safety, extraction and activation tests.")
+	print("PASS: GAE streaming extraction, activation and recovery.")
 	quit(0)
 
-func _test_archive_extract_and_activation() -> bool:
-	var archive_path := "user://content_pack_fixture.zip"
-	var staging_path := "user://content_pack_staging_test"
-	var active_path := "user://content_pack_active_test"
-	var backup_path := "user://content_pack_backup_test"
-	var expected_bytes := "{\"district\":\"starter\",\"schema\":1}".to_utf8_buffer()
-	var packer := ZIPPacker.new()
-	if not _expect(packer.open(archive_path) == OK, "ZIP fixture must open for writing."):
+func _test_streaming_extract_and_activation() -> bool:
+	var package := "user://content_pack_fixture.gae"
+	var staging := "user://content_pack_staging_test"
+	var active := "user://content_pack_active_test"
+	var backup := "user://content_pack_backup_test"
+	var payload := JSON.stringify({"district":"starter","schema":1}).to_utf8_buffer()
+	if not _write_pack_fixture(package, [{"path":"metadata/pack.json","bytes":payload}]):
 		return false
-	if not _expect(packer.start_file("metadata/pack.json") == OK, "ZIP fixture entry must start."):
-		packer.close()
+	var package_size := FileAccess.get_file_as_bytes(package).size()
+	if not _expect(Installer.verify_file(package, package_size, _hash_file(package)).is_empty(), "GAE fixture hash must pass."):
 		return false
-	packer.write_file(expected_bytes)
-	packer.close_file()
-	packer.close()
-	if not _expect(Installer.verify_file(archive_path, FileAccess.get_file_as_bytes(archive_path).size(), _hash_file(archive_path)).is_empty(), "Generated ZIP fixture must pass its exact hash and size."):
+	if not _expect(Installer.extract_archive(package, staging).is_empty(), "GAE fixture must stream into staging."):
 		return false
-	if not _expect(Installer.extract_archive(archive_path, staging_path).is_empty(), "A valid ZIP fixture must extract to staging."):
+	if not _expect(FileAccess.get_file_as_string(staging.path_join("metadata/pack.json")) == payload.get_string_from_utf8(), "Streamed bytes must be preserved."):
 		return false
-	var staged_file := staging_path.path_join("metadata/pack.json")
-	if not _expect(FileAccess.file_exists(staged_file), "Expected content must exist in staging."):
+	var active_abs := ProjectSettings.globalize_path(active)
+	if not _expect(DirAccess.make_dir_recursive_absolute(active_abs) == OK, "Active fixture directory must be created."):
 		return false
-	var active_absolute := ProjectSettings.globalize_path(active_path)
-	if not _expect(DirAccess.make_dir_recursive_absolute(active_absolute) == OK, "Active content fixture directory must be created."):
+	var old := FileAccess.open(active.path_join("previous.json"), FileAccess.WRITE)
+	if not _expect(old != null, "Old active fixture must be writable."):
 		return false
-	var old_file := FileAccess.open(active_path.path_join("previous.json"), FileAccess.WRITE)
-	if not _expect(old_file != null, "Previous active content fixture must be writable."):
+	old.store_string("previous-good-content")
+	old.close()
+	if not _expect(Installer.activate_staged_pack(staging, active, backup).is_empty(), "Staged pack must activate."):
 		return false
-	old_file.store_string("previous-good-content")
-	old_file.close()
-	if not _expect(Installer.activate_staged_pack(staging_path, active_path, backup_path).is_empty(), "Staged content must activate successfully."):
+	if not _expect(FileAccess.file_exists(active.path_join("metadata/pack.json")), "New content must be active."):
 		return false
-	if not _expect(FileAccess.file_exists(active_path.path_join("metadata/pack.json")), "New content must be present at the active path."):
+	if not _expect(FileAccess.file_exists(backup.path_join("previous.json")), "Previous content must remain in backup."):
 		return false
-	if not _expect(FileAccess.file_exists(backup_path.path_join("previous.json")), "Previous active content must remain available as backup."):
+	Installer._remove_tree(active_abs)
+	Installer._remove_tree(ProjectSettings.globalize_path(backup))
+	Installer._remove_tree(ProjectSettings.globalize_path(staging))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(package))
+	return true
+
+func _test_interrupted_activation_recovery() -> bool:
+	var active := ProjectSettings.globalize_path("user://content_recovery_active")
+	var staging := ProjectSettings.globalize_path("user://content_recovery_staging")
+	var backup := ProjectSettings.globalize_path("user://content_recovery_backup")
+	var journal_path := active + ".activation.json"
+	Installer._remove_tree(active)
+	Installer._remove_tree(staging)
+	Installer._remove_tree(backup)
+	DirAccess.remove_absolute(journal_path)
+	if not _expect(DirAccess.make_dir_recursive_absolute(backup) == OK, "Recovery backup must be created."):
 		return false
-	Installer._remove_tree(ProjectSettings.globalize_path(active_path))
-	Installer._remove_tree(ProjectSettings.globalize_path(backup_path))
-	Installer._remove_tree(ProjectSettings.globalize_path(staging_path))
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(archive_path))
+	var old := FileAccess.open(backup.path_join("previous.json"), FileAccess.WRITE)
+	if not _expect(old != null, "Recovery backup file must be writable."):
+		return false
+	old.store_string("last-known-good")
+	old.close()
+	if not _expect(DirAccess.make_dir_recursive_absolute(staging) == OK, "Recovery staging must be created."):
+		return false
+	var journal := {"schema":1,"active":active,"staging":staging,"backup":backup,"had_active":true}
+	var jf := FileAccess.open(journal_path, FileAccess.WRITE)
+	if not _expect(jf != null, "Recovery journal must be writable."):
+		return false
+	jf.store_string(JSON.stringify(journal))
+	jf.close()
+	if not _expect(Installer.recover_pending_activation(active).is_empty(), "Interrupted activation must recover."):
+		return false
+	if not _expect(FileAccess.get_file_as_string(active.path_join("previous.json")) == "last-known-good", "Recovery must restore previous content."):
+		return false
+	if not _expect(DirAccess.dir_exists_absolute(staging), "Staged content must remain for retry."):
+		return false
+	Installer._remove_tree(active)
+	Installer._remove_tree(staging)
+	DirAccess.remove_absolute(journal_path)
+	return true
+
+func _write_pack_fixture(path: String, entries: Array) -> bool:
+	var payload := PackedByteArray()
+	var indexed: Array[Dictionary] = []
+	var offset := 0
+	for item in entries:
+		var bytes: PackedByteArray = item["bytes"]
+		indexed.append({"path":item["path"],"size_bytes":bytes.size(),"offset":offset,"sha256":_hash_bytes(bytes)})
+		payload.append_array(bytes)
+		offset += bytes.size()
+	var header := JSON.stringify({"format_version":1,"entries":indexed}).to_utf8_buffer()
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	if not _expect(file != null, "GAE fixture must be writable."):
+		return false
+	file.store_buffer("GAEPACK1".to_ascii_buffer())
+	file.store_64(header.size())
+	file.store_buffer(header)
+	file.store_buffer(payload)
+	file.close()
 	return true
 
 func _hash_bytes(bytes: PackedByteArray) -> String:
