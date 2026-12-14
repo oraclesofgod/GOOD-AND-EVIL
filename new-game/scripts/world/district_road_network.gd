@@ -58,8 +58,13 @@ func _add_dashed_centerline(points: PackedVector2Array) -> void:
 		for index in range(cursor, dash_end + 1):
 			dash_points.append(points[index])
 		if dash_points.size() >= 2:
-			_add_strip(dash_points, 0.18, ROAD_Y + 0.012, road_marking_material, "CentreLine", -0.09, 0.09, false)
+			var midpoint := (dash_points[0] + dash_points[dash_points.size() - 1]) * 0.5
+			if not _is_junction_clearance(midpoint):
+				_add_strip(dash_points, 0.18, ROAD_Y + 0.012, road_marking_material, "CentreLine", -0.09, 0.09, false)
 		cursor = dash_end + gap_length
+
+func _is_junction_clearance(point: Vector2) -> bool:
+	return point.distance_to(Vector2.ZERO) < 7.0 or point.distance_to(Vector2(1.0, -16.0)) < 6.0
 
 func _smooth_polyline(points: Array) -> PackedVector2Array:
 	var result := PackedVector2Array()
