@@ -2,7 +2,7 @@ config_version=5
 
 [application]
 config/name="GOOD & EVIL"
-config/description="A Christian narrative open-world experience."
+config/description="A Christian narrative open-world experience."\nconfig/version="0.1.0"
 run/main_scene="res://scenes/world/vertical_slice_world.tscn"
 config/features=PackedStringArray("4.4")
 
