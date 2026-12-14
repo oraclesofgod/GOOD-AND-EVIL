@@ -1,8 +1,8 @@
 extends Node
 class_name ContentUpdateCoordinator
-## Coordinates authenticated manifest checks and verified archive downloads.
-## It intentionally does not activate or mount content; that remains a separate
-## reviewed step after archive format/memory behavior is production-tested.
+## Coordinates authenticated manifest checks, verified downloads and transactional data-pack activation.
+## It never installs native code or executes downloaded scripts. Runtime mounting
+## of activated data remains a separate, explicit integration step.
 
 signal state_changed(new_state: int, message: String)
 signal manifest_verified(manifest: Dictionary)
