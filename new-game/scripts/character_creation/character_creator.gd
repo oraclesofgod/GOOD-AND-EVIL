@@ -1,0 +1,278 @@
+extends Control
+
+const PROFILE_PATH := "user://player_appearance.tres"
+const PreviewScript := preload("res://scripts/character_creation/creator_preview.gd")
+
+var appearance: CharacterAppearance
+var preview: Control
+var stature_value: Label
+var status_label: Label
+var body_select: OptionButton
+var face_select: OptionButton
+var hair_select: OptionButton
+var outfit_select: OptionButton
+var skin_buttons: Array[Button] = []
+var hair_buttons: Array[Button] = []
+
+const SKIN_TONES := [Color("#6b4435"), Color("#8a5942"), Color("#a97456"), Color("#c58e6b"), Color("#e0b18d")]
+const HAIR_TONES := [Color("#171412"), Color("#38251c"), Color("#765039"), Color("#b18a55"), Color("#343b43")]
+const OUTFIT_TONES := [Color("#263b4b"), Color("#4c3d35"), Color("#35493c"), Color("#51405b")]
+
+func _ready() -> void:
+	appearance = CharacterAppearance.new()
+	_build_interface()
+	_sync_preview()
+	get_viewport().size_changed.connect(_layout_refresh)
+
+func _layout_refresh() -> void:
+	queue_sort()
+
+func _build_interface() -> void:
+	var background := ColorRect.new()
+	background.color = Color("#0b1118")
+	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(background)
+
+	var root := VBoxContainer.new()
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.add_theme_constant_override("separation", 12)
+	root.add_theme_constant_override("margin_left", 22)
+	root.add_theme_constant_override("margin_right", 22)
+	root.add_theme_constant_override("margin_top", 18)
+	root.add_theme_constant_override("margin_bottom", 18)
+	add_child(root)
+
+	var header := HBoxContainer.new()
+	root.add_child(header)
+	var heading := VBoxContainer.new()
+	header.add_child(heading)
+	var title := Label.new()
+	title.text = "GOOD & EVIL"
+	title.add_theme_font_size_override("font_size", 13)
+	title.add_theme_color_override("font_color", Color("#b9a27b"))
+	heading.add_child(title)
+	var subtitle := Label.new()
+	subtitle.text = "CREATE YOUR CHARACTER"
+	subtitle.add_theme_font_size_override("font_size", 24)
+	subtitle.add_theme_color_override("font_color", Color("#f0eee8"))
+	heading.add_child(subtitle)
+	var spacer := Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_child(spacer)
+	var step := Label.new()
+	step.text = "IDENTITY  /  01"
+	step.add_theme_color_override("font_color", Color("#9aabbc"))
+	header.add_child(step)
+
+	var divider := HSeparator.new()
+	root.add_child(divider)
+	var columns := HBoxContainer.new()
+	columns.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	columns.add_theme_constant_override("separation", 18)
+	root.add_child(columns)
+
+	var preview_card := PanelContainer.new()
+	preview_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	preview_card.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	preview_card.size_flags_stretch_ratio = 1.1
+	preview_card.add_theme_stylebox_override("panel", _panel_style("#111a24"))
+	columns.add_child(preview_card)
+	var preview_stack := VBoxContainer.new()
+	preview_card.add_child(preview_stack)
+	var preview_title := Label.new()
+	preview_title.text = "APPEARANCE PREVIEW"
+	preview_title.add_theme_color_override("font_color", Color("#b9a27b"))
+	preview_title.add_theme_font_size_override("font_size", 11)
+	preview_stack.add_child(preview_title)
+	preview = Control.new()
+	preview.set_script(PreviewScript)
+	preview.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	preview.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	preview_stack.add_child(preview)
+	var note := Label.new()
+	note.text = "Live silhouette study • final 3D character asset pending"
+	note.add_theme_font_size_override("font_size", 10)
+	note.add_theme_color_override("font_color", Color("#9aabbc"))
+	preview_stack.add_child(note)
+
+	var options_card := PanelContainer.new()
+	options_card.custom_minimum_size.x = 300
+	options_card.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	options_card.add_theme_stylebox_override("panel", _panel_style("#111a24"))
+	columns.add_child(options_card)
+	var options := VBoxContainer.new()
+	options.add_theme_constant_override("separation", 10)
+	options_card.add_child(options)
+	_add_section(options, "BODY")
+	body_select = _add_select(options, ["Masculine frame", "Feminine frame", "Neutral frame"], 2)
+	body_select.item_selected.connect(_on_body_changed)
+	_add_section(options, "STATURE")
+	var stature_row := HBoxContainer.new()
+	options.add_child(stature_row)
+	var stature_slider := HSlider.new()
+	stature_slider.min_value = 0.90
+	stature_slider.max_value = 1.10
+	stature_slider.step = 0.01
+	stature_slider.value = 1.0
+	stature_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	stature_row.add_child(stature_slider)
+	stature_value = Label.new()
+	stature_value.custom_minimum_size.x = 44
+	stature_value.text = "1.00"
+	stature_row.add_child(stature_value)
+	stature_slider.value_changed.connect(_on_stature_changed)
+	_add_section(options, "FACE PRESET")
+	face_select = _add_select(options, ["Classic A", "Classic B", "Soft A", "Strong A"], 0)
+	face_select.item_selected.connect(_on_face_changed)
+	_add_section(options, "SKIN TONE")
+	var skin_row := HBoxContainer.new()
+	options.add_child(skin_row)
+	for tone in SKIN_TONES:
+		var swatch := _swatch(tone)
+		skin_row.add_child(swatch)
+		swatch.pressed.connect(_on_skin_selected.bind(tone))
+		skin_buttons.append(swatch)
+	_add_section(options, "HAIR")
+	hair_select = _add_select(options, ["Short classic", "Tapered", "Curly"], 0)
+	hair_select.item_selected.connect(_on_hair_style_changed)
+	var hair_row := HBoxContainer.new()
+	options.add_child(hair_row)
+	for tone in HAIR_TONES:
+		var swatch := _swatch(tone)
+		hair_row.add_child(swatch)
+		swatch.pressed.connect(_on_hair_colour_selected.bind(tone))
+		hair_buttons.append(swatch)
+	_add_section(options, "OUTFIT")
+	outfit_select = _add_select(options, ["Wayfarer", "Earthbound", "Field", "Evening"], 0)
+	outfit_select.item_selected.connect(_on_outfit_changed)
+
+	var footer := HBoxContainer.new()
+	root.add_child(footer)
+	status_label = Label.new()
+	status_label.text = "UNSAVED APPEARANCE"
+	status_label.add_theme_color_override("font_color", Color("#9aabbc"))
+	footer.add_child(status_label)
+	var footer_spacer := Control.new()
+	footer_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	footer.add_child(footer_spacer)
+	var random_button := Button.new()
+	random_button.text = "RANDOMISE"
+	footer.add_child(random_button)
+	random_button.pressed.connect(_randomise)
+	var save_button := Button.new()
+	save_button.text = "SAVE APPEARANCE"
+	save_button.add_theme_color_override("font_color", Color("#17202a"))
+	save_button.add_theme_stylebox_override("normal", _button_style("#c4aa7a"))
+	footer.add_child(save_button)
+	save_button.pressed.connect(_save_profile)
+
+func _panel_style(fill: String) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(fill)
+	style.border_color = Color("#263544")
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(10)
+	style.content_margin_left = 14
+	style.content_margin_right = 14
+	style.content_margin_top = 14
+	style.content_margin_bottom = 14
+	return style
+
+func _button_style(fill: String) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(fill)
+	style.set_corner_radius_all(6)
+	style.content_margin_left = 14
+	style.content_margin_right = 14
+	style.content_margin_top = 8
+	style.content_margin_bottom = 8
+	return style
+
+func _add_section(parent: VBoxContainer, text_value: String) -> void:
+	var label := Label.new()
+	label.text = text_value
+	label.add_theme_font_size_override("font_size", 10)
+	label.add_theme_color_override("font_color", Color("#b9a27b"))
+	parent.add_child(label)
+
+func _add_select(parent: VBoxContainer, choices: Array, selected: int) -> OptionButton:
+	var control := OptionButton.new()
+	for choice in choices:
+		control.add_item(choice)
+	control.select(selected)
+	parent.add_child(control)
+	return control
+
+func _swatch(tone: Color) -> Button:
+	var button := Button.new()
+	button.custom_minimum_size = Vector2(34, 30)
+	var style := StyleBoxFlat.new()
+	style.bg_color = tone
+	style.set_corner_radius_all(6)
+	button.add_theme_stylebox_override("normal", style)
+	button.add_theme_stylebox_override("hover", style)
+	button.add_theme_stylebox_override("pressed", style)
+	return button
+
+func _on_body_changed(index: int) -> void:
+	appearance.body_frame = index
+	_sync_preview()
+
+func _on_stature_changed(value: float) -> void:
+	appearance.stature_scale = value
+	stature_value.text = "%.2f" % value
+	_sync_preview()
+
+func _on_face_changed(index: int) -> void:
+	appearance.head_preset = [&"head_base_a", &"head_base_b", &"head_soft_a", &"head_strong_a"][index]
+	_sync_preview()
+
+func _on_skin_selected(tone: Color) -> void:
+	appearance.skin_tone = tone
+	_sync_preview()
+
+func _on_hair_style_changed(index: int) -> void:
+	appearance.hair_style = [&"short_classic", &"tapered", &"curly"][index]
+	preview.set("hair_style", index)
+	_sync_preview()
+
+func _on_hair_colour_selected(tone: Color) -> void:
+	appearance.hair_color = tone
+	_sync_preview()
+
+func _on_outfit_changed(index: int) -> void:
+	appearance.outfit_id = [&"wayfarer", &"earthbound", &"field", &"evening"][index]
+	preview.set("outfit", OUTFIT_TONES[index])
+	_sync_preview()
+
+func _sync_preview() -> void:
+	if is_instance_valid(preview):
+		preview.call("apply_profile", appearance)
+		preview.set("hair_style", hair_select.selected if is_instance_valid(hair_select) else 0)
+		preview.set("outfit", OUTFIT_TONES[outfit_select.selected] if is_instance_valid(outfit_select) else OUTFIT_TONES[0])
+		preview.queue_redraw()
+
+func _randomise() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	body_select.select(rng.randi_range(0, 2))
+	_on_body_changed(body_select.selected)
+	face_select.select(rng.randi_range(0, 3))
+	_on_face_changed(face_select.selected)
+	hair_select.select(rng.randi_range(0, 2))
+	_on_hair_style_changed(hair_select.selected)
+	outfit_select.select(rng.randi_range(0, 3))
+	_on_outfit_changed(outfit_select.selected)
+	_on_stature_changed(rng.randf_range(0.94, 1.06))
+	_on_skin_selected(SKIN_TONES[rng.randi_range(0, SKIN_TONES.size() - 1)])
+	_on_hair_colour_selected(HAIR_TONES[rng.randi_range(0, HAIR_TONES.size() - 1)])
+	status_label.text = "RANDOMISED • NOT SAVED"
+
+func _save_profile() -> void:
+	var errors := appearance.validation_errors()
+	if not errors.is_empty():
+		status_label.text = "CHECK APPEARANCE OPTIONS"
+		return
+	var result := ResourceSaver.save(appearance, PROFILE_PATH)
+	status_label.text = "SAVED LOCALLY" if result == OK else "SAVE FAILED"
+
