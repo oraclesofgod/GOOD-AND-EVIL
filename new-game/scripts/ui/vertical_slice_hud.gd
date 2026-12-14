@@ -5,6 +5,7 @@ extends CanvasLayer
 @onready var mission_label: Label = $Margin/VBox/Mission
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	status_label.text = "GOOD & EVIL  •  DEVELOPMENT BLOCKOUT"
 	prompt_label.text = "WASD / Arrows: Move    Shift: Sprint    Space: Jump    E: Interact    Right mouse: Look    Esc: Pause"
 	var player := get_parent().get_node_or_null("Player")
