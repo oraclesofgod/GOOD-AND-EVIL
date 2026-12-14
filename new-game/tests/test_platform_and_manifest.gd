@@ -61,7 +61,7 @@ func _test_manifest_signature_verification() -> bool:
 	var private_key := crypto.generate_rsa(2048)
 	if not _expect(private_key != null, "A test RSA signing key must be generated."):
 		return false
-	var payload := "{\\"channel\\":\\"stable\\",\\"content_manifest_version\\":3}"
+	var payload := "GOOD_AND_EVIL_SIGNED_MANIFEST_FIXTURE"
 	var signature := crypto.sign(HashingContext.HASH_SHA256, payload.to_utf8_buffer().sha256_buffer(), private_key)
 	var public_key_pem := private_key.save_to_string(true)
 	var signature_base64 := Marshalls.raw_to_base64(signature)
