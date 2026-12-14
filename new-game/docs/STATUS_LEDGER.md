@@ -27,7 +27,9 @@ Last updated: 2026-12-14
 - Latest Godot validation after the MPFB preflight setup: [49317064179](https://github.com/oraclesofgod/GOOD-AND-EVIL/actions/runs/49317064179), passed the clean Godot project validation.
 - MPFB preflight: [49317100258](https://github.com/oraclesofgod/GOOD-AND-EVIL/actions/runs/49317100258), commit `d0fd75877f969dc652193bacdd85cc3a3db1b871`, completed successfully. It downloaded and integrity-checked the official 280,737,770-byte CC0 system archive; verified MPFB v2.0.18 manifest/API and the game-engine rig; discovered 20 clothes, 10 hair, 2 eye, 12 eyebrow, 4 eyelash and 23 skin assets.
 - The MPFB preflight found no licence/readme entries inside the archive. This is not a licence failure, but provenance must be recorded against the official CC0 asset-pack and project licence statements before any asset is approved.
-- The MPFB workflow is a preflight only. It did not install Blender, generate a human, export a GLB, or import anything into Godot.
+- A separate non-publishing character-candidate workflow now installs Blender 4.2.23 and MPFB 2.0.18 as an actual Blender extension, extracts the checksum-pinned CC0 pack into MPFB's installed data root, and runs a scripted adult-human generation/export attempt. Current run: [49323776484](https://github.com/oraclesofgod/GOOD-AND-EVIL/actions/runs/49323776484), commit `2c49fae`; it is still in progress at the Blender download step.
+- First integration attempt [49323548411](https://github.com/oraclesofgod/GOOD-AND-EVIL/actions/runs/49323548411) downloaded Blender and the asset pack successfully but failed because MPFB was imported as a plain Python package rather than installed as a Blender extension. The workflow and generator were corrected to install/enable the extension before generation. No model was produced by that failed attempt.
+- No generated GLB has yet passed validation. The candidate workflow is not a publishing or promotion workflow.
 - Verified steps: pinned Godot 4.4.1 installation, import of `new-game/` only, headless boot of `new-game/` only, and character appearance/catalog/assembler tests.
 - This verifies project import/startup and the appearance-data schema. It does not verify a playable character, visual quality, Android renderer compatibility or a release build.
 
@@ -56,7 +58,7 @@ These are historical references only. No previous hero, district, scene, materia
 
 ## Immediate sequence
 
-1. Build a reproducible Blender 4.2+ headless MPFB generation job in isolated CI; extract the pinned CC0 pack into the correct MPFB data root, verify asset discovery and licence provenance, then generate a clothed rigged evaluation character.
+1. Complete the active Blender/MPFB candidate build and fix any integration errors from its logs.
 2. Reconcile the actual exported mesh/face-morph hierarchy with the current modular asset catalog and assembler.
 3. Validate Godot GLB import, materials, skeleton, facial morphs and locomotion deformation; capture a tagged actual render.
 4. Only then promote the character asset and build the live creator preview around it.
