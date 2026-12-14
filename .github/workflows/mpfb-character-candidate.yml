@@ -1,0 +1,99 @@
+name: MPFB Character Candidate Build
+
+on:
+  push:
+    branches:
+      - production/godot-clean-rebuild
+    paths:
+      - 'new-game/tools/generate_mpfb_candidate.py'
+      - '.github/workflows/mpfb-character-candidate.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mpfb-character-candidate-\${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  generate:
+    name: Generate rigged MPFB evaluation candidate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - name: Check out GOOD & EVIL
+        uses: actions/checkout@v4
+        with:
+          ref: production/godot-clean-rebuild
+
+      - name: Check out pinned MPFB 2.0.18
+        uses: actions/checkout@v4
+        with:
+          repository: makehumancommunity/mpfb2
+          ref: v2.0.18
+          path: .build/mpfb
+
+      - name: Download pinned Blender 4.2.23 LTS
+        run: |
+          mkdir -p .build/source .build/blender
+          curl --fail --location --retry 5 --retry-all-errors \
+            https://download.blender.org/release/Blender4.2/blender-4.2.23-linux-x64.tar.xz \
+            --output .build/source/blender-4.2.23-linux-x64.tar.xz
+          tar -xf .build/source/blender-4.2.23-linux-x64.tar.xz -C .build/blender
+          BLENDER="$PWD/.build/blender/blender-4.2.23-linux-x64/blender"
+          "$BLENDER" --version | head -n 3
+
+      - name: Download and verify official CC0 system assets
+        run: |
+          curl --fail --location --retry 5 --retry-all-errors \
+            --user-agent "GOOD-AND-EVIL-CI/1.0" \
+            https://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip \
+            --output .build/source/makehuman_system_assets_cc0.zip
+          echo "b542127a8e25547c7c29c19f2d1d2adb9a664c80396ecd694095dbc8028a0107  .build/source/makehuman_system_assets_cc0.zip" | sha256sum --check
+          mkdir -p .build/mpfb/src/mpfb/data
+          python3 - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          archive = Path(".build/source/makehuman_system_assets_cc0.zip")
+          destination = Path(".build/mpfb/src/mpfb/data")
+          with ZipFile(archive) as zf:
+              bad = zf.testzip()
+              if bad:
+                  raise SystemExit(f"Corrupt archive member: {bad}")
+              for member in zf.infolist():
+                  if member.is_dir():
+                      continue
+                  name = Path(member.filename)
+                  if name.is_absolute() or ".." in name.parts:
+                      raise SystemExit(f"Unsafe archive path: {member.filename}")
+                  if name.parts and name.parts[0] in {
+                      "clothes", "hair", "eyes", "eyebrows", "eyelashes",
+                      "skins", "poses", "teeth", "tongue", "proxymeshes",
+                      "textures", "materials"
+                  }:
+                      zf.extract(member, destination)
+          for required in ("clothes", "hair", "skins", "eyes"):
+              if not (destination / required).is_dir():
+                  raise SystemExit(f"Expected asset folder missing after extraction: {required}")
+          PY
+
+      - name: Generate and structurally validate GLB candidate
+        run: |
+          mkdir -p .build/candidate
+          .build/blender/blender-4.2.23-linux-x64/blender \
+            --background --factory-startup \
+            --python new-game/tools/generate_mpfb_candidate.py \
+            -- .build/mpfb/src .build/candidate
+          test -s .build/candidate/good_and_evil_mpfb_evaluation.glb
+          test -s .build/candidate/provenance.json
+
+      - name: Upload non-publishing evaluation candidate
+        uses: actions/upload-artifact@v4
+        with:
+          name: good-and-evil-mpfb-character-candidate
+          path: |
+            .build/candidate/good_and_evil_mpfb_evaluation.glb
+            .build/candidate/provenance.json
+          if-no-files-found: error
+          retention-days: 14
