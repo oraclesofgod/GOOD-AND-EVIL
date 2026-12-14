@@ -8,6 +8,9 @@ Last updated: 2026-12-14
 - Dedicated project root: `new-game/`.
 - Minimal fresh Godot project configuration.
 - Legacy dependency prohibition documented.
+- Fresh `project.godot` and boot scene created inside `new-game/`.
+- Fresh validation workflow added, scoped to `new-game/**` only (first execution still needs confirmation).
+- Rendering strategy documented; Compatibility, Mobile and Forward+ remain candidates pending device evidence.
 - Architecture defined for game runtime, Android shell, content delivery, update service and build/release pipeline.
 - App updates separated from downloadable game-content updates.
 - Quality gates and evidence requirements documented.
