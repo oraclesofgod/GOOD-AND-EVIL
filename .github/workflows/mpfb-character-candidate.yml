@@ -6,6 +6,8 @@ on:
       - production/godot-clean-rebuild
     paths:
       - 'new-game/tools/generate_mpfb_candidate.py'
+      - 'new-game/tools/validate_imported_character.gd'
+      - 'new-game/tools/render_character_diagnostic.gd'
       - '.github/workflows/mpfb-character-candidate.yml'
   workflow_dispatch:
 
@@ -113,6 +115,15 @@ jobs:
           chmod +x "$GODOT"
           "$GODOT" --headless --editor --path new-game --import
           "$GODOT" --headless --path new-game --script res://tools/validate_imported_character.gd
+          sudo apt-get update
+          sudo apt-get install -y xvfb libgl1-mesa-dri
+          mkdir -p .build
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a "$GODOT" \
+            --path new-game \
+            --rendering-method gl_compatibility \
+            --resolution 1280x720 \
+            --script res://tools/render_character_diagnostic.gd
+          test -s .build/good-and-evil-godot-character-diagnostic.png
 
       - name: Upload non-publishing evaluation candidate
         uses: actions/upload-artifact@v4
@@ -121,5 +132,6 @@ jobs:
           path: |
             .build/candidate/good_and_evil_mpfb_evaluation.glb
             .build/candidate/provenance.json
+            .build/good-and-evil-godot-character-diagnostic.png
           if-no-files-found: error
           retention-days: 14
