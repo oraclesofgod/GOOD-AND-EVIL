@@ -56,3 +56,7 @@ We may write shaders and post effects where they materially improve the scene. E
 - a documented compatibility check for the selected renderer.
 
 Do not build expensive effects just because they are technically possible. Realism must come from the complete image, not a stack of filters.
+
+## Quality-first asset policy
+
+The project has explicitly rejected an arbitrary small package-size ceiling as a reason to weaken production art. High-quality source masters, detailed character assets, high-resolution textures and richer environment content are permitted when they create a meaningful visible improvement. File size is a trade-off we may accept; it is not a substitute for quality. Runtime memory, loading, thermal and frame-time budgets still matter and must be managed through texture formats, mipmaps, streaming, LODs, batching and optional content packs—not by quietly degrading the authored art. See [Asset Quality and Content Delivery Policy](ASSET_QUALITY_AND_DELIVERY_POLICY.md).
