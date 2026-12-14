@@ -40,3 +40,14 @@ The journal is a local crash-recovery aid, not a cryptographic trust boundary. A
 - Test Android/Windows exports and signature interoperability with pinned Godot 4.4.1 export templates.
 
 This is an implementation foundation, not a production update service.
+
+
+## Deterministic GAE pack authoring
+
+Build a data-only pack from a directory of approved assets:
+
+```bash
+python new-game/tools/build_content_pack.py ./approved_pack_assets ./district_intro.gae
+```
+
+The builder prints the final package byte size and SHA-256 for inclusion in the signed manifest. It refuses to overwrite an existing output unless `--force` is supplied. The package index and payload are deterministic for identical paths and file bytes. It reads and writes asset payloads in 64 KiB chunks and never needs to load an entire source asset into memory. The runtime remains the final independent validator.

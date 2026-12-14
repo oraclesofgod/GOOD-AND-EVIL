@@ -148,3 +148,13 @@ A development blockout may be used only to test scale, collision and camera. It 
 - Hardened GAE path rules for case-insensitive collisions, Windows reserved device names, trailing dots/spaces and portable ASCII path segments.
 - Added CI tests for cross-platform path rejection and startup recovery scanning.
 - This does not provision a publisher key, publish a signing service, configure a production manifest URL, or validate Android/Windows filesystem behavior. The coordinator remains disabled for network checks until a real public key is provisioned.
+
+
+## 2026-12-15 deterministic GAE pack builder
+
+- Added a standard-library Python builder for the runtime's GAE v1 streaming package format.
+- Builder hashes source assets in bounded 64 KiB reads, writes sorted deterministic indexes, then streams asset bytes into the package without loading complete assets into memory.
+- Validates the same portable asset extension/path policy as the runtime, rejects symlinks, Windows reserved names, case-colliding paths, empty files and executable/native/Godot resource types.
+- Emits the exact outer package byte size and SHA-256 needed by the publisher-signed content manifest.
+- Added automated tests for runtime-compatible index/payload layout, per-entry hashes, deterministic byte output, overwrite protection and unsafe content rejection.
+- The builder is a local content-authoring utility; no publisher key, signing process, hosted manifest or production pack publishing pipeline has been provisioned.
