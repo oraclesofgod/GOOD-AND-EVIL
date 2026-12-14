@@ -26,14 +26,22 @@ func _render() -> void:
 
 	var center := bounds.position + bounds.size * 0.5
 	var extent := maxf(bounds.size.x, maxf(bounds.size.y, bounds.size.z))
+	var view_mode := OS.get_environment("GAE_CAMERA_MODE").to_lower()
+	if view_mode not in ["full", "portrait"]:
+		view_mode = "full"
+	var camera_target := center
+	var camera_distance := extent * 2.65
+	if view_mode == "portrait":
+		camera_target.y += extent * 0.30
+		camera_distance = extent * 1.55
 	var camera := Camera3D.new()
 	camera.name = "DiagnosticCamera"
 	camera.fov = 35.0
-	camera.position = center + Vector3(extent * 0.28, extent * 0.16, extent * 3.8)
+	camera.position = camera_target + Vector3(extent * 0.08, extent * 0.06, camera_distance)
 	camera.current = true
 	world.add_child(camera)
 	# look_at must run after the camera enters the scene tree.
-	camera.look_at(center, Vector3.UP)
+	camera.look_at(camera_target, Vector3.UP)
 
 	var key_light := DirectionalLight3D.new()
 	key_light.rotation_degrees = Vector3(-32.0, -28.0, 0.0)
@@ -70,7 +78,7 @@ func _render() -> void:
 	var workspace := OS.get_environment("GITHUB_WORKSPACE")
 	if workspace.is_empty():
 		workspace = ProjectSettings.globalize_path("res://..")
-	var output_path := workspace.path_join(".build/good-and-evil-godot-character-diagnostic.png")
+	var output_path := workspace.path_join(".build/good-and-evil-godot-character-" + view_mode + ".png")
 	DirAccess.make_dir_recursive_absolute(output_path.get_base_dir())
 	var save_error := rendered.save_png(output_path)
 	if save_error != OK:
@@ -81,6 +89,7 @@ func _render() -> void:
 	print("GOOD & EVIL ACTUAL GODOT RENDER")
 	print("MODEL_BOUNDS=" + str(bounds))
 	print("RENDER_SIZE=" + str(rendered.get_width()) + "x" + str(rendered.get_height()))
+	print("CAMERA_MODE=" + view_mode)
 	print("RENDER_FILE=" + output_path)
 	quit(0)
 
