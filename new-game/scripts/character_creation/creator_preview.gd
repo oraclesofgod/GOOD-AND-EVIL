@@ -33,13 +33,16 @@ func _draw() -> void:
 	var torso_top := s.y * 0.34
 	var torso_bottom := s.y * (0.61 + (stature - 1.0) * 0.18)
 	var leg_bottom := s.y * (0.91 + (stature - 1.0) * 0.25)
-		draw_rect(Rect2(Vector2.ZERO, s), Color("#111923"), true)
+	draw_rect(Rect2(Vector2.ZERO, s), Color("#111923"), true)
 	draw_circle(Vector2(cx, s.y * 0.48), s.x * 0.38, Color("#182635"))
 	draw_circle(Vector2(cx, s.y * 0.48), s.x * 0.29, Color("#1d3040"))
 	# Temporary silhouette geometry is intentionally a proportion/colour study.
 	var head := Vector2(cx, head_y)
 	draw_circle(head + Vector2(0, 2), head_r + 2, Color("#070b10"))
-	var face_width := 0.92 if head_preset == "head_strong_a" else (0.82 if head_preset == "head_soft_a" else 0.88)\n\tdraw_set_transform(head, 0.0, Vector2(face_width, 1.0))\n\tdraw_circle(Vector2.ZERO, head_r, skin)\n\tdraw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	var face_width := 0.92 if head_preset == "head_strong_a" else (0.82 if head_preset == "head_soft_a" else 0.88)
+	draw_set_transform(head, 0.0, Vector2(face_width, 1.0))
+	draw_circle(Vector2.ZERO, head_r, skin)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	var hair_rect := Rect2(cx - head_r, head_y - head_r * 0.72, head_r * 2.0, head_r * 0.72)
 	draw_arc(head, head_r, PI, TAU, 32, hair, 8.0, true)
 	if hair_style == 1:
