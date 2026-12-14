@@ -62,7 +62,12 @@ func _test_manifest_signature_verification() -> bool:
 	if not _expect(private_key != null, "A test RSA signing key must be generated."):
 		return false
 	var payload := "GOOD_AND_EVIL_SIGNED_MANIFEST_FIXTURE"
-	var signature := crypto.sign(HashingContext.HASH_SHA256, payload.to_utf8_buffer().sha256_buffer(), private_key)
+	var hash_context := HashingContext.new()
+	if not _expect(hash_context.start(HashingContext.HASH_SHA256) == OK, "Test hash context must initialise."):
+		return false
+	if not _expect(hash_context.update(payload.to_utf8_buffer()) == OK, "Test hash context must accept payload bytes."):
+		return false
+	var signature := crypto.sign(HashingContext.HASH_SHA256, hash_context.finish(), private_key)
 	var public_key_pem := private_key.save_to_string(true)
 	var signature_base64 := Marshalls.raw_to_base64(signature)
 	if not _expect(SignatureVerifier.verify_payload(payload, signature_base64, public_key_pem), "A correctly signed manifest payload must verify."):
