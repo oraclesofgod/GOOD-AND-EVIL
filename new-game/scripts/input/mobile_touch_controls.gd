@@ -18,6 +18,7 @@ func _ready() -> void:
 	touch_enabled = OS.has_feature("mobile")
 	visible = touch_enabled
 	set_process_input(touch_enabled)
+	queue_redraw()
 
 func _input(event: InputEvent) -> void:
 	if not touch_enabled:
@@ -35,8 +36,6 @@ func _input(event: InputEvent) -> void:
 			queue_redraw()
 		elif event.index == look_finger:
 			look_delta.emit(event.relative)
-	elif event is InputEventScreenTouch:
-		pass
 
 func _begin_touch(index: int, position: Vector2) -> void:
 	var size := get_viewport_rect().size
@@ -74,11 +73,13 @@ func _press_button_for_position(position: Vector2, size: Vector2) -> void:
 	if not action.is_empty():
 		active_buttons[action] = true
 		Input.action_press(action)
+		queue_redraw()
 
 func _release_buttons() -> void:
 	for action in active_buttons:
 		Input.action_release(action)
 	active_buttons.clear()
+	queue_redraw()
 
 func _update_move_actions() -> void:
 	_set_action("move_left", move_vector.x < -DEAD_ZONE)
@@ -95,6 +96,22 @@ func _set_action(action: String, pressed: bool) -> void:
 func _draw() -> void:
 	if not touch_enabled:
 		return
+	var size := get_viewport_rect().size
+	var button_specs := [
+		{"name": "PAUSE", "center": Vector2(size.x * 0.91, size.y * 0.13), "radius": 31.0},
+		{"name": "SPRINT", "center": Vector2(size.x * 0.88, size.y * 0.58), "radius": 38.0},
+		{"name": "INTERACT", "center": Vector2(size.x * 0.69, size.y * 0.83), "radius": 42.0},
+		{"name": "JUMP", "center": Vector2(size.x * 0.88, size.y * 0.83), "radius": 42.0}
+	]
+	for spec in button_specs:
+		var name: String = spec["name"]
+		var center: Vector2 = spec["center"]
+		var radius: float = spec["radius"]
+		var action := name.to_lower()
+		var pressed := action in active_buttons
+		draw_circle(center, radius, Color(0.06, 0.08, 0.1, 0.72 if pressed else 0.42))
+		draw_arc(center, radius, 0.0, TAU, 48, Color(0.88, 0.83, 0.7, 0.8), 2.0)
+		draw_string(ThemeDB.fallback_font, center + Vector2(-radius * 0.62, 5.0), name, HORIZONTAL_ALIGNMENT_CENTER, radius * 1.24, 12, Color(1, 1, 1, 0.95))
 	if move_finger != -1:
 		draw_circle(move_origin, JOYSTICK_RADIUS, Color(0.1, 0.1, 0.1, 0.28))
 		draw_circle(move_origin + move_vector * JOYSTICK_RADIUS, 28.0, Color(0.85, 0.85, 0.85, 0.55))
