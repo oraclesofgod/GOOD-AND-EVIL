@@ -17,6 +17,10 @@ var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 
 func _ready() -> void:
 	GameInput.ensure_actions()
+	interaction_ray.add_exception(self)
+	var saved := SaveService.load_progress()
+	if saved.has("checkpoint"):
+		global_position = saved["checkpoint"]
 
 func _process(_delta: float) -> void:
 	var prompt := ""
