@@ -155,14 +155,16 @@ jobs:
               new-game/assets/evaluation/good_and_evil_mpfb_evaluation.glb
             "$GODOT" --headless --editor --path new-game --import
             "$GODOT" --headless --path new-game --script res://tools/validate_imported_character.gd
-            LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a "$GODOT" \
-              --path new-game \
-              --rendering-method gl_compatibility \
-              --resolution 1280x720 \
-              --script res://tools/render_character_diagnostic.gd
-            test -s .build/good-and-evil-godot-character-diagnostic.png
-            cp .build/good-and-evil-godot-character-diagnostic.png \
-              ".build/candidate/renders/good-and-evil-$FOUNDATION-godot-diagnostic.png"
+            for VIEW in full portrait; do
+              GAE_CAMERA_MODE="$VIEW" LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a "$GODOT" \
+                --path new-game \
+                --rendering-method gl_compatibility \
+                --resolution 1280x720 \
+                --script res://tools/render_character_diagnostic.gd
+              test -s ".build/good-and-evil-godot-character-$VIEW.png"
+              cp ".build/good-and-evil-godot-character-$VIEW.png" \
+                ".build/candidate/renders/good-and-evil-$FOUNDATION-$VIEW-godot-diagnostic.png"
+            done
           done
 
       - name: Upload non-publishing dual-character evaluation
