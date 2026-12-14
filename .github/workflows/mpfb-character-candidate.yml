@@ -13,7 +13,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: mpfb-character-candidate-\${{ github.ref }}
+  group: mpfb-character-candidate-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
