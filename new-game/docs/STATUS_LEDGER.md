@@ -117,3 +117,13 @@ A development blockout may be used only to test scale, collision and camera. It 
 - This layer does not fetch files from a server, authenticate a signed release manifest, mount downloaded assets into the game, or prove platform-specific filesystem behavior. Those are separate unfinished tasks.
 
 - The content-pack regression test now creates a real ZIP fixture, verifies its size/hash, extracts it into staging, activates it, and confirms the previous active content remains in the backup directory. This validates the local archive/extraction/rename path in CI; it is not a remote download, cryptographic publisher-authentication, Android storage, or live game resource-loading test.
+
+
+## Authenticated content-update coordinator checkpoint
+
+- Added RSA/SHA-256 signature verification using Godot Crypto and public-only PEM keys.
+- Added a stateful HTTPS manifest-check and content-download coordinator. An invalid or unsigned manifest cannot authorize a pack download.
+- Downloads are written to disk with HTTPRequest.download_file and checked against the authenticated manifest byte size and SHA-256.
+- Added generated-key signature tests, including altered-payload and missing-key rejection.
+- The coordinator does not activate or mount downloaded packs. No production public key or private signing process has been provisioned. No physical Android/Windows interoperability test has been completed.
+- ZIP extraction still reads each archive entry into memory; production-scale asset packaging and activation remain blocked on a safer format and end-to-end tests.
