@@ -61,6 +61,8 @@ func _initialize() -> void:
 		return
 	if not _test_manifest_signature_verification():
 		return
+	if not _test_coordinator_manifest_gate():
+		return
 	if not _expect(UpdateCoordinator._is_expected_download_destination("district-intro", 2, "user://cache/downloads/district-intro_2.gae"), "A canonical cache destination must be accepted."):
 		return
 	if not _expect(not UpdateCoordinator._is_expected_download_destination("district-intro", 2, "user://important/savegame.dat"), "A download must not target an arbitrary user file."):
@@ -74,6 +76,46 @@ func _initialize() -> void:
 		return
 	print("PASS: platform runtime and content-manifest validation tests.")
 	quit(0)
+
+
+func _test_coordinator_manifest_gate() -> bool:
+	var crypto := Crypto.new()
+	var private_key := crypto.generate_rsa(2048)
+	if not _expect(private_key != null, "Coordinator test signing key must be generated."):
+		return false
+	var payload_data := {
+		"schema_version": 1,
+		"channel": "stable",
+		"app_version": "0.1.0",
+		"version_code": 1,
+		"minimum_supported_version_code": 1,
+		"content_manifest_version": 1,
+		"content_packs": []
+	}
+	var payload := JSON.stringify(payload_data)
+	var hash_context := HashingContext.new()
+	if not _expect(hash_context.start(HashingContext.HASH_SHA256) == OK, "Coordinator payload hash must initialise."):
+		return false
+	if not _expect(hash_context.update(payload.to_utf8_buffer()) == OK, "Coordinator payload hash must accept bytes."):
+		return false
+	var signature := Marshalls.raw_to_base64(crypto.sign(HashingContext.HASH_SHA256, hash_context.finish(), private_key))
+	var coordinator := UpdateCoordinator.new()
+	coordinator.publisher_public_key_pem = private_key.save_to_string(true)
+	coordinator._installed_app_version_code = 1
+	coordinator._installed_content_version = 0
+	coordinator._handle_manifest_response(HTTPRequest.RESULT_SUCCESS, 200, JSON.stringify({"payload":payload,"signature":signature}).to_utf8_buffer())
+	if not _expect(coordinator.state == UpdateCoordinator.State.READY, "A correctly signed, structurally valid manifest must unlock READY state."):
+		coordinator.free()
+		return false
+	if not _expect(coordinator.verified_manifest.get("channel", "") == "stable", "Only the authenticated manifest should be retained."):
+		coordinator.free()
+		return false
+	coordinator._handle_manifest_response(HTTPRequest.RESULT_SUCCESS, 200, JSON.stringify({"payload":payload + " ","signature":signature}).to_utf8_buffer())
+	if not _expect(coordinator.state == UpdateCoordinator.State.FAILED, "A tampered manifest payload must fail closed."):
+		coordinator.free()
+		return false
+	coordinator.free()
+	return true
 
 func _test_manifest_signature_verification() -> bool:
 	if not _expect(SignatureVerifier.verify_payload(EXTERNAL_TEST_PAYLOAD, EXTERNAL_TEST_SIGNATURE, EXTERNAL_TEST_PUBLIC_KEY), "An OpenSSL-produced RSA/SHA-256 signature must verify in Godot."):
