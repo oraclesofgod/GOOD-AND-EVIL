@@ -14,6 +14,7 @@ var hair_select: OptionButton
 var outfit_select: OptionButton
 var skin_buttons: Array[Button] = []
 var hair_buttons: Array[Button] = []
+var face_feature_sliders: Dictionary = {}
 
 const SKIN_TONES := [Color("#6b4435"), Color("#8a5942"), Color("#a97456"), Color("#c58e6b"), Color("#e0b18d")]
 const HAIR_TONES := [Color("#171412"), Color("#38251c"), Color("#765039"), Color("#b18a55"), Color("#343b43")]
@@ -132,6 +133,13 @@ func _build_interface() -> void:
 	_add_section(options, "FACE PRESET")
 	face_select = _add_select(options, ["Classic A", "Classic B", "Soft A", "Strong A"], 0)
 	face_select.item_selected.connect(_on_face_changed)
+	_add_section(options, "FACIAL DETAILS")
+	_add_face_feature(options, "Jaw width", &"jaw_width")
+	_add_face_feature(options, "Cheek fullness", &"cheek_fullness")
+	_add_face_feature(options, "Eye spacing", &"eye_spacing")
+	_add_face_feature(options, "Eye size", &"eye_size")
+	_add_face_feature(options, "Nose width", &"nose_width")
+	_add_face_feature(options, "Lip fullness", &"lip_fullness")
 	_add_section(options, "SKIN TONE")
 	var skin_row := HBoxContainer.new()
 	options.add_child(skin_row)
@@ -215,6 +223,24 @@ func _add_select(parent: VBoxContainer, choices: Array, selected: int) -> Option
 	parent.add_child(control)
 	return control
 
+func _add_face_feature(parent: VBoxContainer, label_text: String, feature: StringName) -> void:
+	var row := VBoxContainer.new()
+	row.add_theme_constant_override("separation", 2)
+	parent.add_child(row)
+	var label := Label.new()
+	label.text = label_text
+	label.add_theme_font_size_override("font_size", 11)
+	row.add_child(label)
+	var slider := HSlider.new()
+	slider.min_value = 0.0
+	slider.max_value = 1.0
+	slider.step = 0.01
+	slider.value = float(appearance.get(feature))
+	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(slider)
+	slider.value_changed.connect(_on_face_feature_changed.bind(feature))
+	face_feature_sliders[feature] = slider
+
 func _swatch(tone: Color) -> Button:
 	var button := Button.new()
 	button.custom_minimum_size = Vector2(34, 30)
@@ -237,6 +263,10 @@ func _on_stature_changed(value: float) -> void:
 
 func _on_face_changed(index: int) -> void:
 	appearance.head_preset = [&"head_base_a", &"head_base_b", &"head_soft_a", &"head_strong_a"][index]
+	_sync_preview()
+
+func _on_face_feature_changed(value: float, feature: StringName) -> void:
+	appearance.set(feature, value)
 	_sync_preview()
 
 func _on_skin_selected(tone: Color) -> void:
@@ -294,6 +324,8 @@ func _sync_controls_from_profile() -> void:
 	outfit_select.select(maxi(0, [&"wayfarer", &"earthbound", &"field", &"evening"].find(appearance.outfit_id)))
 	stature_value.text = "%.2f" % appearance.stature_scale
 	stature_slider.value = appearance.stature_scale
+	for feature in face_feature_sliders:
+		face_feature_sliders[feature].value = float(appearance.get(feature))
 
 func _load_profile() -> void:
 	_load_saved_profile()
