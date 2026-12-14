@@ -96,11 +96,11 @@ static func extract_archive(package_path: String, staging_path: String) -> Packe
 		var entry: Dictionary = item
 		var size_value: Variant = entry.get("size_bytes", null)
 		var offset_value: Variant = entry.get("offset", null)
-		if typeof(size_value) != TYPE_INT or typeof(offset_value) != TYPE_INT:
-			errors.append("GAE entry sizes and offsets must be integers.")
+		if not _is_integral_number(size_value) or not _is_integral_number(offset_value):
+			errors.append("GAE entry sizes and offsets must be whole numbers.")
 			break
-		var size_bytes: int = size_value
-		var offset: int = offset_value
+		var size_bytes := int(size_value)
+		var offset := int(offset_value)
 		var path := str(entry.get("path", ""))
 		var digest := str(entry.get("sha256", ""))
 		if size_bytes <= 0 or offset < 0 or not _is_sha256(digest):
@@ -280,6 +280,12 @@ static func _is_safe_relative_path(path: String) -> bool:
 		if segment.is_empty() or segment == "." or segment == "..":
 			return false
 	return true
+
+static func _is_integral_number(value: Variant) -> bool:
+	if typeof(value) != TYPE_INT and typeof(value) != TYPE_FLOAT:
+		return false
+	var number := float(value)
+	return is_finite(number) and number >= 0.0 and number == float(int(number))
 
 static func _is_sha256(value: String) -> bool:
 	if value.length() != 64:
