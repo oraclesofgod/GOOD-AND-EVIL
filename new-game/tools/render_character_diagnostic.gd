@@ -1,7 +1,6 @@
 extends SceneTree
 
 const MODEL_PATH := "res://assets/evaluation/good_and_evil_mpfb_evaluation.glb"
-const OUTPUT_PATH := "user://good_and_evil_character_diagnostic.png"
 
 func _initialize() -> void:
 	call_deferred("_render")
@@ -16,7 +15,6 @@ func _render() -> void:
 	var world := Node3D.new()
 	world.name = "GoodAndEvilCharacterDiagnostic"
 	root.add_child(world)
-
 	var character := packed.instantiate()
 	world.add_child(character)
 
@@ -31,7 +29,7 @@ func _render() -> void:
 	var camera := Camera3D.new()
 	camera.name = "DiagnosticCamera"
 	camera.fov = 35.0
-	camera.position = center + Vector3(extent * 1.15, extent * 0.48, extent * 2.9)
+	camera.position = center + Vector3(extent * 1.05, extent * 0.42, extent * 2.8)
 	camera.look_at(center, Vector3.UP)
 	camera.current = true
 	world.add_child(camera)
@@ -40,7 +38,6 @@ func _render() -> void:
 	key_light.rotation_degrees = Vector3(-32.0, -28.0, 0.0)
 	key_light.light_energy = 2.0
 	world.add_child(key_light)
-
 	var fill_light := DirectionalLight3D.new()
 	fill_light.rotation_degrees = Vector3(-18.0, 145.0, 0.0)
 	fill_light.light_energy = 0.65
@@ -56,20 +53,25 @@ func _render() -> void:
 	world_environment.environment = environment
 	world.add_child(world_environment)
 
+	_add_diagnostic_tag()
 	var viewport := root.get_viewport()
 	viewport.transparent_bg = false
-	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	for frame in range(8):
+	for frame in range(10):
 		await process_frame
 		await RenderingServer.frame_post_draw
 
-	var image := viewport.get_texture().get_image()
-	if image == null or image.is_empty():
+	var rendered := viewport.get_texture().get_image()
+	if rendered == null or rendered.is_empty():
 		push_error("Godot returned an empty diagnostic frame")
 		quit(1)
 		return
-	var absolute_path := ProjectSettings.globalize_path(OUTPUT_PATH)
-	var save_error := image.save_png(absolute_path)
+
+	var workspace := OS.get_environment("GITHUB_WORKSPACE")
+	if workspace.is_empty():
+		workspace = ProjectSettings.globalize_path("res://..")
+	var output_path := workspace.path_join(".build/good-and-evil-godot-character-diagnostic.png")
+	DirAccess.make_dir_recursive_absolute(output_path.get_base_dir())
+	var save_error := rendered.save_png(output_path)
 	if save_error != OK:
 		push_error("Failed to save Godot render: " + str(save_error))
 		quit(1)
@@ -77,9 +79,28 @@ func _render() -> void:
 
 	print("GOOD & EVIL ACTUAL GODOT RENDER")
 	print("MODEL_BOUNDS=" + str(bounds))
-	print("RENDER_SIZE=" + str(image.get_width()) + "x" + str(image.get_height()))
-	print("RENDER_FILE=" + absolute_path)
+	print("RENDER_SIZE=" + str(rendered.get_width()) + "x" + str(rendered.get_height()))
+	print("RENDER_FILE=" + output_path)
 	quit(0)
+
+func _add_diagnostic_tag() -> void:
+	var layer := CanvasLayer.new()
+	root.add_child(layer)
+	var strip := ColorRect.new()
+	strip.color = Color(0.025, 0.035, 0.05, 0.94)
+	strip.position = Vector2(0, 0)
+	strip.size = Vector2(1280, 82)
+	layer.add_child(strip)
+	var label := Label.new()
+	var sha := OS.get_environment("GITHUB_SHA")
+	if sha.is_empty():
+		sha = "LOCAL/UNPINNED"
+	label.text = "GOOD & EVIL  |  GODOT 4.4.1  |  COMMIT " + sha.left(12) + "\nACTUAL GODOT RENDER  |  DIAGNOSTIC ONLY  |  GL COMPATIBILITY / MESA SOFTWARE"
+	label.position = Vector2(20, 12)
+	label.size = Vector2(1240, 62)
+	label.add_theme_font_size_override("font_size", 19)
+	label.add_theme_color_override("font_color", Color(0.96, 0.97, 1.0))
+	layer.add_child(label)
 
 func _collect_bounds(node: Node) -> AABB:
 	var accumulator := [AABB(), false]
@@ -90,8 +111,7 @@ func _collect_node_bounds(node: Node, accumulator: Array) -> void:
 	if node is MeshInstance3D:
 		var mesh_instance := node as MeshInstance3D
 		if mesh_instance.mesh != null:
-			var local_bounds := mesh_instance.mesh.get_aabb()
-			var world_bounds := mesh_instance.global_transform * local_bounds
+			var world_bounds := mesh_instance.global_transform * mesh_instance.mesh.get_aabb()
 			if not accumulator[1]:
 				accumulator[0] = world_bounds
 				accumulator[1] = true
