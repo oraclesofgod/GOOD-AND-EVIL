@@ -26,11 +26,11 @@ position = Vector3(0, 1.52, 0)
 position = Vector3(0.48, 0.12, 0)
 
 [node name="SpringArm3D" type="SpringArm3D" parent="CameraRig/ShoulderPivot"]
-spring_length = 4.1
+spring_length = 2.85
 margin = 0.18
 
 [node name="Camera3D" type="Camera3D" parent="CameraRig/ShoulderPivot/SpringArm3D"]
 current = true
-fov = 67.0
+fov = 63.0
 near = 0.08
 far = 650.0
