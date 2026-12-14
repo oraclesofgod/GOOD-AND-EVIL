@@ -29,10 +29,11 @@ func _render() -> void:
 	var camera := Camera3D.new()
 	camera.name = "DiagnosticCamera"
 	camera.fov = 35.0
-	camera.position = center + Vector3(extent * 1.05, extent * 0.42, extent * 2.8)
-	camera.look_at(center, Vector3.UP)
+	camera.position = center + Vector3(extent * 0.28, extent * 0.16, extent * 3.8)
 	camera.current = true
 	world.add_child(camera)
+	# look_at must run after the camera enters the scene tree.
+	camera.look_at(center, Vector3.UP)
 
 	var key_light := DirectionalLight3D.new()
 	key_light.rotation_degrees = Vector3(-32.0, -28.0, 0.0)
@@ -89,16 +90,16 @@ func _add_diagnostic_tag() -> void:
 	var strip := ColorRect.new()
 	strip.color = Color(0.025, 0.035, 0.05, 0.94)
 	strip.position = Vector2(0, 0)
-	strip.size = Vector2(1280, 82)
+	strip.size = Vector2(1280, 104)
 	layer.add_child(strip)
 	var label := Label.new()
 	var sha := OS.get_environment("GITHUB_SHA")
 	if sha.is_empty():
 		sha = "LOCAL/UNPINNED"
-	label.text = "GOOD & EVIL  |  GODOT 4.4.1  |  COMMIT " + sha.left(12) + "\nACTUAL GODOT RENDER  |  DIAGNOSTIC ONLY  |  GL COMPATIBILITY / MESA SOFTWARE"
-	label.position = Vector2(20, 12)
-	label.size = Vector2(1240, 62)
-	label.add_theme_font_size_override("font_size", 19)
+	label.text = "GOOD & EVIL  |  GODOT 4.4.1  |  ACTUAL GODOT RENDER  |  DIAGNOSTIC ONLY\nCOMMIT " + sha + "\nGL COMPATIBILITY / MESA SOFTWARE"
+	label.position = Vector2(20, 8)
+	label.size = Vector2(1240, 90)
+	label.add_theme_font_size_override("font_size", 15)
 	label.add_theme_color_override("font_color", Color(0.96, 0.97, 1.0))
 	layer.add_child(label)
 
