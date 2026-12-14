@@ -105,6 +105,10 @@ jobs:
             set -e
             GLB=".build/candidate/$FOUNDATION/good_and_evil_$FOUNDATION_evaluation.glb"
             PROVENANCE=".build/candidate/$FOUNDATION/provenance.json"
+            echo "Candidate output diagnostics for $FOUNDATION (runner working directory: $PWD)"
+            find .build/candidate -maxdepth 5 -type f -printf '%p (%s bytes)\\n' | sort
+            echo "Searching workspace for exported GLB:"
+            find "$GITHUB_WORKSPACE" -type f -name "good_and_evil_$FOUNDATION_evaluation.glb" -printf '%p (%s bytes)\\n' | head -20
             # Blender can return a non-zero shutdown status after a completed export.
             # Never accept that status by itself: independently verify both outputs.
             python3 - "$GLB" "$PROVENANCE" "$FOUNDATION" <<'PY'
