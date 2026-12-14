@@ -29,9 +29,11 @@ Last updated: 2026-12-14
 - MPFB preflight: [49317100258](https://github.com/oraclesofgod/GOOD-AND-EVIL/actions/runs/49317100258), commit `d0fd75877f969dc652193bacdd85cc3a3db1b871`, completed successfully. It downloaded and integrity-checked the official 280,737,770-byte CC0 system archive; verified MPFB v2.0.18 manifest/API and the game-engine rig; discovered 20 clothes, 10 hair, 2 eye, 12 eyebrow, 4 eyelash and 23 skin assets.
 - The MPFB preflight found no licence/readme entries inside the archive. This is not a licence failure, but provenance must be recorded against the official CC0 asset-pack and project licence statements before any asset is approved.
 - The non-publishing MPFB candidate workflow generated a male-only evaluation GLB and passed Godot 4.4.1 structural import validation in [49327305107](https://github.com/oraclesofgod/GOOD-AND-EVIL/actions/runs/49327305107), commit `18b3547b731733749e961e59b7c1eb5fc408426b`. The candidate reports 6 mesh instances, 6 materials, 1 skeleton, 53 bones and 2 morph channels. This proves one male candidate imported; it does not prove visual quality, locomotion, Android compatibility or female support. Candidate remains NOT_APPROVED.
+- The generator and CI workflow have now been extended to build separate male and female evaluation candidates. Female selections use the pack's female African skin, female casual outfit, and a separate hairstyle. The female body macro is explicitly selected; this is still an unverified generation hypothesis until CI and visual review pass. Latest dual-candidate run: [49332809452](https://github.com/oraclesofgod/GOOD-AND-EVIL/actions/runs/49332809452), currently running at Blender download. The workflow will import-test and render each candidate independently; no candidate is approved.
+- The Godot diagnostic camera now enters the scene tree before `look_at()` is called, and the capture label is configured to show the full commit SHA. This correction is committed but awaits a fresh CI render.
 - The first evaluation's single skeleton belongs only to the male test GLB. The architecture now explicitly requires a separately authored female foundation and separate evaluation. MPFB's available female-compatible material/clothing assets must be inspected before generating that candidate; no automatic reuse of the male outfit is allowed.
 - First integration attempt [49323548411](https://github.com/oraclesofgod/GOOD-AND-EVIL/actions/runs/49323548411) downloaded Blender and the asset pack successfully but failed because MPFB was imported as a plain Python package rather than installed as a Blender extension. The workflow and generator were corrected to install/enable the extension before generation. No model was produced by that failed attempt.
-- The candidate workflow is not a publishing or promotion workflow. The male GLB passed structural import validation but has not passed final visual/deformation review; the female candidate has not yet been generated.
+- The candidate workflow is not a publishing or promotion workflow. The male GLB passed structural import validation but has not passed final visual/deformation review; the female candidate is not yet generated/validated.
 - Verified steps: pinned Godot 4.4.1 installation, import of `new-game/` only, headless boot of `new-game/` only, and character appearance/catalog/assembler tests.
 - This verifies project import/startup and the appearance-data schema. It does not verify a playable character, visual quality, Android renderer compatibility or a release build.
 
@@ -61,11 +63,10 @@ These are historical references only. No previous hero, district, scene, materia
 
 ## Immediate sequence
 
-1. Inspect the male candidate's tagged Godot render, correct framing/material issues and complete deformation review.
-2. Inspect MPFB's female-compatible CC0 assets and generate a separate female evaluation candidate with its own provenance.
-3. Compare both foundations' rigs, morphs, clothing compatibility and animation deformation; do not assume one skeleton fits both.
-4. Reconcile the validated asset hierarchy with the character catalog/assembler and appearance profile.
-5. Implement the 3D creator preview only after both foundations pass the asset gates.
-6. Implement the gym loop, separate fitness attributes and optional gradual physique morph progression.
-7. Benchmark Mobile on Android and Forward+ on desktop with the same art target.
-8. Build one compact, visually coherent environment vertical slice.
+1. Complete the dual-candidate CI run and verify both exports, imports, materials and tagged full-body renders.
+2. Compare both foundations' rigs, morphs, clothing compatibility and animation deformation; do not assume one skeleton fits both.
+3. Reconcile the validated asset hierarchy with the character catalog/assembler and appearance profile.
+4. Implement the 3D creator preview only after both foundations pass the asset gates.
+5. Implement the gym loop, separate fitness attributes and optional gradual physique morph progression.
+6. Benchmark Mobile on Android and Forward+ on desktop with the same art target.
+7. Build one compact, visually coherent environment vertical slice.
