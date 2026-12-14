@@ -1,0 +1,203 @@
+#!/usr/bin/env python3
+"""Generate one non-publishing MPFB 2.0.18 evaluation character in Blender.
+
+This creates a rigged adult human candidate, not a production-approved hero.
+All selected assets are resolved from the pinned official CC0 system pack.
+"""
+from __future__ import annotations
+
+import importlib
+import json
+import os
+import sys
+import traceback
+import zipfile
+from pathlib import Path
+
+def fail(message: str) -> None:
+    raise RuntimeError(message)
+
+def dynamic_import(suffix: str, symbol: str):
+    for module_name in list(sys.modules):
+        if module_name.endswith(suffix):
+            module = importlib.import_module(module_name)
+            if hasattr(module, symbol):
+                return getattr(module, symbol)
+    fail(f"MPFB module/symbol not registered: {suffix}.{symbol}")
+
+def main() -> None:
+    if "--" not in sys.argv:
+        fail("Expected arguments after --: MPFB source root and output directory")
+    separator = sys.argv.index("--")
+    source_root = Path(sys.argv[separator + 1]).resolve()
+    output_root = Path(sys.argv[separator + 2]).resolve()
+    output_root.mkdir(parents=True, exist_ok=True)
+    sys.path.insert(0, str(source_root))
+
+    import bpy
+    import mpfb
+
+    if tuple(mpfb.VERSION) != (2, 0, 18):
+        fail(f"Unexpected MPFB version: {mpfb.VERSION}")
+
+    mpfb.register()
+
+    HumanService = dynamic_import("mpfb.services.humanservice", "HumanService")
+    AssetService = dynamic_import("mpfb.services.assetservice", "AssetService")
+    ExportService = dynamic_import("mpfb.services.exportservice", "ExportService")
+    ObjectService = dynamic_import("mpfb.services.objectservice", "ObjectService")
+    HumanObjectProperties = dynamic_import("mpfb.entities.objectproperties", "HumanObjectProperties")
+    TargetService = dynamic_import("mpfb.services.targetservice", "TargetService")
+
+    AssetService.update_all_asset_lists()
+
+    chosen = {
+        "skin": ("skins", "young_african_male.mhmat"),
+        "eyes": ("eyes", "low-poly.mhclo", "Eyes"),
+        "eyebrows": ("eyebrows", "eyebrow001.mhclo", "Eyebrows"),
+        "eyelashes": ("eyelashes", "eyelashes01.mhclo", "Eyelashes"),
+        "hair": ("hair", "afro01.mhclo", "Hair"),
+        "clothing": ("clothes", "male_casualsuit04.mhclo", "Clothes"),
+    }
+    resolved = {}
+    for key, value in chosen.items():
+        path = AssetService.find_asset_absolute_path(value[1], asset_subdir=value[0])
+        if not path or not Path(path).is_file():
+            fail(f"Required selected CC0 asset not found: {key} -> {value}")
+        resolved[key] = str(Path(path).resolve())
+
+    # Start from a clean scene.
+    bpy.ops.object.select_all(action="SELECT")
+    bpy.ops.object.delete(use_global=False)
+
+    # Default gender value is male (0); set the African macro target explicitly.
+    basemesh = HumanService.create_human()
+    HumanObjectProperties.set_value("african", 1.0, entity_reference=basemesh)
+    HumanObjectProperties.set_value("caucasian", 0.0, entity_reference=basemesh)
+    HumanObjectProperties.set_value("asian", 0.0, entity_reference=basemesh)
+    HumanObjectProperties.set_value("gender", 0.0, entity_reference=basemesh)
+    TargetService.reapply_macro_details(basemesh)
+
+    HumanService.set_character_skin(
+        resolved["skin"], basemesh, skin_type="GAMEENGINE"
+    )
+    HumanService.add_builtin_rig(basemesh, "game_engine")
+
+    for key in ("eyes", "eyebrows", "eyelashes", "hair", "clothing"):
+        subdir, _filename, asset_type = chosen[key]
+        HumanService.add_mhclo_asset(
+            resolved[key],
+            basemesh,
+            asset_type=asset_type,
+            material_type="GAMEENGINE",
+        )
+
+    # Create a clean export copy; preserve the working source scene until export completes.
+    export_root = ExportService.create_character_copy(
+        basemesh, name_suffix="_good_and_evil_eval"
+    )
+    export_basemesh = ObjectService.find_object_of_type_amongst_nearest_relatives(
+        export_root, "Basemesh"
+    )
+    if export_basemesh is None:
+        fail("MPFB export copy did not contain a Basemesh object")
+
+    ExportService.bake_modifiers_remove_helpers(
+        export_basemesh,
+        bake_masks=True,
+        bake_subdiv=True,
+        remove_helpers=True,
+        also_proxy=True,
+    )
+
+    bpy.ops.object.select_all(action="DESELECT")
+    export_root.select_set(True)
+    for child in ObjectService.get_list_of_children(export_root):
+        child.select_set(True)
+    bpy.context.view_layer.objects.active = export_root
+
+    glb_path = output_root / "good_and_evil_mpfb_evaluation.glb"
+    result = bpy.ops.export_scene.gltf(
+        filepath=str(glb_path),
+        export_format="GLB",
+        use_selection=True,
+        export_apply=True,
+        export_skins=True,
+        export_morph=True,
+        export_animations=False,
+    )
+    if "FINISHED" not in result or not glb_path.is_file() or glb_path.stat().st_size < 100_000:
+        fail(f"glTF export did not produce a valid-sized GLB: {result}")
+
+    # Structural sanity-check of the GLB container and glTF JSON.
+    with glb_path.open("rb") as stream:
+        header = stream.read(12)
+        if len(header) != 12 or header[:4] != b"glTF":
+            fail("Export is not a valid GLB header")
+        version = int.from_bytes(header[4:8], "little")
+        total_length = int.from_bytes(header[8:12], "little")
+        if version != 2 or total_length != glb_path.stat().st_size:
+            fail("GLB version or declared file length is invalid")
+        chunk_header = stream.read(8)
+        if len(chunk_header) != 8:
+            fail("GLB JSON chunk header is missing")
+        chunk_length = int.from_bytes(chunk_header[:4], "little")
+        chunk_type = int.from_bytes(chunk_header[4:8], "little")
+        if chunk_type != 0x4E4F534A:
+            fail("First GLB chunk is not JSON")
+        gltf = json.loads(stream.read(chunk_length).decode("utf-8").rstrip(" \t\r\n\0"))
+
+    meshes = gltf.get("meshes", [])
+    skins = gltf.get("skins", [])
+    nodes = gltf.get("nodes", [])
+    if not meshes or not skins:
+        fail(f"GLB must contain mesh and skin data; meshes={len(meshes)}, skins={len(skins)}")
+
+    report = {
+        "status": "GENERATED_CANDIDATE",
+        "approval": "NOT_APPROVED",
+        "mpfb_version": "2.0.18",
+        "blender_version": bpy.app.version_string,
+        "asset_pack": {
+            "source": "https://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip",
+            "license": "CC0 1.0 as declared by the MakeHuman system asset pack project page",
+        },
+        "selected_assets": {
+            key: {
+                "asset_path": value,
+                "asset_pack_relative_path": str(Path(value).relative_to(source_root / "mpfb" / "data"))
+                if str(value).startswith(str(source_root / "mpfb" / "data")) else Path(value).name,
+            }
+            for key, value in resolved.items()
+        },
+        "export": {
+            "file": glb_path.name,
+            "bytes": glb_path.stat().st_size,
+            "gltf_version": gltf.get("asset", {}).get("version"),
+            "mesh_count": len(meshes),
+            "skin_count": len(skins),
+            "node_count": len(nodes),
+            "animation_count": len(gltf.get("animations", [])),
+            "has_morph_targets": any(
+                bool(primitive.get("targets"))
+                for mesh in meshes
+                for primitive in mesh.get("primitives", [])
+            ),
+        },
+        "limitations": [
+            "This is a technical evaluation candidate, not approved hero art.",
+            "No locomotion animation clips were included in this first generation.",
+            "Visual inspection, deformation tests and Godot import validation remain required.",
+            "Facial customisation and modular part compatibility are not yet approved.",
+        ],
+    }
+    (output_root / "provenance.json").write_text(
+        json.dumps(report, indent=2) + "\n", encoding="utf-8"
+    )
+    print(json.dumps(report, indent=2))
+
+try:
+    main()
+except Exception:
+    traceback.print_exc()
+    raise
