@@ -12,6 +12,8 @@ Last updated: 2026-12-14
 - CI workflow scoped exclusively to `new-game/**`.
 - Architecture defined for game runtime, character creation, Android shell, content delivery, update service and build/release pipeline.
 - Character creation specification established: modular body/face/hair/clothing options, saved appearance profile, creator preview and compatibility/deformation gates.
+- First interactive character-creator scene added as the development entry point: body-frame selection, stature slider, face presets, skin/hair swatches, hairstyle/outfit selection, randomise and local appearance save.
+- A live 2D proportion/colour study is wired to the appearance controls. It is explicitly diagnostic artwork, not the final 3D hero asset.
 - Character appearance data resource implemented with versioned body, stature, proportion, face-feature, skin, hair and outfit selections.
 - Automated appearance-data validation covers valid defaults, invalid ranges, missing required selections and serialisable profile output.
 - Core story expressions remain part of the base game; advanced facial customisation/synchronisation may be optional premium content, never required to understand the story.
