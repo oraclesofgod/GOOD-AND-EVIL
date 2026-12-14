@@ -43,7 +43,8 @@ func _test_streaming_extract_and_activation() -> bool:
 	var package_size := FileAccess.get_file_as_bytes(package).size()
 	if not _expect(Installer.verify_file(package, package_size, _hash_file(package)).is_empty(), "GAE fixture hash must pass."):
 		return false
-	if not _expect(Installer.extract_archive(package, staging).is_empty(), "GAE fixture must stream into staging."):
+	var extraction_errors := Installer.extract_archive(package, staging)
+	if not _expect(extraction_errors.is_empty(), "GAE fixture must stream into staging. Errors: " + str(extraction_errors)):
 		return false
 	if not _expect(FileAccess.get_file_as_string(staging.path_join("metadata/pack.json")) == payload.get_string_from_utf8(), "Streamed bytes must be preserved."):
 		return false
