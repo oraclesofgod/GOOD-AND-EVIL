@@ -27,7 +27,7 @@ func _initialize() -> void:
 	assert(appearance.validation_errors().is_empty(), "Valid customised appearance must pass.")
 
 	var profile: Dictionary = appearance.to_profile_dictionary()
-	assert(profile["schema_version"] == Appearance.CURRENT_SCHEMA_VERSION)
+	assert(profile["schema_version"] == 2, "Profile must use schema version 2.")
 	assert(profile["facial_features"]["jaw_width"] == 0.72)
 	assert(profile["head_preset"] == "head_base_a")
 	assert(profile.has("skin_tone") and profile.has("hair_color") and profile.has("outfit_id"))
