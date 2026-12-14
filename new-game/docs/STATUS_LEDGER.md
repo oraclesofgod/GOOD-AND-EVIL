@@ -96,3 +96,12 @@ A new implementation contract is now recorded in [VERTICAL_SLICE_IMPLEMENTATION_
 8. Integrate approved art into the connected slice, then benchmark real Android Mobile and desktop Forward+ hardware.
 
 A development blockout may be used only to test scale, collision and camera. It is not final art and cannot pass the visual acceptance gate.
+
+
+## 2026-12-14 platform/native foundation progress
+
+- Added `PlatformRuntime` autoload for platform identification, mobile classification, engine/app version reporting and managed writable content/staging/backup/cache directories.
+- Added a structural content-manifest validator covering required fields, schema, app-version compatibility, monotonic content-manifest version, HTTPS URLs, unique pack IDs, positive size/version and SHA-256 formatting.
+- Added automated platform/manifest contract tests to clean Godot CI.
+- Added [Platform, Native Integration and Update Foundation](PLATFORM_NATIVE_UPDATE_FOUNDATION.md) to distinguish implemented runtime foundations from unfinished native adapters and update delivery.
+- Application installer handoff, Android native lifecycle/permissions, cryptographic manifest authentication, network transfer, pack validation/activation/rollback, signing and release exports remain NOT IMPLEMENTED. No production Android or Windows release is claimed.
