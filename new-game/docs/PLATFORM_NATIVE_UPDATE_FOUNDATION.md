@@ -79,3 +79,16 @@ No custom Android plugin is currently included or validated. Do not label the ap
 ## Release gates
 
 No Android/Windows release is approved until the corresponding build is reproducible, package identity and signing are verified, update/install behavior is tested, and real-device/platform acceptance is recorded. CI headless success alone is not a device test.
+
+
+## Local content-pack integrity and activation layer
+
+The runtime now has a local installer utility that:
+- verifies an archive's exact expected byte count and SHA-256;
+- inspects archive entry names before extraction;
+- allows only approved data/asset file extensions and rejects executable code, native libraries, APK/PCK payloads and Godot scene/resource files;
+- rejects absolute paths, parent traversal, drive prefixes, backslash paths and duplicate entries;
+- extracts into a staging directory;
+- activates staged content by directory rename while preserving the previous active directory as a backup, with a restore attempt if activation fails.
+
+This is a local filesystem layer only. It does not fetch remote data, authenticate the manifest's signature, mount content for the game, or provide a tested Android filesystem guarantee. The content format and resource-loading integration still need a controlled end-to-end vertical-slice test. Never treat a hash delivered by an unauthenticated manifest as proof of publisher authenticity.
