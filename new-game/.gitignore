@@ -4,3 +4,8 @@ build/
 dist/
 *.tmp
 *.log
+
+# Publisher signing material must stay outside the repository.
+publisher-private*.pem
+publisher-private*.key
+.publisher-signing/
