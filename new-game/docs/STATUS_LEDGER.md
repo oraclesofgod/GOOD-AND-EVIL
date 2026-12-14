@@ -137,3 +137,14 @@ A development blockout may be used only to test scale, collision and camera. It 
 - Added a recovery journal before directory swaps. If interrupted after moving the old active pack aside, recovery restores the last-known-good backup. Backups are retained.
 - Added CI fixtures for package writing/streaming extraction, byte-for-byte output verification, activation with backup retention and simulated interrupted-activation recovery.
 - The network coordinator is not yet wired to invoke extraction/activation automatically; startup recovery, pack-specific directory policy, deterministic production pack-builder, end-to-end network tests and physical Android/Windows validation remain outstanding.
+
+
+## 2026-12-15 update-to-activation integration
+
+- Registered the content update coordinator as a runtime autoload; it remains dormant until explicitly configured and called.
+- Added a download-and-install path: authenticated manifest selection, streamed HTTP download, exact size/SHA-256 verification, GAE streaming extraction, then journalled activation with previous-version backup retention.
+- Kept a separate verified-download installation method for callers that need to review or defer activation.
+- Added startup scanning of active content directories for interrupted activation journals and recovery of last-known-good packs.
+- Hardened GAE path rules for case-insensitive collisions, Windows reserved device names, trailing dots/spaces and portable ASCII path segments.
+- Added CI tests for cross-platform path rejection and startup recovery scanning.
+- This does not provision a publisher key, publish a signing service, configure a production manifest URL, or validate Android/Windows filesystem behavior. The coordinator remains disabled for network checks until a real public key is provisioned.

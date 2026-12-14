@@ -214,6 +214,22 @@ static func activate_staged_pack(staging_path: String, active_path: String, back
 	_remove_journal(journal_path)
 	return errors
 
+static func recover_all_pending_activations(content_root: String) -> PackedStringArray:
+	var errors := PackedStringArray()
+	var root := ProjectSettings.globalize_path(content_root)
+	if not DirAccess.dir_exists_absolute(root):
+		return errors
+	for journal_name in DirAccess.get_files_at(root):
+		if not journal_name.ends_with(".activation.json"):
+			continue
+		var active_name := journal_name.trim_suffix(".activation.json")
+		if active_name.is_empty():
+			errors.append("An activation journal has no corresponding pack name.")
+			continue
+		var active_path := root.path_join(active_name)
+		errors.append_array(recover_pending_activation(active_path))
+	return errors
+
 static func recover_pending_activation(active_path: String) -> PackedStringArray:
 	var errors := PackedStringArray()
 	var active := ProjectSettings.globalize_path(active_path)
@@ -276,10 +292,29 @@ static func _remove_journal(path: String) -> void:
 static func _is_safe_relative_path(path: String) -> bool:
 	if path.is_empty() or path.begins_with("/") or path.contains(":") or path.contains(String.chr(92)):
 		return false
+	var seen_casefolded := {}
 	for segment in path.split("/"):
-		if segment.is_empty() or segment == "." or segment == "..":
+		if segment.is_empty() or segment == "." or segment == ".." or segment.ends_with(".") or segment.ends_with(" "):
 			return false
+		if not _matches_safe_segment(segment):
+			return false
+		var folded := segment.to_lower()
+		if seen_casefolded.has(folded):
+			return false
+		seen_casefolded[folded] = true
+		var stem := segment.get_basename().to_upper()
+		if stem in ["CON", "PRN", "AUX", "NUL"]:
+			return false
+		if stem.begins_with("COM") or stem.begins_with("LPT"):
+			if stem.length() == 4 and stem.substr(3, 1) in ["1", "2", "3", "4", "5", "6", "7", "8", "9"]:
+				return false
 	return true
+
+static func _matches_safe_segment(segment: String) -> bool:
+	var regex := RegEx.new()
+	if regex.compile("^[A-Za-z0-9][A-Za-z0-9._-]*$") != OK:
+		return false
+	return regex.search(segment) != null
 
 static func _is_integral_number(value: Variant) -> bool:
 	if typeof(value) != TYPE_INT and typeof(value) != TYPE_FLOAT:

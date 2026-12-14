@@ -7,12 +7,14 @@ class_name ContentUpdateCoordinator
 signal state_changed(new_state: int, message: String)
 signal manifest_verified(manifest: Dictionary)
 signal pack_download_verified(pack_id: String, file_path: String)
+signal pack_installed(pack_id: String, active_path: String)
 
 enum State {
 	IDLE,
 	FETCHING_MANIFEST,
 	READY,
 	DOWNLOADING_PACK,
+	INSTALLING_PACK,
 	FAILED
 }
 
@@ -26,6 +28,8 @@ var _installed_app_version_code := 0
 var _installed_content_version := 0
 var _active_pack: Dictionary = {}
 var _download_destination := ""
+var _auto_install_after_download := false
+var _verified_downloads: Dictionary = {}
 
 @onready var _request: HTTPRequest = HTTPRequest.new()
 
@@ -85,6 +89,65 @@ func download_verified_pack(pack_id: String, destination_path: String) -> Error:
 		_set_state(State.FAILED, "Unable to start the content download.")
 	return error
 
+
+func download_and_install_pack(pack_id: String) -> Error:
+	if state != State.READY:
+		return ERR_UNAUTHORIZED
+	var selected: Dictionary = {}
+	for candidate in verified_manifest.get("content_packs", []):
+		if candidate is Dictionary and str(candidate.get("id", "")) == pack_id:
+			selected = candidate
+			break
+	if selected.is_empty():
+		return ERR_DOES_NOT_EXIST
+	var cache_dir := "user://cache/downloads"
+	var file_name := "%s_%d.gae" % [pack_id, int(selected["version"])]
+	var destination := cache_dir.path_join(file_name)
+	_auto_install_after_download = true
+	var error := download_verified_pack(pack_id, destination)
+	if error != OK:
+		_auto_install_after_download = false
+	return error
+
+func install_verified_pack(pack_id: String) -> Error:
+	if state != State.READY or not _verified_downloads.has(pack_id):
+		return ERR_UNAUTHORIZED
+	var package_path := str(_verified_downloads[pack_id])
+	if not FileAccess.file_exists(package_path):
+		_verified_downloads.erase(pack_id)
+		return ERR_FILE_NOT_FOUND
+	var selected: Dictionary = {}
+	for candidate in verified_manifest.get("content_packs", []):
+		if candidate is Dictionary and str(candidate.get("id", "")) == pack_id:
+			selected = candidate
+			break
+	if selected.is_empty():
+		return ERR_DOES_NOT_EXIST
+	var version := int(selected["version"])
+	var staging_path := "user://content_staging".path_join("%s_%d" % [pack_id, version])
+	var active_path := "user://content".path_join(pack_id)
+	var backup_path := "user://content_backups".path_join("%s_%d" % [pack_id, version])
+	if DirAccess.dir_exists_absolute(ProjectSettings.globalize_path(staging_path)):
+		_set_state(State.FAILED, "A previous staging directory exists; preserving it for recovery review.")
+		return ERR_ALREADY_EXISTS
+	if DirAccess.dir_exists_absolute(ProjectSettings.globalize_path(backup_path)):
+		_set_state(State.FAILED, "A backup for this pack version already exists; refusing to overwrite it.")
+		return ERR_ALREADY_EXISTS
+	_set_state(State.INSTALLING_PACK, "Extracting and activating verified content pack: %s." % pack_id)
+	var extraction_errors := ContentPackInstaller.extract_archive(package_path, staging_path)
+	if not extraction_errors.is_empty():
+		_set_state(State.FAILED, "Content extraction failed: %s" % "; ".join(extraction_errors))
+		return ERR_INVALID_DATA
+	var activation_errors := ContentPackInstaller.activate_staged_pack(staging_path, active_path, backup_path)
+	if not activation_errors.is_empty():
+		_set_state(State.FAILED, "Content activation failed: %s" % "; ".join(activation_errors))
+		return ERR_CANT_CREATE
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(package_path))
+	_verified_downloads.erase(pack_id)
+	_set_state(State.READY, "Content pack installed and activated; previous content remains in its backup.")
+	pack_installed.emit(pack_id, active_path)
+	return OK
+
 func _on_request_completed(result: int, response_code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
 	if state == State.FETCHING_MANIFEST:
 		_handle_manifest_response(result, response_code, body)
@@ -141,16 +204,24 @@ func _handle_pack_response(result: int, response_code: int) -> void:
 		_set_state(State.FAILED, "Downloaded content failed integrity verification.")
 		return
 	var pack_id := str(_active_pack["id"])
-	_set_state(State.READY, "Content pack downloaded and hash-verified; activation is still a separate step.")
-	pack_download_verified.emit(pack_id, _download_destination)
+	var verified_path := _download_destination
+	_verified_downloads[pack_id] = verified_path
+	_set_state(State.READY, "Content pack downloaded and hash-verified.")
+	pack_download_verified.emit(pack_id, verified_path)
 	_active_pack.clear()
 	_download_destination = ""
+	if _auto_install_after_download:
+		_auto_install_after_download = false
+		var install_error := install_verified_pack(pack_id)
+		if install_error != OK:
+			push_error("Verified content pack could not be activated: %d" % install_error)
 
 func _remove_download_file() -> void:
 	if not _download_destination.is_empty() and FileAccess.file_exists(_download_destination):
 		DirAccess.remove_absolute(_download_destination)
 	_download_destination = ""
 	_active_pack.clear()
+	_auto_install_after_download = false
 
 func _set_state(next_state: State, message: String) -> void:
 	state = next_state

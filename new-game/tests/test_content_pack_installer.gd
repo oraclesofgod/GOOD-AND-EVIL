@@ -29,6 +29,10 @@ func _initialize() -> void:
 		return
 	if not _test_interrupted_activation_recovery():
 		return
+	if not _test_casefold_and_windows_path_safety():
+		return
+	if not _test_startup_recovery_scan():
+		return
 	print("PASS: GAE streaming extraction, activation and recovery.")
 	quit(0)
 
@@ -101,6 +105,50 @@ func _test_interrupted_activation_recovery() -> bool:
 	Installer._remove_tree(active)
 	Installer._remove_tree(staging)
 	DirAccess.remove_absolute(journal_path)
+	return true
+
+func _test_casefold_and_windows_path_safety() -> bool:
+	for path in ["district/CON.glb", "district/LPT1.txt", "district/market.glb.", "district/space name.glb", "district/église.glb"]:
+		if not _expect(not Installer.validate_archive_entries(PackedStringArray([path])).is_empty(), "Cross-platform unsafe or non-portable path must be rejected: " + path):
+			return false
+	if not _expect(not Installer.validate_archive_entries(PackedStringArray(["District/market.glb", "district/market.glb"])).is_empty(), "Case-folded duplicate paths must be rejected on all platforms."):
+		return false
+	return true
+
+func _test_startup_recovery_scan() -> bool:
+	var root := "user://content_recovery_scan"
+	var root_abs := ProjectSettings.globalize_path(root)
+	var active := root_abs.path_join("district_intro")
+	var staging := ProjectSettings.globalize_path("user://content_recovery_scan_staging")
+	var backup := ProjectSettings.globalize_path("user://content_recovery_scan_backup")
+	Installer._remove_tree(root_abs)
+	Installer._remove_tree(staging)
+	Installer._remove_tree(backup)
+	if not _expect(DirAccess.make_dir_recursive_absolute(root_abs) == OK, "Recovery scan root must be created."):
+		return false
+	if not _expect(DirAccess.make_dir_recursive_absolute(backup) == OK, "Recovery scan backup must be created."):
+		return false
+	var old := FileAccess.open(backup.path_join("previous.json"), FileAccess.WRITE)
+	if not _expect(old != null, "Recovery scan backup file must be writable."):
+		return false
+	old.store_string("startup-recovered")
+	old.close()
+	if not _expect(DirAccess.make_dir_recursive_absolute(staging) == OK, "Recovery scan staging must be created."):
+		return false
+	var journal := {"schema":1,"active":active,"staging":staging,"backup":backup,"had_active":true}
+	var jf := FileAccess.open(active + ".activation.json", FileAccess.WRITE)
+	if not _expect(jf != null, "Recovery scan journal must be writable."):
+		return false
+	jf.store_string(JSON.stringify(journal))
+	jf.close()
+	var recovery_errors := Installer.recover_all_pending_activations(root)
+	if not _expect(recovery_errors.is_empty(), "Startup recovery scan must restore interrupted packs: " + str(recovery_errors)):
+		return false
+	if not _expect(FileAccess.get_file_as_string(active.path_join("previous.json")) == "startup-recovered", "Startup recovery scan must restore last-known-good content."):
+		return false
+	Installer._remove_tree(root_abs)
+	Installer._remove_tree(staging)
+	Installer._remove_tree(backup)
 	return true
 
 func _write_pack_fixture(path: String, entries: Array) -> bool:

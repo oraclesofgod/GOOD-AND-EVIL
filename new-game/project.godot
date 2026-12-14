@@ -14,5 +14,6 @@ textures/default_filters/use_nearest_mipmap_filter=false
 
 [autoload]
 PlatformRuntime="*res://scripts/core/platform_runtime_service.gd"
+ContentUpdates="*res://scripts/updates/content_update_coordinator.gd"
 Session="*res://scripts/core/game_session.gd"
 SaveService="*res://scripts/save/local_save_service.gd"

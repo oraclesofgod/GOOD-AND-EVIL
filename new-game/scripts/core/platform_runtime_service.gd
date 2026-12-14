@@ -9,8 +9,11 @@ const CONTENT_STAGING := "user://content_staging"
 const CONTENT_BACKUPS := "user://content_backups"
 const CACHE_ROOT := "user://cache"
 
+const ContentPackInstaller = preload("res://scripts/updates/content_pack_installer.gd")
+
 func _ready() -> void:
 	var errors := ensure_runtime_directories()
+	errors.append_array(ContentPackInstaller.recover_all_pending_activations(CONTENT_ROOT))
 	for error_message in errors:
 		push_error(error_message)
 
