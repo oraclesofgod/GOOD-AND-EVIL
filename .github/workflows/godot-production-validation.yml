@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - production/godot-production-migration
+      - production/hero-camera-framing
   workflow_dispatch:
 
 permissions:
