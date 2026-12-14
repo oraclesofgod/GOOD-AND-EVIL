@@ -123,6 +123,15 @@ func install_verified_pack(pack_id: String) -> Error:
 			break
 	if selected.is_empty():
 		return ERR_DOES_NOT_EXIST
+	var integrity_errors := ContentPackInstaller.verify_file(
+		package_path,
+		int(selected["size_bytes"]),
+		str(selected["sha256"])
+	)
+	if not integrity_errors.is_empty():
+		_verified_downloads.erase(pack_id)
+		_set_state(State.FAILED, "Previously verified package changed before installation; refusing activation.")
+		return ERR_FILE_CORRUPT
 	var version := int(selected["version"])
 	var staging_path := "user://content_staging".path_join("%s_%d" % [pack_id, version])
 	var active_path := "user://content".path_join(pack_id)
