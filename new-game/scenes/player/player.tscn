@@ -39,3 +39,8 @@ margin = 0.2
 [node name="Camera3D" type="Camera3D" parent="CameraRig/PitchPivot/SpringArm3D"]
 current = true
 fov = 72.0
+
+[node name="InteractionRay" type="RayCast3D" parent="CameraRig/PitchPivot/SpringArm3D/Camera3D"]
+target_position = Vector3(0, 0, -3.2)
+collide_with_areas = false
+collide_with_bodies = true
