@@ -7,6 +7,7 @@ var skin := Color("#9b684d")
 var hair := Color("#29201d")
 var hair_style := 0
 var outfit := Color("#263b4b")
+var head_preset := "head_base_a"
 
 func _ready() -> void:
 	custom_minimum_size = Vector2(360, 520)
@@ -24,7 +25,7 @@ func _draw() -> void:
 	var cx := s.x * 0.5
 	var scale_y := stature
 	var head_r := minf(s.x * 0.105, 39.0)
-	var head_y := s.y * 0.245
+	var head_y := s.y * (0.245 - (stature - 1.0) * 0.42)
 	var shoulder_w := s.x * (0.19 if body_frame == 0 else 0.17)
 	var waist_w := s.x * (0.115 if body_frame == 0 else 0.13)
 	var hip_w := s.x * (0.15 if body_frame == 0 else 0.17)
@@ -38,7 +39,7 @@ func _draw() -> void:
 	# Temporary silhouette geometry is intentionally a proportion/colour study.
 	var head := Vector2(cx, head_y)
 	draw_circle(head + Vector2(0, 2), head_r + 2, Color("#070b10"))
-	draw_circle(head, head_r, skin)
+	var face_width := 0.92 if head_preset == "head_strong_a" else (0.82 if head_preset == "head_soft_a" else 0.88)\n\tdraw_set_transform(head, 0.0, Vector2(face_width, 1.0))\n\tdraw_circle(Vector2.ZERO, head_r, skin)\n\tdraw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	var hair_rect := Rect2(cx - head_r, head_y - head_r * 0.72, head_r * 2.0, head_r * 0.72)
 	draw_arc(head, head_r, PI, TAU, 32, hair, 8.0, true)
 	if hair_style == 1:
