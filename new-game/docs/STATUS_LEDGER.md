@@ -115,3 +115,5 @@ A development blockout may be used only to test scale, collision and camera. It 
 - Added atomic directory activation that preserves the previous active pack as a backup and attempts restoration if activation fails.
 - Added regression tests for allowed asset types, path traversal, executable-content rejection, matching/mismatching size and matching/mismatching SHA-256.
 - This layer does not fetch files from a server, authenticate a signed release manifest, mount downloaded assets into the game, or prove platform-specific filesystem behavior. Those are separate unfinished tasks.
+
+- The content-pack regression test now creates a real ZIP fixture, verifies its size/hash, extracts it into staging, activates it, and confirms the previous active content remains in the backup directory. This validates the local archive/extraction/rename path in CI; it is not a remote download, cryptographic publisher-authentication, Android storage, or live game resource-loading test.
