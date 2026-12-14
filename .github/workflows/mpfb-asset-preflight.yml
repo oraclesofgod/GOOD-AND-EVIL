@@ -1,0 +1,57 @@
+name: MPFB Asset Pipeline Preflight
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mpfb-preflight-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  inspect:
+    name: Verify pinned MPFB API and CC0 asset archive
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out GOOD & EVIL
+        uses: actions/checkout@v4
+        with:
+          ref: production/godot-clean-rebuild
+
+      - name: Check out pinned MPFB source
+        uses: actions/checkout@v4
+        with:
+          repository: makehumancommunity/mpfb2
+          ref: v2.0.18
+          path: .build/mpfb
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Download official CC0 system asset archive
+        run: |
+          mkdir -p .build/source
+          curl --fail --location --retry 5 --retry-all-errors \
+            --user-agent "GOOD-AND-EVIL-CI/1.0" \
+            https://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip \
+            --output .build/source/makehuman_system_assets_cc0.zip
+
+      - name: Inspect archive and pinned MPFB API
+        run: |
+          python3 new-game/tools/inspect_mpfb_pack.py \
+            .build/source/makehuman_system_assets_cc0.zip \
+            .build/mpfb \
+            .build/reports/mpfb-preflight.json
+
+      - name: Upload preflight report
+        uses: actions/upload-artifact@v4
+        with:
+          name: good-and-evil-mpfb-preflight
+          path: .build/reports/mpfb-preflight.json
+          if-no-files-found: error
+          retention-days: 14
