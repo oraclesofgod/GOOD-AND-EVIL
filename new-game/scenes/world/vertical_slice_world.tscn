@@ -1,31 +1,14 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="1_player"]
 [ext_resource type="PackedScene" path="res://scenes/ui/vertical_slice_hud.tscn" id="2_hud"]
 [ext_resource type="PackedScene" path="res://scenes/world/mission_marker.tscn" id="3_marker"]
 [ext_resource type="Script" path="res://scripts/missions/mission_director.gd" id="4_missions"]
-
-[sub_resource type="StandardMaterial3D" id="Ground_material"]
-albedo_color = Color(0.22, 0.25, 0.24, 1)
-roughness = 0.92
-
-[sub_resource type="BoxShape3D" id="Ground_collision"]
-size = Vector3(80, 1, 80)
-
-[sub_resource type="BoxMesh" id="Ground_mesh"]
-size = Vector3(80, 1, 80)
+[ext_resource type="PackedScene" path="res://scenes/world/district_blockout.tscn" id="5_district"]
 
 [node name="VerticalSliceWorld" type="Node3D"]
 
-[node name="Ground" type="StaticBody3D" parent="."]
-position = Vector3(0, -0.5, 0)
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Ground"]
-shape = SubResource("Ground_collision")
-
-[node name="GroundMesh" type="MeshInstance3D" parent="Ground"]
-mesh = SubResource("Ground_mesh")
-material_override = SubResource("Ground_material")
+[node name="DistrictRoot" parent="." instance=ExtResource("5_district")]
 
 [node name="Player" parent="." instance=ExtResource("1_player")]
 position = Vector3(0, 0, 5)
