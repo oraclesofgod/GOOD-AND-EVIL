@@ -82,22 +82,20 @@ func _render() -> void:
 	quit(0)
 
 func _collect_bounds(node: Node) -> AABB:
-	var combined := AABB()
-	var has_bounds := false
-	_collect_node_bounds(node, combined, has_bounds)
-	return combined
+	var accumulator := [AABB(), false]
+	_collect_node_bounds(node, accumulator)
+	return accumulator[0]
 
-func _collect_node_bounds(node: Node, combined: AABB, has_bounds: bool) -> void:
+func _collect_node_bounds(node: Node, accumulator: Array) -> void:
 	if node is MeshInstance3D:
 		var mesh_instance := node as MeshInstance3D
 		if mesh_instance.mesh != null:
 			var local_bounds := mesh_instance.mesh.get_aabb()
 			var world_bounds := mesh_instance.global_transform * local_bounds
-			if not has_bounds:
-				combined.position = world_bounds.position
-				combined.size = world_bounds.size
-				has_bounds = true
+			if not accumulator[1]:
+				accumulator[0] = world_bounds
+				accumulator[1] = true
 			else:
-				combined = combined.merge(world_bounds)
+				accumulator[0] = accumulator[0].merge(world_bounds)
 	for child in node.get_children():
-		_collect_node_bounds(child, combined, has_bounds)
+		_collect_node_bounds(child, accumulator)
