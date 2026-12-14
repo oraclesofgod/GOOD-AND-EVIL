@@ -6,6 +6,7 @@ const PreviewScript := preload("res://scripts/character_creation/creator_preview
 var appearance: CharacterAppearance
 var preview: Control
 var stature_value: Label
+var stature_slider: HSlider
 var status_label: Label
 var body_select: OptionButton
 var face_select: OptionButton
@@ -116,7 +117,7 @@ func _build_interface() -> void:
 	_add_section(options, "STATURE")
 	var stature_row := HBoxContainer.new()
 	options.add_child(stature_row)
-	var stature_slider := HSlider.new()
+	stature_slider = HSlider.new()
 	stature_slider.min_value = 0.90
 	stature_slider.max_value = 1.10
 	stature_slider.step = 0.01
@@ -292,6 +293,7 @@ func _sync_controls_from_profile() -> void:
 	hair_select.select(maxi(0, [&"short_classic", &"tapered", &"curly"].find(appearance.hair_style)))
 	outfit_select.select(maxi(0, [&"wayfarer", &"earthbound", &"field", &"evening"].find(appearance.outfit_id)))
 	stature_value.text = "%.2f" % appearance.stature_scale
+	stature_slider.value = appearance.stature_scale
 
 func _load_profile() -> void:
 	_load_saved_profile()
