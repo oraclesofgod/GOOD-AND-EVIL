@@ -103,7 +103,7 @@ jobs:
               -- "$MPFB_DIR" ".build/candidate/$FOUNDATION" "$FOUNDATION"
             BLENDER_STATUS=$?
             set -e
-            GLB=".build/candidate/$FOUNDATION/good_and_evil_$FOUNDATION_evaluation.glb"
+            GLB=".build/candidate/$FOUNDATION/good_and_evil_${FOUNDATION}_evaluation.glb"
             PROVENANCE=".build/candidate/$FOUNDATION/provenance.json"
             echo "Candidate output diagnostics for $FOUNDATION (runner working directory: $PWD)"
             find .build/candidate -maxdepth 5 -type f -printf '%p (%s bytes)\\n' | sort
@@ -151,7 +151,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y xvfb libgl1-mesa-dri
           for FOUNDATION in male female; do
-            cp ".build/candidate/$FOUNDATION/good_and_evil_$FOUNDATION_evaluation.glb" \
+            cp ".build/candidate/$FOUNDATION/good_and_evil_${FOUNDATION}_evaluation.glb" \
               new-game/assets/evaluation/good_and_evil_mpfb_evaluation.glb
             "$GODOT" --headless --editor --path new-game --import
             "$GODOT" --headless --path new-game --script res://tools/validate_imported_character.gd
