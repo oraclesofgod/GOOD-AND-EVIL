@@ -1,6 +1,6 @@
 # Player Character Creation — Production Specification
 
-Status: approved architectural direction; no character assets or creator UI have been implemented.
+Status: creator interface and diagnostic preview implemented; production character assets and 3D assembly are still pending.
 
 ## Player experience
 
@@ -13,8 +13,8 @@ On a new game, the player enters a dedicated character-creation flow before the 
 3. **Skin:** a considered range of skin tones with material calibration under neutral and gameplay lighting.
 4. **Hair:** selectable hairstyles, hairline variants where supported, and colour options.
 5. **Clothing:** starter outfits and later unlockable or optional cosmetic sets.
-6. **Identity/preset:** saveable named presets and a randomise button for non-paid combinations.
-7. **Preview:** neutral studio lighting, close face view, three-quarter view, full-body view and gameplay-camera preview.
+6. **Identity/preset:** save/load of a local appearance profile, plus randomise for non-paid combinations.
+7. **Preview:** current milestone is a diagnostic proportion study. Production preview target is neutral studio lighting, close face view, three-quarter view, full-body view and gameplay-camera preview.
 
 The feature list is an art/rig scope, not a promise that every possible combination will be supported. We will curate compatible combinations so the character remains visually sound.
 
@@ -37,6 +37,7 @@ Advanced facial customisation or enhanced synchronisation can be considered as a
 ## Acceptance criteria
 
 - Character creator preview and gameplay use the same saved appearance data.
+- Facial adjustment controls are persisted in the appearance profile and reflected by the current diagnostic preview.
 - Every exposed option combination passes a compatibility/deformation check.
 - Face and body remain recognisable under creator and gameplay lighting.
 - Hair and clothing do not visibly detach, clip excessively or break during locomotion.
