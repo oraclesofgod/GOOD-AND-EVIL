@@ -5,22 +5,23 @@ Last updated: 2026-12-14
 ## Achieved in the clean generation
 
 - Dedicated branch: `production/godot-clean-rebuild`.
-- Dedicated project root: `new-game/`; old project assets are not dependencies or approved sources.
+- Dedicated Godot project root: `new-game/`; old project assets are not dependencies or approved sources.
 - Fresh Godot 4.4.1 project configuration and boot scene.
-- Platform renderer profiles configured: Forward+ for desktop; Mobile renderer for Android. This is configured direction, not yet device-approved.
+- Renderer profiles configured: Forward+ for desktop and Mobile for Android. This is the intended profile split, not proof of device compatibility or final visual quality.
 - Legacy dependency prohibition documented.
-- Fresh validation workflow scoped exclusively to `new-game/**`.
+- CI workflow scoped exclusively to `new-game/**`.
 - Architecture defined for game runtime, character creation, Android shell, content delivery, update service and build/release pipeline.
 - Character creation specification established: modular body/face/hair/clothing options, saved appearance profile, creator preview and compatibility/deformation gates.
+- Character appearance data resource implemented with versioned body, stature, proportion, face-feature, skin, hair and outfit selections.
+- Automated appearance-data validation covers valid defaults, invalid ranges, missing required selections and serialisable profile output.
 - Core story expressions remain part of the base game; advanced facial customisation/synchronisation may be optional premium content, never required to understand the story.
-- App updates separated from downloadable game-content updates.
-- Quality gates and evidence requirements documented.
+- App updates are architecturally separated from downloadable game-content updates.
 
-## CI status — do not overstate
+## Verified CI
 
-- The first workflow execution failed before project import because the downloaded Godot executable was not added to PATH correctly.
-- The workflow path handling has been corrected, including persistence to later steps.
-- The clean project import, boot and character appearance validation test all passed on Godot 4.4.1 in run `49206495178` (commit `86b9c2a`). This verifies the fresh project shell and appearance-data validation, not a playable game or visual quality.
+- Latest clean project workflow run: [49206608643](https://github.com/oraclesofgod/GOOD-AND-EVIL/actions/runs/49206608643), commit `49a21d6`, completed successfully.
+- Verified steps: pinned Godot 4.4.1 installation, import of `new-game/` only, headless boot of `new-game/` only, and character appearance data tests.
+- This verifies project import/startup and the appearance-data schema. It does not verify a playable character, visual quality, Android renderer compatibility or a release build.
 
 ## Preserved but not imported
 
@@ -30,26 +31,25 @@ Last updated: 2026-12-14
 
 These are historical references only. No previous hero, district, scene, material, script, resource UID, plugin or build artifact is approved for reuse in this generation.
 
-## Not yet built
+## Not yet built or verified
 
-- Verified Godot 4.4.1 import, startup and character appearance validation from the new project root.
-- Android renderer benchmark on representative real devices; desktop Forward+ benchmark.
-- Original customisable hero mesh, rig, materials, modular parts and animation set.
-- Character creator UI, appearance profile save/load implementation and modular asset assembly.
-- New environment blockout and final art pipeline.
-- Character controller, camera, input abstraction and interaction system.
-- Narrative/mission framework and save implementation.
-- Native Android app shell and update handoff.
+- Original custom hero mesh, rig, materials, modular body/face/hair/clothing assets and animation set.
+- Character creator interface, live 3D preview, modular asset assembly and persistent profile save/load.
+- Android Mobile renderer benchmark on representative real devices; desktop Forward+ visual/performance benchmark.
+- Fresh environment art pipeline and coherent environment vertical slice.
+- Character controller, third-person camera, input abstraction and interaction system.
+- Narrative/mission framework and production save system.
+- Native Android application shell and in-app app-update handoff.
 - Signed app-release manifest and secure content manifest.
 - Content download, verification, staging, activation and rollback.
 - Reproducible Android/Windows builds.
-- Device profiling and release acceptance.
+- Device profiling, thermal testing and release acceptance.
 
 ## Immediate sequence
 
-1. Pass clean-project CI import and startup.
-2. Produce the first fresh visual benchmark using new-generation assets only.
-3. Validate Mobile renderer on Android and Forward+ on desktop.
-4. Build the original modular character and character-creator preview.
+1. Extend appearance data into a catalog-backed modular assembly contract.
+2. Establish the original hero mesh/rig and validate deformation before exposing creator options.
+3. Build the live creator preview using the actual production character assets.
+4. Benchmark Mobile on Android and Forward+ on desktop with the same art target.
 5. Build one compact, visually coherent environment vertical slice.
-6. Implement app/content update architecture after package identity and distribution route are established.
+6. Implement app/content update systems after package identity and distribution route are established.
