@@ -298,7 +298,7 @@ static func _is_safe_relative_path(path: String) -> bool:
 			return false
 		if not _matches_safe_segment(segment):
 			return false
-		var stem := segment.get_basename().to_upper()
+		var stem := segment.split(".")[0].to_upper()
 		if stem in ["CON", "PRN", "AUX", "NUL"]:
 			return false
 		if stem.begins_with("COM") or stem.begins_with("LPT"):

@@ -40,7 +40,7 @@ def validate_relative_path(relative: str) -> None:
             raise PackBuildError(f"unsafe path segment: {segment!r}")
         if not SEGMENT_RE.fullmatch(segment):
             raise PackBuildError(f"non-portable path segment: {segment!r}")
-        stem = segment.rsplit(".", 1)[0].upper()
+        stem = segment.split(".", 1)[0].upper()
         if stem in RESERVED_NAMES or (
             len(stem) == 4 and stem.startswith(RESERVED_PREFIXES) and stem[-1] in "123456789"
         ):
@@ -116,6 +116,7 @@ def build_pack(source: Path, output: Path, force: bool = False) -> dict[str, obj
 
     entries: list[dict[str, object]] = []
     signatures: dict[str, tuple[int, int, int]] = {}
+    entries_by_path: dict[str, dict[str, object]] = {}
     offset = 0
     for relative, path in files:
         size, digest, signature = hash_file(path)
@@ -126,6 +127,7 @@ def build_pack(source: Path, output: Path, force: bool = False) -> dict[str, obj
             "sha256": digest,
         })
         signatures[relative] = signature
+        entries_by_path[relative] = entries[-1]
         offset += size
 
     header = json.dumps(
@@ -157,7 +159,7 @@ def build_pack(source: Path, output: Path, force: bool = False) -> dict[str, obj
                         destination.write(chunk)
                         copied_hash.update(chunk)
                         copied_size += len(chunk)
-                expected = next(entry for entry in entries if entry["path"] == relative)
+                expected = entries_by_path[relative]
                 if copied_size != expected["size_bytes"] or copied_hash.hexdigest() != expected["sha256"]:
                     raise PackBuildError(f"source file changed during packaging: {path}")
             destination.flush()
