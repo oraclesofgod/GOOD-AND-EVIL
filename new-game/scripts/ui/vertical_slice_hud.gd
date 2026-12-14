@@ -2,10 +2,23 @@ extends CanvasLayer
 
 @onready var status_label: Label = $Margin/VBox/Status
 @onready var prompt_label: Label = $Margin/VBox/Prompt
+@onready var mission_label: Label = $Margin/VBox/Mission
 
 func _ready() -> void:
 	status_label.text = "GOOD & EVIL  •  DEVELOPMENT BLOCKOUT"
-	prompt_label.text = "WASD / Arrows: Move    Shift: Sprint    Space: Jump    Right mouse: Look    Esc: Pause"
+	prompt_label.text = "WASD / Arrows: Move    Shift: Sprint    Space: Jump    E: Interact    Right mouse: Look    Esc: Pause"
+	var player := get_parent().get_node_or_null("Player")
+	if player and player.has_signal("interaction_prompt_changed"):
+		player.interaction_prompt_changed.connect(_on_interaction_prompt_changed)
+	var mission := get_parent().get_node_or_null("MissionDirector")
+	if mission and mission.has_signal("objective_changed"):
+		mission.objective_changed.connect(_on_objective_changed)
+
+func _on_interaction_prompt_changed(prompt: String) -> void:
+	mission_label.text = "E  •  " + prompt if not prompt.is_empty() else ""
+
+func _on_objective_changed(objective_text: String, is_complete: bool) -> void:
+	mission_label.text = objective_text
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("pause"):
