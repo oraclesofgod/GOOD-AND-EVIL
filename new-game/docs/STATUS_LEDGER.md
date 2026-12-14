@@ -13,7 +13,8 @@ Last updated: 2026-12-14
 - Architecture defined for game runtime, character creation, Android shell, content delivery, update service and build/release pipeline.
 - Character creation specification established: modular body/face/hair/clothing options, saved appearance profile, creator preview and compatibility/deformation gates.
 - First interactive character-creator scene added as the development entry point: body-frame selection, stature slider, face presets, skin/hair swatches, hairstyle/outfit selection, randomise, and local appearance save/load.
-- A live 2D proportion/colour study is wired to the appearance controls. It is explicitly diagnostic artwork, not the final 3D hero asset.
+- A live 2D proportion/colour study is wired to body frame, stature, face preset, skin, hair, and adjustable facial feature controls. It is explicitly diagnostic artwork, not the final 3D hero asset.
+- Creator supports local appearance profile save/load; slider and selector state is restored from the saved profile.
 - Character appearance data resource implemented with versioned body, stature, proportion, face-feature, skin, hair and outfit selections.
 - Automated appearance-data validation covers valid defaults, invalid ranges, missing required selections and serialisable profile output.
 - Core story expressions remain part of the base game; advanced facial customisation/synchronisation may be optional premium content, never required to understand the story.
@@ -21,7 +22,7 @@ Last updated: 2026-12-14
 
 ## Verified CI
 
-- Latest clean project workflow run: [49206608643](https://github.com/oraclesofgod/GOOD-AND-EVIL/actions/runs/49206608643), commit `49a21d6`, completed successfully.
+- Latest fully verified baseline: [49208140138](https://github.com/oraclesofgod/GOOD-AND-EVIL/actions/runs/49208140138), commit `76e642b`, passed Godot 4.4.1 import, headless boot and appearance-data tests. Subsequent creator changes are being revalidated; see branch Actions for the latest run.
 - Verified steps: pinned Godot 4.4.1 installation, import of `new-game/` only, headless boot of `new-game/` only, and character appearance data tests.
 - This verifies project import/startup and the appearance-data schema. It does not verify a playable character, visual quality, Android renderer compatibility or a release build.
 
@@ -36,7 +37,7 @@ These are historical references only. No previous hero, district, scene, materia
 ## Not yet built or verified
 
 - Original custom hero mesh, rig, materials, modular body/face/hair/clothing assets and animation set.
-- Character creator interface, live 3D preview, modular asset assembly and persistent profile save/load.
+- Production 3D character preview, original hero mesh/rig, modular asset assembly and gameplay character integration.
 - Android Mobile renderer benchmark on representative real devices; desktop Forward+ visual/performance benchmark.
 - Fresh environment art pipeline and coherent environment vertical slice.
 - Character controller, third-person camera, input abstraction and interaction system.
