@@ -10,6 +10,7 @@ const CURVE_STEPS := 5
 
 var road_material: StandardMaterial3D
 var sidewalk_material: StandardMaterial3D
+var road_marking_material: StandardMaterial3D
 
 func _ready() -> void:
 	road_material = StandardMaterial3D.new()
@@ -18,6 +19,10 @@ func _ready() -> void:
 	sidewalk_material = StandardMaterial3D.new()
 	sidewalk_material.albedo_color = Color(0.48, 0.47, 0.43, 1.0)
 	sidewalk_material.roughness = 0.92
+	road_marking_material = StandardMaterial3D.new()
+	road_marking_material.albedo_color = Color(0.92, 0.78, 0.28, 1.0)
+	road_marking_material.roughness = 0.72
+	road_marking_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_build_network()
 
 func _build_network() -> void:
@@ -37,6 +42,24 @@ func _build_network() -> void:
 
 	_add_junction(Vector2(0.0, 0.0), 6.0, "FourWayJunction")
 	_add_junction(Vector2(1.0, -16.0), 5.2, "TJunction")
+	for points in roads:
+		_add_dashed_centerline(_smooth_polyline(points))
+
+
+func _add_dashed_centerline(points: PackedVector2Array) -> void:
+	# Short, separated dashes follow each road's actual curve rather than
+	# drawing a straight line through bends and junctions.
+	var dash_length := 3
+	var gap_length := 3
+	var cursor := 0
+	while cursor < points.size() - 1:
+		var dash_end := mini(cursor + dash_length, points.size() - 1)
+		var dash_points := PackedVector2Array()
+		for index in range(cursor, dash_end + 1):
+			dash_points.append(points[index])
+		if dash_points.size() >= 2:
+			_add_strip(dash_points, 0.18, ROAD_Y + 0.012, road_marking_material, "CentreLine", -0.09, 0.09, false)
+		cursor = dash_end + gap_length
 
 func _smooth_polyline(points: Array) -> PackedVector2Array:
 	var result := PackedVector2Array()
@@ -52,7 +75,7 @@ func _smooth_polyline(points: Array) -> PackedVector2Array:
 	result.append(points[points.size() - 1])
 	return result
 
-func _add_strip(points: PackedVector2Array, _unused_width: float, y: float, material: Material, node_prefix: String, inner_offset: float = -1.0, outer_offset: float = -1.0) -> void:
+func _add_strip(points: PackedVector2Array, _unused_width: float, y: float, material: Material, node_prefix: String, inner_offset: float = -1.0, outer_offset: float = -1.0, create_collision: bool = true) -> void:
 	var left_offset := inner_offset
 	var right_offset := outer_offset
 	if inner_offset == -1.0 and outer_offset == -1.0:
@@ -102,16 +125,20 @@ func _create_surface(vertices: PackedVector3Array, indices: PackedInt32Array, ma
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	mesh.surface_set_material(0, material)
+	if not create_collision:
+		var marking := MeshInstance3D.new()
+		marking.name = node_name
+		marking.mesh = mesh
+		add_child(marking)
+		return
 	var body := StaticBody3D.new()
 	body.name = node_name
 	var visual := MeshInstance3D.new()
 	visual.name = "Visual"
 	visual.mesh = mesh
 	body.add_child(visual)
-	visual.owner = get_tree().edited_scene_root
 	var collision := CollisionShape3D.new()
 	collision.name = "Collision"
 	collision.shape = mesh.create_trimesh_shape()
 	body.add_child(collision)
-	collision.owner = get_tree().edited_scene_root
 	add_child(body)
