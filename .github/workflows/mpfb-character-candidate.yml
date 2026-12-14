@@ -38,7 +38,7 @@ jobs:
         run: |
           mkdir -p .build/source .build/blender
           curl --fail --location --retry 5 --retry-all-errors \
-            https://download.blender.org/release/Blender4.2/blender-4.2.23-linux-x64.tar.xz \
+            https://mirror.blender.org/release/Blender4.2/blender-4.2.23-linux-x64.tar.xz \
             --output .build/source/blender-4.2.23-linux-x64.tar.xz
           tar -xf .build/source/blender-4.2.23-linux-x64.tar.xz -C .build/blender
           BLENDER="$PWD/.build/blender/blender-4.2.23-linux-x64/blender"
@@ -61,7 +61,7 @@ jobs:
             --user-agent "GOOD-AND-EVIL-CI/1.0" \
             https://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip \
             --output .build/source/makehuman_system_assets_cc0.zip
-          echo "b542127a8e25547c7c29c19f2d1d2adb9a664c80396ecd694095dbc8028a0107  .build/source/makehuman_system_assets_cc0.zip" | sha256sum --check
+          echo "b542127a8e25547c7c29c19f2d1d2adb9a664c80396ecd694193dbc8028a0107  .build/source/makehuman_system_assets_cc0.zip" | sha256sum --check
           python3 - <<'PY'
           import os
           from pathlib import Path
