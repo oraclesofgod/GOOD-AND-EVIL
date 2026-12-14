@@ -92,3 +92,27 @@ The runtime now has a local installer utility that:
 - activates staged content by directory rename while preserving the previous active directory as a backup, with a restore attempt if activation fails.
 
 This is a local filesystem layer only. It does not fetch remote data, authenticate the manifest's signature, mount content for the game, or provide a tested Android filesystem guarantee. The content format and resource-loading integration still need a controlled end-to-end vertical-slice test. Never treat a hash delivered by an unauthenticated manifest as proof of publisher authenticity.
+
+## Authenticated update coordinator (new foundation)
+
+The update path now has a fail-closed RSA/SHA-256 manifest signature verifier and a ContentUpdateCoordinator state machine.
+
+The manifest endpoint must return a JSON envelope with:
+- payload: the exact signed UTF-8 JSON payload as a string;
+- signature: Base64-encoded RSA signature over the payload SHA-256 digest.
+
+The app loads only a public PEM key. The private signing key must remain outside the repository and outside shipped builds. The coordinator rejects a missing key, invalid signature, malformed payload, incompatible app/content versions or wrong release channel before exposing the manifest as trusted. Only after this gate can a caller request a pack download. Downloads use Godot HTTPRequest.download_file and are checked against the authenticated manifest exact byte size and SHA-256.
+
+The coordinator deliberately stops after verified download. It does not activate content or mount it in the live world. This prevents an incomplete network path from silently changing installed game content.
+
+### Still required before production use
+
+- Provision and pin the actual publisher public key; no production key is embedded yet.
+- Generate and sign a real manifest using an independently controlled private signing process.
+- Validate RSA signing interoperability with the exact Godot 4.4.1 export templates on Android and Windows.
+- Add authenticated end-to-end HTTP fixture tests, cancellation, retry/backoff, storage-space checks, interrupted-download recovery and network lifecycle handling.
+- Replace or redesign ZIP extraction for large production assets: the current ZIP reader materializes each entry in memory.
+- Add a separately tested activation/mount/rollback coordinator and offline startup integration.
+- Test on physical Android hardware and Windows; headless CI is not a substitute.
+
+Until these gates pass, the feature is an implementation foundation, not a production update service.
