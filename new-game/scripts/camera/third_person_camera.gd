@@ -22,6 +22,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		rotate_y(-event.relative.x * mouse_sensitivity)
 		look_input.y -= event.relative.y * mouse_sensitivity
 
+func apply_touch_look(delta: Vector2) -> void:
+	rotate_y(-delta.x * mouse_sensitivity * 1.8)
+	look_input.y -= delta.y * mouse_sensitivity * 1.8
+
 func _process(delta: float) -> void:
 	var pitch := pitch_pivot.rotation.x + look_input.y
 	pitch_pivot.rotation.x = clampf(pitch, deg_to_rad(minimum_pitch_degrees), deg_to_rad(maximum_pitch_degrees))
