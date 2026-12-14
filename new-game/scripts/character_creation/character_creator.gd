@@ -36,10 +36,10 @@ func _build_interface() -> void:
 	var root := VBoxContainer.new()
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.add_theme_constant_override("separation", 12)
-	root.add_theme_constant_override("margin_left", 22)
-	root.add_theme_constant_override("margin_right", 22)
-	root.add_theme_constant_override("margin_top", 18)
-	root.add_theme_constant_override("margin_bottom", 18)
+	root.offset_left = 22
+	root.offset_right = -22
+	root.offset_top = 18
+	root.offset_bottom = -18
 	add_child(root)
 
 	var header := HBoxContainer.new()
@@ -100,9 +100,14 @@ func _build_interface() -> void:
 	options_card.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	options_card.add_theme_stylebox_override("panel", _panel_style("#111a24"))
 	columns.add_child(options_card)
+	var options_scroll := ScrollContainer.new()
+	options_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	options_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	options_card.add_child(options_scroll)
 	var options := VBoxContainer.new()
 	options.add_theme_constant_override("separation", 10)
-	options_card.add_child(options)
+	options.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	options_scroll.add_child(options)
 	_add_section(options, "BODY")
 	body_select = _add_select(options, ["Masculine frame", "Feminine frame", "Neutral frame"], 2)
 	body_select.item_selected.connect(_on_body_changed)
