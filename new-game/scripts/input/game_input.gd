@@ -10,8 +10,6 @@ const ACTIONS := {
 	"sprint": [KEY_SHIFT],
 	"interact": [KEY_E],
 	"pause": [KEY_ESCAPE],
-	"interact": [KEY_E],
-	"pause": [KEY_ESCAPE],
 }
 
 static func ensure_actions() -> void:
