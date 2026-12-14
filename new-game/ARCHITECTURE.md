@@ -65,7 +65,7 @@ new-game/
 
 Module responsibilities:
 
-- **Core/bootstrap:** startup, configuration, service registration and safe failure states.
+- **Core/bootstrap:** startup, configuration, service registration and safe failure states.\n- **Platform runtime:** shared platform identification, engine/app version reporting and writable content/cache roots. Android/iOS native behavior remains behind future platform adapters.
 - **World:** district/region loading, world origin and spatial streaming boundaries.
 - **Character creation:** data-driven appearance options, compatibility rules, preview scene, presets, validation and a versioned appearance profile. It owns no movement or mission logic.
 - **Character runtime:** original modular character assembly, rig, animation state, locomotion and interaction states. Appearance data is applied to the runtime character without changing gameplay balance.
