@@ -27,10 +27,13 @@ def dynamic_import(suffix: str, symbol: str):
 
 def main() -> None:
     if "--" not in sys.argv:
-        fail("Expected arguments after --: MPFB source root and output directory")
+        fail("Expected arguments after --: MPFB source root, output directory and foundation")
     separator = sys.argv.index("--")
     mpfb_root = Path(sys.argv[separator + 1]).resolve()
     output_root = Path(sys.argv[separator + 2]).resolve()
+    foundation = sys.argv[separator + 3].lower()
+    if foundation not in {"male", "female"}:
+        fail(f"Unsupported character foundation: {foundation}")
     output_root.mkdir(parents=True, exist_ok=True)
 
     import bpy
@@ -62,14 +65,26 @@ def main() -> None:
 
     AssetService.update_all_asset_lists()
 
-    chosen = {
-        "skin": ("skins", "young_african_male.mhmat"),
-        "eyes": ("eyes", "low-poly.mhclo", "Eyes"),
-        "eyebrows": ("eyebrows", "eyebrow001.mhclo", "Eyebrows"),
-        "eyelashes": ("eyelashes", "eyelashes01.mhclo", "Eyelashes"),
-        "hair": ("hair", "afro01.mhclo", "Hair"),
-        "clothing": ("clothes", "male_casualsuit04.mhclo", "Clothes"),
-    }
+    # Each foundation gets its own body macro, skin and fitted starter outfit.
+    # Shared accessories are reused only where the source asset supports them.
+    if foundation == "male":
+        chosen = {
+            "skin": ("skins", "young_african_male.mhmat"),
+            "eyes": ("eyes", "low-poly.mhclo", "Eyes"),
+            "eyebrows": ("eyebrows", "eyebrow001.mhclo", "Eyebrows"),
+            "eyelashes": ("eyelashes", "eyelashes01.mhclo", "Eyelashes"),
+            "hair": ("hair", "afro01.mhclo", "Hair"),
+            "clothing": ("clothes", "male_casualsuit04.mhclo", "Clothes"),
+        }
+    else:
+        chosen = {
+            "skin": ("skins", "young_african_female.mhmat"),
+            "eyes": ("eyes", "low-poly.mhclo", "Eyes"),
+            "eyebrows": ("eyebrows", "eyebrow001.mhclo", "Eyebrows"),
+            "eyelashes": ("eyelashes", "eyelashes01.mhclo", "Eyelashes"),
+            "hair": ("hair", "ponytail01.mhclo", "Hair"),
+            "clothing": ("clothes", "female_casualsuit01.mhclo", "Clothes"),
+        }
     data_root = mpfb_root / "data"
     if not data_root.is_dir():
         fail(f"Installed MPFB data root is missing: {data_root}")
@@ -90,7 +105,10 @@ def main() -> None:
     HumanObjectProperties.set_value("african", 1.0, entity_reference=basemesh)
     HumanObjectProperties.set_value("caucasian", 0.0, entity_reference=basemesh)
     HumanObjectProperties.set_value("asian", 0.0, entity_reference=basemesh)
-    HumanObjectProperties.set_value("gender", 0.0, entity_reference=basemesh)
+    HumanObjectProperties.set_value(
+        "gender", 0.0 if foundation == "male" else 1.0,
+        entity_reference=basemesh
+    )
     TargetService.reapply_macro_details(basemesh)
 
     HumanService.set_character_skin(
@@ -131,7 +149,7 @@ def main() -> None:
         child.select_set(True)
     bpy.context.view_layer.objects.active = export_root
 
-    glb_path = output_root / "good_and_evil_mpfb_evaluation.glb"
+    glb_path = output_root / f"good_and_evil_{foundation}_evaluation.glb"
     result = bpy.ops.export_scene.gltf(
         filepath=str(glb_path),
         export_format="GLB",
@@ -171,6 +189,7 @@ def main() -> None:
     report = {
         "status": "GENERATED_CANDIDATE",
         "approval": "NOT_APPROVED",
+        "foundation": foundation,
         "mpfb_version": "2.0.18",
         "blender_version": bpy.app.version_string,
         "asset_pack": {
@@ -201,7 +220,8 @@ def main() -> None:
         },
         "limitations": [
             "This is a technical evaluation candidate, not approved hero art.",
-            "No locomotion animation clips were included in this first generation.",
+            "No locomotion animation clips were included in this evaluation generation.",
+            "Foundation-specific mesh quality and rig compatibility require separate visual and deformation review.",
             "Visual inspection, deformation tests and Godot import validation remain required.",
             "Facial customisation and modular part compatibility are not yet approved.",
         ],
