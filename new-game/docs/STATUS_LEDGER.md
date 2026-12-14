@@ -105,3 +105,13 @@ A development blockout may be used only to test scale, collision and camera. It 
 - Added automated platform/manifest contract tests to clean Godot CI.
 - Added [Platform, Native Integration and Update Foundation](PLATFORM_NATIVE_UPDATE_FOUNDATION.md) to distinguish implemented runtime foundations from unfinished native adapters and update delivery.
 - Application installer handoff, Android native lifecycle/permissions, cryptographic manifest authentication, network transfer, pack validation/activation/rollback, signing and release exports remain NOT IMPLEMENTED. No production Android or Windows release is claimed.
+
+
+## 2026-12-14 content-pack verification and activation layer
+
+- Added a local content-pack installer utility that verifies exact file size and SHA-256 before extraction.
+- Added a strict archive-entry allowlist for data/assets, rejecting executable code, native libraries, APK/PCK payloads, Godot scenes/resources and unsafe archive paths.
+- Added staging extraction with path traversal checks and cleanup on extraction failure.
+- Added atomic directory activation that preserves the previous active pack as a backup and attempts restoration if activation fails.
+- Added regression tests for allowed asset types, path traversal, executable-content rejection, matching/mismatching size and matching/mismatching SHA-256.
+- This layer does not fetch files from a server, authenticate a signed release manifest, mount downloaded assets into the game, or prove platform-specific filesystem behavior. Those are separate unfinished tasks.
