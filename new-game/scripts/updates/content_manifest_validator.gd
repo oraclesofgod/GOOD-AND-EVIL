@@ -1,7 +1,7 @@
 extends RefCounted
 class_name ContentManifestValidator
 ## Validates untrusted manifest structure before any download or activation.
-## Authenticity/signature verification and network transfer are separate gates.
+## Publisher authenticity/signature verification is a separate mandatory gate.
 
 const MANIFEST_SCHEMA_VERSION := 1
 
@@ -13,20 +13,24 @@ static func validate(manifest: Dictionary, installed_app_version_code: int, inst
 	if not errors.is_empty():
 		return errors
 
-	if int(manifest["schema_version"]) != MANIFEST_SCHEMA_VERSION:
+	if not _is_positive_integer(manifest["schema_version"]) or int(manifest["schema_version"]) != MANIFEST_SCHEMA_VERSION:
 		errors.append("Unsupported manifest schema version.")
-	if str(manifest["channel"]).strip_edges().is_empty():
-		errors.append("Release channel cannot be empty.")
+	if not _matches(str(manifest["channel"]), "^[a-z0-9][a-z0-9_-]{0,31}$"):
+		errors.append("Release channel is invalid.")
 	if str(manifest["app_version"]).strip_edges().is_empty():
 		errors.append("Application version cannot be empty.")
-
-	var version_code := int(manifest["version_code"])
-	var minimum_code := int(manifest["minimum_supported_version_code"])
-	if version_code < 1 or minimum_code < 1 or minimum_code > version_code:
-		errors.append("Application version codes are invalid.")
-	if installed_app_version_code < minimum_code:
-		errors.append("Installed application is below the minimum supported version.")
-	if int(manifest["content_manifest_version"]) < installed_content_version:
+	if not _is_positive_integer(manifest["version_code"]) or not _is_positive_integer(manifest["minimum_supported_version_code"]):
+		errors.append("Application version codes must be positive integers.")
+	else:
+		var version_code := int(manifest["version_code"])
+		var minimum_code := int(manifest["minimum_supported_version_code"])
+		if minimum_code > version_code:
+			errors.append("Minimum supported application version exceeds this release.")
+		if installed_app_version_code < minimum_code:
+			errors.append("Installed application is below the minimum supported version.")
+	if not _is_positive_integer(manifest["content_manifest_version"]):
+		errors.append("Content manifest version must be a positive integer.")
+	elif int(manifest["content_manifest_version"]) < installed_content_version:
 		errors.append("Content manifest cannot move backwards.")
 
 	if not manifest["content_packs"] is Array:
@@ -34,27 +38,42 @@ static func validate(manifest: Dictionary, installed_app_version_code: int, inst
 		return errors
 
 	var seen_ids := {}
-	var hash_pattern := RegEx.new()
-	hash_pattern.compile("^[0-9a-fA-F]{64}$")
 	for pack_variant in manifest["content_packs"]:
 		if not pack_variant is Dictionary:
 			errors.append("Every content pack entry must be an object.")
 			continue
 		var pack: Dictionary = pack_variant
-		for key in ["id", "version", "url", "sha256", "size_bytes"]:
+		var required := ["id", "version", "url", "sha256", "size_bytes"]
+		var missing := false
+		for key in required:
 			if not pack.has(key):
 				errors.append("Content pack is missing field: %s." % key)
-		if not ["id", "version", "url", "sha256", "size_bytes"].all(func(key): return pack.has(key)):
+				missing = true
+		if missing:
 			continue
 		var pack_id := str(pack["id"]).strip_edges()
-		if pack_id.is_empty() or seen_ids.has(pack_id):
-			errors.append("Content pack IDs must be non-empty and unique.")
+		if not _matches(pack_id, "^[a-z0-9][a-z0-9_-]{0,63}$") or seen_ids.has(pack_id):
+			errors.append("Content pack IDs must be valid, non-empty and unique.")
 		else:
 			seen_ids[pack_id] = true
-		if int(pack["version"]) < 1 or int(pack["size_bytes"]) < 1:
-			errors.append("Content pack version and size must be positive.")
-		if not str(pack["url"]).begins_with("https://"):
-			errors.append("Content pack URLs must use HTTPS.")
-		if hash_pattern.search(str(pack["sha256"])) == null:
+		if not _is_positive_integer(pack["version"]) or not _is_positive_integer(pack["size_bytes"]):
+			errors.append("Content pack version and size must be positive integers.")
+		if not _is_https_url(str(pack["url"])):
+			errors.append("Content pack URL must be a valid HTTPS URL without embedded credentials.")
+		if not _matches(str(pack["sha256"]), "^[0-9a-fA-F]{64}$"):
 			errors.append("Content pack SHA-256 must contain exactly 64 hexadecimal characters.")
 	return errors
+
+static func _is_positive_integer(value: Variant) -> bool:
+	return typeof(value) == TYPE_INT and int(value) > 0
+
+static func _matches(value: String, pattern: String) -> bool:
+	var regex := RegEx.new()
+	if regex.compile(pattern) != OK:
+		return false
+	return regex.search(value) != null
+
+static func _is_https_url(value: String) -> bool:
+	if value.contains("@") or value.contains("\\") or value.contains(" "):
+		return false
+	return _matches(value, "^https://[A-Za-z0-9][A-Za-z0-9.-]*(?::[0-9]{1,5})?(?:/[^\\s]*)?$")
