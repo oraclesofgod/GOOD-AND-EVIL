@@ -75,3 +75,24 @@ These are historical references only. No previous hero, district, scene, materia
 5. Implement the gym loop, separate fitness attributes and optional gradual physique morph progression.
 6. Benchmark Mobile on Android and Forward+ on desktop with the same art target.
 7. Build one compact, visually coherent environment vertical slice.
+
+
+## 2026-12-14 integrated-slice direction update
+
+The previous immediate sequence above is superseded by this integrated-game sequence. The dual-candidate render work completed in run [49360486637](https://github.com/oraclesofgod/GOOD-AND-EVIL/actions/runs/49360486637), commit `3427d04e51f69bcbeb99a32602d6e5f41e5bfb11`. Both MPFB candidates imported and rendered for diagnostic review, but the visible detached head/hair assembly defect and low realism mean neither candidate is approved. These are Compatibility/Mesa software renders, not Android captures. Do not spend further effort merely reframing these candidates.
+
+The production project currently contains a boot scene and character-creation scene, appearance/catalog/assembler scripts and character schema tests. The configured main scene is still the character creator. It does not yet contain an integrated player controller, third-person gameplay camera, world runtime, interaction loop, mission flow or production save service. The current CI evidence must not be described as proof of a playable game.
+
+A new implementation contract is now recorded in [VERTICAL_SLICE_IMPLEMENTATION_PLAN.md](VERTICAL_SLICE_IMPLEMENTATION_PLAN.md). It defines module ownership, the intended runtime scene composition, shared semantic input actions for touch/keyboard/gamepad, world/interaction/mission/save boundaries and explicit integration, visual and device acceptance gates.
+
+### Updated immediate sequence
+1. Implement the runtime lifecycle and module boundaries in `new-game/` without importing legacy scenes/assets.
+2. Implement and test the shared input map, player locomotion, third-person camera and collision behavior.
+3. Add the district/world root, spawn/checkpoint contract and common interactable interface.
+4. Connect one real world interaction to mission state and HUD presentation.
+5. Add versioned local save/load and pause/resume behavior.
+6. Add touch controls as an adapter over the same semantic actions used by desktop/gamepad.
+7. Develop and review original high-quality character and environment assets independently; do not promote the current MPFB candidates.
+8. Integrate approved art into the connected slice, then benchmark real Android Mobile and desktop Forward+ hardware.
+
+A development blockout may be used only to test scale, collision and camera. It is not final art and cannot pass the visual acceptance gate.
