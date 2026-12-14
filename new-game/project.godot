@@ -2,7 +2,8 @@ config_version=5
 
 [application]
 config/name="GOOD & EVIL"
-config/description="A Christian narrative open-world experience."\nconfig/version="0.1.0"
+config/description="A Christian narrative open-world experience."
+config/version="0.1.0"
 run/main_scene="res://scenes/world/vertical_slice_world.tscn"
 config/features=PackedStringArray("4.4")
 
@@ -12,5 +13,6 @@ renderer/rendering_method.mobile="mobile"
 textures/default_filters/use_nearest_mipmap_filter=false
 
 [autoload]
+PlatformRuntime="*res://scripts/core/platform_runtime_service.gd"
 Session="*res://scripts/core/game_session.gd"
 SaveService="*res://scripts/save/local_save_service.gd"
