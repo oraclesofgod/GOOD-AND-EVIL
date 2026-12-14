@@ -105,6 +105,7 @@ func download_verified_pack(pack_id: String, destination_path: String) -> Error:
 	var error := _request.request(str(_active_pack["url"]), PackedStringArray(["Accept: application/octet-stream"]), HTTPClient.METHOD_GET)
 	if error != OK:
 		_request.download_file = ""
+		_request.timeout = request_timeout_seconds
 		_remove_download_file()
 		_set_state(State.FAILED, "Unable to start the content download.")
 	return error
