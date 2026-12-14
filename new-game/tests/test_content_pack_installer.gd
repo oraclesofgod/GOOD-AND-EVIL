@@ -33,6 +33,8 @@ func _initialize() -> void:
 		return
 	if not _test_startup_recovery_scan():
 		return
+	if not _test_recovery_rejects_external_paths():
+		return
 	print("PASS: GAE streaming extraction, activation and recovery.")
 	quit(0)
 
@@ -149,6 +151,41 @@ func _test_startup_recovery_scan() -> bool:
 	Installer._remove_tree(root_abs)
 	Installer._remove_tree(staging)
 	Installer._remove_tree(backup)
+	return true
+
+
+func _test_recovery_rejects_external_paths() -> bool:
+	var active := ProjectSettings.globalize_path("user://journal_guard_active")
+	var external_staging := ProjectSettings.globalize_path("user://outside_staging_target")
+	var external_backup := ProjectSettings.globalize_path("user://outside_backup_target")
+	var safe_staging_root := ProjectSettings.globalize_path("user://managed_staging")
+	var safe_backup_root := ProjectSettings.globalize_path("user://managed_backups")
+	for path in [active, external_staging, external_backup, safe_staging_root, safe_backup_root]:
+		Installer._remove_tree(path)
+	DirAccess.remove_absolute(active + ".activation.json")
+	if not _expect(DirAccess.make_dir_recursive_absolute(external_backup) == OK, "External recovery target must be created."):
+		return false
+	var sentinel := FileAccess.open(external_backup.path_join("keep.txt"), FileAccess.WRITE)
+	if not _expect(sentinel != null, "External recovery sentinel must be writable."):
+		return false
+	sentinel.store_string("must-not-move")
+	sentinel.close()
+	if not _expect(DirAccess.make_dir_recursive_absolute(external_staging) == OK, "External staging target must be created."):
+		return false
+	var journal := {"schema":1,"active":active,"staging":external_staging,"backup":external_backup,"had_active":true}
+	var journal_file := FileAccess.open(active + ".activation.json", FileAccess.WRITE)
+	if not _expect(journal_file != null, "Malicious recovery journal fixture must be writable."):
+		return false
+	journal_file.store_string(JSON.stringify(journal))
+	journal_file.close()
+	var errors := Installer.recover_pending_activation(active, safe_staging_root, safe_backup_root)
+	if not _expect(not errors.is_empty(), "Recovery must reject journal paths outside managed directories."):
+		return false
+	if not _expect(FileAccess.file_exists(external_backup.path_join("keep.txt")), "Rejected recovery must preserve the external backup."):
+		return false
+	Installer._remove_tree(external_staging)
+	Installer._remove_tree(external_backup)
+	DirAccess.remove_absolute(active + ".activation.json")
 	return true
 
 func _write_pack_fixture(path: String, entries: Array) -> bool:
