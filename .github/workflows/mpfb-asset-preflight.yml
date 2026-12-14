@@ -1,6 +1,12 @@
 name: MPFB Asset Pipeline Preflight
 
 on:
+  push:
+    branches:
+      - production/godot-clean-rebuild
+    paths:
+      - 'new-game/tools/inspect_mpfb_pack.py'
+      - '.github/workflows/mpfb-asset-preflight.yml'
   workflow_dispatch:
 
 permissions:
