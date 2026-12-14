@@ -3,6 +3,18 @@ extends SceneTree
 const ManifestValidator = preload("res://scripts/updates/content_manifest_validator.gd")
 const PlatformService = preload("res://scripts/core/platform_runtime_service.gd")
 const SignatureVerifier = preload("res://scripts/updates/content_manifest_signature_verifier.gd")
+const EXTERNAL_TEST_PUBLIC_KEY := """-----BEGIN PUBLIC KEY-----
+MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA0h6yr1n8O4zIqgIfunUC
+OhwlRTx+KzoKoM9z5CTxo/v+whQ9EzwJ0V9ALc4B7gu3p6cNGed5ve1cwjsIgrd9
+Q6/eCfTxDF4gEMwo1G2XfkkUl1A8FSRzG1l8599yGhMmO+htn2m3jKWtV8anFJzU
+4iq+cAyFSYiyCnBaRekK9YthHK69frCDPkGOnTS89ZU8SMTdmkDVgoMTEJOpdfZG
+NFWywRZf8fM4YoFs7/6FXIRbCvofWFxMnamg/jLKQcnKTd3lVBoB59bqwVzf0GMr
+kFUbDAXDgE7qLZHrE+Z30mq6eJ7lFBs9aa1ggoxrIrK/yhtY6wdXDUkl6sTYOdGl
+xQIDAQAB
+-----END PUBLIC KEY-----"""
+const EXTERNAL_TEST_SIGNATURE := "KMPhy9ynb5UzRNzXmc7sq04EvqQcP9t3+V+CoKE17TOHRlDYW71t3VoAHRT4s5r/jPm31w5HqfHb5zXt+HE9hOUvlsqDHNaqyJAwXoRYIAl5/7Hl+Rfj2VbPdIBAe+TzrW5cqbL8iH3aejtD24KHRhq24noJ7KKCen7doHyj/mwuidFWqH8Zn+OZdCH52VyAUaiAO74jUw3X/pNRUglWP7GaJfDSEdVPuIBjf4XlqW2phfo9oXDWkqJX3yad4c3vp3YQGG+q68mH/vU1JwfHStakrmsrLkF9APr2pMmtxSV5uqf9839spp/5BD4dwIKLhnFL+TK7/dzErraaD0jGFQ=="
+const EXTERNAL_TEST_PAYLOAD := "{\"channel\":\"stable\",\"version\":7,\"note\":\"GOOD & EVIL signature fixture\"}"
+
 
 func _initialize() -> void:
 	var manifest := {
@@ -57,6 +69,10 @@ func _initialize() -> void:
 	quit(0)
 
 func _test_manifest_signature_verification() -> bool:
+	if not _expect(SignatureVerifier.verify_payload(EXTERNAL_TEST_PAYLOAD, EXTERNAL_TEST_SIGNATURE, EXTERNAL_TEST_PUBLIC_KEY), "An OpenSSL-produced RSA/SHA-256 signature must verify in Godot."):
+		return false
+	if not _expect(not SignatureVerifier.verify_payload(EXTERNAL_TEST_PAYLOAD + " ", EXTERNAL_TEST_SIGNATURE, EXTERNAL_TEST_PUBLIC_KEY), "OpenSSL signature must reject altered payload bytes."):
+		return false
 	var crypto := Crypto.new()
 	var private_key := crypto.generate_rsa(2048)
 	if not _expect(private_key != null, "A test RSA signing key must be generated."):
