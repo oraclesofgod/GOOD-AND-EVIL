@@ -65,7 +65,14 @@ static func validate(manifest: Dictionary, installed_app_version_code: int, inst
 	return errors
 
 static func _is_positive_integer(value: Variant) -> bool:
-	return typeof(value) == TYPE_INT and int(value) > 0
+	if typeof(value) == TYPE_INT:
+		return int(value) > 0
+	# JSON.parse_string represents JSON numeric values as floats in Godot.
+	# Accept only finite, whole-number floats; never coerce fractions or strings.
+	if typeof(value) == TYPE_FLOAT:
+		var numeric_value := float(value)
+		return is_finite(numeric_value) and numeric_value > 0.0 and floor(numeric_value) == numeric_value and numeric_value <= 9007199254740991.0
+	return false
 
 static func _matches(value: String, pattern: String) -> bool:
 	var regex := RegEx.new()
