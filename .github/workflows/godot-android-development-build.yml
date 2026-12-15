@@ -57,7 +57,7 @@ jobs:
           unzip -q "$RUNNER_TEMP/templates.tpz" -d "$RUNNER_TEMP/templates"
           cp -a "$RUNNER_TEMP/templates/templates/." "$HOME/.local/share/godot/export_templates/4.4.1.stable/"
           chmod +x "$RUNNER_TEMP/godot/Godot_v4.4.1-stable_linux.x86_64"
-          echo "$RUNNER_TEMP/godot" >> "$GITHUB_PATH"
+          echo "GODOT_BIN=$RUNNER_TEMP/godot/Godot_v4.4.1-stable_linux.x86_64" >> "$GITHUB_ENV"
 
       - name: Configure Android SDK paths
         shell: bash
@@ -73,10 +73,10 @@ jobs:
 
       - name: Import and validate clean production project
         run: |
-          godot --headless --editor --path new-game --quit
-          godot --headless --path new-game --script res://tests/test_character_appearance.gd
-          godot --headless --path new-game --script res://tests/test_platform_and_manifest.gd
-          godot --headless --path new-game --script res://tests/test_content_pack_installer.gd
+          "$GODOT_BIN" --headless --editor --path new-game --quit
+          "$GODOT_BIN" --headless --path new-game --script res://tests/test_character_appearance.gd
+          "$GODOT_BIN" --headless --path new-game --script res://tests/test_platform_and_manifest.gd
+          "$GODOT_BIN" --headless --path new-game --script res://tests/test_content_pack_installer.gd
 
       - name: Prepare development signing identity
         shell: bash
@@ -110,7 +110,7 @@ jobs:
           set -euo pipefail
           mkdir -p .build
           sed -i "s/version\/code=1/version\/code=$GITHUB_RUN_NUMBER/" new-game/export_presets.cfg
-          godot --headless --verbose --path new-game --export-debug "Android Development" "$GITHUB_WORKSPACE/.build/GOOD_AND_EVIL_DEV.apk" 2>&1 | tee .build/android-export.log
+          "$GODOT_BIN" --headless --verbose --path new-game --export-debug "Android Development" "$GITHUB_WORKSPACE/.build/GOOD_AND_EVIL_DEV.apk" 2>&1 | tee .build/android-export.log
           test -s .build/GOOD_AND_EVIL_DEV.apk
           unzip -t .build/GOOD_AND_EVIL_DEV.apk
           BUILD_TOOLS="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
