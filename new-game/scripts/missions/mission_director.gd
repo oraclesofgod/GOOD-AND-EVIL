@@ -5,12 +5,15 @@ signal objective_changed(objective_text: String, is_complete: bool)
 const OBJECTIVE_ID := "find_the_marker"
 var objective_complete := false
 
+static func is_saved_objective_complete(saved: Dictionary) -> bool:
+	return saved.get("objective_id", "") == OBJECTIVE_ID and typeof(saved.get("completed", false)) == TYPE_BOOL and bool(saved.get("completed", false))
+
 func _ready() -> void:
 	for target in get_tree().get_nodes_in_group("mission_interactables"):
 		if target.has_signal("activated"):
 			target.activated.connect(_on_target_activated)
 	var saved := SaveService.load_progress()
-	objective_complete = bool(saved.get("completed", false))
+	objective_complete = is_saved_objective_complete(saved)
 	if objective_complete:
 		for target in get_tree().get_nodes_in_group("mission_interactables"):
 			if target.has_method("set"):
