@@ -65,6 +65,9 @@ jobs:
       - name: Verify configured main-scene startup
         run: godot --headless --path new-game --quit-after 120
 
+      - name: Verify district junction and pedestrian geometry
+        run: godot --headless --path new-game --script res://tests/test_district_road_network.gd
+
       - name: Capture actual Godot district diagnostic
         env:
           GITHUB_SHA: ${{ github.sha }}
