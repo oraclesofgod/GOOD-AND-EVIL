@@ -33,6 +33,7 @@ func _create_shared_materials() -> void:
 func _build_building(spec: Dictionary) -> void:
 	var body := StaticBody3D.new()
 	body.name = String(spec.name)
+	body.add_to_group("district_architecture_candidate")
 	body.position = spec.position
 	add_child(body)
 
