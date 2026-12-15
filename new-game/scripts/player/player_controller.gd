@@ -15,6 +15,15 @@ var current_interaction_prompt := ""
 
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 
+static func calculate_world_direction(input_2d: Vector2, camera_basis: Basis) -> Vector3:
+	var forward := -camera_basis.z
+	forward.y = 0.0
+	forward = forward.normalized()
+	var right := camera_basis.x
+	right.y = 0.0
+	right = right.normalized()
+	return (right * input_2d.x - forward * input_2d.y).normalized()
+
 func _ready() -> void:
 	GameInput.ensure_actions()
 	var touch_controls := get_node_or_null("MobileControls/TouchSurface")
@@ -47,14 +56,7 @@ func _physics_process(delta: float) -> void:
 		velocity.y = jump_velocity
 
 	var input_2d := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
-	var camera_basis := camera_rig.global_basis
-	var forward := -camera_basis.z
-	forward.y = 0.0
-	forward = forward.normalized()
-	var right := camera_basis.x
-	right.y = 0.0
-	right = right.normalized()
-	var direction := (right * input_2d.x - forward * input_2d.y).normalized()
+	var direction := calculate_world_direction(input_2d, camera_rig.global_basis)
 	var speed := sprint_speed if Input.is_action_pressed("sprint") else walk_speed
 	var target_velocity := direction * speed
 	velocity.x = move_toward(velocity.x, target_velocity.x, acceleration * delta)
