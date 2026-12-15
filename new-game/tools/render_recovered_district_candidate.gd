@@ -22,6 +22,13 @@ func _capture() -> void:
 	await process_frame
 
 	var meshes := district.find_children("*", "MeshInstance3D", true, false)
+	for node in meshes:
+		var mesh_instance := node as MeshInstance3D
+		if mesh_instance.name.contains("DistrictTerrainBase") or mesh_instance.name.contains("GreenVerge"):
+			var material := mesh_instance.get_active_material(0)
+			print("DISTRICT_SURFACE_DIAGNOSTIC name=", mesh_instance.name, " material_type=", material.get_class() if material != null else "NULL")
+			if material is StandardMaterial3D:
+				print("DISTRICT_SURFACE_MATERIAL albedo=", material.albedo_color, " vertex_color_as_albedo=", material.vertex_color_use_as_albedo, " albedo_texture=", material.albedo_texture)
 	if meshes.size() < 500:
 		push_error("Recovered district candidate is missing expected mesh inventory: " + str(meshes.size()))
 		quit(1)
