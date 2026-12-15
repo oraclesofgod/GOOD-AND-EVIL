@@ -14,7 +14,7 @@ kFUbDAXDgE7qLZHrE+Z30mq6eJ7lFBs9aa1ggoxrIrK/yhtY6wdXDUkl6sTYOdGl
 xQIDAQAB
 -----END PUBLIC KEY-----"""
 const EXTERNAL_TEST_SIGNATURE := "KMPhy9ynb5UzRNzXmc7sq04EvqQcP9t3+V+CoKE17TOHRlDYW71t3VoAHRT4s5r/jPm31w5HqfHb5zXt+HE9hOUvlsqDHNaqyJAwXoRYIAl5/7Hl+Rfj2VbPdIBAe+TzrW5cqbL8iH3aejtD24KHRhq24noJ7KKCen7doHyj/mwuidFWqH8Zn+OZdCH52VyAUaiAO74jUw3X/pNRUglWP7GaJfDSEdVPuIBjf4XlqW2phfo9oXDWkqJX3yad4c3vp3YQGG+q68mH/vU1JwfHStakrmsrLkF9APr2pMmtxSV5uqf9839spp/5BD4dwIKLhnFL+TK7/dzErraaD0jGFQ=="
-const EXTERNAL_TEST_PAYLOAD := "{\"channel\":\"stable\",\"version\":7,\"note\":\"GOOD & EVIL signature fixture\"}"
+const EXTERNAL_TEST_PAYLOAD := "{\\\"channel\\\":\\\"stable\\\",\\\"version\\\":7,\\\"note\\\":\\\"GOOD & EVIL signature fixture\\\"}"
 
 
 func _initialize() -> void:
@@ -100,7 +100,8 @@ func _test_coordinator_manifest_gate() -> bool:
 		return false
 	var signature := Marshalls.raw_to_base64(crypto.sign(HashingContext.HASH_SHA256, hash_context.finish(), private_key))
 	var coordinator := UpdateCoordinator.new()
-	coordinator.publisher_public_key_pem = private_key.save_to_string(true)
+	# The coordinator must receive the public PEM, never the private-key PEM.
+	coordinator.publisher_public_key_pem = private_key.save_to_string(false)
 	var coordinator_messages := PackedStringArray()
 	coordinator.state_changed.connect(func(_state: int, message: String) -> void: coordinator_messages.append(message))
 	coordinator._installed_app_version_code = 1
