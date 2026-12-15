@@ -24,14 +24,14 @@ func _initialize() -> void:
 	quit(0)
 
 func _count_named_nodes(parent: Node, exact_name: String) -> int:
-	var count := 1 if parent.name == exact_name else 0
+	var count := 1 if str(parent.name).begins_with(exact_name) else 0
 	for child in parent.get_children():
 		count += _count_named_nodes(child, exact_name)
 	return count
 
 func _collect_named_nodes(parent: Node, name_a: String, name_b: String) -> Array[Node]:
 	var found: Array[Node] = []
-	if parent.name == name_a or parent.name == name_b:
+	if str(parent.name).begins_with(name_a) or str(parent.name).begins_with(name_b):
 		found.append(parent)
 	for child in parent.get_children():
 		found.append_array(_collect_named_nodes(child, name_a, name_b))
