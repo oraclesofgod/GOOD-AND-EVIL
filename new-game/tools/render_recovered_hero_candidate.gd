@@ -29,8 +29,8 @@ func _capture() -> void:
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	environment.ambient_light_color = Color(0.82, 0.84, 0.9)
 	environment.ambient_light_energy = 1.05
-environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-environment.tonemap_exposure = 1.0
+	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	environment.tonemap_exposure = 1.0
 	var world_environment := WorldEnvironment.new()
 	world_environment.environment = environment
 	root.add_child(world_environment)
