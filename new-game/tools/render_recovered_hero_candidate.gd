@@ -80,7 +80,7 @@ func _capture() -> void:
 			push_error("Godot returned an empty hero candidate render: " + view)
 			quit(1)
 			return
-		var filename := "good-and-evil-hero-candidate-" + view + ".png"
+		var filename: String = "good-and-evil-hero-candidate-" + str(view) + ".png"
 		var output_path := output_dir.path_join(filename)
 		var error := image.save_png(output_path)
 		if error != OK:
