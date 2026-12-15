@@ -121,8 +121,12 @@ jobs:
           unzip -t .build/GOOD_AND_EVIL_DEV.apk
           BUILD_TOOLS="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
           "$BUILD_TOOLS/apksigner" verify --verbose --print-certs .build/GOOD_AND_EVIL_DEV.apk
-          "$BUILD_TOOLS/aapt" dump badging .build/GOOD_AND_EVIL_DEV.apk | tee .build/android-badging.txt
-          grep -q "package: name='com.elohims.goodandevil.dev'" .build/android-badging.txt
+          APK_ANALYZER="$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
+          APP_ID="$("$APK_ANALYZER" manifest application-id .build/GOOD_AND_EVIL_DEV.apk)"
+          VERSION_CODE="$("$APK_ANALYZER" manifest version-code .build/GOOD_AND_EVIL_DEV.apk)"
+          printf "application-id: %s\nversion-code: %s\n" "$APP_ID" "$VERSION_CODE" | tee .build/android-badging.txt
+          test "$APP_ID" = "com.elohims.goodandevil.dev"
+          test "$VERSION_CODE" = "$GITHUB_RUN_NUMBER"
           echo "Signing mode: $GAE_SIGNING_MODE" > .build/build-metadata.txt
           echo "Commit: $GITHUB_SHA" >> .build/build-metadata.txt
           echo "Version code: $GITHUB_RUN_NUMBER" >> .build/build-metadata.txt
