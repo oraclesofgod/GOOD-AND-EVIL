@@ -72,18 +72,18 @@ func _capture() -> void:
 
 	var key := DirectionalLight3D.new()
 	key.rotation_degrees = Vector3(-38.0, -32.0, 0.0)
-	key.light_energy = 0.72
+	key.light_energy = 0.60
 	key.shadow_enabled = true
 	root.add_child(key)
 	var fill := DirectionalLight3D.new()
 	fill.rotation_degrees = Vector3(-22.0, 148.0, 0.0)
 	fill.light_color = Color(0.78, 0.84, 1.0)
-	fill.light_energy = 0.22
+	fill.light_energy = 0.16
 	fill.shadow_enabled = false
 	root.add_child(fill)
 
 	var camera := Camera3D.new()
-	camera.fov = 58.0
+	camera.fov = 54.0
 	camera.near = 0.1
 	camera.far = maxf(4000.0, bounds.size.length() * 5.0)
 	root.add_child(camera)
@@ -118,7 +118,7 @@ func _capture() -> void:
 	# Fit the overview to the playable blocks, not to the empty terrain margin.
 	var views := {
 		"overview": {
-			"position": Vector3(205.0, 150.0, 205.0),
+			"position": Vector3(145.0, 118.0, 145.0),
 			"target": Vector3(0.0, 10.0, 0.0)
 		},
 		"street": {
