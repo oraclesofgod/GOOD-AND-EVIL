@@ -26,6 +26,7 @@ func _render() -> void:
 
 	var center := bounds.position + bounds.size * 0.5
 	var extent := maxf(bounds.size.x, maxf(bounds.size.y, bounds.size.z))
+	_add_rig_markers(character, world, extent)
 	var view_mode := OS.get_environment("GAE_CAMERA_MODE").to_lower()
 	if view_mode not in ["full", "portrait"]:
 		view_mode = "full"
@@ -129,3 +130,47 @@ func _collect_node_bounds(node: Node, accumulator: Array) -> void:
 				accumulator[0] = accumulator[0].merge(world_bounds)
 	for child in node.get_children():
 		_collect_node_bounds(child, accumulator)
+
+func _add_rig_markers(character: Node, world: Node3D, extent: float) -> void:
+	var skeleton := _find_skeleton(character)
+	if skeleton == null:
+		push_warning("RIG_DIAGNOSTIC: no Skeleton3D found")
+		return
+	var marker_specs := {
+		"head": Color(0.20, 0.95, 0.35),
+		"neck_01": Color(1.0, 0.82, 0.12),
+		"clavicle_l": Color(0.15, 0.72, 1.0),
+		"clavicle_r": Color(0.15, 0.72, 1.0),
+	}
+	var marker_radius := maxf(extent * 0.018, 0.012)
+	for bone_name in marker_specs:
+		var bone_index := skeleton.find_bone(bone_name)
+		if bone_index < 0:
+			push_warning("RIG_DIAGNOSTIC: missing bone " + bone_name)
+			continue
+		var bone_pose := skeleton.get_bone_global_pose(bone_index)
+		var marker_position := skeleton.global_transform * bone_pose.origin
+		var marker := MeshInstance3D.new()
+		marker.name = "RigMarker_" + bone_name
+		var sphere := SphereMesh.new()
+		sphere.radius = marker_radius
+		sphere.height = marker_radius * 2.0
+		marker.mesh = sphere
+		var material := StandardMaterial3D.new()
+		material.albedo_color = marker_specs[bone_name]
+		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		marker.material_override = material
+		marker.global_position = marker_position
+		world.add_child(marker)
+		print("RIG_DIAGNOSTIC bone=", bone_name, " index=", bone_index, " world_position=", marker_position)
+
+
+func _find_skeleton(node: Node) -> Skeleton3D:
+	if node is Skeleton3D:
+		return node as Skeleton3D
+	for child in node.get_children():
+		var found := _find_skeleton(child)
+		if found != null:
+			return found
+	return null
+
