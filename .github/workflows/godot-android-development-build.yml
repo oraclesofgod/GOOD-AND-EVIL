@@ -41,7 +41,6 @@ jobs:
         run: |
           set -euo pipefail
           sdkmanager --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
-          yes | sdkmanager --licenses
 
       - name: Install Godot 4.4.1 and Android export templates
         shell: bash
