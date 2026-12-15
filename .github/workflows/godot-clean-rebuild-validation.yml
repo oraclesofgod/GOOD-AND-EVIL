@@ -68,6 +68,9 @@ jobs:
       - name: Verify district junction and pedestrian geometry
         run: godot --headless --path new-game --script res://tests/test_district_road_network.gd
 
+      - name: Verify district architecture candidate geometry
+        run: godot --headless --path new-game --script res://tests/test_district_architecture_candidate.gd
+
       - name: Capture actual Godot district diagnostic
         env:
           GITHUB_SHA: ${{ github.sha }}
