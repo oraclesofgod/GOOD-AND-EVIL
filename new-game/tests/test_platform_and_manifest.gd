@@ -106,7 +106,7 @@ func _test_coordinator_manifest_gate() -> bool:
 	coordinator._installed_app_version_code = 1
 	coordinator._installed_content_version = 0
 	coordinator._handle_manifest_response(HTTPRequest.RESULT_SUCCESS, 200, JSON.stringify({"payload":payload,"signature":signature}).to_utf8_buffer())
-	if not _expect(coordinator.state == UpdateCoordinator.State.READY, "A correctly signed, structurally valid manifest must unlock READY state. Actual state=%d; message=%s" % [coordinator.state, coordinator_messages.back() if not coordinator_messages.is_empty() else "no state transition"]):
+	if not _expect(coordinator.state == UpdateCoordinator.State.READY, "A correctly signed, structurally valid manifest must unlock READY state. Actual state=%d; message=%s" % [coordinator.state, coordinator_messages[coordinator_messages.size() - 1] if not coordinator_messages.is_empty() else "no state transition"]):
 		coordinator.free()
 		return false
 	if not _expect(coordinator.verified_manifest.get("channel", "") == "stable", "Only the authenticated manifest should be retained."):
