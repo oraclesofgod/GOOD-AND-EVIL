@@ -119,7 +119,7 @@ func _add_window_row(parent: Node3D, width: float, depth: float, y: float, trim:
 		for side_sign in [-1.0, 1.0]:
 			var z := side_sign * (depth * 0.5 + 0.28)
 			parent.add_child(_box("BalconySlab", Vector3(0, y - 0.92, z), Vector3(width * 0.72, 0.12, 0.72), concrete_material))
-			parent.add_child(_box("BalconyRail", Vector3(0, y - 0.35, z + side_sign * 0.30), Vector3(width * 0.72, 0.08, 0.08), dark_material)
+			parent.add_child(_box("BalconyRail", Vector3(0, y - 0.35, z + side_sign * 0.30), Vector3(width * 0.72, 0.08, 0.08), dark_material))
 
 func _add_window(parent: Node3D, position: Vector3, dimensions: Vector2, trim: Material, node_name: String) -> void:
 	var pane := _box(node_name + "Glass", position, Vector3(dimensions.x, dimensions.y, 0.10), glass_material)
