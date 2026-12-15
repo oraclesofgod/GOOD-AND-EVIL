@@ -5,6 +5,8 @@ const PlatformService = preload("res://scripts/core/platform_runtime_service.gd"
 const SignatureVerifier = preload("res://scripts/updates/content_manifest_signature_verifier.gd")
 const UpdateCoordinator = preload("res://scripts/updates/content_update_coordinator.gd")
 const SaveServiceScript = preload("res://scripts/save/local_save_service.gd")
+const MissionDirectorScript = preload("res://scripts/missions/mission_director.gd")
+const ThirdPersonCameraScript = preload("res://scripts/camera/third_person_camera.gd")
 const EXTERNAL_TEST_PUBLIC_KEY := """-----BEGIN PUBLIC KEY-----
 MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA0h6yr1n8O4zIqgIfunUC
 OhwlRTx+KzoKoM9z5CTxo/v+whQ9EzwJ0V9ALc4B7gu3p6cNGed5ve1cwjsIgrd9
@@ -87,6 +89,20 @@ func _initialize() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(save_service.TEMP_PATH))
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(save_service.BACKUP_PATH))
 	save_service.free()
+	if not _expect(MissionDirectorScript.is_saved_objective_complete({"objective_id": "find_the_marker", "completed": true}), "The matching completed mission must restore as complete."):
+		return
+	if not _expect(not MissionDirectorScript.is_saved_objective_complete({"objective_id": "another_mission", "completed": true}), "A different completed mission must not complete this objective."):
+		return
+	if not _expect(not MissionDirectorScript.is_saved_objective_complete({"objective_id": "find_the_marker", "completed": "true"}), "A non-boolean completion value must not restore as complete."):
+		return
+	var minimum_pitch := deg_to_rad(-35.0)
+	var maximum_pitch := deg_to_rad(65.0)
+	if not _expect(is_equal_approx(ThirdPersonCameraScript.clamp_pitch(0.0, deg_to_rad(-8.0), -35.0, 65.0), deg_to_rad(-8.0)), "Default camera pitch must angle slightly down toward nearby interactions."):
+		return
+	if not _expect(is_equal_approx(ThirdPersonCameraScript.clamp_pitch(0.0, deg_to_rad(-90.0), -35.0, 65.0), minimum_pitch), "Camera pitch must clamp at its lower limit."):
+		return
+	if not _expect(is_equal_approx(ThirdPersonCameraScript.clamp_pitch(0.0, deg_to_rad(90.0), -35.0, 65.0), maximum_pitch), "Camera pitch must clamp at its upper limit."):
+		return
 	GameInput.ensure_actions()
 	var has_left_stick := false
 	for input_event in InputMap.action_get_events("move_left"):
