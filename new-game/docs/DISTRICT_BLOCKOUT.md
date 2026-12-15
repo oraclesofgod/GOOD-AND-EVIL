@@ -84,3 +84,14 @@ Before calling the district complete, verify:
 - Android and Windows performance and visual parity on representative hardware.
 
 A successful headless CI run proves project validation only. It does not prove visual quality, Android hardware performance, or final-art approval.
+
+
+## Verified road-junction geometry checkpoint — 15 December 2026
+
+- Exact source commit rendered and tested: `e463719daeb2efe8789d44964ee88a951a9df0fd`.
+- Full Godot clean-rebuild validation passed: [run 49434423114](https://github.com/oraclesofgod/GOOD-AND-EVIL/actions/runs/49434423114).
+- The validation includes clean Godot 4.4.1 import, appearance/assembly regression tests, platform/content-manifest tests, content-pack integrity and archive-safety tests, deterministic streaming-pack builder tests, main-scene startup, and the district junction/pedestrian geometry test.
+- Road generator now segments sidewalks around junction clearance zones, adds six collision-backed corner pavement pads across the four-way and T-junctions, and generates 35 pedestrian-crossing stripe meshes. Dashed centre-line markings are suppressed around junction/crossing areas.
+- A tagged actual Godot render was captured using Compatibility/Mesa software rendering. It confirms the new junction/crossing geometry is present. This is a diagnostic render, not Android hardware evidence and not approved final art.
+- Visual review confirms the district remains a primitive blockout: four plain building masses, a capsule player and simple materials. These are explicitly NOT_APPROVED. The next environment-art phase must replace the building masses with a coherent authored architectural set; do not disguise the blockout with superficial facade details.
+- Remaining gates include visual cleanup of sidewalk/corner transitions, collision traversal, authored buildings and street furniture, approved hero character, and real Android/Windows hardware validation.
