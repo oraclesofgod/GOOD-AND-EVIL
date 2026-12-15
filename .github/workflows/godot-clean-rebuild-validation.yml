@@ -103,3 +103,19 @@ jobs:
             .build/good-and-evil-hero-candidate-rear.png
           if-no-files-found: error
           retention-days: 14
+
+      - name: Capture recovered district candidate overview and street views
+        env:
+          GITHUB_SHA: ${{ github.sha }}
+          GITHUB_WORKSPACE: ${{ github.workspace }}
+        run: xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 godot --path new-game --rendering-method gl_compatibility --script res://tools/render_recovered_district_candidate.gd
+
+      - name: Upload tagged recovered district candidate review renders
+        uses: actions/upload-artifact@v4
+        with:
+          name: good-and-evil-recovered-district-review
+          path: |
+            .build/good-and-evil-recovered-district-overview.png
+            .build/good-and-evil-recovered-district-street.png
+          if-no-files-found: error
+          retention-days: 14
