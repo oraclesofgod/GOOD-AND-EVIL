@@ -181,3 +181,13 @@ A development blockout may be used only to test scale, collision and camera. It 
 - Added regression assertions that verify left-stick movement and right-stick camera-look bindings exist in the generated InputMap.
 - Latest full Godot clean-rebuild validation passed on commit a894ae32afc2a6cedf1962562d8dfaf27d9e41cf: [run 49429502869](https://github.com/oraclesofgod/GOOD-AND-EVIL/actions/runs/49429502869). The separate fresh import/boot workflow passed: [run 49429502872](https://github.com/oraclesofgod/GOOD-AND-EVIL/actions/runs/49429502872).
 - This is automated input-map and project validation, not physical controller, Android touch, or desktop gameplay acceptance. Device tests remain outstanding.
+
+
+## 2026-12-15 district junction and pedestrian geometry verified
+
+- Full Godot clean-rebuild validation passed on commit `e463719daeb2efe8789d44964ee88a951a9df0fd`: [run 49434423114](https://github.com/oraclesofgod/GOOD-AND-EVIL/actions/runs/49434423114).
+- Passed clean Godot 4.4.1 import, appearance/assembly tests, platform/content-manifest tests, content-pack integrity/archive-safety tests, deterministic streaming-pack builder tests, main-scene startup, and the new district junction/pedestrian geometry test.
+- District road generator now segments sidewalks around junction clearance zones, creates six collision-backed corner pavement pads, and creates 35 crosswalk stripe meshes across the four-way and T-junctions. The test verifies counts and corner-pad collision children.
+- Actual tagged diagnostic render captured from the exact tested commit using Compatibility/Mesa software rendering. This is not a real Android/Windows hardware capture and does not pass the final visual-art gate.
+- Visual review: junction/crossing layout is now visibly established, but the four building masses, capsule player and simple materials remain temporary blockout geometry. They are NOT_APPROVED. Authored district architecture and approved character art remain outstanding.
+- No APK, production release, final environment art, or physical-device acceptance is claimed.
