@@ -155,7 +155,7 @@ func _test_coordinator_manifest_gate() -> bool:
 	var signature := Marshalls.raw_to_base64(crypto.sign(HashingContext.HASH_SHA256, hash_context.finish(), private_key))
 	var coordinator := UpdateCoordinator.new()
 	# The coordinator must receive the public PEM, never the private-key PEM.
-	coordinator.publisher_public_key_pem = private_key.save_to_string(false)
+	coordinator.publisher_public_key_pem = private_key.save_to_string(true)
 	var coordinator_messages := PackedStringArray()
 	coordinator.state_changed.connect(func(_state: int, message: String) -> void: coordinator_messages.append(message))
 	coordinator._installed_app_version_code = 1
