@@ -142,8 +142,8 @@ func _add_crosswalks(center: Vector2, road_a: PackedVector2Array, road_b: Packed
 		_add_crosswalk_approach(center, axis_a, axis_b, approach_sign, node_prefix + "A")
 		if four_way:
 			_add_crosswalk_approach(center, axis_b, axis_a, approach_sign, node_prefix + "B")
-		else:
-			_add_crosswalk_approach(center, axis_b, axis_a, 1, node_prefix + "Branch")
+	if not four_way:
+		_add_crosswalk_approach(center, axis_b, axis_a, 1, node_prefix + "Branch")
 
 func _add_crosswalk_approach(center: Vector2, road_axis: Vector2, across_axis: Vector2, approach_sign: int, node_prefix: String) -> void:
 	const STRIPE_COUNT := 5
