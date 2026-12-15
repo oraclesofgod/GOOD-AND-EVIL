@@ -95,3 +95,13 @@ A successful headless CI run proves project validation only. It does not prove v
 - A tagged actual Godot render was captured using Compatibility/Mesa software rendering. It confirms the new junction/crossing geometry is present. This is a diagnostic render, not Android hardware evidence and not approved final art.
 - Visual review confirms the district remains a primitive blockout: four plain building masses, a capsule player and simple materials. These are explicitly NOT_APPROVED. The next environment-art phase must replace the building masses with a coherent authored architectural set; do not disguise the blockout with superficial facade details.
 - Remaining gates include visual cleanup of sidewalk/corner transitions, collision traversal, authored buildings and street furniture, approved hero character, and real Android/Windows hardware validation.
+
+
+## 15 December 2026 — architectural candidate implementation (validation pending)
+
+- Replaced the four identical scene-authored box placeholders with a separate architecture-candidate generator attached to the district Buildings node.
+- The current study creates four distinct building silhouettes/heights and varied facade studies: masonry bodies, plinths, string courses, cornices/parapets, shopfront glazing and entries, upper-floor windows with lintels/sills/jambs, selected balcony treatment, and simple rooftop service forms.
+- Each generated building has a footprint collision shape. This is intended to improve architectural scale, facade rhythm and street-frontage evaluation before commissioning or creating final art.
+- Added `tests/test_district_architecture_candidate.gd` and a CI step to verify four distinct candidates, collision footprints and a minimum amount of authored mesh-part geometry.
+- **Validation is pending.** The previous passing CI run predates this architecture change; do not infer that the new GDScript or scene integration has passed import, test or render.
+- The candidate uses primitive mesh construction and simple materials. It is not final photorealistic art, does not have approved PBR texture sets, and is NOT_APPROVED for production. The next review must inspect the actual Godot render and correct any scale, frontage, collision, intersection or visual defects before proceeding.
