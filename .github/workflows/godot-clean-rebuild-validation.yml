@@ -64,3 +64,17 @@ jobs:
 
       - name: Verify configured main-scene startup
         run: godot --headless --path new-game --quit-after 120
+
+      - name: Capture actual Godot district diagnostic
+        env:
+          GITHUB_SHA: ${{ github.sha }}
+          GITHUB_WORKSPACE: ${{ github.workspace }}
+        run: godot --headless --path new-game --script res://tools/render_district_diagnostic.gd
+
+      - name: Upload tagged district diagnostic
+        uses: actions/upload-artifact@v4
+        with:
+          name: good-and-evil-district-diagnostic
+          path: .build/good-and-evil-district-diagnostic.png
+          if-no-files-found: error
+          retention-days: 14
