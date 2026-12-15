@@ -122,14 +122,12 @@ def main() -> None:
     )
     HumanService.add_builtin_rig(basemesh, "game_engine")
 
-    # Female headwear is intentionally omitted in this diagnostic export. The
-    # alternate hair asset remained detached in Godot, so isolate the head,
-    # face accessories and body before attempting another hair fit.
-    attachment_keys = (
-        ("clothing",)
-        if foundation == "female"
-        else ("eyes", "eyebrows", "eyelashes", "hair", "clothing")
-    )
+    # Both foundations export clothing only for this isolation pass.
+    # The previous male render showed a detached hair mesh and apparent
+    # head/face alignment problems. Removing all face and hair attachments
+    # determines whether the base head/rig is aligned before accessories
+    # are reintroduced one category at a time.
+    attachment_keys = ("clothing",)
     for key in attachment_keys:
         _subdir, _filename, asset_type = chosen[key]
         HumanService.add_mhclo_asset(
