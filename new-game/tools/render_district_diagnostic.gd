@@ -49,6 +49,24 @@ func _capture() -> void:
 	world_environment.environment = environment
 	world.add_child(world_environment)
 
+	var tag_layer := CanvasLayer.new()
+	world.add_child(tag_layer)
+	var tag_backing := ColorRect.new()
+	tag_backing.color = Color(0.025, 0.035, 0.05, 0.94)
+	tag_backing.position = Vector2.ZERO
+	tag_backing.size = Vector2(1600, 82)
+	tag_layer.add_child(tag_backing)
+	var tag := Label.new()
+	var commit_sha := OS.get_environment("GITHUB_SHA")
+	if commit_sha.is_empty():
+		commit_sha = "LOCAL/UNPINNED"
+	tag.text = "GOOD & EVIL  |  GODOT 4.4.1  |  ACTUAL GODOT RENDER  |  DISTRICT DIAGNOSTIC ONLY\\nCOMMIT " + commit_sha + "  |  COMPATIBILITY / MESA SOFTWARE"
+	tag.position = Vector2(22, 10)
+	tag.size = Vector2(1550, 66)
+	tag.add_theme_font_size_override("font_size", 17)
+	tag.add_theme_color_override("font_color", Color(0.96, 0.97, 1.0))
+	tag_layer.add_child(tag)
+
 	var viewport := root.get_viewport()
 	viewport.size = CAPTURE_SIZE
 	for frame in range(12):
