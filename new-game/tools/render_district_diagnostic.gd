@@ -60,7 +60,7 @@ func _capture() -> void:
 	var commit_sha := OS.get_environment("GITHUB_SHA")
 	if commit_sha.is_empty():
 		commit_sha = "LOCAL/UNPINNED"
-	tag.text = "GOOD & EVIL  |  GODOT 4.4.1  |  ACTUAL GODOT RENDER  |  DISTRICT DIAGNOSTIC ONLY\\nCOMMIT " + commit_sha + "  |  COMPATIBILITY / MESA SOFTWARE"
+	tag.text = "GOOD & EVIL  |  GODOT 4.4.1  |  ACTUAL GODOT RENDER  |  DISTRICT DIAGNOSTIC ONLY\nCOMMIT " + commit_sha + "  |  COMPATIBILITY / MESA SOFTWARE"
 	tag.position = Vector2(22, 10)
 	tag.size = Vector2(1550, 66)
 	tag.add_theme_font_size_override("font_size", 17)
