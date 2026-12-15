@@ -74,7 +74,17 @@ func _initialize() -> void:
 		return
 	if not _expect(platform.runtime_report().has("godot_version"), "Runtime report must expose the engine version."):
 		return
-	print("PASS: platform runtime and content-manifest validation tests.")
+	if not _expect(SaveService.save_progress("runtime_save_test", true, Vector3(1.0, 2.0, 3.0)), "A valid local checkpoint must save successfully."):
+		return
+	var saved_progress := SaveService.load_progress()
+	if not _expect(saved_progress.get("objective_id", "") == "runtime_save_test" and saved_progress.get("completed", false) and saved_progress.get("checkpoint", Vector3.ZERO) == Vector3(1.0, 2.0, 3.0), "A saved objective and checkpoint must round-trip."):
+		return
+	if not _expect(not SaveService.save_progress("", false, Vector3.ZERO), "An empty objective ID must not overwrite a valid save."):
+		return
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(SaveService.SAVE_PATH))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(SaveService.TEMP_PATH))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(SaveService.BACKUP_PATH))
+	print("PASS: platform runtime, content-manifest, and local-save validation tests.")
 	quit(0)
 
 
