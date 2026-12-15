@@ -61,7 +61,6 @@ def main() -> None:
     AssetService = dynamic_import("mpfb.services.assetservice", "AssetService")
     ExportService = dynamic_import("mpfb.services.exportservice", "ExportService")
     ObjectService = dynamic_import("mpfb.services.objectservice", "ObjectService")
-    HumanObjectProperties = dynamic_import("mpfb.entities.objectproperties", "HumanObjectProperties")
     TargetService = dynamic_import("mpfb.services.targetservice", "TargetService")
 
     AssetService.update_all_asset_lists()
@@ -101,16 +100,20 @@ def main() -> None:
     bpy.ops.object.select_all(action="SELECT")
     bpy.ops.object.delete(use_global=False)
 
-    # Default gender value is male (0); set the African macro target explicitly.
-    basemesh = HumanService.create_human()
-    HumanObjectProperties.set_value("african", 1.0, entity_reference=basemesh)
-    HumanObjectProperties.set_value("caucasian", 0.0, entity_reference=basemesh)
-    HumanObjectProperties.set_value("asian", 0.0, entity_reference=basemesh)
-    HumanObjectProperties.set_value(
-        "gender", 0.0 if foundation == "male" else 1.0,
-        entity_reference=basemesh
-    )
-    TargetService.reapply_macro_details(basemesh)
+    # MPFB applies macro details during create_human(). Configure its macro
+    # dictionary first; setting object properties after creation does not
+    # reliably rebuild the corresponding shape-key deformations.
+    macro = TargetService.get_default_macro_info_dict()
+    macro["gender"] = 0.0 if foundation == "male" else 1.0
+    race = macro.get("race")
+    if not isinstance(race, dict):
+        fail("Pinned MPFB default macro dictionary has no race sub-dictionary")
+    for race_name in ("african", "caucasian", "asian"):
+        if race_name in race:
+            race[race_name] = 1.0 if race_name == "african" else 0.0
+    if not any(name in race for name in ("african", "caucasian", "asian")):
+        fail("Pinned MPFB macro dictionary has no supported race controls")
+    basemesh = HumanService.create_human(macro_detail_dict=macro)
 
     HumanService.set_character_skin(
         resolved["skin"], basemesh, skin_type="GAMEENGINE"
