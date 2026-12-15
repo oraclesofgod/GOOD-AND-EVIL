@@ -158,3 +158,18 @@ A development blockout may be used only to test scale, collision and camera. It 
 - Emits the exact outer package byte size and SHA-256 needed by the publisher-signed content manifest.
 - Added automated tests for runtime-compatible index/payload layout, per-entry hashes, deterministic byte output, overwrite protection and unsafe content rejection.
 - The builder is a local content-authoring utility; no publisher key, signing process, hosted manifest or production pack publishing pipeline has been provisioned.
+
+## 2026-12-15 runtime input and local-save hardening
+
+- The full Godot clean-rebuild validation now passes on commit e4abee3010c68d2895c1c4683ea2f0b10e5687b2: [run 49429242998](https://github.com/oraclesofgod/GOOD-AND-EVIL/actions/runs/49429242998). This includes clean import, appearance/assembly tests, platform and signed-manifest contract tests, content-pack integrity/archive-safety tests, deterministic content-pack builder tests and configured main-scene startup.
+- The separate clean-project import/boot workflow also passes on the same commit: [run 49429243012](https://github.com/oraclesofgod/GOOD-AND-EVIL/actions/runs/49429243012).
+- Mobile touch input now treats the four on-screen action buttons as independent touch targets rather than routing every right-side touch through camera-look. A button touch no longer moves the camera; multiple held button fingers are tracked independently, and releasing one button does not release another held action.
+- Local save replacement now preserves the previous save as a recovery backup until the new save is activated. Interrupted replacement attempts restore the previous file when possible. Loading validates schema, objective ID, completion type and finite checkpoint coordinates; invalid save input cannot overwrite a valid save.
+- Added automated local-save round-trip and invalid-input regression checks. The test instantiates the save service directly because SceneTree script tests do not expose project autoload names as global identifiers.
+- These are code and CI improvements only. Touch behavior, save recovery, player locomotion, camera collision and mission interaction have not yet been validated on physical Android hardware. The current capsule player and district buildings remain development geometry, not approved art. No production publisher key, signed release, Android APK or Windows release is claimed.
+
+### Current next work
+1. Add deterministic automated gameplay tests for movement direction, collision recovery, camera pitch limits, touch multi-input and interaction/mission state transitions.
+2. Validate the connected blockout on an actual Android device and a Windows desktop before making performance or control-quality claims.
+3. Continue the independent, quality-gated hero-character and district-art pipeline; do not promote the current MPFB character candidates or primitive building masses.
+4. Add mocked HTTP integration tests for signed manifest fetch, streamed download, cancellation, integrity rejection and interrupted activation. Production signing key creation and pinning remain a separate user-controlled offline release step.
