@@ -1,6 +1,7 @@
 [gd_scene load_steps=15 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/district_road_network.gd" id="1_roads"]
+[ext_resource type="Script" path="res://scripts/world/district_architecture_candidate.gd" id="2_architecture"]
 
 [sub_resource type="StandardMaterial3D" id="Mat_ground"]
 albedo_color = Color(0.31, 0.33, 0.31, 1)
@@ -40,11 +41,6 @@ size = Vector3(3.2, 0.3, 54)
 [sub_resource type="BoxMesh" id="Sidewalk_mesh"]
 size = Vector3(3.2, 0.3, 54)
 
-[sub_resource type="BoxShape3D" id="Building_shape"]
-size = Vector3(10, 10, 13)
-
-[sub_resource type="BoxMesh" id="Building_mesh"]
-size = Vector3(10, 10, 13)
 
 [node name="DistrictBlockout" type="Node3D"]
 script = ExtResource("1_roads")
@@ -60,43 +56,5 @@ mesh = SubResource("Ground_mesh")
 material_override = SubResource("Mat_ground")
 
 [node name="Buildings" type="Node3D" parent="."]
+script = ExtResource("2_architecture")
 
-[node name="WestFront" type="StaticBody3D" parent="Buildings"]
-position = Vector3(-22, 5, -23)
-
-[node name="Collision" type="CollisionShape3D" parent="Buildings/WestFront"]
-shape = SubResource("Building_shape")
-
-[node name="Visual" type="MeshInstance3D" parent="Buildings/WestFront"]
-mesh = SubResource("Building_mesh")
-material_override = SubResource("Mat_building_a")
-
-[node name="WestRear" type="StaticBody3D" parent="Buildings"]
-position = Vector3(-22, 5, 23)
-
-[node name="Collision" type="CollisionShape3D" parent="Buildings/WestRear"]
-shape = SubResource("Building_shape")
-
-[node name="Visual" type="MeshInstance3D" parent="Buildings/WestRear"]
-mesh = SubResource("Building_mesh")
-material_override = SubResource("Mat_building_b")
-
-[node name="EastFront" type="StaticBody3D" parent="Buildings"]
-position = Vector3(22, 5, -23)
-
-[node name="Collision" type="CollisionShape3D" parent="Buildings/EastFront"]
-shape = SubResource("Building_shape")
-
-[node name="Visual" type="MeshInstance3D" parent="Buildings/EastFront"]
-mesh = SubResource("Building_mesh")
-material_override = SubResource("Mat_building_b")
-
-[node name="EastRear" type="StaticBody3D" parent="Buildings"]
-position = Vector3(22, 5, 23)
-
-[node name="Collision" type="CollisionShape3D" parent="Buildings/EastRear"]
-shape = SubResource("Building_shape")
-
-[node name="Visual" type="MeshInstance3D" parent="Buildings/EastRear"]
-mesh = SubResource("Building_mesh")
-material_override = SubResource("Mat_building_a")
