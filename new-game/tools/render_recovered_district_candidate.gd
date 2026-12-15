@@ -99,14 +99,22 @@ func _capture() -> void:
 	var output_dir := output_root.path_join(".build")
 	DirAccess.make_dir_recursive_absolute(output_dir)
 
-	var distance := maxf(extent.length() * 0.92, 35.0)
+	# The exported source includes a 320 m terrain base and distant skyline.
+	# Fit the overview to the playable blocks, not to the empty terrain margin.
 	var views := {
-		"overview": center + Vector3(distance, distance * 0.78, distance),
-		"street": center + Vector3(distance * 0.26, maxf(extent.y * 0.22, 4.0), distance * 0.55)
+		"overview": {
+			"position": Vector3(205.0, 150.0, 205.0),
+			"target": Vector3(0.0, 10.0, 0.0)
+		},
+		"street": {
+			"position": Vector3(22.0, 8.0, 52.0),
+			"target": Vector3(0.0, 5.0, 0.0)
+		}
 	}
 	for view_name in views:
-		camera.position = views[view_name]
-		camera.look_at(center + Vector3(0.0, extent.y * 0.08, 0.0), Vector3.UP)
+		var view: Dictionary = views[view_name]
+		camera.position = view["position"]
+		camera.look_at(view["target"], Vector3.UP)
 		for frame in range(14):
 			await process_frame
 			await RenderingServer.frame_post_draw
