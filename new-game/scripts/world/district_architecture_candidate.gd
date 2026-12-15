@@ -94,10 +94,10 @@ func _add_band(parent: Node3D, node_name: String, y: float, thickness: float, wi
 
 func _add_storefront(parent: Node3D, width: float, depth: float, trim: Material, style: int) -> void:
 	for side_sign in [-1.0, 1.0]:
-		var z: float := side_sign * (depth * 0.5 + 0.035)
+		var z: float = side_sign * (depth * 0.5 + 0.035)
 		var pane_width := 2.15 if style != 2 else 1.65
 		for window_index in range(2):
-			var x: float := (float(window_index) - 0.5) * (width * 0.46)
+			var x: float = (float(window_index) - 0.5) * (width * 0.46)
 			parent.add_child(_box("ShopfrontGlass", Vector3(x, 1.85, z), Vector3(pane_width, 2.35, 0.10), glass_material))
 			parent.add_child(_box("ShopfrontFrame", Vector3(x, 3.08, z), Vector3(pane_width + 0.16, 0.12, 0.18), trim))
 		parent.add_child(_box("ShopfrontSignBand", Vector3(0, 3.22, z), Vector3(width - 0.8, 0.32, 0.24), dark_material))
@@ -106,18 +106,18 @@ func _add_storefront(parent: Node3D, width: float, depth: float, trim: Material,
 func _add_window_row(parent: Node3D, width: float, depth: float, y: float, trim: Material, style: int, floor_index: int) -> void:
 	var count := 3 if style == 2 else 2
 	for side_sign in [-1.0, 1.0]:
-		var z: float := side_sign * (depth * 0.5 + 0.035)
+		var z: float = side_sign * (depth * 0.5 + 0.035)
 		for index in range(count):
-			var x: float := (float(index) - float(count - 1) * 0.5) * (width * 0.72 / float(maxi(count - 1, 1)))
+			var x: float = (float(index) - float(count - 1) * 0.5) * (width * 0.72 / float(maxi(count - 1, 1)))
 			_add_window(parent, Vector3(x, y, z), Vector2(1.35 if style != 1 else 1.55, 1.55), trim, "FrontWindow")
 	for side_sign in [-1.0, 1.0]:
-		var x: float := side_sign * (width * 0.5 + 0.035)
+		var x: float = side_sign * (width * 0.5 + 0.035)
 		for index in range(2):
-			var z: float := (float(index) - 0.5) * (depth * 0.66)
+			var z: float = (float(index) - 0.5) * (depth * 0.66)
 			_add_window(parent, Vector3(x, y, z), Vector2(1.45, 1.55), trim, "SideWindow")
 	if style == 0 and floor_index == 1:
 		for side_sign in [-1.0, 1.0]:
-			var z: float := side_sign * (depth * 0.5 + 0.28)
+			var z: float = side_sign * (depth * 0.5 + 0.28)
 			parent.add_child(_box("BalconySlab", Vector3(0, y - 0.92, z), Vector3(width * 0.72, 0.12, 0.72), concrete_material))
 			parent.add_child(_box("BalconyRail", Vector3(0, y - 0.35, z + side_sign * 0.30), Vector3(width * 0.72, 0.08, 0.08), dark_material))
 
