@@ -28,7 +28,15 @@ func _capture() -> void:
 			var material := mesh_instance.get_active_material(0)
 			print("DISTRICT_SURFACE_DIAGNOSTIC name=", mesh_instance.name, " material_type=", material.get_class() if material != null else "NULL")
 			if material is StandardMaterial3D:
-				print("DISTRICT_SURFACE_MATERIAL albedo=", material.albedo_color, " vertex_color_as_albedo=", material.vertex_color_use_as_albedo, " albedo_texture=", material.albedo_texture)
+				print("DISTRICT_SURFACE_MATERIAL name=", material.resource_name, " imported_albedo=", material.albedo_color, " vertex_color_as_albedo=", material.vertex_color_use_as_albedo, " albedo_texture=", material.albedo_texture)
+				# The source art brief specifies restrained dark-green terrain/verges.
+				# Apply this override only to the isolated review instance; do not
+				# mutate the recovered GLB or the live gameplay scene.
+				var review_material := material.duplicate() as StandardMaterial3D
+				review_material.albedo_color = Color(0.09, 0.16, 0.09)
+				review_material.roughness = 0.95
+				mesh_instance.set_surface_override_material(0, review_material)
+				print("REVIEW_ONLY_TERRAIN_MATERIAL_OVERRIDE=", mesh_instance.name)
 	if meshes.size() < 500:
 		push_error("Recovered district candidate is missing expected mesh inventory: " + str(meshes.size()))
 		quit(1)
@@ -64,13 +72,13 @@ func _capture() -> void:
 
 	var key := DirectionalLight3D.new()
 	key.rotation_degrees = Vector3(-38.0, -32.0, 0.0)
-	key.light_energy = 1.15
+	key.light_energy = 0.72
 	key.shadow_enabled = true
 	root.add_child(key)
 	var fill := DirectionalLight3D.new()
 	fill.rotation_degrees = Vector3(-22.0, 148.0, 0.0)
 	fill.light_color = Color(0.78, 0.84, 1.0)
-	fill.light_energy = 0.42
+	fill.light_energy = 0.22
 	fill.shadow_enabled = false
 	root.add_child(fill)
 
