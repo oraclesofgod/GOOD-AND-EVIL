@@ -11,6 +11,7 @@ config/features=PackedStringArray("4.4")
 renderer/rendering_method="forward_plus"
 renderer/rendering_method.mobile="mobile"
 textures/default_filters/use_nearest_mipmap_filter=false
+textures/vram_compression/import_etc2_astc=true
 
 [autoload]
 PlatformRuntime="*res://scripts/core/platform_runtime_service.gd"
