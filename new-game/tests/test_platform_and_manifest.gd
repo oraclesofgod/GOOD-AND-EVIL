@@ -87,7 +87,22 @@ func _initialize() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(save_service.TEMP_PATH))
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(save_service.BACKUP_PATH))
 	save_service.free()
-	print("PASS: platform runtime, content-manifest, and local-save validation tests.")
+	GameInput.ensure_actions()
+	var has_left_stick := false
+	for input_event in InputMap.action_get_events("move_left"):
+		if input_event is InputEventJoypadMotion and input_event.axis == JOY_AXIS_LEFT_X and input_event.axis_value < 0.0:
+			has_left_stick = true
+			break
+	if not _expect(has_left_stick, "Left-stick movement must map to the shared move action."):
+		return
+	var has_right_stick_look := false
+	for input_event in InputMap.action_get_events("look_right"):
+		if input_event is InputEventJoypadMotion and input_event.axis == JOY_AXIS_RIGHT_X and input_event.axis_value > 0.0:
+			has_right_stick_look = true
+			break
+	if not _expect(has_right_stick_look, "Right-stick camera look must map to the shared look action."):
+		return
+	print("PASS: platform runtime, content-manifest, local-save, and shared-input validation tests.")
 	quit(0)
 
 
