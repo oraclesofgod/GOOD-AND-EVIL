@@ -86,7 +86,7 @@ func _capture() -> void:
 	DirAccess.make_dir_recursive_absolute(output_dir)
 
 	for view in ["front", "rear"]:
-		camera.position = Vector3(0.12, 1.02, 2.95) if view == "front" else Vector3(0.12, 1.02, -2.95)
+		camera.position = Vector3(0.12, 1.02, 3.35) if view == "front" else Vector3(0.12, 1.02, -3.35)
 		camera.look_at(Vector3(0.0, 0.92, 0.0), Vector3.UP)
 		for frame in range(12):
 			await process_frame
