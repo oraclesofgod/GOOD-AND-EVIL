@@ -14,7 +14,7 @@ kFUbDAXDgE7qLZHrE+Z30mq6eJ7lFBs9aa1ggoxrIrK/yhtY6wdXDUkl6sTYOdGl
 xQIDAQAB
 -----END PUBLIC KEY-----"""
 const EXTERNAL_TEST_SIGNATURE := "KMPhy9ynb5UzRNzXmc7sq04EvqQcP9t3+V+CoKE17TOHRlDYW71t3VoAHRT4s5r/jPm31w5HqfHb5zXt+HE9hOUvlsqDHNaqyJAwXoRYIAl5/7Hl+Rfj2VbPdIBAe+TzrW5cqbL8iH3aejtD24KHRhq24noJ7KKCen7doHyj/mwuidFWqH8Zn+OZdCH52VyAUaiAO74jUw3X/pNRUglWP7GaJfDSEdVPuIBjf4XlqW2phfo9oXDWkqJX3yad4c3vp3YQGG+q68mH/vU1JwfHStakrmsrLkF9APr2pMmtxSV5uqf9839spp/5BD4dwIKLhnFL+TK7/dzErraaD0jGFQ=="
-const EXTERNAL_TEST_PAYLOAD := "{\\\"channel\\\":\\\"stable\\\",\\\"version\\\":7,\\\"note\\\":\\\"GOOD & EVIL signature fixture\\\"}"
+const EXTERNAL_TEST_PAYLOAD := "{\"channel\":\"stable\",\"version\":7,\"note\":\"GOOD & EVIL signature fixture\"}"
 
 
 func _initialize() -> void:
