@@ -148,6 +148,10 @@ jobs:
           GODOT="$(find .build/godot -maxdepth 2 -type f -name 'Godot_v4.4.1-stable_linux.x86_64' -print -quit)"
           test -n "$GODOT"
           chmod +x "$GODOT"
+          # The hosted runner may include a Microsoft package feed that returns 403.
+          # This job only needs Ubuntu packages, so disable that unrelated feed before updating.
+          sudo find /etc/apt/sources.list.d -maxdepth 1 -type f \
+            \( -iname '*microsoft*' -o -iname '*azure*' \) -print -delete
           sudo apt-get update
           sudo apt-get install -y xvfb libgl1-mesa-dri
           for FOUNDATION in male female; do
