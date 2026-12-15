@@ -30,9 +30,11 @@ func _ready() -> void:
 	if touch_controls and touch_controls.has_signal("look_delta"):
 		touch_controls.look_delta.connect(camera_rig.apply_touch_look)
 	interaction_ray.add_exception(self)
-	var saved := SaveService.load_progress()
-	if saved.has("checkpoint"):
-		global_position = saved["checkpoint"]
+	var save_service := get_node_or_null("/root/SaveService")
+	if save_service != null:
+		var saved: Dictionary = save_service.call("load_progress")
+		if saved.has("checkpoint"):
+			global_position = saved["checkpoint"]
 
 func _process(_delta: float) -> void:
 	var prompt := ""
