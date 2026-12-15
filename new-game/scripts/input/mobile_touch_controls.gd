@@ -10,6 +10,7 @@ var look_finger := -1
 var move_origin := Vector2.ZERO
 var move_vector := Vector2.ZERO
 var active_buttons: Dictionary = {}
+var button_fingers: Dictionary = {}
 var touch_enabled := false
 
 func _ready() -> void:
@@ -44,9 +45,11 @@ func _begin_touch(index: int, position: Vector2) -> void:
 		move_origin = position
 		move_vector = Vector2.ZERO
 		queue_redraw()
-	elif position.x > size.x * 0.58 and look_finger == -1:
+		return
+	if _press_button_at_position(index, position, size):
+		return
+	if position.x > size.x * 0.58 and look_finger == -1:
 		look_finger = index
-		_press_button_for_position(position, size)
 
 func _end_touch(index: int) -> void:
 	if index == move_finger:
@@ -54,32 +57,41 @@ func _end_touch(index: int) -> void:
 		move_vector = Vector2.ZERO
 		_update_move_actions()
 		queue_redraw()
+	if button_fingers.has(index):
+		var action := str(button_fingers[index])
+		button_fingers.erase(index)
+		var action_still_held := false
+		for held_action in button_fingers.values():
+			if str(held_action) == action:
+				action_still_held = true
+				break
+		if not action_still_held:
+			active_buttons.erase(action)
+			Input.action_release(action)
+		queue_redraw()
 	if index == look_finger:
-		_release_buttons()
 		look_finger = -1
 
-func _press_button_for_position(position: Vector2, size: Vector2) -> void:
-	var x_ratio := position.x / size.x
-	var y_ratio := position.y / size.y
-	var action := ""
-	if y_ratio > 0.68 and x_ratio > 0.78:
-		action = "jump"
-	elif y_ratio > 0.68 and x_ratio > 0.58:
-		action = "interact"
-	elif y_ratio > 0.48 and x_ratio > 0.78:
-		action = "sprint"
-	elif y_ratio < 0.24 and x_ratio > 0.82:
-		action = "pause"
-	if not action.is_empty():
-		active_buttons[action] = true
-		Input.action_press(action)
-		queue_redraw()
+func _press_button_at_position(index: int, position: Vector2, size: Vector2) -> bool:
+	for spec in _button_specs(size):
+		var center: Vector2 = spec["center"]
+		var radius: float = spec["radius"]
+		if position.distance_to(center) <= radius:
+			var action := str(spec["action"])
+			button_fingers[index] = action
+			active_buttons[action] = true
+			Input.action_press(action)
+			queue_redraw()
+			return true
+	return false
 
-func _release_buttons() -> void:
-	for action in active_buttons:
-		Input.action_release(action)
-	active_buttons.clear()
-	queue_redraw()
+func _button_specs(size: Vector2) -> Array[Dictionary]:
+	return [
+		{"action": "pause", "name": "PAUSE", "center": Vector2(size.x * 0.91, size.y * 0.13), "radius": 31.0},
+		{"action": "sprint", "name": "SPRINT", "center": Vector2(size.x * 0.88, size.y * 0.58), "radius": 38.0},
+		{"action": "interact", "name": "INTERACT", "center": Vector2(size.x * 0.69, size.y * 0.83), "radius": 42.0},
+		{"action": "jump", "name": "JUMP", "center": Vector2(size.x * 0.88, size.y * 0.83), "radius": 42.0}
+	]
 
 func _update_move_actions() -> void:
 	_set_action("move_left", move_vector.x < -DEAD_ZONE)
@@ -97,17 +109,11 @@ func _draw() -> void:
 	if not touch_enabled:
 		return
 	var size := get_viewport_rect().size
-	var button_specs := [
-		{"name": "PAUSE", "center": Vector2(size.x * 0.91, size.y * 0.13), "radius": 31.0},
-		{"name": "SPRINT", "center": Vector2(size.x * 0.88, size.y * 0.58), "radius": 38.0},
-		{"name": "INTERACT", "center": Vector2(size.x * 0.69, size.y * 0.83), "radius": 42.0},
-		{"name": "JUMP", "center": Vector2(size.x * 0.88, size.y * 0.83), "radius": 42.0}
-	]
-	for spec in button_specs:
+	for spec in _button_specs(size):
 		var name: String = spec["name"]
 		var center: Vector2 = spec["center"]
 		var radius: float = spec["radius"]
-		var action := name.to_lower()
+		var action: String = spec["action"]
 		var pressed := action in active_buttons
 		draw_circle(center, radius, Color(0.06, 0.08, 0.1, 0.72 if pressed else 0.42))
 		draw_arc(center, radius, 0.0, TAU, 48, Color(0.88, 0.83, 0.7, 0.8), 2.0)
