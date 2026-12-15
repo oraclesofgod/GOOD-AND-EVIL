@@ -7,6 +7,7 @@ const UpdateCoordinator = preload("res://scripts/updates/content_update_coordina
 const SaveServiceScript = preload("res://scripts/save/local_save_service.gd")
 const MissionDirectorScript = preload("res://scripts/missions/mission_director.gd")
 const ThirdPersonCameraScript = preload("res://scripts/camera/third_person_camera.gd")
+const PlayerControllerScript = preload("res://scripts/player/player_controller.gd")
 const EXTERNAL_TEST_PUBLIC_KEY := """-----BEGIN PUBLIC KEY-----
 MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA0h6yr1n8O4zIqgIfunUC
 OhwlRTx+KzoKoM9z5CTxo/v+whQ9EzwJ0V9ALc4B7gu3p6cNGed5ve1cwjsIgrd9
@@ -102,6 +103,15 @@ func _initialize() -> void:
 	if not _expect(is_equal_approx(ThirdPersonCameraScript.clamp_pitch(0.0, deg_to_rad(-90.0), -35.0, 65.0), minimum_pitch), "Camera pitch must clamp at its lower limit."):
 		return
 	if not _expect(is_equal_approx(ThirdPersonCameraScript.clamp_pitch(0.0, deg_to_rad(90.0), -35.0, 65.0), maximum_pitch), "Camera pitch must clamp at its upper limit."):
+		return
+	var forward_direction := PlayerControllerScript.calculate_world_direction(Vector2(0.0, -1.0), Basis.IDENTITY)
+	if not _expect(forward_direction.is_equal_approx(Vector3(0.0, 0.0, -1.0)), "Forward input must move along camera-relative forward."):
+		return
+	var right_direction := PlayerControllerScript.calculate_world_direction(Vector2(1.0, 0.0), Basis.IDENTITY)
+	if not _expect(right_direction.is_equal_approx(Vector3(1.0, 0.0, 0.0)), "Right input must move along camera-relative right."):
+		return
+	var diagonal_direction := PlayerControllerScript.calculate_world_direction(Vector2(1.0, -1.0), Basis.IDENTITY)
+	if not _expect(is_equal_approx(diagonal_direction.length(), 1.0), "Diagonal movement must be normalized to prevent faster diagonal travel."):
 		return
 	GameInput.ensure_actions()
 	var has_left_stick := false
