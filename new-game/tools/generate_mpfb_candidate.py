@@ -104,7 +104,9 @@ def main() -> None:
     # dictionary first; setting object properties after creation does not
     # reliably rebuild the corresponding shape-key deformations.
     macro = TargetService.get_default_macro_info_dict()
-    macro["gender"] = 0.0 if foundation == "male" else 1.0
+    # MPFB uses 0.0 = fully female and 1.0 = fully male.
+    # Keep the mapping explicit to prevent silently reversed body foundations.
+    macro["gender"] = 1.0 if foundation == "male" else 0.0
     race = macro.get("race")
     if not isinstance(race, dict):
         fail("Pinned MPFB default macro dictionary has no race sub-dictionary")
