@@ -124,7 +124,7 @@ def main() -> None:
     # alternate hair asset remained detached in Godot, so isolate the head,
     # face accessories and body before attempting another hair fit.
     attachment_keys = (
-        ("eyes", "eyebrows", "eyelashes", "clothing")
+        ("eyes", "clothing")
         if foundation == "female"
         else ("eyes", "eyebrows", "eyelashes", "hair", "clothing")
     )
