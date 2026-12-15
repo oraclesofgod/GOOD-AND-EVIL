@@ -115,7 +115,7 @@ func _capture() -> void:
 			push_error("Godot returned an empty recovered district render: " + view_name)
 			quit(1)
 			return
-		var filename := "good-and-evil-recovered-district-" + view_name + ".png"
+		var filename: String = "good-and-evil-recovered-district-" + str(view_name) + ".png"
 		var error := image.save_png(output_dir.path_join(filename))
 		if error != OK:
 			push_error("Unable to save recovered district render: " + str(error))
