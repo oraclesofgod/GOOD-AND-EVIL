@@ -173,3 +173,11 @@ A development blockout may be used only to test scale, collision and camera. It 
 2. Validate the connected blockout on an actual Android device and a Windows desktop before making performance or control-quality claims.
 3. Continue the independent, quality-gated hero-character and district-art pipeline; do not promote the current MPFB character candidates or primitive building masses.
 4. Add mocked HTTP integration tests for signed manifest fetch, streamed download, cancellation, integrity rejection and interrupted activation. Production signing key creation and pinning remain a separate user-controlled offline release step.
+
+## 2026-12-15 shared gamepad input and camera look
+
+- Shared semantic input now also maps standard gamepad controls: left stick for movement, right stick for camera look, A for jump, left-stick click for sprint, X for interaction and Start for pause. Keyboard and gamepad feed the same gameplay actions; touch remains an adapter over those actions.
+- Third-person camera now consumes the right-stick look actions with a separately configurable look speed.
+- Added regression assertions that verify left-stick movement and right-stick camera-look bindings exist in the generated InputMap.
+- Latest full Godot clean-rebuild validation passed on commit a894ae32afc2a6cedf1962562d8dfaf27d9e41cf: [run 49429502869](https://github.com/oraclesofgod/GOOD-AND-EVIL/actions/runs/49429502869). The separate fresh import/boot workflow passed: [run 49429502872](https://github.com/oraclesofgod/GOOD-AND-EVIL/actions/runs/49429502872).
+- This is automated input-map and project validation, not physical controller, Android touch, or desktop gameplay acceptance. Device tests remain outstanding.
