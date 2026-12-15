@@ -1,0 +1,130 @@
+name: GOOD & EVIL — Android development build
+
+on:
+  push:
+    branches:
+      - production/godot-clean-rebuild
+    paths:
+      - "new-game/**"
+      - ".github/workflows/godot-android-development-build.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gae-android-dev-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android-development-apk:
+    name: Export clean Godot project to Android APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - name: Check out exact production source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: platform-tools "platforms;android-35" "build-tools;35.0.0" "cmdline-tools;latest"
+
+      - name: Install Godot 4.4.1 and Android export templates
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 5 --retry-all-errors \
+            https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip \
+            --output "$RUNNER_TEMP/godot.zip"
+          curl --fail --location --retry 5 --retry-all-errors \
+            https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_export_templates.tpz \
+            --output "$RUNNER_TEMP/templates.tpz"
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP/godot"
+          mkdir -p "$HOME/.local/share/godot/export_templates/4.4.1.stable"
+          unzip -q "$RUNNER_TEMP/templates.tpz" -d "$RUNNER_TEMP/templates"
+          cp -a "$RUNNER_TEMP/templates/templates/." "$HOME/.local/share/godot/export_templates/4.4.1.stable/"
+          chmod +x "$RUNNER_TEMP/godot/Godot_v4.4.1-stable_linux.x86_64"
+          echo "$RUNNER_TEMP/godot" >> "$GITHUB_PATH"
+
+      - name: Configure Android SDK paths
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.config/godot"
+          cat > "$HOME/.config/godot/editor_settings-4.4.tres" <<EOF
+          [gd_resource type="EditorSettings" format=3]
+          [resource]
+          export/android/java_sdk_path = "$JAVA_HOME"
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          EOF
+
+      - name: Import and validate clean production project
+        run: |
+          godot --headless --editor --path new-game --quit
+          godot --headless --path new-game --script res://tests/test_character_appearance.gd
+          godot --headless --path new-game --script res://tests/test_platform_and_manifest.gd
+          godot --headless --path new-game --script res://tests/test_content_pack_installer.gd
+
+      - name: Prepare development signing identity
+        shell: bash
+        env:
+          DEV_KEYSTORE_BASE64: ${{ secrets.GAE_DEV_KEYSTORE_BASE64 }}
+          DEV_KEYSTORE_PASSWORD: ${{ secrets.GAE_DEV_KEYSTORE_PASSWORD }}
+          DEV_KEYSTORE_ALIAS: ${{ secrets.GAE_DEV_KEYSTORE_ALIAS }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/signing" "$HOME/.android"
+          if [[ -n "$DEV_KEYSTORE_BASE64" && -n "$DEV_KEYSTORE_PASSWORD" && -n "$DEV_KEYSTORE_ALIAS" ]]; then
+            echo "$DEV_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/signing/dev.keystore"
+            echo "GAE_SIGNING_MODE=stable" >> "$GITHUB_ENV"
+            echo "GODOT_ANDROID_KEYSTORE_DEBUG_PATH=$RUNNER_TEMP/signing/dev.keystore" >> "$GITHUB_ENV"
+            echo "GODOT_ANDROID_KEYSTORE_DEBUG_USER=$DEV_KEYSTORE_ALIAS" >> "$GITHUB_ENV"
+            echo "GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=$DEV_KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+          else
+            keytool -genkeypair -noprompt -v -keystore "$HOME/.android/debug.keystore" \
+              -storepass android -alias androiddebugkey -keypass android \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=GOOD AND EVIL Development,O=Elohim,C=NG"
+            echo "GAE_SIGNING_MODE=temporary" >> "$GITHUB_ENV"
+            echo "GODOT_ANDROID_KEYSTORE_DEBUG_PATH=$HOME/.android/debug.keystore" >> "$GITHUB_ENV"
+            echo "GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey" >> "$GITHUB_ENV"
+            echo "GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android" >> "$GITHUB_ENV"
+          fi
+
+      - name: Export Android development APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p .build
+          sed -i "s/version\/code=1/version\/code=$GITHUB_RUN_NUMBER/" new-game/export_presets.cfg
+          godot --headless --verbose --path new-game --export-debug "Android Development" "$GITHUB_WORKSPACE/.build/GOOD_AND_EVIL_DEV.apk" 2>&1 | tee .build/android-export.log
+          test -s .build/GOOD_AND_EVIL_DEV.apk
+          unzip -t .build/GOOD_AND_EVIL_DEV.apk
+          BUILD_TOOLS="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
+          "$BUILD_TOOLS/apksigner" verify --verbose --print-certs .build/GOOD_AND_EVIL_DEV.apk
+          "$BUILD_TOOLS/aapt" dump badging .build/GOOD_AND_EVIL_DEV.apk | tee .build/android-badging.txt
+          grep -q "package: name='com.elohims.goodandevil.dev'" .build/android-badging.txt
+          echo "Signing mode: $GAE_SIGNING_MODE" > .build/build-metadata.txt
+          echo "Commit: $GITHUB_SHA" >> .build/build-metadata.txt
+          echo "Version code: $GITHUB_RUN_NUMBER" >> .build/build-metadata.txt
+
+      - name: Upload installable development build and diagnostics
+        uses: actions/upload-artifact@v4
+        with:
+          name: GOOD-AND-EVIL-Android-Development-${{ github.run_number }}
+          path: |
+            .build/GOOD_AND_EVIL_DEV.apk
+            .build/android-export.log
+            .build/android-badging.txt
+            .build/build-metadata.txt
+          if-no-files-found: error
+          retention-days: 30
