@@ -25,19 +25,35 @@ func _capture() -> void:
 
 	var environment := Environment.new()
 	environment.background_mode = Environment.BG_COLOR
-	environment.background_color = Color(0.075, 0.095, 0.12)
+	environment.background_color = Color(0.11, 0.13, 0.16)
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	environment.ambient_light_color = Color(0.72, 0.76, 0.84)
-	environment.ambient_light_energy = 0.8
+	environment.ambient_light_color = Color(0.82, 0.84, 0.9)
+	environment.ambient_light_energy = 1.05
+environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+environment.tonemap_exposure = 1.0
 	var world_environment := WorldEnvironment.new()
 	world_environment.environment = environment
 	root.add_child(world_environment)
 
 	var light := DirectionalLight3D.new()
 	light.rotation_degrees = Vector3(-32.0, -28.0, 0.0)
-	light.light_energy = 1.25
+	light.light_energy = 1.2
 	light.shadow_enabled = true
 	root.add_child(light)
+
+	var fill_light := DirectionalLight3D.new()
+	fill_light.rotation_degrees = Vector3(-18.0, 152.0, 0.0)
+	fill_light.light_color = Color(0.78, 0.84, 1.0)
+	fill_light.light_energy = 0.72
+	fill_light.shadow_enabled = false
+	root.add_child(fill_light)
+
+	var rim_light := DirectionalLight3D.new()
+	rim_light.rotation_degrees = Vector3(-12.0, 72.0, 0.0)
+	rim_light.light_color = Color(1.0, 0.78, 0.58)
+	rim_light.light_energy = 0.85
+	rim_light.shadow_enabled = false
+	root.add_child(rim_light)
 
 	var camera := Camera3D.new()
 	camera.fov = 42.0
@@ -70,7 +86,7 @@ func _capture() -> void:
 	DirAccess.make_dir_recursive_absolute(output_dir)
 
 	for view in ["front", "rear"]:
-		camera.position = Vector3(0.15, 1.05, 3.45) if view == "front" else Vector3(0.15, 1.05, -3.45)
+		camera.position = Vector3(0.12, 1.02, 2.95) if view == "front" else Vector3(0.12, 1.02, -2.95)
 		camera.look_at(Vector3(0.0, 0.92, 0.0), Vector3.UP)
 		for frame in range(12):
 			await process_frame
