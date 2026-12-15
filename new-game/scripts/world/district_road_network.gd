@@ -133,6 +133,7 @@ func _add_corner_pad(center: Vector2, axis_a: Vector2, axis_b: Vector2, sign_a: 
 	else:
 		indices.append_array(PackedInt32Array([0, 1, 2, 1, 3, 2]))
 	_create_surface(vertices, indices, sidewalk_material, node_prefix, true)
+	get_child(get_child_count() - 1).add_to_group("district_junction_corner")
 
 func _add_crosswalks(center: Vector2, road_a: PackedVector2Array, road_b: PackedVector2Array, four_way: bool, node_prefix: String) -> void:
 	var axis_a := _axis_at_nearest_point(road_a, center)
@@ -166,6 +167,7 @@ func _add_crosswalk_approach(center: Vector2, road_axis: Vector2, across_axis: V
 			STRIPE_LENGTH * 0.5,
 			false
 		)
+		get_child(get_child_count() - 1).add_to_group("district_crosswalk_stripe")
 
 func _add_dashed_centerline(points: PackedVector2Array) -> void:
 	var dash_length := 3

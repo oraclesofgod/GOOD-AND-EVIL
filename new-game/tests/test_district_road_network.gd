@@ -8,33 +8,33 @@ func _initialize() -> void:
 	var district := packed.instantiate()
 	root.add_child(district)
 	await process_frame
-	var corner_count := _count_named_nodes(district, "FourWayCorner") + _count_named_nodes(district, "TCorner")
-	var crosswalk_count := _count_named_nodes(district, "CrosswalkStripe")
+	var corner_count := _count_group_nodes(district, "district_junction_corner")
+	var crosswalk_count := _count_group_nodes(district, "district_crosswalk_stripe")
 	if corner_count != 6:
 		_fail("Expected six collision-backed junction corner pads; found %d." % corner_count)
 		return
 	if crosswalk_count != 35:
 		_fail("Expected 35 pedestrian crossing stripes; found %d." % crosswalk_count)
 		return
-	for node in _collect_named_nodes(district, "FourWayCorner", "TCorner"):
+	for node in _collect_group_nodes(district, "district_junction_corner"):
 		if not node is StaticBody3D or node.get_node_or_null("Collision") == null:
 			_fail("Every junction corner pad must have walkable collision.")
 			return
 	print("PASS: junction-aware sidewalks, six corner pads, 35 crosswalk stripes and corner collision.")
 	quit(0)
 
-func _count_named_nodes(parent: Node, exact_name: String) -> int:
-	var count := 1 if str(parent.name).begins_with(exact_name) else 0
+func _count_group_nodes(parent: Node, group_name: String) -> int:
+	var count := 1 if parent.is_in_group(group_name) else 0
 	for child in parent.get_children():
-		count += _count_named_nodes(child, exact_name)
+		count += _count_group_nodes(child, group_name)
 	return count
 
-func _collect_named_nodes(parent: Node, name_a: String, name_b: String) -> Array[Node]:
+func _collect_group_nodes(parent: Node, group_name: String) -> Array[Node]:
 	var found: Array[Node] = []
-	if str(parent.name).begins_with(name_a) or str(parent.name).begins_with(name_b):
+	if parent.is_in_group(group_name):
 		found.append(parent)
 	for child in parent.get_children():
-		found.append_array(_collect_named_nodes(child, name_a, name_b))
+		found.append_array(_collect_group_nodes(child, group_name))
 	return found
 
 func _fail(message: String) -> void:
