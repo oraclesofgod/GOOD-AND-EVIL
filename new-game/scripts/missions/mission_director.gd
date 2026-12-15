@@ -12,7 +12,8 @@ func _ready() -> void:
 	for target in get_tree().get_nodes_in_group("mission_interactables"):
 		if target.has_signal("activated"):
 			target.activated.connect(_on_target_activated)
-	var saved := SaveService.load_progress()
+	var save_service := get_node_or_null("/root/SaveService")
+	var saved: Dictionary = save_service.call("load_progress") if save_service != null else {}
 	objective_complete = is_saved_objective_complete(saved)
 	if objective_complete:
 		for target in get_tree().get_nodes_in_group("mission_interactables"):
@@ -26,7 +27,9 @@ func _on_target_activated(target_id: String) -> void:
 	objective_complete = true
 	var player := get_parent().get_node_or_null("Player")
 	var checkpoint: Vector3 = player.global_position if player else Vector3(0, 0, 5)
-	SaveService.save_progress(OBJECTIVE_ID, true, checkpoint)
+	var save_service := get_node_or_null("/root/SaveService")
+	if save_service != null:
+		save_service.call("save_progress", OBJECTIVE_ID, true, checkpoint)
 	_publish_objective()
 
 func get_objective_text() -> String:
