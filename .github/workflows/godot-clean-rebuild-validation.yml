@@ -53,6 +53,9 @@ jobs:
       - name: Run appearance and assembly regression tests
         run: godot --headless --path new-game --script res://tests/test_character_appearance.gd
 
+      - name: Import and inspect recovered desktop/mobile art candidates
+        run: godot --headless --path new-game --script res://tests/test_recovered_asset_import.gd
+
       - name: Run platform and content-manifest contract tests
         run: godot --headless --path new-game --script res://tests/test_platform_and_manifest.gd
 
@@ -82,5 +85,21 @@ jobs:
         with:
           name: good-and-evil-district-diagnostic
           path: .build/good-and-evil-district-diagnostic.png
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Capture recovered hero candidate front and rear views
+        env:
+          GITHUB_SHA: ${{ github.sha }}
+          GITHUB_WORKSPACE: ${{ github.workspace }}
+        run: xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 godot --path new-game --rendering-method gl_compatibility --script res://tools/render_recovered_hero_candidate.gd
+
+      - name: Upload tagged recovered hero review renders
+        uses: actions/upload-artifact@v4
+        with:
+          name: good-and-evil-recovered-hero-review
+          path: |
+            .build/good-and-evil-hero-candidate-front.png
+            .build/good-and-evil-hero-candidate-rear.png
           if-no-files-found: error
           retention-days: 14
