@@ -17,7 +17,7 @@ func _initialize() -> void:
 	appearance.head_preset = &""
 	if not _expect(not appearance.validation_errors().is_empty(), "Missing head preset must be rejected."):
 		return
-	appearance.head_preset = &"head_base_a"
+	appearance.head_preset = &"male_head_base_a"
 	appearance.jaw_width = 1.2
 	if not _expect(not appearance.validation_errors().is_empty(), "Out-of-range facial features must be rejected."):
 		return
@@ -52,7 +52,7 @@ func _initialize() -> void:
 		return
 	if not _expect(profile["facial_features"]["lip_fullness"] == 0.55, "Lip fullness must serialize."):
 		return
-	if not _expect(profile["head_preset"] == "head_base_a", "Head preset must serialize."):
+	if not _expect(profile["head_preset"] == "male_head_base_a", "Head preset must serialize."):
 		return
 	if not _expect(profile.has("skin_tone") and profile.has("hair_color") and profile.has("outfit_id"), "Appearance colours and outfit must serialize."):
 		return
@@ -66,8 +66,8 @@ func _test_asset_catalog(appearance: Resource) -> bool:
 	var catalog = AssetCatalog.new()
 	var body = _make_asset(&"male_body_base", AssetDefinition.AssetType.BODY)
 	var head = _make_asset(&"head_base_a", AssetDefinition.AssetType.HEAD)
-	var hair = _make_asset(&"short_classic", AssetDefinition.AssetType.HAIR)
-	var outfit = _make_asset(&"starter_traveler", AssetDefinition.AssetType.OUTFIT)
+	var hair = _make_asset(&"male_short_classic", AssetDefinition.AssetType.HAIR)
+	var outfit = _make_asset(&"male_starter_traveler", AssetDefinition.AssetType.OUTFIT)
 	if not _expect(catalog.register_asset(body).is_empty(), "Valid male body foundation metadata must register."):
 		return false
 	if not _expect(catalog.register_asset(head).is_empty(), "Valid head metadata must register."):
