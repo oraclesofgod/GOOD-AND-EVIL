@@ -20,7 +20,7 @@ const CURRENT_SCHEMA_VERSION := 3
 @export_range(0.90, 1.10, 0.01) var torso_scale: float = 1.0
 @export_range(0.90, 1.10, 0.01) var leg_scale: float = 1.0
 
-@export var head_preset: StringName = &"head_base_a"
+@export var head_preset: StringName = &"male_head_base_a"
 @export_range(0.0, 1.0, 0.01) var jaw_width: float = 0.5
 @export_range(0.0, 1.0, 0.01) var cheek_fullness: float = 0.5
 @export_range(0.0, 1.0, 0.01) var eye_spacing: float = 0.5
@@ -29,9 +29,9 @@ const CURRENT_SCHEMA_VERSION := 3
 @export_range(0.0, 1.0, 0.01) var lip_fullness: float = 0.5
 
 @export var skin_tone: Color = Color(0.55, 0.36, 0.27)
-@export var hair_style: StringName = &"short_classic"
+@export var hair_style: StringName = &"male_short_classic"
 @export var hair_color: Color = Color(0.12, 0.08, 0.05)
-@export var outfit_id: StringName = &"starter_traveler"
+@export var outfit_id: StringName = &"male_starter_traveler"
 
 
 func validation_errors() -> PackedStringArray:
@@ -101,10 +101,16 @@ func select_foundation(value: StringName) -> bool:
 		foundation_id = &"male"
 		body_asset_id = &"male_body_base"
 		body_frame = BodyFrame.MASCULINE
+		head_preset = &"male_head_base_a"
+		hair_style = &"male_short_classic"
+		outfit_id = &"male_starter_traveler"
 	elif value == &"female":
 		foundation_id = &"female"
 		body_asset_id = &"female_body_base"
 		body_frame = BodyFrame.FEMININE
+		head_preset = &"female_head_base_a"
+		hair_style = &"female_short_classic"
+		outfit_id = &"female_starter_traveler"
 	else:
 		return false
 	return true
@@ -130,11 +136,9 @@ func load_from_progress() -> bool:
 		# Version 2 had only a body-frame selector. Preserve explicit male/female
 		# choices; map the old neutral default to the male foundation.
 		if candidate.body_frame == BodyFrame.FEMININE:
-			candidate.foundation_id = &"female"
-			candidate.body_asset_id = &"female_body_base"
+			candidate.select_foundation(&"female")
 		else:
-			candidate.foundation_id = &"male"
-			candidate.body_asset_id = &"male_body_base"
+			candidate.select_foundation(&"male")
 			if candidate.body_frame == BodyFrame.NEUTRAL:
 				candidate.body_frame = BodyFrame.MASCULINE
 	else:
@@ -144,7 +148,14 @@ func load_from_progress() -> bool:
 	candidate.shoulder_scale = float(profile.get("shoulder_scale", 1.0))
 	candidate.torso_scale = float(profile.get("torso_scale", 1.0))
 	candidate.leg_scale = float(profile.get("leg_scale", 1.0))
-	candidate.head_preset = StringName(profile.get("head_preset", ""))
+	if saved_schema == 2:
+		candidate.head_preset = StringName(String(candidate.foundation_id) + "_" + String(profile.get("head_preset", "head_base_a")))
+		candidate.hair_style = StringName(String(candidate.foundation_id) + "_" + String(profile.get("hair_style", "short_classic")))
+		candidate.outfit_id = StringName(String(candidate.foundation_id) + "_" + String(profile.get("outfit_id", "starter_traveler")))
+	else:
+		candidate.head_preset = StringName(profile.get("head_preset", ""))
+		candidate.hair_style = StringName(profile.get("hair_style", ""))
+		candidate.outfit_id = StringName(profile.get("outfit_id", ""))
 	var features: Dictionary = profile.get("facial_features", {})
 	candidate.jaw_width = float(features.get("jaw_width", 0.5))
 	candidate.cheek_fullness = float(features.get("cheek_fullness", 0.5))
@@ -153,9 +164,7 @@ func load_from_progress() -> bool:
 	candidate.nose_width = float(features.get("nose_width", 0.5))
 	candidate.lip_fullness = float(features.get("lip_fullness", 0.5))
 	candidate.skin_tone = Color.from_string(String(profile.get("skin_tone", "")), candidate.skin_tone)
-	candidate.hair_style = StringName(profile.get("hair_style", ""))
 	candidate.hair_color = Color.from_string(String(profile.get("hair_color", "")), candidate.hair_color)
-	candidate.outfit_id = StringName(profile.get("outfit_id", ""))
 	if not candidate.validation_errors().is_empty():
 		return false
 	for property_name in [
