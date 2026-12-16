@@ -65,7 +65,7 @@ func _initialize() -> void:
 func _test_asset_catalog(appearance: Resource) -> bool:
 	var catalog = AssetCatalog.new()
 	var body = _make_asset(&"male_body_base", AssetDefinition.AssetType.BODY)
-	var head = _make_asset(&"head_base_a", AssetDefinition.AssetType.HEAD)
+	var head = _make_asset(&"male_head_base_a", AssetDefinition.AssetType.HEAD)
 	var hair = _make_asset(&"male_short_classic", AssetDefinition.AssetType.HAIR)
 	var outfit = _make_asset(&"male_starter_traveler", AssetDefinition.AssetType.OUTFIT)
 	if not _expect(catalog.register_asset(body).is_empty(), "Valid male body foundation metadata must register."):
@@ -86,9 +86,9 @@ func _test_asset_catalog(appearance: Resource) -> bool:
 		return false
 	var female_catalog = AssetCatalog.new()
 	female_catalog.register_asset(_make_asset(&"female_body_base", AssetDefinition.AssetType.BODY, &"female"))
-	female_catalog.register_asset(_make_asset(&"head_base_a", AssetDefinition.AssetType.HEAD, &"female"))
-	female_catalog.register_asset(_make_asset(&"short_classic", AssetDefinition.AssetType.HAIR, &"female"))
-	female_catalog.register_asset(_make_asset(&"starter_traveler", AssetDefinition.AssetType.OUTFIT, &"female"))
+	female_catalog.register_asset(_make_asset(&"female_head_base_a", AssetDefinition.AssetType.HEAD, &"female"))
+	female_catalog.register_asset(_make_asset(&"female_short_classic", AssetDefinition.AssetType.HAIR, &"female"))
+	female_catalog.register_asset(_make_asset(&"female_starter_traveler", AssetDefinition.AssetType.OUTFIT, &"female"))
 	if not _expect(female_catalog.validate_appearance(female_appearance).is_empty(), "Female foundation must accept only its matching catalog assets."):
 		return false
 	if not _expect(not catalog.validate_appearance(female_appearance).is_empty(), "Male catalog assets must be rejected for the female foundation."):
@@ -96,7 +96,7 @@ func _test_asset_catalog(appearance: Resource) -> bool:
 
 	var incompatible_catalog = AssetCatalog.new()
 	incompatible_catalog.register_asset(body)
-	var incompatible_head = _make_asset(&"head_base_a", AssetDefinition.AssetType.HEAD)
+	var incompatible_head = _make_asset(&"male_head_base_a", AssetDefinition.AssetType.HEAD)
 	incompatible_head.compatible_body_frames.assign([1])
 	incompatible_catalog.register_asset(incompatible_head)
 	incompatible_catalog.register_asset(hair)
@@ -106,7 +106,7 @@ func _test_asset_catalog(appearance: Resource) -> bool:
 
 	var wrong_type_catalog = AssetCatalog.new()
 	wrong_type_catalog.register_asset(body)
-	wrong_type_catalog.register_asset(_make_asset(&"head_base_a", AssetDefinition.AssetType.HAIR))
+	wrong_type_catalog.register_asset(_make_asset(&"male_head_base_a", AssetDefinition.AssetType.HAIR))
 	wrong_type_catalog.register_asset(hair)
 	wrong_type_catalog.register_asset(outfit)
 	if not _expect(not wrong_type_catalog.validate_appearance(appearance).is_empty(), "Wrong asset types must be rejected."):
