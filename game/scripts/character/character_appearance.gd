@@ -96,7 +96,7 @@ func load_from_progress() -> bool:
 		return false
 	var candidate := CharacterAppearance.new()
 	candidate.schema_version = int(profile.get("schema_version", 0))
-	candidate.body_frame = int(profile.get("body_frame", BodyFrame.NEUTRAL)) as BodyFrame
+	candidate.body_frame = int(profile.get("body_frame", BodyFrame.NEUTRAL))
 	candidate.stature_scale = float(profile.get("stature_scale", 1.0))
 	candidate.shoulder_scale = float(profile.get("shoulder_scale", 1.0))
 	candidate.torso_scale = float(profile.get("torso_scale", 1.0))
