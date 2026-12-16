@@ -90,6 +90,18 @@ def main() -> None:
     if not data_root.is_dir():
         fail(f"Installed MPFB data root is missing: {data_root}")
 
+    # CI may override the selected hair asset to evaluate several real source
+    # hairstyles independently. Keep the override inside the pinned asset pack.
+    hair_override = os.environ.get("GAE_HAIR_ASSET_PATH", "").strip()
+    if hair_override:
+        hair_path = Path(hair_override).resolve()
+        hair_root = (data_root / "hair").resolve()
+        if not hair_path.is_file() or hair_path.suffix.lower() != ".mhclo":
+            fail(f"Hair override must be an existing .mhclo asset: {hair_path}")
+        if hair_root not in hair_path.parents:
+            fail(f"Hair override must remain inside the pinned MPFB hair asset folder: {hair_path}")
+        chosen["hair"] = ("hair", hair_path.name, "Hair")
+
     resolved = {}
     for key, value in chosen.items():
         path = AssetService.find_asset_absolute_path(value[1], asset_subdir=value[0])
