@@ -13,6 +13,7 @@ const CURRENT_SCHEMA_VERSION := 3
 
 @export var schema_version: int = CURRENT_SCHEMA_VERSION
 @export_enum("Male", "Female") var foundation_id: StringName = &"male"
+@export var body_asset_id: StringName = &"male_body_base"
 @export var body_frame: BodyFrame = BodyFrame.MASCULINE
 @export_range(0.90, 1.10, 0.01) var stature_scale: float = 1.0
 @export_range(0.85, 1.15, 0.01) var shoulder_scale: float = 1.0
@@ -40,6 +41,8 @@ func validation_errors() -> PackedStringArray:
 		errors.append("Unsupported appearance schema version.")
 	if body_frame < BodyFrame.MASCULINE or body_frame > BodyFrame.NEUTRAL:
 		errors.append("Body frame selection is invalid.")
+	if body_asset_id.is_empty():
+		errors.append("A foundation-specific body asset must be selected.")
 	if foundation_id not in [&"male", &"female"]:
 		errors.append("Character foundation must be male or female.")
 	elif foundation_id == &"male" and body_frame != BodyFrame.MASCULINE:
@@ -71,6 +74,7 @@ func to_profile_dictionary() -> Dictionary:
 	return {
 		"schema_version": schema_version,
 		"foundation_id": String(foundation_id),
+		"body_asset_id": String(body_asset_id),
 		"body_frame": body_frame,
 		"stature_scale": stature_scale,
 		"shoulder_scale": shoulder_scale,
@@ -90,6 +94,20 @@ func to_profile_dictionary() -> Dictionary:
 		"hair_color": hair_color.to_html(true),
 		"outfit_id": String(outfit_id),
 	}
+
+
+func select_foundation(value: StringName) -> bool:
+	if value == &"male":
+		foundation_id = &"male"
+		body_asset_id = &"male_body_base"
+		body_frame = BodyFrame.MASCULINE
+	elif value == &"female":
+		foundation_id = &"female"
+		body_asset_id = &"female_body_base"
+		body_frame = BodyFrame.FEMININE
+	else:
+		return false
+	return true
 
 
 func save_to_progress() -> bool:
@@ -113,12 +131,15 @@ func load_from_progress() -> bool:
 		# choices; map the old neutral default to the male foundation.
 		if candidate.body_frame == BodyFrame.FEMININE:
 			candidate.foundation_id = &"female"
+			candidate.body_asset_id = &"female_body_base"
 		else:
 			candidate.foundation_id = &"male"
+			candidate.body_asset_id = &"male_body_base"
 			if candidate.body_frame == BodyFrame.NEUTRAL:
 				candidate.body_frame = BodyFrame.MASCULINE
 	else:
 		candidate.foundation_id = StringName(profile.get("foundation_id", ""))
+		candidate.body_asset_id = StringName(profile.get("body_asset_id", ""))
 	candidate.stature_scale = float(profile.get("stature_scale", 1.0))
 	candidate.shoulder_scale = float(profile.get("shoulder_scale", 1.0))
 	candidate.torso_scale = float(profile.get("torso_scale", 1.0))
@@ -138,7 +159,7 @@ func load_from_progress() -> bool:
 	if not candidate.validation_errors().is_empty():
 		return false
 	for property_name in [
-		"schema_version", "foundation_id", "body_frame", "stature_scale", "shoulder_scale", "torso_scale", "leg_scale",
+		"schema_version", "foundation_id", "body_asset_id", "body_frame", "stature_scale", "shoulder_scale", "torso_scale", "leg_scale",
 		"head_preset", "jaw_width", "cheek_fullness", "eye_spacing", "eye_size", "nose_width",
 		"lip_fullness", "skin_tone", "hair_style", "hair_color", "outfit_id"
 	]:
