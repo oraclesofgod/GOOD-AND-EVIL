@@ -12,8 +12,8 @@ const DISTRICT_PATHS := [
 	"res://assets/world/golden_hour_district/district_mobile.glb",
 ]
 
-func _collect(node: Node, class_name: String, output: Array[Node]) -> void:
-	if node.is_class(class_name):
+func _collect(node: Node, node_class: String, output: Array[Node]) -> void:
+	if node.is_class(node_class):
 		output.append(node)
 	for child in node.get_children():
 		_collect(child, class_name, output)
