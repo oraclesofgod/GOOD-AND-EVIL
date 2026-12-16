@@ -1,0 +1,29 @@
+# Character System Port — Frozen Foundation Integration
+
+Status: **PORTED AS NON-ACTIVE FOUNDATION MODULES — RUNTIME VISUAL ACCEPTANCE PENDING**
+
+Source: `production/godot-clean-rebuild` at `0668d6a6bf923837d92394a94b618cdcf201a980`.
+
+Destination: `game/` project on `integration/unified-production-foundation`.
+
+## Modules added
+
+- `scripts/character/character_appearance.gd`: versioned, serialisable appearance choices and validation.
+- `scripts/character/character_asset_definition.gd`: metadata and compatibility contract for authored character parts.
+- `scripts/character/character_asset_catalog.gd`: duplicate-ID, asset-type and body-frame compatibility checks.
+- `scripts/character/character_assembler.gd`: fail-closed modular assembly staging and skeleton-path assignment.
+- `tests/test_character_appearance.gd`: appearance serialization, range validation, catalog compatibility and fail-closed assembly checks.
+
+These modules are added under unique paths. They do not replace the existing hero controller, hero scene, visual loader, save service, input map or mobile controls. The new character classes have no autoload registration and are not yet connected to the active game scene.
+
+## Deliberately not ported
+
+The newer branch's current `character_creator.tscn` uses `creator_preview.gd`, which explicitly describes itself as a diagnostic 2D proportion study and not the final 3D character. It is not being presented as the requested face/body creator and is not connected to the active game. The requested creator must be built around approved, imported 3D male/female character foundations, with a dominant 3D face/body preview, small selectable variation rail and separate controls panel.
+
+## Required validation
+
+The candidate import workflow now runs the new character contract test after the existing foundation smoke test. Passing that test proves data/metadata contracts only. It does not prove approved character geometry, rig deformation, visual fidelity, animation, or Android performance.
+
+## Duplicate policy
+
+No existing script was deleted. The four modules occupy a distinct `scripts/character/` namespace and remain dormant until the asset and runtime integration gates pass. A future cleanup pass must trace all scene/resource references and rerun the full project tests before removing obsolete implementations.
