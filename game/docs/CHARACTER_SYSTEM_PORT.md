@@ -10,7 +10,7 @@ Destination: `game/` project on `integration/unified-production-foundation`.
 
 - `scripts/character/character_appearance.gd`: versioned, serialisable appearance choices and validation.
 - `scripts/character/character_asset_definition.gd`: metadata and compatibility contract for authored character parts.
-- `scripts/character/character_asset_catalog.gd`: duplicate-ID, asset-type and body-frame compatibility checks.
+- `scripts/character/character_asset_catalog.gd`: duplicate-ID, asset-type, body-frame and foundation compatibility checks.
 - `scripts/character/character_assembler.gd`: fail-closed modular assembly staging and skeleton-path assignment.
 - `tests/test_character_appearance.gd`: appearance serialization, range validation, catalog compatibility and fail-closed assembly checks.
 
@@ -22,7 +22,7 @@ The newer branch's current `character_creator.tscn` uses `creator_preview.gd`, w
 
 ## Required validation
 
-The candidate import workflow now runs the new character contract test after the existing foundation smoke test. Passing that test proves data/metadata contracts only. It does not prove approved character geometry, rig deformation, visual fidelity, animation, or Android performance.
+The candidate import workflow runs the new character contract test after the existing foundation smoke test. Passing that test proves data/metadata contracts only. It does not prove approved character geometry, rig deformation, visual fidelity, animation, or Android performance.
 
 ## Duplicate policy
 
@@ -30,17 +30,20 @@ No existing script was deleted. The four modules occupy a distinct `scripts/char
 
 ## Follow-up integration recorded
 
-- `game/scripts/save_service.gd` now stores the version-2 appearance profile in the existing progress configuration under the `character/appearance_profile` key, with a getter and validated setter.
-- `CharacterAppearance` now exposes progress save/load helpers. Loading validates a candidate profile before applying its values, and the character contract test includes a persistence round-trip.
-- `game/project.godot` now selects Forward+ for desktop and the Mobile renderer profile for mobile.
-- Latest candidate import run: **passed** (run `49699520033`), including project import, scene/script validation and character appearance/assembly contract tests.
-- Latest production contract guard: **passed** (run `49699519948`).
-
-These are automated integration results only. Android device rendering, Windows runtime behaviour, final male/female character assets, rig deformation and the reference-matched 3D creator remain unaccepted pending visual and device validation.
-
-## Foundation separation update
-
-- Appearance profile schema is now version 3 and stores an explicit `foundation_id` (`male` or `female`) independently from the compatible body-frame value.
+- `game/scripts/save_service.gd` stores the appearance profile in the existing progress configuration under `character/appearance_profile`, with a getter and validated setter.
+- `CharacterAppearance` exposes progress save/load helpers. Loading validates a candidate profile before applying its values, and the character contract test includes a persistence round-trip.
+- `game/project.godot` selects Forward+ for desktop and the Mobile renderer profile for mobile. Actual device rendering/performance remains untested.
+- Appearance profile schema is version 3. It stores an explicit `foundation_id` (`male` or `female`), a foundation-specific body asset ID, and distinct foundation-specific head, hair and outfit IDs.
 - Version-2 profiles are migrated on load: explicit feminine body-frame selections map to the female foundation; masculine and old neutral-default profiles map to the male foundation. The legacy neutral default is normalised to the male-compatible frame.
-- Character asset metadata now requires an explicit male/female foundation ID. Catalog validation rejects assets registered to the wrong foundation even when their body-frame range overlaps.
-- Automated tests cover valid male and female catalogs and cross-foundation rejection. This is a compatibility contract; it does not claim that production male/female meshes or scenes have been approved.
+- Character asset metadata requires an explicit male/female foundation ID. Catalog validation rejects assets registered to the wrong foundation even when their body-frame range overlaps.
+- Automated tests cover profile persistence, valid male/female catalogs and cross-foundation rejection. These are compatibility contracts; they do not prove that production male/female meshes or scenes have been approved.
+- Latest candidate import run `49700816805`: Godot import and scene/script validation passed, but the run was cancelled before the character appearance/assembly test step. It is **not** counted as a full pass.
+- Latest production contract guard `49700816792`: passed.
+
+## Visual candidate audit
+
+The separate MPFB male/female evaluation exports reviewed on 2026-12-16 remain marked `NOT_APPROVED`. The male export is a generic clothed A-pose rather than the required close-up premium character. The female export contains visibly detached head/hair geometry. Neither export has animation clips. The female defect must be corrected in the source asset hierarchy/export process, not hidden with a runtime position offset.
+
+Before either asset can enter production, require: source hierarchy inspection; corrected and structurally validated head/eye/hair alignment; close-up, three-quarter and full-body captures; locomotion/deformation validation; outfit intersection checks; and explicit visual approval.
+
+These results are automated integration checks and an asset audit only. Android device rendering, Windows runtime behaviour, final male/female character assets, rig deformation and the reference-matched 3D creator remain unaccepted pending visual and device validation.
