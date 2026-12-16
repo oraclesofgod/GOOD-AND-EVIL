@@ -32,6 +32,11 @@ jobs:
       - name: Check out exact review commit
         uses: actions/checkout@v4
 
+      - name: Install Blender runtime libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes libegl1 libgl1 libxkbcommon0
+
       - name: Install Blender
         run: |
           curl --fail --location --retry 5 --retry-all-errors --user-agent "GOOD-AND-EVIL-CI/1.0" \
