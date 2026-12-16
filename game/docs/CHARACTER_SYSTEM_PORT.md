@@ -27,3 +27,13 @@ The candidate import workflow now runs the new character contract test after the
 ## Duplicate policy
 
 No existing script was deleted. The four modules occupy a distinct `scripts/character/` namespace and remain dormant until the asset and runtime integration gates pass. A future cleanup pass must trace all scene/resource references and rerun the full project tests before removing obsolete implementations.
+
+## Follow-up integration recorded
+
+- `game/scripts/save_service.gd` now stores the version-2 appearance profile in the existing progress configuration under the `character/appearance_profile` key, with a getter and validated setter.
+- `CharacterAppearance` now exposes progress save/load helpers. Loading validates a candidate profile before applying its values, and the character contract test includes a persistence round-trip.
+- `game/project.godot` now selects Forward+ for desktop and the Mobile renderer profile for mobile.
+- Latest candidate import run: **passed** (run `49699520033`), including project import, scene/script validation and character appearance/assembly contract tests.
+- Latest production contract guard: **passed** (run `49699519948`).
+
+These are automated integration results only. Android device rendering, Windows runtime behaviour, final male/female character assets, rig deformation and the reference-matched 3D creator remain unaccepted pending visual and device validation.
