@@ -90,7 +90,7 @@ func _test_asset_catalog(appearance: Resource) -> bool:
 
 	var incompatible_catalog = AssetCatalog.new()
 	var incompatible_head = _make_asset(&"head_base_a", AssetDefinition.AssetType.HEAD)
-	incompatible_head.compatible_body_frames.assign([0])
+	incompatible_head.compatible_body_frames.assign([1])
 	incompatible_catalog.register_asset(incompatible_head)
 	incompatible_catalog.register_asset(hair)
 	incompatible_catalog.register_asset(outfit)
