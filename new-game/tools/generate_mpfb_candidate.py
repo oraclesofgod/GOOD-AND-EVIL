@@ -33,6 +33,7 @@ def main() -> None:
     mpfb_root = Path(sys.argv[separator + 1]).resolve()
     output_root = Path(sys.argv[separator + 2]).resolve()
     foundation = sys.argv[separator + 3].lower()
+    attachment_profile = sys.argv[separator + 4].lower() if len(sys.argv) > separator + 4 else "clothing-only"
     if foundation not in {"male", "female"}:
         fail(f"Unsupported character foundation: {foundation}")
     output_root.mkdir(parents=True, exist_ok=True)
@@ -122,12 +123,21 @@ def main() -> None:
     )
     HumanService.add_builtin_rig(basemesh, "game_engine")
 
-    # Both foundations export clothing only for this isolation pass.
-    # The previous male render showed a detached hair mesh and apparent
-    # head/face alignment problems. Removing all face and hair attachments
-    # determines whether the base head/rig is aligned before accessories
-    # are reintroduced one category at a time.
-    attachment_keys = ("clothing",)
+    # Keep accessory attachment isolated by profile. This lets CI compare the
+    # clean clothing baseline with one accessory category at a time, so a
+    # detached hair/face part is traced to its source asset instead of hidden
+    # with a runtime transform offset.
+    attachment_profiles = {
+        "clothing-only": ("clothing",),
+        "hair-only": ("hair",),
+        "eyes-only": ("eyes",),
+        "eyebrows-only": ("eyebrows",),
+        "eyelashes-only": ("eyelashes",),
+        "all-accessories": ("eyes", "eyebrows", "eyelashes", "hair", "clothing"),
+    }
+    if attachment_profile not in attachment_profiles:
+        fail(f"Unsupported attachment profile: {attachment_profile}")
+    attachment_keys = attachment_profiles[attachment_profile]
     for key in attachment_keys:
         _subdir, _filename, asset_type = chosen[key]
         HumanService.add_mhclo_asset(
@@ -161,7 +171,8 @@ def main() -> None:
         child.select_set(True)
     bpy.context.view_layer.objects.active = export_root
 
-    glb_path = output_root / f"good_and_evil_{foundation}_evaluation.glb"
+    profile_suffix = "" if attachment_profile == "clothing-only" else f"_{attachment_profile.replace(chr(45), chr(95))}"
+    glb_path = output_root / f"good_and_evil_{foundation}{profile_suffix}_evaluation.glb"
     result = bpy.ops.export_scene.gltf(
         filepath=str(glb_path),
         export_format="GLB",
@@ -202,6 +213,8 @@ def main() -> None:
         "status": "GENERATED_CANDIDATE",
         "approval": "NOT_APPROVED",
         "foundation": foundation,
+        "attachment_profile": attachment_profile,
+        "attached_asset_keys": list(attachment_keys),
         "mpfb_version": "2.0.18",
         "blender_version": bpy.app.version_string,
         "asset_pack": {
