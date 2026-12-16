@@ -82,3 +82,62 @@ The presence of a script, specification or workflow does not prove a finished fe
 ## 7. Current execution boundary
 
 This register records the verified branch-level inventory and the integration contract. It does not claim that the systems have already been merged, that duplicate files have already been removed, or that an Android build has passed. Integration is performed incrementally on this branch, with tests and visual evidence attached to each accepted milestone.
+
+
+## 8. Expanded source audit — 2026-12-16
+
+The branch graph was rechecked against the live repository. The following source heads are present:
+
+| Branch | Head commit | Audit finding |
+|---|---|---|
+| `production/visual-foundation-reset` | `25cb3348262cec1174105774eadd18cd70623ac6` | Preserved candidate destination; its own status marks the visual foundation NOT APPROVED |
+| `production/godot-clean-rebuild` | `0668d6a6bf923837d92394a94b618cdcf201a980` | 322 commits ahead of the visual-reset branch; contains a separate `new-game/` Godot project root |
+| `production/godot-production-migration` | `f6b7e262ca47042230289554051f8a35b93e5643` | Small migration/capture/test delta; review against newer clean-rebuild work |
+| `production/hero-camera-framing` | `71b08b0c6612ec8e6e3175c0c0cbfe4e763b107a` | Changes the legacy hero scene and adds camera/render validation; this is not the newer creator camera |
+| `production/hero-character-pipeline` | `45194d918497730d93292c110e1d84aef2a6e22b` | Adds a detailed character production brief; specification, not a completed hero asset |
+| `upgrade/mobile-first-control-foundation` | `da2e4a95503e3171f49b2820c076ba3f191b39b9` | Competing revisions to legacy mobile controls/hero presentation; select by tests, not branch age |
+| `production/city-district-frontage-v1` | `f2ad1eba4e4fef34de6bd90052e5da435816c8f2` | Diverged district work; inspect asset provenance and runtime integration before adoption |
+| `upgrade/district-envelope-density` | `b045c6c5c0bd430f59f0c9f7b1aa83fbc1bd33a1` | District asset/generator changes; not safe to merge by branch name alone |
+| `feature/permanent-in-app-updater` | `e5d15dea39eb5cc71174666dd5bb01971e124afc` | Broad app/content updater and runtime changes; candidate only until signer, Android lifecycle and end-to-end tests pass |
+| `feature/mandatory-in-app-updater` | `fcd933ebfbc390860b8d5b91dd3ec66bd8a54df1` | Separate updater iteration; compare with permanent updater before selecting one |
+| `feature/in-app-update-detector` | `3927c987acbbdf3799a0169d46c36bd97d33efd1` | Detector-only iteration; do not install beside another detector |
+| `fix/in-app-update-detector-integration` | `1e8fcff446c4b8ddab5ef9eb2227e1454858182b` | Integration fix candidate; inspect its exact diff and tests |
+| `fix/reliable-in-app-updater` | `946fedadfd4386ea38a0d00a778618756d7f5685` | Reliability fix candidate; compare against the chosen updater implementation |
+| `fix/persistent-android-signing` | `e37844f4683d2c4b0f10f1569d4c3a9ab9a24280` | Signing fix candidate; signing identity must be verified against the already-installed package before release |
+| `fix/release-apk-export-validation` | `d0c232588546520e38cb0cea19424d8e1313b669` | Release export validation candidate |
+| `fix/android-fileprovider-mobile-validation` | `ecbf6414a813a7af739761df0262800f6d66d7fd` | Android FileProvider/mobile validation candidate |
+| `work/milestone-01-gameplay-delivery` | `4ef39d4bd6907639edcca463adbe3f292649e8e2` | Broad gameplay/district delivery snapshot; overlaps several other branches |
+| `milestone/01-city-environment` | `53bd7c29bd181c05805df8feb6b7c6c2e638fee5` | Diverged environment milestone; candidate source, not a clean merge target |
+| `review/visual-asset-acceptance` | `465975b47ae991847beeaf903317226ddbdbacd6` | Visual review workflow and acceptance changes; useful gate source |
+| `chore/enable-android-workflow-dispatch` | `6b2b1946a7026b79bad1f234551b84528ec52122` | CI workflow dispatch convenience |
+| `planning/master-foundation-documents` | `0dea1ca56df7dc04b96c172d2fdc748ab0318d02` | Planning documents; reconcile against current architecture |
+| `production/rebuild-foundation` | `ff306dd65d5b46a5b8a5e9fb4b30d53aff113a12` | Earlier rebuild snapshot; historical source |
+| `production/unreal-clean-start` | `b56ab145cc6a1a1437cb90244ba950a6a603ea39` | Unreal experiment; not part of the Godot runtime |
+| `recovery/candidate-2026-12-08` | `3d05bad519ef9ad64cfaa5448523b522e8aee7ae` | Recovery snapshot |
+| `recovery/0.1.1-baseline` | `a70a2f6a9792f597d7f6420db4f3ad6820e573af` | Earlier release baseline |
+| `work/landing-page-update-v0.1.8` | `c0914f747f45008805a7fef1f528bde5e53b9db8` | Landing/update presentation snapshot |
+| `main` | `56479a712f43c888c93e3163e95dfb39466cfbb1` | Default branch; not the selected integration destination |
+
+### Critical architecture conflict — must be resolved before code movement
+
+The clean-rebuild architecture explicitly says `new-game/` is its only project root and must not reference recovered `game/` assets, scenes, scripts, UIDs or plugins. The selected visual-reset branch is the legacy `game/` project. These are two different project generations with an explicit isolation rule on the newer one.
+
+Therefore, "merge everything into the frozen project" cannot be performed as a blind folder copy or Git merge. It requires a deliberate migration decision: either port selected, tested modules into the legacy project while re-authoring references and validating them, or promote the clean project root and bring the visual assets forward through a reviewed asset pipeline. No runtime files have been deleted or silently combined in this pass.
+
+### Verified implementation-state corrections
+
+- The visual-reset candidate's own status says its hero and district are not approved; it does not contain an approved final district/hero combination.
+- The newer clean-rebuild branch has a character-creator scene and code, but its status ledger describes the preview as an early interactive creator and the character candidates/building masses as NOT_APPROVED.
+- The newer architecture document says it currently establishes architecture/configuration only; it explicitly distinguishes specification from complete character creator, Android shell, updater and content-delivery backend.
+- The hero-character-pipeline branch contributes a production brief, not the finished character asset.
+- The camera-framing branch modifies the legacy hero scene; its scene still uses a capsule collider and visual-root script. It is not proof that the final character is present or correctly framed.
+- The newer clean-rebuild status ledger reports automated CI passes for its own project snapshot, but also states that physical Android/Windows gameplay, final art, and production release/signing are not accepted.
+
+### Consolidation policy
+
+- Never delete source branches as part of cleanup.
+- Never remove a file just because another file has a similar name. Confirm scene references, autoloads, resource paths, UIDs, input maps, tests and build workflow ownership first.
+- Where two implementations overlap, select one canonical owner and port required behaviour/tests into it; keep the non-selected implementation in Git history until the unified build passes.
+- The content-pack updater and native Android package updater remain separate systems.
+- A permanent Android signing identity is a release prerequisite, not something to generate or rotate casually during integration.
+- This audit is a repository-level source comparison. It is not a successful Godot import, runtime test, visual review, Android install or device acceptance.
