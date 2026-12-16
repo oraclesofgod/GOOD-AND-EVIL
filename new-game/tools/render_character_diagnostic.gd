@@ -26,18 +26,23 @@ func _render() -> void:
 
 	var center := bounds.position + bounds.size * 0.5
 	var extent := maxf(bounds.size.x, maxf(bounds.size.y, bounds.size.z))
-	_add_rig_markers(character, world, extent)
 	var view_mode := OS.get_environment("GAE_CAMERA_MODE").to_lower()
-	if view_mode not in ["full", "portrait"]:
+	if view_mode not in ["full", "portrait", "face", "rig"]:
 		view_mode = "full"
+	if view_mode == "rig":
+		_add_rig_markers(character, world, extent)
 	var camera_target := center
 	var camera_distance := extent * 2.65
 	if view_mode == "portrait":
 		camera_target.y += extent * 0.30
 		camera_distance = extent * 1.55
+	elif view_mode == "face":
+		camera_target = _head_world_position(character, center + Vector3.UP * extent * 0.36)
+		camera_target.y -= extent * 0.035
+		camera_distance = extent * 0.48
 	var camera := Camera3D.new()
 	camera.name = "DiagnosticCamera"
-	camera.fov = 35.0
+	camera.fov = 35.0 if view_mode != "face" else 30.0
 	camera.position = camera_target + Vector3(extent * 0.08, extent * 0.06, camera_distance)
 	camera.current = true
 	world.add_child(camera)
@@ -163,6 +168,16 @@ func _add_rig_markers(character: Node, world: Node3D, extent: float) -> void:
 		marker.global_position = marker_position
 		world.add_child(marker)
 		print("RIG_DIAGNOSTIC bone=", bone_name, " index=", bone_index, " world_position=", marker_position)
+
+
+func _head_world_position(character: Node, fallback: Vector3) -> Vector3:
+	var skeleton := _find_skeleton(character)
+	if skeleton == null:
+		return fallback
+	var head_index := skeleton.find_bone("head")
+	if head_index < 0:
+		return fallback
+	return skeleton.global_transform * skeleton.get_bone_global_pose(head_index).origin
 
 
 func _find_skeleton(node: Node) -> Skeleton3D:
