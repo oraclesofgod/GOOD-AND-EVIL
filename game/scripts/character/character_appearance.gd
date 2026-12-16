@@ -84,6 +84,46 @@ func to_profile_dictionary() -> Dictionary:
 	}
 
 
+func save_to_progress() -> bool:
+	if not validation_errors().is_empty():
+		return false
+	return GoodAndEvilSaveService.set_player_appearance_profile(to_profile_dictionary())
+
+
+func load_from_progress() -> bool:
+	var profile := GoodAndEvilSaveService.player_appearance_profile()
+	if profile.is_empty():
+		return false
+	var candidate := CharacterAppearance.new()
+	candidate.schema_version = int(profile.get("schema_version", 0))
+	candidate.body_frame = int(profile.get("body_frame", BodyFrame.NEUTRAL)) as BodyFrame
+	candidate.stature_scale = float(profile.get("stature_scale", 1.0))
+	candidate.shoulder_scale = float(profile.get("shoulder_scale", 1.0))
+	candidate.torso_scale = float(profile.get("torso_scale", 1.0))
+	candidate.leg_scale = float(profile.get("leg_scale", 1.0))
+	candidate.head_preset = StringName(profile.get("head_preset", ""))
+	var features: Dictionary = profile.get("facial_features", {})
+	candidate.jaw_width = float(features.get("jaw_width", 0.5))
+	candidate.cheek_fullness = float(features.get("cheek_fullness", 0.5))
+	candidate.eye_spacing = float(features.get("eye_spacing", 0.5))
+	candidate.eye_size = float(features.get("eye_size", 0.5))
+	candidate.nose_width = float(features.get("nose_width", 0.5))
+	candidate.lip_fullness = float(features.get("lip_fullness", 0.5))
+	candidate.skin_tone = Color.from_string(String(profile.get("skin_tone", "")), candidate.skin_tone)
+	candidate.hair_style = StringName(profile.get("hair_style", ""))
+	candidate.hair_color = Color.from_string(String(profile.get("hair_color", "")), candidate.hair_color)
+	candidate.outfit_id = StringName(profile.get("outfit_id", ""))
+	if not candidate.validation_errors().is_empty():
+		return false
+	for property_name in [
+		"schema_version", "body_frame", "stature_scale", "shoulder_scale", "torso_scale", "leg_scale",
+		"head_preset", "jaw_width", "cheek_fullness", "eye_spacing", "eye_size", "nose_width",
+		"lip_fullness", "skin_tone", "hair_style", "hair_color", "outfit_id"
+	]:
+		set(property_name, candidate.get(property_name))
+	return true
+
+
 func _validate_range(
 	errors: PackedStringArray,
 	label: String,
