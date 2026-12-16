@@ -33,9 +33,9 @@ func validate_appearance(appearance: CharacterAppearance) -> PackedStringArray:
 	if not errors.is_empty():
 		return errors
 
-	_validate_selection(errors, appearance.head_preset, CharacterAssetDefinition.AssetType.HEAD, appearance.body_frame)
-	_validate_selection(errors, appearance.hair_style, CharacterAssetDefinition.AssetType.HAIR, appearance.body_frame)
-	_validate_selection(errors, appearance.outfit_id, CharacterAssetDefinition.AssetType.OUTFIT, appearance.body_frame)
+	_validate_selection(errors, appearance.head_preset, CharacterAssetDefinition.AssetType.HEAD, appearance.body_frame, appearance.foundation_id)
+	_validate_selection(errors, appearance.hair_style, CharacterAssetDefinition.AssetType.HAIR, appearance.body_frame, appearance.foundation_id)
+	_validate_selection(errors, appearance.outfit_id, CharacterAssetDefinition.AssetType.OUTFIT, appearance.body_frame, appearance.foundation_id)
 	return errors
 
 
@@ -52,7 +52,8 @@ func _validate_selection(
 	errors: PackedStringArray,
 	asset_id: StringName,
 	expected_type: CharacterAssetDefinition.AssetType,
-	body_frame: int
+	body_frame: int,
+	foundation_id: StringName
 ) -> void:
 	var definition := get_asset(asset_id)
 	if definition == null:
@@ -60,5 +61,7 @@ func _validate_selection(
 		return
 	if definition.asset_type != expected_type:
 		errors.append("Character asset %s has the wrong asset type." % asset_id)
+	if not definition.supports_foundation(foundation_id):
+		errors.append("Character asset %s belongs to a different character foundation." % asset_id)
 	if not definition.supports_body_frame(body_frame):
 		errors.append("Character asset %s is incompatible with the selected body frame." % asset_id)
