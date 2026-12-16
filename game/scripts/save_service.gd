@@ -7,6 +7,7 @@ static var _checkpoint: String = ""
 static var _collected: Dictionary = {}
 static var _story_flags: Dictionary = {}
 static var _story_decisions: Dictionary = {}
+static var _player_appearance_profile: Dictionary = {}
 static var _loaded := false
 static var _spawn_transform: Transform3D = Transform3D.IDENTITY
 
@@ -34,6 +35,9 @@ static func _ensure_loaded() -> void:
 	if saved_decisions is Dictionary:
 		for key in saved_decisions:
 			_story_decisions[String(key)] = String(saved_decisions[key])
+	var saved_appearance: Variant = config.get_value("character", "appearance_profile", {})
+	if saved_appearance is Dictionary:
+		_player_appearance_profile = saved_appearance.duplicate(true)
 
 static func depths() -> int:
 	_ensure_loaded()
@@ -122,6 +126,21 @@ static func story_flags_snapshot() -> Dictionary:
 static func _valid_story_id(value: String) -> bool:
 	return not value.is_empty() and value.length() <= 80 and not value.contains(" ")
 
+
+static func player_appearance_profile() -> Dictionary:
+	_ensure_loaded()
+	return _player_appearance_profile.duplicate(true)
+
+static func set_player_appearance_profile(profile: Dictionary) -> bool:
+	_ensure_loaded()
+	if int(profile.get("schema_version", 0)) != 2:
+		return false
+	if not profile.has("body_frame") or not profile.has("head_preset") or not profile.has("hair_style") or not profile.has("outfit_id"):
+		return false
+	_player_appearance_profile = profile.duplicate(true)
+	_save()
+	return true
+
 static func _save() -> void:
 	var config := ConfigFile.new()
 	config.set_value("progress", "depths", _depths)
@@ -130,6 +149,7 @@ static func _save() -> void:
 	config.set_value("progress", "spawn_transform", _spawn_transform)
 	config.set_value("story", "flags", _story_flags)
 	config.set_value("story", "decisions", _story_decisions)
+	config.set_value("character", "appearance_profile", _player_appearance_profile)
 	var error := config.save(SAVE_PATH)
 	if error != OK:
 		push_warning("Progress could not be saved (error %s)." % error)
