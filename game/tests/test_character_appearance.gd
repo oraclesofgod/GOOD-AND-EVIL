@@ -42,6 +42,8 @@ func _initialize() -> void:
 		return
 	if not _expect(profile["foundation_id"] == "male", "Male foundation identity must serialize."):
 		return
+	if not _expect(profile["body_asset_id"] == "male_body_base", "Male foundation must select its own body asset."):
+		return
 	if not _expect(profile["facial_features"]["jaw_width"] == 0.72, "Jaw width must serialize."):
 		return
 	if not _expect(profile["facial_features"]["eye_spacing"] == 0.43, "Eye spacing must serialize."):
@@ -62,9 +64,12 @@ func _initialize() -> void:
 
 func _test_asset_catalog(appearance: Resource) -> bool:
 	var catalog = AssetCatalog.new()
+	var body = _make_asset(&"male_body_base", AssetDefinition.AssetType.BODY)
 	var head = _make_asset(&"head_base_a", AssetDefinition.AssetType.HEAD)
 	var hair = _make_asset(&"short_classic", AssetDefinition.AssetType.HAIR)
 	var outfit = _make_asset(&"starter_traveler", AssetDefinition.AssetType.OUTFIT)
+	if not _expect(catalog.register_asset(body).is_empty(), "Valid male body foundation metadata must register."):
+		return false
 	if not _expect(catalog.register_asset(head).is_empty(), "Valid head metadata must register."):
 		return false
 	if not _expect(catalog.register_asset(hair).is_empty(), "Valid hair metadata must register."):
@@ -77,9 +82,10 @@ func _test_asset_catalog(appearance: Resource) -> bool:
 		return false
 
 	var female_appearance = Appearance.new()
-	female_appearance.foundation_id = &"female"
-	female_appearance.body_frame = Appearance.BodyFrame.FEMININE
+	if not _expect(female_appearance.select_foundation(&"female"), "Female foundation selection must choose its distinct body asset."):
+		return false
 	var female_catalog = AssetCatalog.new()
+	female_catalog.register_asset(_make_asset(&"female_body_base", AssetDefinition.AssetType.BODY, &"female"))
 	female_catalog.register_asset(_make_asset(&"head_base_a", AssetDefinition.AssetType.HEAD, &"female"))
 	female_catalog.register_asset(_make_asset(&"short_classic", AssetDefinition.AssetType.HAIR, &"female"))
 	female_catalog.register_asset(_make_asset(&"starter_traveler", AssetDefinition.AssetType.OUTFIT, &"female"))
@@ -89,6 +95,7 @@ func _test_asset_catalog(appearance: Resource) -> bool:
 		return false
 
 	var incompatible_catalog = AssetCatalog.new()
+	incompatible_catalog.register_asset(body)
 	var incompatible_head = _make_asset(&"head_base_a", AssetDefinition.AssetType.HEAD)
 	incompatible_head.compatible_body_frames.assign([1])
 	incompatible_catalog.register_asset(incompatible_head)
@@ -98,6 +105,7 @@ func _test_asset_catalog(appearance: Resource) -> bool:
 		return false
 
 	var wrong_type_catalog = AssetCatalog.new()
+	wrong_type_catalog.register_asset(body)
 	wrong_type_catalog.register_asset(_make_asset(&"head_base_a", AssetDefinition.AssetType.HAIR))
 	wrong_type_catalog.register_asset(hair)
 	wrong_type_catalog.register_asset(outfit)
