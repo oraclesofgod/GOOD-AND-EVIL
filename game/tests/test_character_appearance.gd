@@ -31,6 +31,13 @@ func _initialize() -> void:
 		return
 
 	var profile: Dictionary = appearance.to_profile_dictionary()
+	if not _expect(GoodAndEvilSaveService.set_player_appearance_profile(profile), "Valid appearance profile must persist through the existing save service."):
+		return
+	var restored = Appearance.new()
+	if not _expect(restored.load_from_progress(), "Saved appearance profile must load through the existing save service."):
+		return
+	if not _expect(restored.to_profile_dictionary() == profile, "Saved appearance profile must round-trip without losing selections."):
+		return
 	if not _expect(profile["schema_version"] == 2, "Profile must use schema version 2."):
 		return
 	if not _expect(profile["facial_features"]["jaw_width"] == 0.72, "Jaw width must serialize."):
