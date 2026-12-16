@@ -63,3 +63,9 @@ jobs:
         run: |
           /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 \
             --headless --path game --script res://tests/foundation_smoke_test.gd
+
+ 
+      - name: Validate imported character appearance and assembly contracts
+        run: |
+          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 \
+            --headless --path game --script res://tests/test_character_appearance.gd

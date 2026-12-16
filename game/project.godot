@@ -7,7 +7,7 @@ config/name="GOOD AND EVIL"
 config/description="A third-person narrative simulation about choices and consequence."
 config/icon="res://assets/branding/good_and_evil_icon.svg"
 run/main_scene="res://scenes/game_root.tscn"
-config/features=PackedStringArray("4.4", "GL Compatibility")
+config/features=PackedStringArray("4.4")
 boot_splash/bg_color=Color(0.027, 0.035, 0.047, 1)
 boot_splash/show_image=false
 boot_splash/fullsize=true
@@ -23,8 +23,8 @@ window/handheld/orientation=0
 
 [rendering]
 textures/vram_compression/import_etc2_astc=true
-renderer/rendering_method="gl_compatibility"
-renderer/rendering_method.mobile="gl_compatibility"
+renderer/rendering_method="forward_plus"
+renderer/rendering_method.mobile="mobile"
 textures/default_filters/use_nearest_mipmap_filter=false
 environment/defaults/default_clear_color=Color(0.035, 0.045, 0.055, 1)
 
