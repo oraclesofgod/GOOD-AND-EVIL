@@ -133,9 +133,11 @@ static func player_appearance_profile() -> Dictionary:
 
 static func set_player_appearance_profile(profile: Dictionary) -> bool:
 	_ensure_loaded()
-	if int(profile.get("schema_version", 0)) != 2:
+	if int(profile.get("schema_version", 0)) != 3:
 		return false
-	if not profile.has("body_frame") or not profile.has("head_preset") or not profile.has("hair_style") or not profile.has("outfit_id"):
+	if not profile.has("foundation_id") or not profile.has("body_frame") or not profile.has("head_preset") or not profile.has("hair_style") or not profile.has("outfit_id"):
+		return false
+	if String(profile.get("foundation_id", "")) not in ["male", "female"]:
 		return false
 	_player_appearance_profile = profile.duplicate(true)
 	_save()
