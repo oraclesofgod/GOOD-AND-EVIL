@@ -33,6 +33,7 @@ func validate_appearance(appearance: CharacterAppearance) -> PackedStringArray:
 	if not errors.is_empty():
 		return errors
 
+	_validate_selection(errors, appearance.body_asset_id, CharacterAssetDefinition.AssetType.BODY, appearance.body_frame, appearance.foundation_id)
 	_validate_selection(errors, appearance.head_preset, CharacterAssetDefinition.AssetType.HEAD, appearance.body_frame, appearance.foundation_id)
 	_validate_selection(errors, appearance.hair_style, CharacterAssetDefinition.AssetType.HAIR, appearance.body_frame, appearance.foundation_id)
 	_validate_selection(errors, appearance.outfit_id, CharacterAssetDefinition.AssetType.OUTFIT, appearance.body_frame, appearance.foundation_id)
