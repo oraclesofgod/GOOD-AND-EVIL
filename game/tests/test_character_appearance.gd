@@ -38,7 +38,9 @@ func _initialize() -> void:
 		return
 	if not _expect(restored.to_profile_dictionary() == profile, "Saved appearance profile must round-trip without losing selections."):
 		return
-	if not _expect(profile["schema_version"] == 2, "Profile must use schema version 2."):
+	if not _expect(profile["schema_version"] == 3, "Profile must use schema version 3."):
+		return
+	if not _expect(profile["foundation_id"] == "male", "Male foundation identity must serialize."):
 		return
 	if not _expect(profile["facial_features"]["jaw_width"] == 0.72, "Jaw width must serialize."):
 		return
@@ -74,6 +76,18 @@ func _test_asset_catalog(appearance: Resource) -> bool:
 	if not _expect(not catalog.register_asset(head).is_empty(), "Duplicate asset IDs must be rejected."):
 		return false
 
+	var female_appearance = Appearance.new()
+	female_appearance.foundation_id = &"female"
+	female_appearance.body_frame = Appearance.BodyFrame.FEMININE
+	var female_catalog = AssetCatalog.new()
+	female_catalog.register_asset(_make_asset(&"head_base_a", AssetDefinition.AssetType.HEAD, &"female"))
+	female_catalog.register_asset(_make_asset(&"short_classic", AssetDefinition.AssetType.HAIR, &"female"))
+	female_catalog.register_asset(_make_asset(&"starter_traveler", AssetDefinition.AssetType.OUTFIT, &"female"))
+	if not _expect(female_catalog.validate_appearance(female_appearance).is_empty(), "Female foundation must accept only its matching catalog assets."):
+		return false
+	if not _expect(not catalog.validate_appearance(female_appearance).is_empty(), "Male catalog assets must be rejected for the female foundation."):
+		return false
+
 	var incompatible_catalog = AssetCatalog.new()
 	var incompatible_head = _make_asset(&"head_base_a", AssetDefinition.AssetType.HEAD)
 	incompatible_head.compatible_body_frames.assign([0])
@@ -100,9 +114,10 @@ func _test_asset_catalog(appearance: Resource) -> bool:
 	return true
 
 
-func _make_asset(asset_id: StringName, asset_type: int) -> Resource:
+func _make_asset(asset_id: StringName, asset_type: int, foundation_id: StringName = &"male") -> Resource:
 	var definition = AssetDefinition.new()
 	definition.asset_id = asset_id
+	definition.foundation_id = foundation_id
 	definition.asset_type = asset_type
 	definition.rig_family = &"hero_rig_v1"
 	definition.skeleton_profile = &"hero_skeleton_v1"
