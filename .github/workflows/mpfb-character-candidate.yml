@@ -166,7 +166,95 @@ jobs:
             echo "::warning::Blender exited with status $HAIR_STATUS after producing a structurally verified female hair-only candidate."
           fi
 
-      - name: Import-test and render both foundations in Godot 4.4.1"
+          # Generate four alternative source hairstyles as isolated candidates.
+          mapfile -t HAIR_ASSETS < <(find "$MPFB_DIR/data/hair" -type f -name '*.mhclo' | sort | grep -v '/afro01\.mhclo and render all candidate variants in Godot 4.4.1
+        run: |
+          mkdir -p new-game/assets/evaluation .build/godot .build/candidate/renders
+          curl --fail --location --retry 5 --retry-all-errors \
+            https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip \
+            --output .build/source/godot-4.4.1.zip
+          unzip -q .build/source/godot-4.4.1.zip -d .build/godot
+          GODOT="$(find .build/godot -maxdepth 2 -type f -name 'Godot_v4.4.1-stable_linux.x86_64' -print -quit)"
+          test -n "$GODOT"
+          chmod +x "$GODOT"
+          # The hosted runner may include a Microsoft package feed that returns 403.
+          # This job only needs Ubuntu packages, so disable that unrelated feed before updating.
+          sudo find /etc/apt/sources.list.d -maxdepth 1 -type f \
+            \( -iname '*microsoft*' -o -iname '*azure*' \) -print -delete
+          sudo apt-get update
+          sudo apt-get install -y xvfb libgl1-mesa-dri
+          for VARIANT in male female female-hair-only; do
+            if [ "$VARIANT" = "female-hair-only" ]; then
+              SOURCE_GLB=".build/candidate/female/hair-only/good_and_evil_female_hair_only_evaluation.glb"
+            else
+              SOURCE_GLB=".build/candidate/$VARIANT/good_and_evil_${VARIANT}_evaluation.glb"
+            fi
+            cp "$SOURCE_GLB" new-game/assets/evaluation/good_and_evil_mpfb_evaluation.glb
+            "$GODOT" --headless --editor --path new-game --import
+            "$GODOT" --headless --path new-game --script res://tools/validate_imported_character.gd
+            for VIEW in full portrait face rig; do
+              GAE_CAMERA_MODE="$VIEW" LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a "$GODOT" \
+                --path new-game \
+                --rendering-method gl_compatibility \
+                --resolution 1280x720 \
+                --script res://tools/render_character_diagnostic.gd
+              test -s ".build/good-and-evil-godot-character-$VIEW.png"
+              cp ".build/good-and-evil-godot-character-$VIEW.png" \
+                ".build/candidate/renders/good-and-evil-$VARIANT-$VIEW-godot-diagnostic.png"
+            done
+          done
+
+      - name: Import-test alternative hairstyles in Godot 4.4.1
+        run: |
+          GODOT="$(find .build/godot -maxdepth 2 -type f -name 'Godot_v4.4.1-stable_linux.x86_64' -print -quit)"
+          test -n "$GODOT"
+          for VARIANT_GLB in .build/candidate/female/hair-variants/*/good_and_evil_female_hair_only_evaluation.glb; do
+            HAIR_NAME="$(basename "$(dirname "$VARIANT_GLB")")"
+            cp "$VARIANT_GLB" new-game/assets/evaluation/good_and_evil_mpfb_evaluation.glb
+            "$GODOT" --headless --editor --path new-game --import
+            "$GODOT" --headless --path new-game --script res://tools/validate_imported_character.gd
+            for VIEW in portrait face; do
+              GAE_CAMERA_MODE="$VIEW" LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a "$GODOT" \\
+                --path new-game --rendering-method gl_compatibility --resolution 1280x720 \\
+                --script res://tools/render_character_diagnostic.gd
+              test -s ".build/good-and-evil-godot-character-$VIEW.png"
+              cp ".build/good-and-evil-godot-character-$VIEW.png" \\
+                ".build/candidate/renders/good-and-evil-female-hair-$HAIR_NAME-$VIEW-godot-diagnostic.png"
+            done
+          done
+
+      - name: Upload non-publishing dual-character evaluation
+        uses: actions/upload-artifact@v4
+        with:
+          name: good-and-evil-mpfb-dual-character-candidates
+          path: |
+            .build/candidate/male/*.glb
+            .build/candidate/male/provenance.json
+            .build/candidate/female/*.glb
+            .build/candidate/female/provenance.json
+            .build/candidate/female/hair-only/*.glb
+            .build/candidate/female/hair-only/provenance.json
+            .build/candidate/female/hair-variants/**/*.glb
+            .build/candidate/female/hair-variants/**/provenance.json
+            .build/candidate/renders/*.png
+          if-no-files-found: error
+          retention-days: 14
+ | head -n 4)
+          if [ "${#HAIR_ASSETS[@]}" -eq 0 ]; then
+            echo "::error::No alternative MPFB hair assets were found."
+            exit 1
+          fi
+          for HAIR_ASSET in "${HAIR_ASSETS[@]}"; do
+            HAIR_NAME="$(basename "$HAIR_ASSET" .mhclo)"
+            VARIANT_DIR=".build/candidate/female/hair-variants/$HAIR_NAME"
+            mkdir -p "$VARIANT_DIR"
+            GAE_HAIR_ASSET_PATH="$HAIR_ASSET" "$BLENDER" --background \\
+              --python new-game/tools/generate_mpfb_candidate.py \\
+              -- "$MPFB_DIR" "$VARIANT_DIR" "female" "hair-only"
+            test -s "$VARIANT_DIR/good_and_evil_female_hair_only_evaluation.glb"
+          done
+
+      - name: Import-test and render all candidate variants in Godot 4.4.1
         run: |
           mkdir -p new-game/assets/evaluation .build/godot .build/candidate/renders
           curl --fail --location --retry 5 --retry-all-errors \
