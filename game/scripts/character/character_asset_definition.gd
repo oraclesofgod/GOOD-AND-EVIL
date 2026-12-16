@@ -11,6 +11,7 @@ enum AssetType {
 }
 
 @export var asset_id: StringName
+@export_enum("Male", "Female") var foundation_id: StringName = &"male"
 @export var asset_type: AssetType = AssetType.HEAD
 @export var rig_family: StringName
 @export var skeleton_profile: StringName
@@ -24,6 +25,8 @@ func metadata_errors() -> PackedStringArray:
 	var errors := PackedStringArray()
 	if asset_id.is_empty():
 		errors.append("Asset ID is required.")
+	if foundation_id not in [&"male", &"female"]:
+		errors.append("Foundation ID must be male or female.")
 	if rig_family.is_empty():
 		errors.append("Rig family is required.")
 	if skeleton_profile.is_empty():
@@ -45,6 +48,10 @@ func metadata_errors() -> PackedStringArray:
 
 func supports_body_frame(frame: int) -> bool:
 	return compatible_body_frames.has(frame)
+
+
+func supports_foundation(expected_foundation: StringName) -> bool:
+	return foundation_id == expected_foundation
 
 
 func resource_errors() -> PackedStringArray:
