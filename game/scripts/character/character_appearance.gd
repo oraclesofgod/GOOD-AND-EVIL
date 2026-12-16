@@ -9,10 +9,11 @@ enum BodyFrame {
 	NEUTRAL,
 }
 
-const CURRENT_SCHEMA_VERSION := 2
+const CURRENT_SCHEMA_VERSION := 3
 
 @export var schema_version: int = CURRENT_SCHEMA_VERSION
-@export var body_frame: BodyFrame = BodyFrame.NEUTRAL
+@export_enum("Male", "Female") var foundation_id: StringName = &"male"
+@export var body_frame: BodyFrame = BodyFrame.MASCULINE
 @export_range(0.90, 1.10, 0.01) var stature_scale: float = 1.0
 @export_range(0.85, 1.15, 0.01) var shoulder_scale: float = 1.0
 @export_range(0.90, 1.10, 0.01) var torso_scale: float = 1.0
@@ -39,6 +40,12 @@ func validation_errors() -> PackedStringArray:
 		errors.append("Unsupported appearance schema version.")
 	if body_frame < BodyFrame.MASCULINE or body_frame > BodyFrame.NEUTRAL:
 		errors.append("Body frame selection is invalid.")
+	if foundation_id not in [&"male", &"female"]:
+		errors.append("Character foundation must be male or female.")
+	elif foundation_id == &"male" and body_frame != BodyFrame.MASCULINE:
+		errors.append("Male foundation requires its compatible masculine body frame.")
+	elif foundation_id == &"female" and body_frame != BodyFrame.FEMININE:
+		errors.append("Female foundation requires its compatible feminine body frame.")
 	_validate_range(errors, "Stature", stature_scale, 0.90, 1.10)
 	_validate_range(errors, "Shoulder", shoulder_scale, 0.85, 1.15)
 	_validate_range(errors, "Torso", torso_scale, 0.90, 1.10)
@@ -63,6 +70,7 @@ func validation_errors() -> PackedStringArray:
 func to_profile_dictionary() -> Dictionary:
 	return {
 		"schema_version": schema_version,
+		"foundation_id": String(foundation_id),
 		"body_frame": body_frame,
 		"stature_scale": stature_scale,
 		"shoulder_scale": shoulder_scale,
@@ -95,8 +103,22 @@ func load_from_progress() -> bool:
 	if profile.is_empty():
 		return false
 	var candidate := CharacterAppearance.new()
-	candidate.schema_version = int(profile.get("schema_version", 0))
-	candidate.body_frame = int(profile.get("body_frame", BodyFrame.NEUTRAL))
+	var saved_schema := int(profile.get("schema_version", 0))
+	if saved_schema != 2 and saved_schema != CURRENT_SCHEMA_VERSION:
+		return false
+	candidate.schema_version = CURRENT_SCHEMA_VERSION
+	candidate.body_frame = int(profile.get("body_frame", BodyFrame.MASCULINE))
+	if saved_schema == 2:
+		# Version 2 had only a body-frame selector. Preserve explicit male/female
+		# choices; map the old neutral default to the male foundation.
+		if candidate.body_frame == BodyFrame.FEMININE:
+			candidate.foundation_id = &"female"
+		else:
+			candidate.foundation_id = &"male"
+			if candidate.body_frame == BodyFrame.NEUTRAL:
+				candidate.body_frame = BodyFrame.MASCULINE
+	else:
+		candidate.foundation_id = StringName(profile.get("foundation_id", ""))
 	candidate.stature_scale = float(profile.get("stature_scale", 1.0))
 	candidate.shoulder_scale = float(profile.get("shoulder_scale", 1.0))
 	candidate.torso_scale = float(profile.get("torso_scale", 1.0))
@@ -116,7 +138,7 @@ func load_from_progress() -> bool:
 	if not candidate.validation_errors().is_empty():
 		return false
 	for property_name in [
-		"schema_version", "body_frame", "stature_scale", "shoulder_scale", "torso_scale", "leg_scale",
+		"schema_version", "foundation_id", "body_frame", "stature_scale", "shoulder_scale", "torso_scale", "leg_scale",
 		"head_preset", "jaw_width", "cheek_fullness", "eye_spacing", "eye_size", "nose_width",
 		"lip_fullness", "skin_tone", "hair_style", "hair_color", "outfit_id"
 	]:
