@@ -1,0 +1,53 @@
+name: Render Golden Hour District Visual Review
+
+on:
+  pull_request:
+    branches:
+      - "production/visual-foundation-reset"
+    paths:
+      - "game/assets/world/golden_hour_district/*.glb"
+      - "game/tools/render_district_review.py"
+      - ".github/workflows/render-district-review.yml"
+  push:
+    branches:
+      - "integration/frozen-edition-current-update"
+    paths:
+      - "game/assets/world/golden_hour_district/*.glb"
+      - "game/tools/render_district_review.py"
+      - ".github/workflows/render-district-review.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: district-visual-review-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  render:
+    name: Render committed Golden Hour District GLB
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Check out exact review commit
+        uses: actions/checkout@v4
+
+      - name: Install Blender
+        run: |
+          curl --fail --location --retry 5 --retry-all-errors --user-agent "GOOD-AND-EVIL-CI/1.0" \
+            https://download.blender.org/release/Blender4.4/blender-4.4.1-linux-x64.tar.xz \
+            --output /tmp/blender.tar.xz
+          tar -xf /tmp/blender.tar.xz -C /tmp
+
+      - name: Render actual district GLB
+        run: |
+          /tmp/blender-4.4.1-linux-x64/blender --background --python game/tools/render_district_review.py -- \
+            game/assets/world/golden_hour_district/district.glb .build/district-review
+
+      - name: Upload district visual review
+        uses: actions/upload-artifact@v4
+        with:
+          name: good-and-evil-golden-hour-district-visual-review
+          path: .build/district-review/
+          if-no-files-found: error
+          retention-days: 14
