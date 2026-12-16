@@ -37,3 +37,10 @@ No existing script was deleted. The four modules occupy a distinct `scripts/char
 - Latest production contract guard: **passed** (run `49699519948`).
 
 These are automated integration results only. Android device rendering, Windows runtime behaviour, final male/female character assets, rig deformation and the reference-matched 3D creator remain unaccepted pending visual and device validation.
+
+## Foundation separation update
+
+- Appearance profile schema is now version 3 and stores an explicit `foundation_id` (`male` or `female`) independently from the compatible body-frame value.
+- Version-2 profiles are migrated on load: explicit feminine body-frame selections map to the female foundation; masculine and old neutral-default profiles map to the male foundation. The legacy neutral default is normalised to the male-compatible frame.
+- Character asset metadata now requires an explicit male/female foundation ID. Catalog validation rejects assets registered to the wrong foundation even when their body-frame range overlaps.
+- Automated tests cover valid male and female catalogs and cross-foundation rejection. This is a compatibility contract; it does not claim that production male/female meshes or scenes have been approved.
