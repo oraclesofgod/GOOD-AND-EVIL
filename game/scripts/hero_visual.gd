@@ -61,7 +61,10 @@ func _index_clips() -> void:
 	_clips.clear()
 	for clip_name in _animation_player.get_animation_list():
 		var normalized := String(clip_name).to_lower().replace("-", "_").replace(" ", "_")
-		if normalized.contains("idle") and not _clips.has("idle"):
+		# Prefer the neutral standing idle over "Crouch idle". The imported
+		# GLB lists the crouch variant first, which made the hero appear squatting
+		# even though a normal upright "Idle" clip is also available.
+		if normalized.contains("idle") and not normalized.contains("crouch") and not _clips.has("idle"):
 			_clips["idle"] = clip_name
 		elif normalized.contains("walk") and not _clips.has("walk"):
 			_clips["walk"] = clip_name
