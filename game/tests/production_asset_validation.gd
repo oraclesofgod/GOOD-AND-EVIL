@@ -16,7 +16,7 @@ func _collect(node: Node, node_class: String, output: Array[Node]) -> void:
 	if node.is_class(node_class):
 		output.append(node)
 	for child in node.get_children():
-		_collect(child, class_name, output)
+		_collect(child, node_class, output)
 
 func _validate_model(path: String, is_hero: bool, errors: Array[String]) -> void:
 	if not ResourceLoader.exists(path):
