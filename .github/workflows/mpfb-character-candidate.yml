@@ -138,7 +138,35 @@ jobs:
             fi
           done
 
-      - name: Import-test and render both foundations in Godot 4.4.1
+          # Reintroduce the female hair asset by itself. This is the first
+          # controlled accessory pass after the clean female baseline.
+          set +e
+          "$BLENDER" --background \
+            --python new-game/tools/generate_mpfb_candidate.py \
+            -- "$MPFB_DIR" ".build/candidate/female/hair-only" "female" "hair-only"
+          HAIR_STATUS=$?
+          set -e
+          HAIR_GLB=".build/candidate/female/hair-only/good_and_evil_female_hair_only_evaluation.glb"
+          HAIR_PROVENANCE=".build/candidate/female/hair-only/provenance.json"
+          test -s "$HAIR_GLB"
+          test -s "$HAIR_PROVENANCE"
+          python3 - "$HAIR_GLB" "$HAIR_PROVENANCE" <<'PY'
+          import json, pathlib, sys
+          glb = pathlib.Path(sys.argv[1])
+          report = json.loads(pathlib.Path(sys.argv[2]).read_text(encoding="utf-8"))
+          if glb.stat().st_size < 100_000 or glb.read_bytes()[:4] != b"glTF":
+              raise SystemExit("Female hair-only GLB is invalid")
+          if report.get("foundation") != "female" or report.get("attachment_profile") != "hair-only":
+              raise SystemExit("Female hair-only provenance mismatch")
+          if report.get("attached_asset_keys") != ["hair"]:
+              raise SystemExit("Female hair-only candidate contains unexpected attachments")
+          print(f"Verified isolated female hair candidate: {glb.stat().st_size} bytes")
+          PY
+          if [ "$HAIR_STATUS" -ne 0 ]; then
+            echo "::warning::Blender exited with status $HAIR_STATUS after producing a structurally verified female hair-only candidate."
+          fi
+
+      - name: Import-test and render both foundations in Godot 4.4.1"
         run: |
           mkdir -p new-game/assets/evaluation .build/godot .build/candidate/renders
           curl --fail --location --retry 5 --retry-all-errors \
@@ -154,12 +182,16 @@ jobs:
             \( -iname '*microsoft*' -o -iname '*azure*' \) -print -delete
           sudo apt-get update
           sudo apt-get install -y xvfb libgl1-mesa-dri
-          for FOUNDATION in male female; do
-            cp ".build/candidate/$FOUNDATION/good_and_evil_${FOUNDATION}_evaluation.glb" \
-              new-game/assets/evaluation/good_and_evil_mpfb_evaluation.glb
+          for VARIANT in male female female-hair-only; do
+            if [ "$VARIANT" = "female-hair-only" ]; then
+              SOURCE_GLB=".build/candidate/female/hair-only/good_and_evil_female_hair_only_evaluation.glb"
+            else
+              SOURCE_GLB=".build/candidate/$VARIANT/good_and_evil_${VARIANT}_evaluation.glb"
+            fi
+            cp "$SOURCE_GLB" new-game/assets/evaluation/good_and_evil_mpfb_evaluation.glb
             "$GODOT" --headless --editor --path new-game --import
             "$GODOT" --headless --path new-game --script res://tools/validate_imported_character.gd
-            for VIEW in full portrait; do
+            for VIEW in full portrait face rig; do
               GAE_CAMERA_MODE="$VIEW" LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a "$GODOT" \
                 --path new-game \
                 --rendering-method gl_compatibility \
@@ -167,7 +199,7 @@ jobs:
                 --script res://tools/render_character_diagnostic.gd
               test -s ".build/good-and-evil-godot-character-$VIEW.png"
               cp ".build/good-and-evil-godot-character-$VIEW.png" \
-                ".build/candidate/renders/good-and-evil-$FOUNDATION-$VIEW-godot-diagnostic.png"
+                ".build/candidate/renders/good-and-evil-$VARIANT-$VIEW-godot-diagnostic.png"
             done
           done
 
@@ -180,6 +212,8 @@ jobs:
             .build/candidate/male/provenance.json
             .build/candidate/female/*.glb
             .build/candidate/female/provenance.json
+            .build/candidate/female/hair-only/*.glb
+            .build/candidate/female/hair-only/provenance.json
             .build/candidate/renders/*.png
           if-no-files-found: error
           retention-days: 14
