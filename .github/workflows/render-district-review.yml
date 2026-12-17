@@ -40,11 +40,11 @@ jobs:
       - name: Install Blender from Ubuntu packages
         run: |
           sudo apt-get update
-          sudo apt-get install --yes blender
+          sudo apt-get install --yes blender python3-numpy
 
       - name: Render actual district GLB
         run: |
-          blender --background --python game/tools/render_district_review.py -- \
+          PYTHONPATH=/usr/lib/python3/dist-packages blender --background --python game/tools/render_district_review.py -- \
             game/assets/world/golden_hour_district/district.glb .build/district-review
 
       - name: Upload district visual review
