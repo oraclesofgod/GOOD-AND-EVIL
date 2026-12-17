@@ -37,16 +37,14 @@ jobs:
           sudo apt-get update
           sudo apt-get install --yes libegl1 libgl1 libxkbcommon0
 
-      - name: Install Blender
+      - name: Install Blender from Ubuntu packages
         run: |
-          curl --fail --location --retry 5 --retry-all-errors --user-agent "GOOD-AND-EVIL-CI/1.0" \
-            https://download.blender.org/release/Blender4.4/blender-4.4.1-linux-x64.tar.xz \
-            --output /tmp/blender.tar.xz
-          tar -xf /tmp/blender.tar.xz -C /tmp
+          sudo apt-get update
+          sudo apt-get install --yes blender
 
       - name: Render actual district GLB
         run: |
-          /tmp/blender-4.4.1-linux-x64/blender --background --python game/tools/render_district_review.py -- \
+          blender --background --python game/tools/render_district_review.py -- \
             game/assets/world/golden_hour_district/district.glb .build/district-review
 
       - name: Upload district visual review
