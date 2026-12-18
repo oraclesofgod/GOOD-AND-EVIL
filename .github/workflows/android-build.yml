@@ -121,7 +121,7 @@ jobs:
           BUILD_TOOLS="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
           "$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$APK"
           "$BUILD_TOOLS/aapt" dump badging "$APK" | tee "$GITHUB_WORKSPACE/build/android-badging.txt"
-          grep -q "package: name='com.elohims.goodandevil'" "$GITHUB_WORKSPACE/build/android-badging.txt"
+          grep -q "package: name='com.elohims.goodandevil.preview'" "$GITHUB_WORKSPACE/build/android-badging.txt"
 
       - name: Preserve Android export diagnostics
         if: always()
