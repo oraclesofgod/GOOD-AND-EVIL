@@ -32,12 +32,12 @@ jobs:
       - name: Check out game source
         uses: actions/checkout@v4
         with:
-          ref: production/visual-foundation-reset
+          ref: ${{ github.ref }}
 
       - name: Wait for generated hero and district assets
         run: |
           for attempt in $(seq 1 25); do
-            git fetch origin production/visual-foundation-reset
+            git fetch origin "${GITHUB_REF_NAME}"
             git reset --hard FETCH_HEAD
             if test -s game/assets/hero/good_and_evil_hero_mobile.glb && test -s game/assets/world/golden_hour_district/district_mobile.glb; then
               echo "Both mobile runtime assets are present."
