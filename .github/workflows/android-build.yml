@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - "production/visual-foundation-reset"
+      - "integration/frozen-edition-current-update"
     paths:
       - "game/assets/hero/*.glb"
       - "game/assets/world/golden_hour_district/*.glb"
