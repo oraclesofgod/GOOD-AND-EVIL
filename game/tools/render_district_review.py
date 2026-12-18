@@ -52,7 +52,7 @@ extent = max(span.x, span.y, span.z, 1.0)
 ground_z = minimum.z
 
 scene = bpy.context.scene
-scene.render.engine = "BLENDER_EEVEE_NEXT"
+scene.render.engine = "BLENDER_EEVEE"
 scene.eevee.taa_render_samples = 64
 scene.render.resolution_x = 1600
 scene.render.resolution_y = 900
