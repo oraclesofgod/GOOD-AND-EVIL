@@ -148,3 +148,8 @@ A candidate may only be promoted when:
 4. Validate that segment in Godot from player eye height before scaling it across the district.
 5. Build the remaining district from accepted authored assets, not diagnostic primitives.
 6. Create a separately named mobile candidate and run the full evidence gate.
+
+
+## First street-plan drawing
+
+The first schematic street-plan drawing is committed at `RECOVERY/golden-hour-district-street-plan.svg` (commit `99a54e4f9573c1a0347028583f1cb811250f591d`). It establishes the curved primary avenue, two major junctions, north/south local connectors, residential quarters, commercial frontage, civic landmark and forecourt, arrival point and district green edges. It is a spatial concept only, not a surveyed or to-scale engineering plan and not built geometry. Before modelling, review road widths, corner radii, pedestrian continuity, block proportions and vehicle turning paths against the gameplay camera and vehicle scale.
