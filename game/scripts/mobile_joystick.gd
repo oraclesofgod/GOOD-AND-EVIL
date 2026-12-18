@@ -3,7 +3,7 @@ class_name GoodAndEvilMobileJoystick
 
 signal vector_changed(value: Vector2)
 
-@export_range(24.0, 100.0) var radius: float = 62.0
+@export_range(24.0, 120.0) var radius: float = 88.0
 @export_range(0.0, 1.0) var deadzone: float = 0.12
 
 var _touch_index: int = -1
@@ -50,8 +50,8 @@ func _set_stick(value: Vector2) -> void:
 
 func _draw() -> void:
 	var center := size * 0.5
-	draw_circle(center, radius, Color(0.035, 0.055, 0.075, 0.34))
-	draw_arc(center, radius, 0.0, TAU, 64, Color(0.78, 0.84, 0.91, 0.42), 2.0, true)
-	draw_circle(center, radius * 0.56, Color(0.72, 0.79, 0.87, 0.08))
-	draw_circle(center + _stick * radius * 0.62, radius * 0.34, Color(0.91, 0.95, 1.0, 0.72))
-	draw_arc(center + _stick * radius * 0.62, radius * 0.34, 0.0, TAU, 48, Color(1.0, 1.0, 1.0, 0.78), 2.0, true)
+	draw_circle(center, radius, Color(0.035, 0.055, 0.075, 0.40))
+	draw_arc(center, radius, 0.0, TAU, 64, Color(0.78, 0.84, 0.91, 0.56), 2.5, true)
+	draw_circle(center, radius * 0.56, Color(0.72, 0.79, 0.87, 0.10))
+	draw_circle(center + _stick * radius * 0.62, radius * 0.34, Color(0.91, 0.95, 1.0, 0.82))
+	draw_arc(center + _stick * radius * 0.62, radius * 0.34, 0.0, TAU, 48, Color(1.0, 1.0, 1.0, 0.90), 2.5, true)

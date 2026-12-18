@@ -4,9 +4,14 @@ on:
   push:
     branches:
       - "production/visual-foundation-reset"
+      - "integration/frozen-edition-current-update"
     paths:
       - "game/assets/hero/*.glb"
       - "game/assets/world/golden_hour_district/*.glb"
+      - "game/assets/branding/**"
+      - "game/scripts/**"
+      - "game/scenes/**"
+      - "game/tests/**"
       - "game/export_presets.cfg"
       - "game/project.godot"
       - ".github/workflows/android-build.yml"
@@ -28,12 +33,12 @@ jobs:
       - name: Check out game source
         uses: actions/checkout@v4
         with:
-          ref: production/visual-foundation-reset
+          ref: ${{ github.ref }}
 
       - name: Wait for generated hero and district assets
         run: |
           for attempt in $(seq 1 25); do
-            git fetch origin production/visual-foundation-reset
+            git fetch origin "${GITHUB_REF_NAME}"
             git reset --hard FETCH_HEAD
             if test -s game/assets/hero/good_and_evil_hero_mobile.glb && test -s game/assets/world/golden_hour_district/district_mobile.glb; then
               echo "Both mobile runtime assets are present."
@@ -110,8 +115,13 @@ jobs:
           set -o pipefail
           /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --verbose --path game --export-debug "Android" "$GITHUB_WORKSPACE/build/GOOD_AND_EVIL.apk" 2>&1 | tee "$GITHUB_WORKSPACE/build/android-export.log"
           test -s "$GITHUB_WORKSPACE/build/GOOD_AND_EVIL.apk"
-          file "$GITHUB_WORKSPACE/build/GOOD_AND_EVIL.apk"
-          unzip -t "$GITHUB_WORKSPACE/build/GOOD_AND_EVIL.apk"
+          APK="$GITHUB_WORKSPACE/build/GOOD_AND_EVIL.apk"
+          file "$APK"
+          unzip -t "$APK"
+          BUILD_TOOLS="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
+          "$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$APK"
+          "$BUILD_TOOLS/aapt" dump badging "$APK" | tee "$GITHUB_WORKSPACE/build/android-badging.txt"
+          grep -q "package: name='com.elohims.goodandevil.preview'" "$GITHUB_WORKSPACE/build/android-badging.txt"
 
       - name: Preserve Android export diagnostics
         if: always()
