@@ -1,6 +1,12 @@
-.name: Golden Hour street segment candidate review
+name: Golden Hour street segment candidate review
 
 on:
+  push:
+    branches:
+      - recovery/production-baseline
+    paths:
+      - 'RECOVERY/candidates/golden-hour-street-segment-01/**'
+      - '.github/workflows/render-street-segment-candidate.yml'
   workflow_dispatch:
     inputs:
       mobile:
