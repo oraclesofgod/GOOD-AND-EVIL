@@ -1,9 +1,7 @@
 extends SceneTree
 
 ## Candidate-project import test.
-## This test deliberately does not require a hero or district asset to exist:
-## those assets are currently blocked pending visual and licence approval.
-## The test verifies that authored project scenes and scripts parse/load.
+## Visual hero/district assets remain gated pending review and licence approval.
 
 const REQUIRED_SCENES := [
 	"res://scenes/game_root.tscn",
@@ -51,7 +49,32 @@ func _run_test() -> void:
 		if script == null:
 			errors.append("Could not parse/load script: %s" % script_path)
 
-	# Verify shared foundation services are registered and callable.\n	if not Engine.has_singleton("GoodAndEvilWorldEventBus") and get_root().get_node_or_null("GoodAndEvilWorldEventBus") == null:\n\t\terrors.append("World event bus autoload is missing")\n\tif get_root().get_node_or_null("WorldClock") == null:\n\t\terrors.append("World clock autoload is missing")\n\tif get_root().get_node_or_null("LocationRegistry") == null:\n\t\terrors.append("Location registry autoload is missing")\n\tif get_root().get_node_or_null("NPCRegistry") == null:\n\t\terrors.append("NPC registry autoload is missing")\n\t\n\tvar npc := Node3D.new()\n\tnpc.name = "SmokeTestNPC"\n\troot.add_child(npc)\n\tif not NPCRegistry.register_npc(&"smoke_test_npc", npc):\n\t\terrors.append("NPC registry rejected a valid NPC")\n\tif NPCRegistry.get_npc(&"smoke_test_npc") != npc:\n\t\terrors.append("NPC registry did not return the registered NPC")\n\tNPCRegistry.unregister_npc(&"smoke_test_npc")\n\tif NPCRegistry.get_npc(&"smoke_test_npc") != null:\n\t\terrors.append("NPC registry did not unregister the NPC")\n\tnpc.queue_free()\n\t\n\tvar clock_hour := WorldClock.hour\n\tWorldClock.advance_hours(1.0)\n\tif absf(WorldClock.hour - fposmod(clock_hour + 1.0, 24.0)) > 0.01:\n\t\terrors.append("World clock failed to advance by one hour")\n\tWorldClock.advance_hours(-1.0)\n\n\t# Verify lockable door interaction exposes correct state and refuses locked use.
+	# Autoloads are children of the SceneTree root, not Engine singletons.
+	for service_name in ["GoodAndEvilWorldEventBus", "WorldClock", "LocationRegistry", "NPCRegistry"]:
+		if root.get_node_or_null(service_name) == null:
+			errors.append("Missing foundation autoload: %s" % service_name)
+
+	var npc := Node3D.new()
+	npc.name = "SmokeTestNPC"
+	root.add_child(npc)
+	if not NPCRegistry.register_npc(&"smoke_test_npc", npc):
+		errors.append("NPC registry rejected a valid NPC")
+	if NPCRegistry.get_npc(&"smoke_test_npc") != npc:
+		errors.append("NPC registry did not return the registered NPC")
+	NPCRegistry.unregister_npc(&"smoke_test_npc")
+	if NPCRegistry.get_npc(&"smoke_test_npc") != null:
+		errors.append("NPC registry did not unregister the NPC")
+	npc.queue_free()
+
+	var clock_hour := WorldClock.hour
+	var clock_day := WorldClock.day
+	WorldClock.advance_hours(0.25)
+	if absf(WorldClock.hour - fposmod(clock_hour + 0.25, 24.0)) > 0.01:
+		errors.append("World clock failed to advance")
+	WorldClock.hour = clock_hour
+	WorldClock.day = clock_day
+
+	# Verify lockable door interaction exposes correct state and refuses locked use.
 	var door := Node3D.new()
 	door.set_script(load("res://scripts/world_door.gd"))
 	var hinge := Node3D.new()
@@ -75,7 +98,6 @@ func _run_test() -> void:
 		errors.append("Unlocked door refused to open")
 	if String(door.call("get_interaction_label")) != "Close door":
 		errors.append("Door did not transition to open state")
-	door.call("set_locked", false)
 	door.queue_free()
 	actor.queue_free()
 
