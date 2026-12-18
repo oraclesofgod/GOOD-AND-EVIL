@@ -7,6 +7,12 @@ config/name="GOOD AND EVIL"
 run/main_scene="res://scenes/game_root.tscn"
 config/features=PackedStringArray("4.4", "GL Compatibility")
 
+[autoload]
+GoodAndEvilWorldEventBus="*res://scripts/foundation/world_event_bus.gd"
+WorldClock="*res://scripts/foundation/world_clock.gd"
+LocationRegistry="*res://scripts/foundation/location_registry.gd"
+NPCRegistry="*res://scripts/foundation/npc_registry.gd"
+
 [display]
 window/size/viewport_width=1920
 window/size/viewport_height=1080
