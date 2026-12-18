@@ -18,11 +18,21 @@ func _ready() -> void:
 	director.name = "MissionDirector"
 	director.add_to_group("mission_director")
 	add_child(director)
-	if world_scene != null:\n\t\tLocationRegistry.register_location(&"golden_hour_district", world_scene, PackedStringArray(["realistic", "starter_district"]))\n\t\tLocationRegistry.load_location(&"golden_hour_district", world_anchor)\n\telse:\n\t\tpush_warning("Starter district scene is not assigned.")
+
+	if world_scene != null:
+		if not LocationRegistry.register_location(&"golden_hour_district", world_scene, PackedStringArray(["realistic", "starter_district"])):
+			push_warning("Starter district location was already registered or could not be registered.")
+		var district := LocationRegistry.load_location(&"golden_hour_district", world_anchor)
+		if district == null:
+			push_error("Starter district could not be instantiated.")
+	else:
+		push_warning("Starter district scene is not assigned.")
+
 	var hero := _load_authored_scene(hero_scene, hero_anchor, "Hero") as GoodAndEvilHeroController
 	if hero != null and not GoodAndEvilSaveService.checkpoint().is_empty():
 		hero.global_transform = GoodAndEvilSaveService.spawn_transform()
 	_load_authored_scene(presentation_scene, presentation_anchor, "Presentation")
+
 	var prompt := GoodAndEvilInteractionPrompt.new()
 	prompt.name = "InteractionPrompt"
 	add_child(prompt)
