@@ -11,7 +11,7 @@ MOBILE = "--mobile" in args
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene=bpy.context.scene
-scene.render.engine="BLENDER_EEVEE_NEXT"
+scene.render.engine="BLENDER_EEVEE"
 scene.render.resolution_x=1600; scene.render.resolution_y=900; scene.render.resolution_percentage=100
 scene.render.image_settings.file_format="PNG"; scene.view_settings.view_transform="AgX"
 scene.render.filepath=PREVIEW
