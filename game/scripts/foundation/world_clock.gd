@@ -13,14 +13,13 @@ var day: int = 1
 var hour: float = 8.0
 var _last_period: StringName = &"morning"
 var _save_path := "user://world_clock.cfg"
-var _elapsed_real_seconds := 0.0
 
 func _ready() -> void:
 	hour = starting_hour
+	_last_period = period()
 	_load_clock()
 
 func _process(delta: float) -> void:
-	_elapsed_real_seconds += delta
 	_advance_hours(delta * game_minutes_per_real_minute / 3600.0)
 
 func advance_hours(amount: float) -> void:
@@ -44,6 +43,7 @@ func _advance_hours(amount: float) -> void:
 		_last_period = next_period
 		period_changed.emit(next_period)
 	time_changed.emit(day, hour)
+	GoodAndEvilWorldEventBus.world_time_changed.emit(day, hour)
 	GoodAndEvilWorldEventBus.publish(&"world_time_advanced", {"day": day, "hour": hour})
 
 func period() -> StringName:
@@ -55,14 +55,13 @@ func period() -> StringName:
 func _load_clock() -> void:
 	var config := ConfigFile.new()
 	if config.load(_save_path) != OK:
-		_last_period = period()
 		return
 	day = maxi(1, int(config.get_value("clock", "day", 1)))
 	hour = clampf(float(config.get_value("clock", "hour", starting_hour)), 0.0, 23.999)
+	_last_period = period()
 	var saved_unix := int(config.get_value("clock", "saved_unix", 0))
 	if saved_unix > 0:
 		apply_offline_seconds(maxi(0, int(Time.get_unix_time_from_system()) - saved_unix))
-	_last_period = period()
 
 func save_clock() -> void:
 	var config := ConfigFile.new()
