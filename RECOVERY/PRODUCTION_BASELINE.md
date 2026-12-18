@@ -17,3 +17,8 @@ Observed results:
 Decision: **DISTRICT SOURCE NOT SELECTED.** Preserve all four original GLBs unchanged. Do not promote either candidate to production and do not claim the district is complete. The next environment task is a deliberate district redesign/reconstruction using an explicit street plan, recognisable building variety and scale, continuous finished frontage, believable junctions, integrated sidewalks/curbs/landscaping, landmark placement and coherent street-level composition. Any new candidate must be reviewed at identical views before promotion.
 
 The comparison workflow is a successful evidence-generation milestone only. It does not establish gameplay, Forward+, lighting quality in Godot, performance, Android compatibility or release readiness.
+
+
+## District redesign contract
+
+A separate masterplan has now been committed at `RECOVERY/GOLDEN_HOUR_DISTRICT_MASTERPLAN.md` (commit `23eb33928cc5b2b5720c33eeaebf944c6404eea7`). It defines the district's intended spatial zones, street hierarchy, architectural standards, gameplay requirements, visual evidence gates and promotion rules. It is explicitly a design baseline, not a claim that new geometry has been built. The next implementation gate is a reviewable street-plan drawing, followed by one complete street segment validated in Godot before scaling the design.
