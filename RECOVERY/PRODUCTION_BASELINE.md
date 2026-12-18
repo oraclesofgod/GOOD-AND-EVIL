@@ -76,3 +76,36 @@ The production plan must explicitly support both recognisable real-world locatio
 - Release readiness: NOT READY.
 
 This document records the recovery direction and verified findings. It does not claim unfinished work is complete.
+
+
+## Asset inventory findings — 2026-12-18
+
+The frozen production tree was enumerated directly from its Git tree at commit `c7c5c8e4749c6a9e8c94819a9fbd8d3edb008494`. The clean-rebuild tree was enumerated at `ffd8c3f07db75fa5625e88c7ac74f220cfa62c51`.
+
+| Asset | Frozen production | Clean rebuild | Finding |
+|---|---:|---:|---|
+| Hero desktop GLB | 9,685,552 bytes | 9,685,552 bytes | Same Git blob SHA; binary identical |
+| Hero mobile GLB | 6,080,572 bytes | 6,080,572 bytes | Same Git blob SHA; binary identical |
+| District desktop GLB | 55,567,656 bytes | 16,975,416 bytes | Different binaries; do not replace without visual/content comparison |
+| District mobile GLB | 31,941,900 bytes | 12,405,584 bytes | Different binaries; do not replace without visual/content comparison |
+
+The frozen branch's `game/assets/asset_manifest.json` explicitly records:
+- Hero: `pending_visual_and_license_review`.
+- Golden Hour District: `blocked_replacement_required`.
+- Both have empty acceptance-evidence arrays.
+- Visual review and licence evidence are mandatory; greybox worlds and procedural blockout generators are not approved as final art.
+
+The rebuild's `new-game/docs/RECOVERED_VISUAL_ASSET_AUDIT.md` describes the recovered hero and district files as isolated candidates, not approved production assets. It records technical GLB structure (including hero rig/animation clips and a substantial district mesh/material inventory), while explicitly requiring visual, animation, Android, runtime-cost and provenance review.
+
+The rebuild's `new-game/docs/DISTRICT_BLOCKOUT.md` confirms that the four building masses were diagnostic geometry, and that the later architectural study uses primitive mesh construction and simple materials. That study is also explicitly NOT_APPROVED; its validation was pending in the document.
+
+### Consequence
+
+- Preserve the exact hero binaries; there is no evidence that swapping them would improve the current preview.
+- Do not use the smaller rebuild district as a presumed improvement. Its file size alone says nothing about visual quality, and the source audit does not approve it.
+- The former district is also not release-approved: its own manifest says replacement is required.
+- The next valid district decision must come from side-by-side actual renders of both GLBs, using the same camera positions and lighting, followed by an in-engine and Android review. No district binary has been promoted or overwritten by this audit.
+
+### Next evidence gate
+
+Produce tagged renders of the frozen and rebuild desktop district GLBs from matching views (overview, main street, junction, church/landmark and reverse street view), then inspect mobile variants separately. Only after that comparison should we select a district source or begin a targeted rebuild of its weak areas.
