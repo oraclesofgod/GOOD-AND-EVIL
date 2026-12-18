@@ -57,22 +57,24 @@ func _run_test() -> void:
 	var npc := Node3D.new()
 	npc.name = "SmokeTestNPC"
 	root.add_child(npc)
-	if not NPCRegistry.register_npc(&"smoke_test_npc", npc):
+	var npc_registry := root.get_node("NPCRegistry")
+	if not npc_registry.register_npc(&"smoke_test_npc", npc):
 		errors.append("NPC registry rejected a valid NPC")
-	if NPCRegistry.get_npc(&"smoke_test_npc") != npc:
+	if npc_registry.get_npc(&"smoke_test_npc") != npc:
 		errors.append("NPC registry did not return the registered NPC")
-	NPCRegistry.unregister_npc(&"smoke_test_npc")
-	if NPCRegistry.get_npc(&"smoke_test_npc") != null:
+	npc_registry.unregister_npc(&"smoke_test_npc")
+	if npc_registry.get_npc(&"smoke_test_npc") != null:
 		errors.append("NPC registry did not unregister the NPC")
 	npc.queue_free()
 
-	var clock_hour := WorldClock.hour
-	var clock_day := WorldClock.day
-	WorldClock.advance_hours(0.25)
-	if absf(WorldClock.hour - fposmod(clock_hour + 0.25, 24.0)) > 0.01:
+	var world_clock := root.get_node("WorldClock")
+	var clock_hour: float = world_clock.hour
+	var clock_day: int = world_clock.day
+	world_clock.advance_hours(0.25)
+	if absf(world_clock.hour - fposmod(clock_hour + 0.25, 24.0)) > 0.01:
 		errors.append("World clock failed to advance")
-	WorldClock.hour = clock_hour
-	WorldClock.day = clock_day
+	world_clock.hour = clock_hour
+	world_clock.day = clock_day
 
 	# Verify lockable door interaction exposes correct state and refuses locked use.
 	var door := Node3D.new()
