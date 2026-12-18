@@ -27,6 +27,10 @@ const REQUIRED_SCRIPTS := [
 	"res://scripts/world_collectible.gd",
 	"res://scripts/world_interactable.gd",
 	"res://scripts/world_runtime.gd",
+	"res://scripts/foundation/world_event_bus.gd",
+	"res://scripts/foundation/world_clock.gd",
+	"res://scripts/foundation/location_registry.gd",
+	"res://scripts/foundation/npc_registry.gd",
 	"res://scripts/world_door.gd",
 	"res://scripts/vehicle_controller.gd",
 ]
@@ -47,7 +51,7 @@ func _run_test() -> void:
 		if script == null:
 			errors.append("Could not parse/load script: %s" % script_path)
 
-	# Verify lockable door interaction exposes correct state and refuses locked use.
+	# Verify shared foundation services are registered and callable.\n	if not Engine.has_singleton("GoodAndEvilWorldEventBus") and get_root().get_node_or_null("GoodAndEvilWorldEventBus") == null:\n\t\terrors.append("World event bus autoload is missing")\n\tif get_root().get_node_or_null("WorldClock") == null:\n\t\terrors.append("World clock autoload is missing")\n\tif get_root().get_node_or_null("LocationRegistry") == null:\n\t\terrors.append("Location registry autoload is missing")\n\tif get_root().get_node_or_null("NPCRegistry") == null:\n\t\terrors.append("NPC registry autoload is missing")\n\t\n\tvar npc := Node3D.new()\n\tnpc.name = "SmokeTestNPC"\n\troot.add_child(npc)\n\tif not NPCRegistry.register_npc(&"smoke_test_npc", npc):\n\t\terrors.append("NPC registry rejected a valid NPC")\n\tif NPCRegistry.get_npc(&"smoke_test_npc") != npc:\n\t\terrors.append("NPC registry did not return the registered NPC")\n\tNPCRegistry.unregister_npc(&"smoke_test_npc")\n\tif NPCRegistry.get_npc(&"smoke_test_npc") != null:\n\t\terrors.append("NPC registry did not unregister the NPC")\n\tnpc.queue_free()\n\t\n\tvar clock_hour := WorldClock.hour\n\tWorldClock.advance_hours(1.0)\n\tif absf(WorldClock.hour - fposmod(clock_hour + 1.0, 24.0)) > 0.01:\n\t\terrors.append("World clock failed to advance by one hour")\n\tWorldClock.advance_hours(-1.0)\n\n\t# Verify lockable door interaction exposes correct state and refuses locked use.
 	var door := Node3D.new()
 	door.set_script(load("res://scripts/world_door.gd"))
 	var hinge := Node3D.new()
