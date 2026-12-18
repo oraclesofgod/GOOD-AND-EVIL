@@ -1,5 +1,5 @@
 extends Node
-class_name GoodAndEvilWorldEventBus
+class_name GoodAndEvilWorldEventBusService
 
 ## Central event channel. Gameplay systems publish facts; listeners react without
 ## holding direct references to every other system.
