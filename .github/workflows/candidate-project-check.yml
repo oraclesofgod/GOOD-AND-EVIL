@@ -4,6 +4,7 @@ on:
   pull_request:
     branches:
       - "production/visual-foundation-reset"
+      - "recovery/production-baseline"
     paths:
       - "game/**"
       - "docs/**"
