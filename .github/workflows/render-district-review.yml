@@ -25,12 +25,26 @@ concurrency:
 
 jobs:
   render:
-    name: Render committed Golden Hour District GLB
+    name: Render matching district asset reviews
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 35
     steps:
-      - name: Check out exact review commit
+      - name: Check out review renderer
         uses: actions/checkout@v4
+        with:
+          path: renderer
+
+      - name: Check out frozen production district
+        uses: actions/checkout@v4
+        with:
+          ref: production/visual-foundation-reset
+          path: frozen-source
+
+      - name: Check out clean rebuild district
+        uses: actions/checkout@v4
+        with:
+          ref: production/godot-clean-rebuild
+          path: rebuild-source
 
       - name: Install Blender runtime libraries
         run: |
@@ -42,15 +56,34 @@ jobs:
           sudo apt-get update
           sudo apt-get install --yes blender python3-numpy
 
-      - name: Render actual district GLB
+      - name: Render frozen production desktop district
         run: |
-          PYTHONPATH=/usr/lib/python3/dist-packages blender --background --python game/tools/render_district_review.py -- \
-            game/assets/world/golden_hour_district/district.glb .build/district-review
+          PYTHONPATH=/usr/lib/python3/dist-packages blender --background --python renderer/game/tools/render_district_review.py -- \
+            frozen-source/game/assets/world/golden_hour_district/district.glb .build/frozen-desktop
 
-      - name: Upload district visual review
+      - name: Render clean rebuild desktop district
+        run: |
+          PYTHONPATH=/usr/lib/python3/dist-packages blender --background --python renderer/game/tools/render_district_review.py -- \
+            rebuild-source/game/assets/world/golden_hour_district/district.glb .build/rebuild-desktop
+
+      - name: Render frozen production mobile district
+        run: |
+          PYTHONPATH=/usr/lib/python3/dist-packages blender --background --python renderer/game/tools/render_district_review.py -- \
+            frozen-source/game/assets/world/golden_hour_district/district_mobile.glb .build/frozen-mobile
+
+      - name: Render clean rebuild mobile district
+        run: |
+          PYTHONPATH=/usr/lib/python3/dist-packages blender --background --python renderer/game/tools/render_district_review.py -- \
+            rebuild-source/game/assets/world/golden_hour_district/district_mobile.glb .build/rebuild-mobile
+
+      - name: Upload matching district visual reviews
         uses: actions/upload-artifact@v4
         with:
-          name: good-and-evil-golden-hour-district-visual-review
-          path: .build/district-review/
+          name: good-and-evil-district-side-by-side-review
+          path: |
+            .build/frozen-desktop/
+            .build/rebuild-desktop/
+            .build/frozen-mobile/
+            .build/rebuild-mobile/
           if-no-files-found: error
           retention-days: 14
