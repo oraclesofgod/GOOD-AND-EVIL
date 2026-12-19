@@ -77,8 +77,10 @@ func _finish_pair(key: String, session: Dictionary) -> void:
 	var second_id := StringName(session.second)
 	var state := _relationships.get(key, {"trust": 0, "friendship": 0}) as Dictionary
 	state = state.duplicate(true)
-	state.trust = clampi(int(state.trust) + 1, -100, 100)
-	state.friendship = clampi(int(state.friendship) + 2, -100, 100)
+	var empathy_bonus := int(round(float(NPCLifeDirector.personality_trait(first_id, &"empathy") + NPCLifeDirector.personality_trait(second_id, &"empathy")) / 200.0))
+	var sociability_bonus := int(round(float(NPCLifeDirector.personality_trait(first_id, &"sociability") + NPCLifeDirector.personality_trait(second_id, &"sociability")) / 200.0))
+	state.trust = clampi(int(state.trust) + 1 + empathy_bonus, -100, 100)
+	state.friendship = clampi(int(state.friendship) + 2 + sociability_bonus, -100, 100)
 	_relationships[key] = state
 	_save_state()
 	social_relationship_changed.emit(first_id, second_id, int(state.trust), int(state.friendship))
