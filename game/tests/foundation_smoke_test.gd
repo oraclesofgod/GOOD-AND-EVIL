@@ -283,9 +283,9 @@ func _test_npc_life_director(errors: Array[String]) -> void:
 		"id": &"smoke_resident",
 		"role": &"resident",
 		"schedule": [
-			{"start": 6.0, "end": 9.0, "activity": &"commuting", "location": &"home_to_work"},
-			{"start": 9.0, "end": 17.0, "activity": &"working", "location": &"workplace"},
-			{"start": 17.0, "end": 6.0, "activity": &"resting", "location": &"home"}
+			{"start": 6.0, "end": 9.0, "activity": &"commuting", "destination": &"home_to_work"},
+			{"start": 9.0, "end": 17.0, "activity": &"working", "destination": &"workplace"},
+			{"start": 17.0, "end": 6.0, "activity": &"resting", "destination": &"home"}
 		]
 	}
 	if not director.register_profile(resident):
@@ -293,8 +293,8 @@ func _test_npc_life_director(errors: Array[String]) -> void:
 	if director.register_profile(resident):
 		errors.append("NPC life director accepted a duplicate stable profile ID")
 	var morning: Dictionary = director.resolve_activity(&"smoke_resident", 7.0)
-	if StringName(morning.get("activity", &"")) != &"commuting":
-		errors.append("NPC daily schedule did not resolve morning activity")
+	if StringName(morning.get("activity", &"")) != &"commuting" or StringName(morning.get("destination", &"")) != &"home_to_work":
+		errors.append("NPC daily schedule did not resolve morning activity and destination")
 	var overnight: Dictionary = director.resolve_activity(&"smoke_resident", 23.0)
 	if StringName(overnight.get("activity", &"")) != &"resting":
 		errors.append("NPC daily schedule did not resolve an overnight activity")
