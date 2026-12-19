@@ -145,7 +145,7 @@ for x,y,w,d,h in [(-55,5,14,16,15),(54,4,18,18,19),(-52,-25,15,15,12),(54,-25,16
 # Hero-height camera, golden-hour sun and soft sky fill.
 bpy.ops.object.camera_add(location=(5,-43,7.2))
 cam=bpy.context.object; cam.name="Review camera | pedestrian eye height"
-target=Vector((5,-4,4.5)); cam.rotation_euler=(target-cam.location).to_track_quat("-Z","Y").to_euler(); cam.data.lens=42; scene.camera=cam
+target=Vector((5,-4,4.5)); cam.rotation_euler=(target-cam.location).to_track_quat("-Z","Y").to_euler(); cam.data.lens=38; scene.camera=cam  # Wider street-level composition keeps the junction and both frontages readable.
 bpy.ops.object.light_add(type="AREA",location=(-18,-24,34))
 sun=bpy.context.object; sun.data.energy=5200; sun.data.shape="DISK"; sun.data.size=18
 sun.rotation_euler=(math.radians(24),math.radians(-28),math.radians(-24))
