@@ -35,6 +35,7 @@ const REQUIRED_SCRIPTS := [
 	"res://scripts/npc/npc_social_director.gd",
 	"res://scripts/npc/npc_household_director.gd",
 	"res://scripts/npc/npc_work_director.gd",
+	"res://scripts/npc/npc_reaction_director.gd",
 	"res://scripts/world_door.gd",
 	"res://scripts/vehicle_controller.gd",
 	"res://scripts/character_runtime.gd",
@@ -55,7 +56,7 @@ func _run_test() -> void:
 		if load(script_path) as Script == null:
 			errors.append("Could not parse/load script: %s" % script_path)
 
-	for service_name in ["GoodAndEvilWorldEventBus", "WorldClock", "LocationRegistry", "NPCRegistry", "NPCLifeDirector", "NPCDialogueService", "NPCSocialDirector", "NPCHouseholdDirector", "NPCWorkDirector", "CharacterRuntime"]:
+	for service_name in ["GoodAndEvilWorldEventBus", "WorldClock", "LocationRegistry", "NPCRegistry", "NPCLifeDirector", "NPCDialogueService", "NPCSocialDirector", "NPCHouseholdDirector", "NPCWorkDirector", "NPCReactionDirector", "CharacterRuntime"]:
 		if root.get_node_or_null(service_name) == null:
 			errors.append("Missing foundation autoload: %s" % service_name)
 
@@ -63,6 +64,7 @@ func _run_test() -> void:
 	_test_npc_life_director(errors)
 	_test_npc_personality(errors)
 	_test_npc_identity(errors)
+	_test_npc_player_reactions(errors)
 	_test_npc_employment(errors)
 	_test_npc_dialogue(errors)
 	_test_npc_social_simulation(errors)
@@ -453,6 +455,37 @@ func _test_npc_social_simulation(errors: Array[String]) -> void:
 	households.remove_member(&"social_test_a")
 	life.unregister_profile(&"social_test_a")
 	life.unregister_profile(&"social_test_b")
+
+
+func _test_npc_player_reactions(errors: Array[String]) -> void:
+	var life := root.get_node("NPCLifeDirector")
+	var reactions := root.get_node("NPCReactionDirector")
+	var npc_id := &"reaction_smoke_npc"
+	var profile := {
+		"id": npc_id,
+		"role": &"resident",
+		"schedule": [{"start": 0.0, "end": 24.0, "activity": &"available"}],
+		"personality": {"sociability": 100, "empathy": 100, "patience": 50}
+	}
+	if not life.register_profile(profile):
+		errors.append("Could not register NPC player-reaction profile")
+		return
+	var greeting: Dictionary = reactions.react_to_player_action(npc_id, &"greet", {"source": &"smoke_test"})
+	if StringName(greeting.get("response", &"")) != &"warm_greeting":
+		errors.append("Sociable NPC did not produce a warm greeting")
+	if int(life.relationship(npc_id).friendship) != 3:
+		errors.append("Greeting did not apply personality-scaled friendship")
+	var repeated: Dictionary = reactions.react_to_player_action(npc_id, &"greet")
+	if not bool(repeated.get("repeat", false)) or int(life.relationship(npc_id).friendship) != 3:
+		errors.append("Repeated player action was not safely deduplicated")
+	var helped: Dictionary = reactions.react_to_player_action(npc_id, &"help")
+	if StringName(helped.get("response", &"")) != &"grateful" or int(life.relationship(npc_id).trust) != 4:
+		errors.append("Helpful player action did not affect NPC trust")
+	if reactions.react_to_player_action(npc_id, &"undefined_action").size() != 0:
+		errors.append("NPC reaction service accepted an undefined player action")
+	if reactions.react_to_player_action(&"unknown_npc", &"greet").size() != 0:
+		errors.append("NPC reaction service accepted an unknown NPC")
+	life.unregister_profile(npc_id)
 
 func _test_npc_employment(errors: Array[String]) -> void:
 	var life := root.get_node("NPCLifeDirector")
