@@ -477,6 +477,12 @@ func _test_npc_player_reactions(errors: Array[String]) -> void:
 	if not life.register_profile(profile):
 		errors.append("Could not register NPC player-reaction profile")
 		return
+	var clock := root.get_node("WorldClock")
+	var original_day: int = clock.day
+	var original_hour: float = clock.hour
+	clock.process_mode = Node.PROCESS_MODE_DISABLED
+	clock.day = 9001
+	clock.hour = 4.0
 	var greeting: Dictionary = reactions.react_to_player_action(npc_id, &"greet", {"source": &"smoke_test"})
 	if StringName(greeting.get("response", &"")) != &"warm_greeting":
 		errors.append("Sociable NPC did not produce a warm greeting")
@@ -484,7 +490,21 @@ func _test_npc_player_reactions(errors: Array[String]) -> void:
 		errors.append("Greeting did not apply personality-scaled friendship")
 	var repeated: Dictionary = reactions.react_to_player_action(npc_id, &"greet")
 	if not bool(repeated.get("repeat", false)) or int(life.relationship(npc_id).friendship) != 3:
-		errors.append("Repeated player action was not safely deduplicated")
+		errors.append("Repeated player action was not safely deduplicated inside its cooldown")
+	clock.hour = 6.1
+	var later_greeting: Dictionary = reactions.react_to_player_action(npc_id, &"greet")
+	if bool(later_greeting.get("repeat", true)) or int(life.relationship(npc_id).friendship) != 6:
+		errors.append("NPC greeting did not become available after its two-hour cooldown")
+	var promise_without_id: Dictionary = reactions.react_to_player_action(npc_id, &"keep_promise")
+	if not promise_without_id.is_empty():
+		errors.append("NPC promise reaction accepted an event without a unique event ID")
+	var promise: Dictionary = reactions.react_to_player_action(npc_id, &"keep_promise", {"event_id": "mission_001"})
+	var repeated_promise: Dictionary = reactions.react_to_player_action(npc_id, &"keep_promise", {"event_id": "mission_001"})
+	if StringName(promise.get("response", &"")) != &"promise_kept" or not bool(repeated_promise.get("repeat", false)):
+		errors.append("NPC promise memory was not scoped to its unique event ID")
+	clock.day = original_day
+	clock.hour = original_hour
+	clock.process_mode = Node.PROCESS_MODE_INHERIT
 	var helped: Dictionary = reactions.react_to_player_action(npc_id, &"help")
 	if StringName(helped.get("response", &"")) != &"grateful" or int(life.relationship(npc_id).trust) != 4:
 		errors.append("Helpful player action did not affect NPC trust")
@@ -549,7 +569,9 @@ func _test_npc_interaction_target(errors: Array[String]) -> void:
 	root.add_child(actor)
 	if not bool(target.call("interact", actor)):
 		errors.append("NPC interaction target did not invoke player reaction")
-	if not life.has_memory(npc_id, &"player_action_greet"):
+	var clock := root.get_node("WorldClock")
+	var greeting_memory := StringName("player_action_greet_day_%d_period_%d" % [clock.day, int(floor(float(clock.hour) / 2.0))])
+	if not life.has_memory(npc_id, greeting_memory):
 		errors.append("NPC interaction target did not record the greeting")
 	target.queue_free()
 	actor.queue_free()
