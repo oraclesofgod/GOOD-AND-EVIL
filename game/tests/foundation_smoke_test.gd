@@ -31,6 +31,7 @@ const REQUIRED_SCRIPTS := [
 	"res://scripts/foundation/npc_registry.gd",
 	"res://scripts/npc/npc_life_director.gd",
 	"res://scripts/npc/npc_agent.gd",
+	"res://scripts/npc/npc_dialogue_service.gd",
 	"res://scripts/world_door.gd",
 	"res://scripts/vehicle_controller.gd",
 	"res://scripts/character_runtime.gd",
@@ -51,12 +52,13 @@ func _run_test() -> void:
 		if load(script_path) as Script == null:
 			errors.append("Could not parse/load script: %s" % script_path)
 
-	for service_name in ["GoodAndEvilWorldEventBus", "WorldClock", "LocationRegistry", "NPCRegistry", "NPCLifeDirector", "CharacterRuntime"]:
+	for service_name in ["GoodAndEvilWorldEventBus", "WorldClock", "LocationRegistry", "NPCRegistry", "NPCLifeDirector", "NPCDialogueService", "CharacterRuntime"]:
 		if root.get_node_or_null(service_name) == null:
 			errors.append("Missing foundation autoload: %s" % service_name)
 
 	await _test_npc_registry(errors)
 	_test_npc_life_director(errors)
+	_test_npc_dialogue(errors)
 	await _test_location_registry(errors)
 	_test_world_clock(errors)
 	await _test_door_interaction(errors)
@@ -336,3 +338,47 @@ func _test_npc_life_director(errors: Array[String]) -> void:
 	director.unregister_profile(&"smoke_story_npc")
 	if director.has_profile(&"smoke_resident") or director.profile_count() != 0:
 		errors.append("NPC life director did not release profile data")
+
+func _test_npc_dialogue(errors: Array[String]) -> void:
+	var director := root.get_node("NPCLifeDirector")
+	var dialogue := root.get_node("NPCDialogueService")
+	var profile := {"id": &"dialogue_test_npc", "role": &"resident", "schedule": [{"start": 0.0, "end": 24.0, "activity": &"available"}]}
+	if not director.register_profile(profile):
+		errors.append("Could not register NPC for dialogue test")
+		return
+	var lines := [
+		{"id": &"greeting", "text": "Hello.", "choices": [
+			{"id": &"help", "text": "Offer help", "next": &"thanks", "trust_delta": 15, "friendship_delta": 10, "memory_id": &"player_offered_help"},
+			{"id": &"locked", "text": "Restricted option", "next": &"thanks", "minimum_trust": 50}
+		]},
+		{"id": &"thanks", "text": "Thank you.", "choices": [
+			{"id": &"end", "text": "Goodbye"}
+		]}
+	]
+	if not dialogue.begin_conversation(&"dialogue_test_npc", &"resident_intro", lines):
+		errors.append("NPC dialogue service rejected valid authored dialogue")
+		return
+	if dialogue.begin_conversation(&"dialogue_test_npc", &"duplicate", lines):
+		errors.append("NPC dialogue service allowed overlapping conversations")
+	if dialogue.current_line(&"dialogue_test_npc").get("id") != &"greeting":
+		errors.append("NPC dialogue did not start at the first authored line")
+	if dialogue.available_choices(&"dialogue_test_npc").size() != 1:
+		errors.append("NPC dialogue did not enforce relationship requirements")
+	if not dialogue.choose(&"dialogue_test_npc", &"help"):
+		errors.append("NPC dialogue rejected an available player choice")
+	if dialogue.current_line(&"dialogue_test_npc").get("id") != &"thanks":
+		errors.append("NPC dialogue did not follow the selected branch")
+	if not director.has_memory(&"dialogue_test_npc", &"player_offered_help"):
+		errors.append("NPC dialogue did not record a consequential choice")
+	if not dialogue.choose(&"dialogue_test_npc", &"end") or dialogue.is_conversing(&"dialogue_test_npc"):
+		errors.append("NPC dialogue did not end cleanly")
+	if dialogue.begin_conversation(&"dialogue_test_npc", &"bad_branch", [
+		{"id": &"start", "text": "Invalid branch", "choices": [
+			{"id": &"bad", "text": "Bad", "next": &"missing", "trust_delta": 20}
+		]}
+	]):
+		var before_trust: int = int(director.relationship(&"dialogue_test_npc").trust)
+		if dialogue.choose(&"dialogue_test_npc", &"bad") or int(director.relationship(&"dialogue_test_npc").trust) != before_trust:
+			errors.append("Invalid dialogue branch changed relationship state")
+		dialogue.end_conversation(&"dialogue_test_npc")
+	director.unregister_profile(&"dialogue_test_npc")
