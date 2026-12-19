@@ -13,6 +13,9 @@ func _exit_tree() -> void:
 		_android_export_plugin = null
 
 class GoodAndEvilUpdaterExportPlugin extends EditorExportPlugin:
+	func _get_name() -> String:
+		return "GoodAndEvilUpdaterExportPlugin"
+
 	func _supports_platform(platform: EditorExportPlatform) -> bool:
 		return platform is EditorExportPlatformAndroid
 
