@@ -59,6 +59,7 @@ func _physics_process(delta: float) -> void:
 	var tier := NPCLifeDirector.simulation_tier(npc_id, distance)
 	if NPCLifeDirector.should_simulate(npc_id, delta, tier):
 		_update_player_proximity(distance)
+		NPCSocialDirector.observe_agent(npc_id, global_position, current_activity)
 		var scheduled := NPCLifeDirector.resolve_activity(npc_id, WorldClock.hour)
 		if scheduled != _active_schedule_entry:
 			_active_schedule_entry = scheduled
