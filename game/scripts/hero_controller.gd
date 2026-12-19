@@ -11,6 +11,9 @@ class_name GoodAndEvilHeroController
 @export var deceleration: float = 22.0
 @export var jump_velocity: float = 4.6
 @export var gravity: float = 18.0
+@export_range(0.0005, 0.02, 0.0001) var camera_sensitivity_x: float = 0.0035
+@export_range(0.0005, 0.02, 0.0001) var camera_sensitivity_y: float = 0.0028
+@export_range(1.0, 30.0, 0.5) var camera_smoothing: float = 18.0
 @export_range(0.0, 1.0) var analog_deadzone: float = 0.12
 
 @export_group("Rig")
@@ -201,8 +204,10 @@ func _update_camera(delta: float) -> void:
 	if _camera_rig == null:
 		return
 	camera_look_delta = camera_look_delta.limit_length(240.0)
-	camera_yaw -= camera_look_delta.x * 0.0035
-	camera_pitch = clampf(camera_pitch - camera_look_delta.y * 0.0028, -0.72, 0.22)
+	camera_yaw -= camera_look_delta.x * camera_sensitivity_x
+	camera_pitch = clampf(camera_pitch - camera_look_delta.y * camera_sensitivity_y, -0.72, 0.22)
 	camera_look_delta = Vector2.ZERO
-	_camera_rig.rotation.y = lerp_angle(_camera_rig.rotation.y, camera_yaw, minf(14.0 * delta, 1.0))
-	_camera_rig.rotation.x = lerpf(_camera_rig.rotation.x, camera_pitch, minf(14.0 * delta, 1.0))
+	# Apply the same yaw used by movement immediately. This removes camera/steering
+	# drift: the visible camera heading and movement basis are always identical.
+	_camera_rig.rotation.y = camera_yaw
+	_camera_rig.rotation.x = camera_pitch
