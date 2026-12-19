@@ -430,6 +430,18 @@ func _test_npc_social_simulation(errors: Array[String]) -> void:
 		errors.append("NPC household membership lookup failed")
 	if households.home_destination(&"smoke_household") != &"home_smoke":
 		errors.append("NPC household did not preserve shared home destination")
+	if not households.set_routine(&"smoke_household", [
+		{"start": 18.0, "end": 20.0, "activity": &"family_dinner", "destination": &"dining_room"},
+		{"start": 20.0, "end": 6.0, "activity": &"resting"}
+	]):
+		errors.append("NPC household rejected a valid shared daily routine")
+	var dinner_routine: Dictionary = households.routine_for(&"social_test_a", 19.0)
+	if StringName(dinner_routine.get("activity", &"")) != &"family_dinner" or StringName(dinner_routine.get("destination", &"")) != &"dining_room":
+		errors.append("NPC household did not resolve a shared family activity")
+	if StringName(households.routine_for(&"social_test_b", 22.0).get("activity", &"")) != &"resting":
+		errors.append("NPC household did not resolve an overnight shared routine")
+	if households.set_routine(&"smoke_household", [{"start": 25.0, "end": 26.0, "activity": &"invalid"}]):
+		errors.append("NPC household accepted an invalid routine time")
 	if not households.set_home_destination(&"smoke_household", &"new_home_smoke") or households.home_destination(&"smoke_household") != &"new_home_smoke":
 		errors.append("NPC household home destination could not be updated")
 	if not households.remove_member(&"social_test_b") or households.household_of(&"social_test_b") != &"":
