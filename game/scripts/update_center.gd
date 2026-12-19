@@ -1,5 +1,4 @@
 extends CanvasLayer
-class_name GoodAndEvilUpdateCenter
 
 ## Signed-release updater. The APK is downloaded and SHA-256 checked before
 ## Android's package installer is opened. Android still performs the final
