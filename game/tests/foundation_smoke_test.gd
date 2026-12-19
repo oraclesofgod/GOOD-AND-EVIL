@@ -29,6 +29,7 @@ const REQUIRED_SCRIPTS := [
 	"res://scripts/foundation/world_clock.gd",
 	"res://scripts/foundation/location_registry.gd",
 	"res://scripts/foundation/npc_registry.gd",
+	"res://scripts/npc/npc_life_director.gd",
 	"res://scripts/world_door.gd",
 	"res://scripts/vehicle_controller.gd",
 	"res://scripts/character_runtime.gd",
@@ -49,11 +50,12 @@ func _run_test() -> void:
 		if load(script_path) as Script == null:
 			errors.append("Could not parse/load script: %s" % script_path)
 
-	for service_name in ["GoodAndEvilWorldEventBus", "WorldClock", "LocationRegistry", "NPCRegistry", "CharacterRuntime"]:
+	for service_name in ["GoodAndEvilWorldEventBus", "WorldClock", "LocationRegistry", "NPCRegistry", "NPCLifeDirector", "CharacterRuntime"]:
 		if root.get_node_or_null(service_name) == null:
 			errors.append("Missing foundation autoload: %s" % service_name)
 
 	await _test_npc_registry(errors)
+	_test_npc_life_director(errors)
 	await _test_location_registry(errors)
 	_test_world_clock(errors)
 	await _test_door_interaction(errors)
@@ -273,3 +275,46 @@ func _test_character_runtime(errors: Array[String]) -> void:
 		errors.append("Character attribute did not increase after spending a point")
 	if runtime.improve_attribute(&"unknown"):
 		errors.append("Character runtime accepted an unknown attribute")
+
+func _test_npc_life_director(errors: Array[String]) -> void:
+	var director := root.get_node("NPCLifeDirector")
+	var resident := {
+		"id": &"smoke_resident",
+		"role": &"resident",
+		"schedule": [
+			{"start": 6.0, "end": 9.0, "activity": &"commuting", "location": &"home_to_work"},
+			{"start": 9.0, "end": 17.0, "activity": &"working", "location": &"workplace"},
+			{"start": 17.0, "end": 6.0, "activity": &"resting", "location": &"home"}
+		]
+	}
+	if not director.register_profile(resident):
+		errors.append("NPC life director rejected a valid resident schedule")
+	if director.register_profile(resident):
+		errors.append("NPC life director accepted a duplicate stable profile ID")
+	var morning: Dictionary = director.resolve_activity(&"smoke_resident", 7.0)
+	if StringName(morning.get("activity", &"")) != &"commuting":
+		errors.append("NPC daily schedule did not resolve morning activity")
+	var overnight: Dictionary = director.resolve_activity(&"smoke_resident", 23.0)
+	if StringName(overnight.get("activity", &"")) != &"resting":
+		errors.append("NPC daily schedule did not resolve an overnight activity")
+	if director.resolve_activity(&"smoke_resident", 12.0).get("location") != &"workplace":
+		errors.append("NPC daily schedule did not resolve work location")
+	if director.simulation_tier(&"smoke_resident", 200.0) != director.SimulationTier.CROWD:
+		errors.append("Distant residents were not assigned lightweight crowd simulation")
+	var story_profile := {
+		"id": &"smoke_story_npc",
+		"role": &"story",
+		"schedule": [{"start": 0.0, "end": 24.0, "activity": &"story"}]
+	}
+	if not director.register_profile(story_profile):
+		errors.append("NPC life director rejected a valid story-character profile")
+	if director.simulation_tier(&"smoke_story_npc", 500.0) != director.SimulationTier.STORY:
+		errors.append("Important story NPC lost its full simulation tier at distance")
+	if director.should_simulate(&"smoke_resident", 0.25, director.SimulationTier.RESIDENT):
+		errors.append("Resident simulation ignored its bounded update cadence")
+	if not director.should_simulate(&"smoke_resident", 0.80, director.SimulationTier.RESIDENT):
+		errors.append("Resident simulation did not run when its update interval elapsed")
+	director.unregister_profile(&"smoke_resident")
+	director.unregister_profile(&"smoke_story_npc")
+	if director.has_profile(&"smoke_resident") or director.profile_count() != 0:
+		errors.append("NPC life director did not release profile data")
