@@ -61,6 +61,7 @@ func _run_test() -> void:
 
 	await _test_npc_registry(errors)
 	_test_npc_life_director(errors)
+	_test_npc_personality(errors)
 	_test_npc_employment(errors)
 	_test_npc_dialogue(errors)
 	_test_npc_social_simulation(errors)
@@ -473,3 +474,20 @@ func _test_npc_employment(errors: Array[String]) -> void:
 	if not work.unassign_job(npc_id) or work.workplace_for(npc_id) != &"":
 		errors.append("NPC employment could not release a job cleanly")
 	life.unregister_profile(npc_id)
+
+func _test_npc_personality(errors: Array[String]) -> void:
+	var life := root.get_node("NPCLifeDirector")
+	var npc_id := &"personality_smoke_npc"
+	var profile := {"id": npc_id, "role": &"resident", "schedule": [{"start": 0.0, "end": 24.0, "activity": &"idle"}], "personality": {"sociability": 80, "empathy": -20, "diligence": 45, "courage": 10, "curiosity": 65, "patience": -5}}
+	if not life.register_profile(profile):
+		errors.append("NPC life director rejected valid authored personality traits")
+		return
+	if life.personality_trait(npc_id, &"sociability") != 80 or life.personality_trait(npc_id, &"empathy") != -20:
+		errors.append("NPC personality traits were not preserved")
+	if life.personality_trait(npc_id, &"diligence") != 45:
+		errors.append("NPC personality trait lookup failed")
+	life.unregister_profile(npc_id)
+	if life.register_profile({"id": &"invalid_personality_npc", "role": &"resident", "schedule": [{"start": 0.0, "end": 24.0, "activity": &"idle"}], "personality": {"sociability": 101}}):
+		errors.append("NPC personality accepted a trait outside its -100 to 100 range")
+	if life.register_profile({"id": &"unknown_trait_npc", "role": &"resident", "schedule": [{"start": 0.0, "end": 24.0, "activity": &"idle"}], "personality": {"telepathy": 50}}):
+		errors.append("NPC personality accepted an undefined trait")
