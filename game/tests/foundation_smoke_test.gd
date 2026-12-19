@@ -565,7 +565,7 @@ func _test_npc_identity(errors: Array[String]) -> void:
 		"id": npc_id,
 		"role": &"resident",
 		"schedule": [{"start": 0.0, "end": 24.0, "activity": &"idle"}],
-		"identity": {"display_name": "Ada Okafor", "background_id": "market_vendor_family", "dialogue_id": "ada_resident_intro", "visual_scene": "res://scenes/npcs/ada_okafor.tscn"}
+		"identity": {"display_name": "Ada Okafor", "background_id": "market_vendor_family", "dialogue_id": "ada_resident_intro"}
 	}
 	if not life.register_profile(profile):
 		errors.append("NPC life director rejected valid authored identity metadata")
@@ -573,8 +573,8 @@ func _test_npc_identity(errors: Array[String]) -> void:
 	var identity: Dictionary = life.identity(npc_id)
 	if life.display_name(npc_id) != "Ada Okafor" or String(identity.get("background_id", "")) != "market_vendor_family":
 		errors.append("NPC identity metadata could not be retrieved")
-	if String(identity.get("visual_scene", "")) != "res://scenes/npcs/ada_okafor.tscn":
-		errors.append("NPC identity did not preserve its authored visual scene reference")
+	if life.register_profile({"id": &"invalid_visual_identity_npc", "role": &"resident", "schedule": [{"start": 0.0, "end": 24.0, "activity": &"idle"}], "identity": {"display_name": "Missing Asset", "visual_scene": "res://scenes/npcs/does_not_exist.tscn"}}):
+		errors.append("NPC identity accepted a visual scene path that does not exist")
 	life.unregister_profile(npc_id)
 	if life.register_profile({"id": &"invalid_identity_npc", "role": &"resident", "schedule": [{"start": 0.0, "end": 24.0, "activity": &"idle"}], "identity": {"display_name": ""}}):
 		errors.append("NPC identity accepted an empty display name")
