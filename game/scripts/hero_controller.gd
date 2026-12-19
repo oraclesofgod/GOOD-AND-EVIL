@@ -55,7 +55,10 @@ func set_mobile_move_vector(value: Vector2) -> void:
 	move_input = value.limit_length(1.0) if value.length() >= analog_deadzone else Vector2.ZERO
 
 func add_mobile_camera_delta(value: Vector2) -> void:
-	camera_look_delta += value
+	if _driving_vehicle != null:
+		_driving_vehicle.add_mobile_camera_delta(value)
+	else:
+		camera_look_delta += value
 
 func set_mobile_run(active: bool) -> void:
 	is_running = active
