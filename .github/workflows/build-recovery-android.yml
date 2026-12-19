@@ -107,7 +107,7 @@ jobs:
       - name: Inject persistent release signing values into temporary export preset
         env:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
           python3 - <<'PY'
           import os
@@ -117,7 +117,10 @@ jobs:
           replacements = {
               "__RELEASE_KEYSTORE_PATH__": os.environ["RELEASE_KEYSTORE_PATH"],
               "__RELEASE_KEY_ALIAS__": os.environ["ANDROID_KEY_ALIAS"],
-              "__RELEASE_KEY_PASSWORD__": os.environ["ANDROID_KEY_PASSWORD"],
+              # Godot's Android export field expects the keystore password.
+              # The configured release keystore is PKCS12; its key password
+              # is the store password (keytool ignores a separate -keypass).
+              "__RELEASE_KEY_PASSWORD__": os.environ["ANDROID_KEYSTORE_PASSWORD"],
           }
           for old, new in replacements.items():
               content = content.replace(old, new.replace("\\", "\\\\").replace('"', '\\"'))
