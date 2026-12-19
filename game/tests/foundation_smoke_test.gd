@@ -30,6 +30,7 @@ const REQUIRED_SCRIPTS := [
 	"res://scripts/foundation/location_registry.gd",
 	"res://scripts/foundation/npc_registry.gd",
 	"res://scripts/npc/npc_life_director.gd",
+	"res://scripts/npc/npc_agent.gd",
 	"res://scripts/world_door.gd",
 	"res://scripts/vehicle_controller.gd",
 	"res://scripts/character_runtime.gd",
