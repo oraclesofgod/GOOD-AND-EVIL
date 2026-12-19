@@ -12,7 +12,7 @@ MOBILE = "--mobile" in args
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene=bpy.context.scene
 scene.render.engine="BLENDER_EEVEE"
-scene.render.resolution_x=1600; scene.render.resolution_y=900; scene.render.resolution_percentage=100
+scene.render.resolution_x=1440; scene.render.resolution_y=810; scene.render.resolution_percentage=100  # Efficient 16:9 review render while retaining enough detail for inspection.
 scene.render.image_settings.file_format="PNG"; scene.view_settings.view_transform="AgX"
 scene.render.filepath=PREVIEW
 scene.world=bpy.data.worlds.new("Golden Hour | soft blue sky")
