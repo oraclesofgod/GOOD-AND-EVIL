@@ -15,6 +15,11 @@ const CROWD_TICK := 4.0
 
 var _profiles: Dictionary = {}
 var _elapsed: Dictionary = {}
+var _relationships: Dictionary = {}
+var _memories: Dictionary = {}
+
+signal relationship_changed(npc_id: StringName, trust: int, friendship: int)
+signal memory_recorded(npc_id: StringName, memory_id: StringName)
 
 func register_profile(profile: Dictionary) -> bool:
 	var npc_id := StringName(profile.get("id", ""))
@@ -97,3 +102,39 @@ func should_simulate(npc_id: StringName, delta: float, tier: int) -> bool:
 
 func profile_count() -> int:
 	return _profiles.size()
+
+## Social state is keyed by stable NPC identity and survives agent scene unloads
+## for the lifetime of the director. Story persistence is handled by save service.
+func relationship(npc_id: StringName) -> Dictionary:
+	return (_relationships.get(npc_id, {"trust": 0, "friendship": 0}) as Dictionary).duplicate(true)
+
+func adjust_relationship(npc_id: StringName, trust_delta: int, friendship_delta: int) -> bool:
+	if not _profiles.has(npc_id):
+		return false
+	var state := relationship(npc_id)
+	state["trust"] = clampi(int(state.trust) + trust_delta, -100, 100)
+	state["friendship"] = clampi(int(state.friendship) + friendship_delta, -100, 100)
+	_relationships[npc_id] = state
+	relationship_changed.emit(npc_id, int(state.trust), int(state.friendship))
+	return true
+
+func remember_event(npc_id: StringName, memory_id: StringName, details: Dictionary = {}) -> bool:
+	if not _profiles.has(npc_id) or memory_id == &"":
+		return false
+	if not _memories.has(npc_id):
+		_memories[npc_id] = {}
+	var npc_memories: Dictionary = _memories[npc_id]
+	if npc_memories.has(memory_id):
+		return false
+	npc_memories[memory_id] = details.duplicate(true)
+	_memories[npc_id] = npc_memories
+	memory_recorded.emit(npc_id, memory_id)
+	return true
+
+func has_memory(npc_id: StringName, memory_id: StringName) -> bool:
+	return _memories.has(npc_id) and (_memories[npc_id] as Dictionary).has(memory_id)
+
+func memory(npc_id: StringName, memory_id: StringName) -> Dictionary:
+	if not has_memory(npc_id, memory_id):
+		return {}
+	return ((_memories[npc_id] as Dictionary)[memory_id] as Dictionary).duplicate(true)
