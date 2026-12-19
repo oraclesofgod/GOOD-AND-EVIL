@@ -102,7 +102,11 @@ jobs:
           unzip -q "$HOME/.local/share/godot/export_templates/4.4.1.stable/android_source.zip" -d game/android/build
           test -f game/android/build/build.gradle
           test -f game/android/build/settings.gradle
-          echo "Godot 4.4.1 Android Gradle template extracted and verified."
+          # Godot's exporter checks this marker in the parent of android/build.
+          # It must match ExportTemplateManager::VERSION_FULL_CONFIG for 4.4.1.
+          printf '%s\\n' '4.4.1.stable' > game/android/.build_version
+          test "$(cat game/android/.build_version)" = "4.4.1.stable"
+          echo "Godot 4.4.1 Android Gradle template extracted, version-marked and verified."
 
       - name: Inject persistent release signing values into temporary export preset
         env:
