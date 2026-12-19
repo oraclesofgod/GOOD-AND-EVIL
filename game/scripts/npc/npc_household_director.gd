@@ -8,6 +8,7 @@ signal household_registered(household_id: StringName)
 signal member_joined(household_id: StringName, npc_id: StringName)
 signal member_left(household_id: StringName, npc_id: StringName)
 signal household_home_changed(household_id: StringName, destination_id: StringName)
+signal household_routine_changed(household_id: StringName)
 
 const SAVE_PATH := "user://npc_households.cfg"
 var _households: Dictionary = {}
@@ -26,6 +27,41 @@ func register_household(household_id: StringName, home_destination: StringName) 
 	household_registered.emit(household_id)
 	_save_state()
 	return true
+
+func set_routine(household_id: StringName, routine: Array) -> bool:
+	if not _households.has(household_id) or routine.is_empty():
+		return false
+	var validated: Array[Dictionary] = []
+	for entry in routine:
+		if not entry is Dictionary or not entry.has("start") or not entry.has("end") or not entry.has("activity"):
+			return false
+		var start := float(entry.start)
+		var finish := float(entry.end)
+		if start < 0.0 or start >= 24.0 or finish < 0.0 or finish > 24.0 or is_equal_approx(start, finish):
+			return false
+		validated.append(entry.duplicate(true))
+	var household: Dictionary = _households[household_id]
+	household["routine"] = validated
+	_households[household_id] = household
+	household_routine_changed.emit(household_id)
+	_save_state()
+	return true
+
+func routine_for(npc_id: StringName, hour: float) -> Dictionary:
+	var household_id := household_of(npc_id)
+	if household_id == &"" or not _households.has(household_id):
+		return {}
+	var routine: Array = (_households[household_id] as Dictionary).get("routine", [])
+	var normalized_hour := fposmod(hour, 24.0)
+	for entry in routine:
+		var start := float(entry.start)
+		var finish := float(entry.end)
+		var active := normalized_hour >= start and normalized_hour < finish
+		if finish < start:
+			active = normalized_hour >= start or normalized_hour < finish
+		if active:
+			return entry.duplicate(true)
+	return {}
 
 func set_home_destination(household_id: StringName, destination_id: StringName) -> bool:
 	if not _households.has(household_id) or destination_id == &"":
