@@ -25,18 +25,22 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: recovery/production-baseline
-      - name: Install Blender
+      - name: Install Blender and exporter dependency
         run: |
           sudo apt-get update
-          sudo apt-get install -y blender
+          sudo apt-get install -y blender python3-numpy
       - name: Generate GLB and pedestrian-height preview
         run: |
           mkdir -p candidate-output
           FLAGS=""
           if [ "${{ inputs.mobile }}" = "true" ]; then FLAGS="--mobile"; fi
-          blender --background --python RECOVERY/candidates/golden-hour-street-segment-01/build_street_segment_candidate.py -- \
+          PYTHONPATH=/usr/lib/python3/dist-packages blender --background --python RECOVERY/candidates/golden-hour-street-segment-01/build_street_segment_candidate.py -- \
             --output "$PWD/candidate-output/golden-hour-street-segment-01.glb" \
             --preview "$PWD/candidate-output/golden-hour-street-segment-01.png" $FLAGS
+          test -s candidate-output/golden-hour-street-segment-01.glb
+          test -s candidate-output/golden-hour-street-segment-01.png
+          test -s candidate-output/golden-hour-street-segment-01.blend
+          ls -lh candidate-output/
       - name: Upload isolated candidate review
         uses: actions/upload-artifact@v4
         with:
