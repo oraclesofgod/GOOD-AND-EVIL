@@ -18,6 +18,7 @@ var current_activity: StringName = &"idle"
 var current_destination: StringName = &""
 var _navigation: NavigationAgent3D
 var _active_schedule_entry: Dictionary = {}
+var _active_household_entry: Dictionary = {}
 var _player_nearby := false
 var _registered := false
 
@@ -61,20 +62,22 @@ func _physics_process(delta: float) -> void:
 		_update_player_proximity(distance)
 		NPCSocialDirector.observe_agent(npc_id, global_position, current_activity)
 		var scheduled := NPCLifeDirector.resolve_activity(npc_id, WorldClock.hour)
-		if scheduled != _active_schedule_entry:
+		var household_scheduled := NPCHouseholdDirector.routine_for(npc_id, WorldClock.hour)
+		if scheduled != _active_schedule_entry or household_scheduled != _active_household_entry:
 			_active_schedule_entry = scheduled
+			_active_household_entry = household_scheduled
 			_apply_schedule_entry()
 	_update_navigation(delta)
 
 func _refresh_schedule() -> void:
 	_active_schedule_entry = NPCLifeDirector.resolve_activity(npc_id, WorldClock.hour)
+	_active_household_entry = NPCHouseholdDirector.routine_for(npc_id, WorldClock.hour)
 	_apply_schedule_entry()
 
 func _apply_schedule_entry() -> void:
 	var resolved_entry := _active_schedule_entry.duplicate(true)
-	var household_entry := NPCHouseholdDirector.routine_for(npc_id, WorldClock.hour)
-	if not household_entry.is_empty():
-		resolved_entry = household_entry
+	if not _active_household_entry.is_empty():
+		resolved_entry = _active_household_entry
 	current_activity = StringName(resolved_entry.get("activity", &"idle"))
 	current_destination = StringName(resolved_entry.get("destination", resolved_entry.get("location", &"")))
 	if current_destination == &"" and current_activity == &"resting":
