@@ -402,7 +402,7 @@ func _test_npc_social_simulation(errors: Array[String]) -> void:
 	social._process(6.0)
 	if social.active_interaction_count() != 0:
 		errors.append("NPC social interaction did not complete")
-	var relationship := social.relationship(&"social_test_a", &"social_test_b")
+	var relationship: Dictionary = social.relationship(&"social_test_a", &"social_test_b")
 	if int(relationship.friendship) != 2 or int(relationship.trust) != 1:
 		errors.append("NPC social interaction did not update pair relationship")
 	if not life.has_memory(&"social_test_a", &"npc_social_test_b_conversation"):
