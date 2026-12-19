@@ -54,7 +54,7 @@ func spawn_npc(definition: Dictionary, parent: Node3D) -> GoodAndEvilNPCAgent:
 	if definition.has("transform") and definition.transform is Transform3D:
 		agent.transform = definition.transform
 	parent.add_child(agent)
-	if not NPCRegistry.has_npc(npc_id):
+	if NPCRegistry.get_npc(npc_id) != agent:
 		agent.queue_free()
 		npc_rejected.emit(npc_id, "agent_registration_failed")
 		return null
