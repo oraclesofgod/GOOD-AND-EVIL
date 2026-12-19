@@ -90,9 +90,15 @@ jobs:
           cp -a /tmp/templates/templates/. "$HOME/.local/share/godot/export_templates/4.4.1.stable/"
           chmod +x /tmp/godot/Godot_v4.4.1-stable_linux.x86_64
 
-      - name: Install Godot Android Gradle build template
+      - name: Import recovery project before Android template installation
+        run: |
+          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --editor --path game --quit
+
+      - name: Install and verify Godot Android Gradle build template
         run: |
           /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --editor --path game --install-android-build-template --quit
+          test -d game/android/build
+          test -f game/android/build/build.gradle
 
       - name: Inject persistent release signing values into temporary export preset
         env:
@@ -116,9 +122,8 @@ jobs:
               raise SystemExit("Release signing placeholders remain unresolved.")
           PY
 
-      - name: Import and test recovery project
+      - name: Test recovery project
         run: |
-          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --editor --path game --quit
           /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --path game --script res://tests/foundation_smoke_test.gd
 
       - name: Export signed Android APK
