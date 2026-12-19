@@ -17,10 +17,33 @@ var _profiles: Dictionary = {}
 var _elapsed: Dictionary = {}
 var _relationships: Dictionary = {}
 var _memories: Dictionary = {}
+const SOCIAL_STATE_PATH := "user://npc_player_social.cfg"
 const PERSONALITY_TRAITS := [&"sociability", &"empathy", &"diligence", &"courage", &"curiosity", &"patience"]
 
 signal relationship_changed(npc_id: StringName, trust: int, friendship: int)
 signal memory_recorded(npc_id: StringName, memory_id: StringName)
+
+func _ready() -> void:
+	_load_social_state()
+
+func _load_social_state() -> void:
+	var config := ConfigFile.new()
+	if config.load(SOCIAL_STATE_PATH) != OK:
+		return
+	var relationships: Variant = config.get_value("social", "relationships", {})
+	var memories: Variant = config.get_value("social", "memories", {})
+	if relationships is Dictionary:
+		_relationships = relationships.duplicate(true)
+	if memories is Dictionary:
+		_memories = memories.duplicate(true)
+
+func _save_social_state() -> void:
+	var config := ConfigFile.new()
+	config.set_value("social", "relationships", _relationships)
+	config.set_value("social", "memories", _memories)
+	var error := config.save(SOCIAL_STATE_PATH)
+	if error != OK:
+		push_warning("Could not persist NPC social state: %s" % error_string(error))
 
 func register_profile(profile: Dictionary) -> bool:
 	var npc_id := StringName(profile.get("id", ""))
@@ -64,6 +87,8 @@ func register_profile(profile: Dictionary) -> bool:
 		if identity.has(field) and String(identity[field]).strip_edges().is_empty():
 			return false
 	if identity.has("display_name") and String(identity.display_name).length() > 48:
+		return false
+	if identity.has("visual_scene") and not ResourceLoader.exists(String(identity.visual_scene)):
 		return false
 	normalized_profile["identity"] = identity.duplicate(true)
 	_profiles[npc_id] = normalized_profile
@@ -141,6 +166,7 @@ func adjust_relationship(npc_id: StringName, trust_delta: int, friendship_delta:
 	state["trust"] = clampi(int(state.trust) + trust_delta, -100, 100)
 	state["friendship"] = clampi(int(state.friendship) + friendship_delta, -100, 100)
 	_relationships[npc_id] = state
+	_save_social_state()
 	relationship_changed.emit(npc_id, int(state.trust), int(state.friendship))
 	return true
 
@@ -154,6 +180,7 @@ func remember_event(npc_id: StringName, memory_id: StringName, details: Dictiona
 		return false
 	npc_memories[memory_id] = details.duplicate(true)
 	_memories[npc_id] = npc_memories
+	_save_social_state()
 	memory_recorded.emit(npc_id, memory_id)
 	return true
 
