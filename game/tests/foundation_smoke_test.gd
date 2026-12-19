@@ -36,6 +36,7 @@ const REQUIRED_SCRIPTS := [
 	"res://scripts/npc/npc_household_director.gd",
 	"res://scripts/npc/npc_work_director.gd",
 	"res://scripts/npc/npc_reaction_director.gd",
+	"res://scripts/npc/npc_interaction_target.gd",
 	"res://scripts/world_door.gd",
 	"res://scripts/vehicle_controller.gd",
 	"res://scripts/character_runtime.gd",
@@ -65,6 +66,7 @@ func _run_test() -> void:
 	_test_npc_personality(errors)
 	_test_npc_identity(errors)
 	_test_npc_player_reactions(errors)
+	_test_npc_interaction_target(errors)
 	_test_npc_employment(errors)
 	_test_npc_dialogue(errors)
 	_test_npc_social_simulation(errors)
@@ -485,6 +487,36 @@ func _test_npc_player_reactions(errors: Array[String]) -> void:
 		errors.append("NPC reaction service accepted an undefined player action")
 	if reactions.react_to_player_action(&"unknown_npc", &"greet").size() != 0:
 		errors.append("NPC reaction service accepted an unknown NPC")
+	life.unregister_profile(npc_id)
+
+
+func _test_npc_interaction_target(errors: Array[String]) -> void:
+	var life := root.get_node("NPCLifeDirector")
+	var npc_id := &"interaction_target_smoke_npc"
+	if not life.register_profile({
+		"id": npc_id,
+		"role": &"resident",
+		"schedule": [{"start": 0.0, "end": 24.0, "activity": &"available"}],
+		"personality": {"sociability": 75}
+	}):
+		errors.append("Could not register NPC interaction target test profile")
+		return
+	var target := Area3D.new()
+	target.set_script(load("res://scripts/npc/npc_interaction_target.gd"))
+	target.set("npc_id", npc_id)
+	root.add_child(target)
+	await process_frame
+	if String(target.call("get_interaction_label")) != "Talk":
+		errors.append("NPC interaction target did not expose its talk label")
+	var actor := Node3D.new()
+	root.add_child(actor)
+	if not bool(target.call("interact", actor)):
+		errors.append("NPC interaction target did not invoke player reaction")
+	if not life.has_memory(npc_id, &"player_action_greet"):
+		errors.append("NPC interaction target did not record the greeting")
+	target.queue_free()
+	actor.queue_free()
+	await process_frame
 	life.unregister_profile(npc_id)
 
 func _test_npc_employment(errors: Array[String]) -> void:
