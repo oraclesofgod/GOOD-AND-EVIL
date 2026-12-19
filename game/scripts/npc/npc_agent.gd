@@ -71,8 +71,12 @@ func _refresh_schedule() -> void:
 	_apply_schedule_entry()
 
 func _apply_schedule_entry() -> void:
-	current_activity = StringName(_active_schedule_entry.get("activity", &"idle"))
-	current_destination = StringName(_active_schedule_entry.get("destination", _active_schedule_entry.get("location", &"")))
+	var resolved_entry := _active_schedule_entry.duplicate(true)
+	var household_entry := NPCHouseholdDirector.routine_for(npc_id, WorldClock.hour)
+	if not household_entry.is_empty():
+		resolved_entry = household_entry
+	current_activity = StringName(resolved_entry.get("activity", &"idle"))
+	current_destination = StringName(resolved_entry.get("destination", resolved_entry.get("location", &"")))
 	if current_destination == &"" and current_activity == &"resting":
 		var household_id := NPCHouseholdDirector.household_of(npc_id)
 		if household_id != &"":
