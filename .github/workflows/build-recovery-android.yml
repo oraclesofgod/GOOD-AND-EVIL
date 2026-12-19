@@ -1,7 +1,19 @@
 name: Build and publish signed GOOD AND EVIL Android update
 
 on:
+  push:
+    branches:
+      - "recovery/production-baseline"
+    paths:
+      - "game/**"
+      - ".github/workflows/build-recovery-android.yml"
   workflow_dispatch:
+    inputs:
+      publish_release:
+        description: "Publish the verified APK as the public in-game update"
+        required: true
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -138,12 +150,25 @@ jobs:
           print("Update manifest generated; APK SHA-256:", digest)
           PY
 
-      - name: Publish signed APK and update manifest
+      - name: Upload signed APK and update manifest for device verification
+        uses: actions/upload-artifact@v4
+        with:
+          name: GOOD-AND-EVIL-0.2.0-SIGNED-ANDROID-ARM64
+          path: |
+            build/GOOD_AND_EVIL_0.2.0_ANDROID_ARM64.apk
+            build/android-update.json
+            build/android-export.log
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish signed APK and update manifest for the in-game updater
+        if: github.event_name == 'workflow_dispatch' && inputs.publish_release == 'true'
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: \${{ github.token }}
         run: |
           TAG="android-v0.2.0"
           gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "GOOD AND EVIL Android 0.2.0" --notes "Signed Android recovery update. Install over an existing installation only when Android accepts the matching signing identity."
+
           gh release upload "$TAG" build/GOOD_AND_EVIL_0.2.0_ANDROID_ARM64.apk build/android-update.json --clobber
 
       - name: Preserve export diagnostics
