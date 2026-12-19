@@ -41,8 +41,8 @@ func _build_shell() -> void:
 	safe.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	safe.add_theme_constant_override("margin_left", 42)
 	safe.add_theme_constant_override("margin_right", 42)
-	safe.add_theme_constant_override("margin_top", 28)
-	safe.add_theme_constant_override("margin_bottom", 26)
+	safe.add_theme_constant_override("margin_top", 18)
+	safe.add_theme_constant_override("margin_bottom", 18)
 	add_child(safe)
 
 	var layout := VBoxContainer.new()
@@ -76,7 +76,7 @@ func _build_shell() -> void:
 	layout.add_child(center)
 	_content = VBoxContainer.new()
 	_content.custom_minimum_size = Vector2(360, 0)
-	_content.add_theme_constant_override("separation", 11)
+	_content.add_theme_constant_override("separation", 8)
 	center.add_child(_content)
 
 	var footer := Label.new()
@@ -102,7 +102,7 @@ func _heading(title: String, subtitle: String) -> void:
 	heading.text = title
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	heading.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	heading.add_theme_font_size_override("font_size", 30)
+	heading.add_theme_font_size_override("font_size", 26)
 	heading.add_theme_color_override("font_color", PALE_GOLD)
 	_content.add_child(heading)
 
@@ -120,7 +120,7 @@ func _heading(title: String, subtitle: String) -> void:
 
 func _button(label_text: String, action: Callable, primary := false, note := "", disabled := false) -> void:
 	var button := Button.new()
-	button.custom_minimum_size = Vector2(360, 52)
+	button.custom_minimum_size = Vector2(360, 46)
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	button.text = label_text + ("    ·    " + note if not note.is_empty() else "")
 	button.disabled = disabled
@@ -212,6 +212,13 @@ func _notice(title: String, message: String, back_action: Callable) -> void:
 	_button("BACK", back_action, true)
 
 func _start_new_game() -> void:
+	_screen = "confirm_new_game"
+	_clear_content()
+	_heading("START A NEW JOURNEY?", "Starting a new journey will reset this device’s saved story progress.")
+	_button("START NEW JOURNEY", _confirm_new_game, true)
+	_button("KEEP EXISTING PROGRESS", _show_story)
+
+func _confirm_new_game() -> void:
 	GoodAndEvilSaveService.reset_progress()
 	_enter_game()
 
