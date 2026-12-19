@@ -84,6 +84,8 @@ func _apply_schedule_entry() -> void:
 		var household_id := NPCHouseholdDirector.household_of(npc_id)
 		if household_id != &"":
 			current_destination = NPCHouseholdDirector.home_destination(household_id)
+	if current_destination == &"" and current_activity == &"working":
+		current_destination = NPCWorkDirector.workplace_for(npc_id)
 	activity_changed.emit(npc_id, current_activity)
 	if _navigation == null or current_destination == &"":
 		return
