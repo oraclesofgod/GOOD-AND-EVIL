@@ -15,6 +15,8 @@ scene.render.engine="BLENDER_EEVEE"
 scene.render.resolution_x=1600; scene.render.resolution_y=900; scene.render.resolution_percentage=100
 scene.render.image_settings.file_format="PNG"; scene.view_settings.view_transform="AgX"
 scene.render.filepath=PREVIEW
+scene.world=bpy.data.worlds.new("Golden Hour | soft blue sky")
+scene.world.color=(.22,.25,.3)
 
 def mat(n,c,r=.7,m=0):
     x=bpy.data.materials.new(n); x.diffuse_color=(*c,1); x.use_nodes=True
@@ -147,7 +149,6 @@ target=Vector((5,-4,4.5)); cam.rotation_euler=(target-cam.location).to_track_qua
 bpy.ops.object.light_add(type="AREA",location=(-18,-24,34))
 sun=bpy.context.object; sun.data.energy=5200; sun.data.shape="DISK"; sun.data.size=18
 sun.rotation_euler=(math.radians(24),math.radians(-28),math.radians(-24))
-scene.world.color=(.22,.25,.3)
 scene.render.image_settings.file_format="PNG"
 bpy.ops.wm.save_as_mainfile(filepath=OUT.replace(".glb",".blend"))
 bpy.ops.export_scene.gltf(filepath=OUT,export_format="GLB",export_apply=True)
