@@ -31,6 +31,8 @@ func _build_authored_static_collision() -> void:
 	_collect_authored_collision_meshes(_district, collision_meshes)
 	for mesh_instance in collision_meshes:
 		mesh_instance.create_trimesh_collision()
+		mesh_instance.visible = false
+		mesh_instance.add_to_group("world_collision_source")
 	if collision_meshes.is_empty():
 		push_warning("District has no explicitly named collision meshes. World collision remains disabled until authored collision geometry is supplied.")
 
