@@ -96,9 +96,12 @@ jobs:
 
       - name: Install and verify Godot Android Gradle build template
         run: |
-          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --editor --path game --install-android-build-template --quit
-          test -d game/android/build
+          test -s "$HOME/.local/share/godot/export_templates/4.4.1.stable/android_source.zip"
+          mkdir -p game/android/build
+          unzip -q "$HOME/.local/share/godot/export_templates/4.4.1.stable/android_source.zip" -d game/android/build
           test -f game/android/build/build.gradle
+          test -f game/android/build/settings.gradle
+          echo "Godot 4.4.1 Android Gradle template extracted and verified."
 
       - name: Inject persistent release signing values into temporary export preset
         env:
