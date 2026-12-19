@@ -1,6 +1,6 @@
 extends SceneTree
 
-## Candidate-project import test.
+## Candidate-project import and foundation integration test.
 ## Visual hero/district assets remain gated pending review and licence approval.
 
 const REQUIRED_SCENES := [
@@ -40,43 +40,146 @@ func _run_test() -> void:
 	var errors: Array[String] = []
 
 	for scene_path in REQUIRED_SCENES:
-		var packed := load(scene_path) as PackedScene
-		if packed == null:
+		if load(scene_path) as PackedScene == null:
 			errors.append("Could not load scene: %s" % scene_path)
 
 	for script_path in REQUIRED_SCRIPTS:
-		var script := load(script_path) as Script
-		if script == null:
+		if load(script_path) as Script == null:
 			errors.append("Could not parse/load script: %s" % script_path)
 
-	# Autoloads are children of the SceneTree root, not Engine singletons.
 	for service_name in ["GoodAndEvilWorldEventBus", "WorldClock", "LocationRegistry", "NPCRegistry"]:
 		if root.get_node_or_null(service_name) == null:
 			errors.append("Missing foundation autoload: %s" % service_name)
 
+	_test_npc_registry(errors)
+	await _test_location_registry(errors)
+	_test_world_clock(errors)
+	await _test_door_interaction(errors)
+	_test_persistent_story_state(errors)
+
+	if errors.size() > 0:
+		for error in errors:
+			push_error(error)
+		quit(1)
+		return
+
+	print("GOOD AND EVIL | candidate scene/script import: PASS")
+	print("GOOD AND EVIL | location, NPC, clock, interaction and save integration: PASS")
+	print("Visual hero/district assets remain blocked and are not falsely tested as approved.")
+	quit(0)
+
+func _test_npc_registry(errors: Array[String]) -> void:
+	var registry := root.get_node("NPCRegistry")
 	var npc := Node3D.new()
 	npc.name = "SmokeTestNPC"
 	root.add_child(npc)
-	var npc_registry := root.get_node("NPCRegistry")
-	if not npc_registry.register_npc(&"smoke_test_npc", npc):
+	if not registry.register_npc(&"smoke_test_npc", npc):
 		errors.append("NPC registry rejected a valid NPC")
-	if npc_registry.get_npc(&"smoke_test_npc") != npc:
+	if registry.get_npc(&"smoke_test_npc") != npc:
 		errors.append("NPC registry did not return the registered NPC")
-	npc_registry.unregister_npc(&"smoke_test_npc")
-	if npc_registry.get_npc(&"smoke_test_npc") != null:
-		errors.append("NPC registry did not unregister the NPC")
+	if registry.register_npc(&"smoke_test_npc", npc):
+		errors.append("NPC registry accepted a duplicate stable ID")
+	if registry.count() < 1 or not registry.all_npcs().has(npc):
+		errors.append("NPC registry enumeration failed")
 	npc.queue_free()
+	await process_frame
+	if registry.get_npc(&"smoke_test_npc") != null:
+		errors.append("NPC registry did not automatically unregister an exiting NPC")
 
-	var world_clock := root.get_node("WorldClock")
-	var clock_hour: float = world_clock.hour
-	var clock_day: int = world_clock.day
-	world_clock.advance_hours(0.25)
-	if absf(world_clock.hour - fposmod(clock_hour + 0.25, 24.0)) > 0.01:
-		errors.append("World clock failed to advance")
-	world_clock.hour = clock_hour
-	world_clock.day = clock_day
+func _test_location_registry(errors: Array[String]) -> void:
+	var registry := root.get_node("LocationRegistry")
+	var parent := Node3D.new()
+	parent.name = "LocationRegistryTestRoot"
+	root.add_child(parent)
 
-	# Verify lockable door interaction exposes correct state and refuses locked use.
+	var first_scene := _make_test_scene("TestDistrictA")
+	var second_scene := _make_test_scene("TestDistrictB")
+	if first_scene == null or second_scene == null:
+		errors.append("Could not construct in-memory location test scenes")
+		parent.queue_free()
+		return
+
+	if not registry.register_location(&"smoke_test_location_a", first_scene, PackedStringArray(["test", "realistic"])):
+		errors.append("Location registry rejected a valid location definition")
+	if registry.register_location(&"smoke_test_location_a", first_scene):
+		errors.append("Location registry accepted a duplicate location ID")
+	if not registry.has_location(&"smoke_test_location_a"):
+		errors.append("Location registry could not find a registered location")
+	if registry.location_tags(&"smoke_test_location_a").size() != 2:
+		errors.append("Location registry did not preserve location tags")
+
+	if not registry.register_location(&"smoke_test_location_b", second_scene):
+		errors.append("Location registry rejected a second location definition")
+
+	var first_instance := registry.load_location(&"smoke_test_location_a", parent)
+	if first_instance == null or registry.active_instance() != first_instance:
+		errors.append("Location registry failed to activate the first location")
+	if registry.active_location_id() != &"smoke_test_location_a":
+		errors.append("Location registry reported the wrong active location")
+
+	var repeated_instance := registry.load_location(&"smoke_test_location_a", parent)
+	if repeated_instance != first_instance:
+		errors.append("Loading the active location created a duplicate instance")
+
+	var second_instance := registry.load_location(&"smoke_test_location_b", parent)
+	if second_instance == null or registry.active_instance() != second_instance:
+		errors.append("Location registry failed to switch active locations")
+	await process_frame
+	if is_instance_valid(first_instance):
+		errors.append("Location registry did not release the previous location")
+
+	registry.unload_active_location()
+	await process_frame
+	if registry.active_location_id() != &"" or registry.active_instance() != null:
+		errors.append("Location registry did not clear the active location on unload")
+	if is_instance_valid(second_instance):
+		errors.append("Location registry did not free the unloaded location")
+	parent.queue_free()
+	await process_frame
+
+func _make_test_scene(scene_name: String) -> PackedScene:
+	var scene_root := Node3D.new()
+	scene_root.name = scene_name
+	var packed := PackedScene.new()
+	var result := packed.pack(scene_root)
+	scene_root.free()
+	if result != OK:
+		return null
+	return packed
+
+func _test_world_clock(errors: Array[String]) -> void:
+	var clock := root.get_node("WorldClock")
+	clock.process_mode = Node.PROCESS_MODE_DISABLED
+	var original_hour: float = clock.hour
+	var original_day: int = clock.day
+	var original_rate: float = clock.game_minutes_per_real_minute
+	var original_offline_cap: float = clock.max_offline_real_hours
+
+	clock.hour = 10.9
+	clock.advance_hours(0.2)
+	if clock.period() != &"afternoon":
+		errors.append("World clock did not transition from morning to afternoon")
+
+	clock.hour = 23.9
+	clock.advance_hours(0.2)
+	if clock.day != original_day + 1 or absf(clock.hour - 0.1) > 0.01:
+		errors.append("World clock did not roll over to the next day")
+
+	clock.hour = 8.0
+	clock.day = 1
+	clock.game_minutes_per_real_minute = 2.0
+	clock.max_offline_real_hours = 1.0
+	clock.apply_offline_seconds(7200.0)
+	if absf(clock.hour - 10.0) > 0.01:
+		errors.append("Offline clock catch-up did not respect its one-real-hour cap")
+
+	clock.hour = original_hour
+	clock.day = original_day
+	clock.game_minutes_per_real_minute = original_rate
+	clock.max_offline_real_hours = original_offline_cap
+	clock.process_mode = Node.PROCESS_MODE_INHERIT
+
+func _test_door_interaction(errors: Array[String]) -> void:
 	var door := Node3D.new()
 	door.set_script(load("res://scripts/world_door.gd"))
 	var hinge := Node3D.new()
@@ -102,8 +205,9 @@ func _run_test() -> void:
 		errors.append("Door did not transition to open state")
 	door.queue_free()
 	actor.queue_free()
+	await process_frame
 
-	# Verify durable story state: first decision wins, flags can change independently.
+func _test_persistent_story_state(errors: Array[String]) -> void:
 	var decision_id := "smoke_test_first_choice"
 	var existing_choice := GoodAndEvilSaveService.story_decision(decision_id)
 	if existing_choice.is_empty():
@@ -121,13 +225,3 @@ func _run_test() -> void:
 	GoodAndEvilSaveService.set_story_flag("smoke_test_world_state", false)
 	if GoodAndEvilSaveService.story_flag("smoke_test_world_state"):
 		errors.append("Story consequence flag could not be reversed")
-
-	if errors.size() > 0:
-		for error in errors:
-			push_error(error)
-		quit(1)
-		return
-
-	print("GOOD AND EVIL | candidate scene and script import: PASS")
-	print("Visual hero/district assets remain blocked and are not falsely tested as approved.")
-	quit(0)
