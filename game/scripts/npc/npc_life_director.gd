@@ -55,6 +55,17 @@ func register_profile(profile: Dictionary) -> bool:
 		if not PERSONALITY_TRAITS.has(StringName(trait_key)):
 			return false
 	normalized_profile["personality"] = normalized_traits
+	var identity: Variant = normalized_profile.get("identity", {})
+	if not identity is Dictionary:
+		return false
+	for field in ["display_name", "background_id", "dialogue_id", "visual_scene"]:
+		if identity.has(field) and not identity[field] is String and not identity[field] is StringName:
+			return false
+		if identity.has(field) and String(identity[field]).strip_edges().is_empty():
+			return false
+	if identity.has("display_name") and String(identity.display_name).length() > 48:
+		return false
+	normalized_profile["identity"] = identity.duplicate(true)
 	_profiles[npc_id] = normalized_profile
 	return true
 
@@ -153,6 +164,15 @@ func memory(npc_id: StringName, memory_id: StringName) -> Dictionary:
 	if not has_memory(npc_id, memory_id):
 		return {}
 	return ((_memories[npc_id] as Dictionary)[memory_id] as Dictionary).duplicate(true)
+
+func identity(npc_id: StringName) -> Dictionary:
+	if not _profiles.has(npc_id):
+		return {}
+	return (_profiles[npc_id].get("identity", {}) as Dictionary).duplicate(true)
+
+func display_name(npc_id: StringName) -> String:
+	var data := identity(npc_id)
+	return String(data.get("display_name", ""))
 
 func personality(npc_id: StringName) -> Dictionary:
 	if not _profiles.has(npc_id):
