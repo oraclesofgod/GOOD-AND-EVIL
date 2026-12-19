@@ -314,6 +314,10 @@ func _test_npc_life_director(errors: Array[String]) -> void:
 		errors.append("NPC daily schedule did not resolve an overnight activity")
 	if director.resolve_activity(&"smoke_resident", 12.0).get("destination") != &"workplace":
 		errors.append("NPC daily schedule did not resolve work location")
+	if director.simulation_tier(&"smoke_resident", 20.0) != director.SimulationTier.STORY:
+		errors.append("Nearby residents were not assigned high-fidelity local simulation")
+	if director.simulation_tier(&"smoke_resident", 90.0) != director.SimulationTier.RESIDENT:
+		errors.append("Mid-range residents were not assigned standard resident simulation")
 	if director.simulation_tier(&"smoke_resident", 200.0) != director.SimulationTier.CROWD:
 		errors.append("Distant residents were not assigned lightweight crowd simulation")
 	var story_profile := {
