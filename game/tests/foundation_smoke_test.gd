@@ -34,6 +34,7 @@ const REQUIRED_SCRIPTS := [
 	"res://scripts/npc/npc_dialogue_service.gd",
 	"res://scripts/npc/npc_social_director.gd",
 	"res://scripts/npc/npc_household_director.gd",
+	"res://scripts/npc/npc_work_director.gd",
 	"res://scripts/world_door.gd",
 	"res://scripts/vehicle_controller.gd",
 	"res://scripts/character_runtime.gd",
@@ -54,12 +55,13 @@ func _run_test() -> void:
 		if load(script_path) as Script == null:
 			errors.append("Could not parse/load script: %s" % script_path)
 
-	for service_name in ["GoodAndEvilWorldEventBus", "WorldClock", "LocationRegistry", "NPCRegistry", "NPCLifeDirector", "NPCDialogueService", "NPCSocialDirector", "NPCHouseholdDirector", "CharacterRuntime"]:
+	for service_name in ["GoodAndEvilWorldEventBus", "WorldClock", "LocationRegistry", "NPCRegistry", "NPCLifeDirector", "NPCDialogueService", "NPCSocialDirector", "NPCHouseholdDirector", "NPCWorkDirector", "CharacterRuntime"]:
 		if root.get_node_or_null(service_name) == null:
 			errors.append("Missing foundation autoload: %s" % service_name)
 
 	await _test_npc_registry(errors)
 	_test_npc_life_director(errors)
+	_test_npc_employment(errors)
 	_test_npc_dialogue(errors)
 	_test_npc_social_simulation(errors)
 	await _test_location_registry(errors)
@@ -449,3 +451,25 @@ func _test_npc_social_simulation(errors: Array[String]) -> void:
 	households.remove_member(&"social_test_a")
 	life.unregister_profile(&"social_test_a")
 	life.unregister_profile(&"social_test_b")
+
+func _test_npc_employment(errors: Array[String]) -> void:
+	var life := root.get_node("NPCLifeDirector")
+	var work := root.get_node("NPCWorkDirector")
+	var npc_id := &"employment_smoke_npc"
+	var job_id := &"employment_smoke_job"
+	if not life.register_profile({"id": npc_id, "role": &"resident", "schedule": [{"start": 9.0, "end": 17.0, "activity": &"working"}]}):
+		errors.append("Could not register NPC employment test profile")
+		return
+	if not work.register_job(job_id, &"shopkeeper", &"district_shop", 1):
+		errors.append("NPC work director rejected a valid job")
+	if not work.assign_job(npc_id, job_id):
+		errors.append("NPC work director could not assign a registered resident")
+	if work.assign_job(npc_id, job_id):
+		errors.append("NPC work director allowed duplicate employment")
+	if work.workplace_for(npc_id) != &"district_shop" or work.occupation_for(npc_id) != &"shopkeeper":
+		errors.append("NPC employment did not resolve occupation and workplace")
+	if work.employee_count(job_id) != 1:
+		errors.append("NPC employment did not track job capacity")
+	if not work.unassign_job(npc_id) or work.workplace_for(npc_id) != &"":
+		errors.append("NPC employment could not release a job cleanly")
+	life.unregister_profile(npc_id)
