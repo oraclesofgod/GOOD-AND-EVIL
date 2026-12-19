@@ -1,0 +1,91 @@
+extends Node
+class_name GoodAndEvilNPCSocialDirector
+
+## Lightweight NPC-to-NPC social simulation. Agents report their current
+## positions/activity; nearby compatible residents form short social encounters.
+signal interaction_started(first_id: StringName, second_id: StringName, interaction: StringName)
+signal interaction_completed(first_id: StringName, second_id: StringName, interaction: StringName)
+signal social_relationship_changed(first_id: StringName, second_id: StringName, trust: int, friendship: int)
+
+const SOCIAL_RADIUS := 3.2
+const INTERACTION_DURATION := 5.0
+const PAIR_COOLDOWN := 18.0
+const SOCIAL_ACTIVITIES := [&"socialise", &"shop", &"eat", &"rest", &"work", &"talk"]
+
+var _active: Dictionary = {}
+var _cooldowns: Dictionary = {}
+var _relationships: Dictionary = {}
+
+func _process(delta: float) -> void:
+	for pair_key in _active.keys():
+		var session: Dictionary = _active[pair_key]
+		session.elapsed = float(session.elapsed) + delta
+		if float(session.elapsed) >= INTERACTION_DURATION:
+			_finish_pair(String(pair_key), session)
+
+	for pair_key in _cooldowns.keys():
+		_cooldowns[pair_key] = maxf(0.0, float(_cooldowns[pair_key]) - delta)
+		if float(_cooldowns[pair_key]) <= 0.0:
+			_cooldowns.erase(pair_key)
+
+func observe_agent(npc_id: StringName, position: Vector3, activity: StringName) -> void:
+	if npc_id == &"" or not SOCIAL_ACTIVITIES.has(activity):
+		return
+	var candidates := NPCRegistry.all_npcs()
+	for candidate in candidates:
+		if not candidate is Node3D or candidate == NPCRegistry.get_npc(npc_id):
+			continue
+		var other := candidate as Node3D
+		var other_id := StringName(other.get("npc_id"))
+		if other_id == &"" or not NPCLifeDirector.has_profile(other_id):
+			continue
+		var other_activity := StringName(other.get("current_activity"))
+		if not SOCIAL_ACTIVITIES.has(other_activity):
+			continue
+		if position.distance_to(other.global_position) > SOCIAL_RADIUS:
+			continue
+		_start_pair(npc_id, other_id, _interaction_for(activity, other_activity))
+
+func _start_pair(first_id: StringName, second_id: StringName, interaction: StringName) -> void:
+	var key := _pair_key(first_id, second_id)
+	if _active.has(key) or _cooldowns.has(key):
+		return
+	_active[key] = {"first": first_id, "second": second_id, "kind": interaction, "elapsed": 0.0}
+	interaction_started.emit(first_id, second_id, interaction)
+
+func _finish_pair(key: String, session: Dictionary) -> void:
+	_active.erase(key)
+	_cooldowns[key] = PAIR_COOLDOWN
+	var first_id := StringName(session.first)
+	var second_id := StringName(session.second)
+	var state := _relationships.get(key, {"trust": 0, "friendship": 0}) as Dictionary
+	state = state.duplicate(true)
+	state.trust = clampi(int(state.trust) + 1, -100, 100)
+	state.friendship = clampi(int(state.friendship) + 2, -100, 100)
+	_relationships[key] = state
+	social_relationship_changed.emit(first_id, second_id, int(state.trust), int(state.friendship))
+	interaction_completed.emit(first_id, second_id, StringName(session.kind))
+	NPCLifeDirector.remember_event(first_id, StringName("npc_%s_%s" % [second_id, session.kind]), {"other_npc": second_id, "interaction": session.kind})
+	NPCLifeDirector.remember_event(second_id, StringName("npc_%s_%s" % [first_id, session.kind]), {"other_npc": first_id, "interaction": session.kind})
+
+func relationship(first_id: StringName, second_id: StringName) -> Dictionary:
+	if first_id == second_id or first_id == &"" or second_id == &"":
+		return {"trust": 0, "friendship": 0}
+	return (_relationships.get(_pair_key(first_id, second_id), {"trust": 0, "friendship": 0}) as Dictionary).duplicate(true)
+
+func active_interaction_count() -> int:
+	return _active.size()
+
+func _pair_key(first_id: StringName, second_id: StringName) -> String:
+	var first := String(first_id)
+	var second := String(second_id)
+	return first + "|" + second if first < second else second + "|" + first
+
+func _interaction_for(first_activity: StringName, second_activity: StringName) -> StringName:
+	if first_activity == &"work" and second_activity == &"work":
+		return &"cooperate"
+	if first_activity == &"shop" or second_activity == &"shop":
+		return &"neighbourly_exchange"
+	if first_activity == &"eat" and second_activity == &"eat":
+		return &"shared_meal"
+	return &"conversation"
