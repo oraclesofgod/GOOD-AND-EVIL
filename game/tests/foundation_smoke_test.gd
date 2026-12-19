@@ -82,7 +82,18 @@ func _test_npc_registry(errors: Array[String]) -> void:
 		errors.append("NPC registry accepted a duplicate stable ID")
 	if registry.count() < 1 or not registry.all_npcs().has(npc):
 		errors.append("NPC registry enumeration failed")
+
+	registry.unregister_npc(&"smoke_test_npc")
+	var replacement := Node3D.new()
+	replacement.name = "ReplacementSmokeTestNPC"
+	root.add_child(replacement)
+	if not registry.register_npc(&"smoke_test_npc", replacement):
+		errors.append("NPC registry did not allow a valid ID to be reused")
 	npc.queue_free()
+	await process_frame
+	if registry.get_npc(&"smoke_test_npc") != replacement:
+		errors.append("An old NPC exit incorrectly removed its replacement")
+	replacement.queue_free()
 	await process_frame
 	if registry.get_npc(&"smoke_test_npc") != null:
 		errors.append("NPC registry did not automatically unregister an exiting NPC")
