@@ -57,13 +57,12 @@ func _physics_process(delta: float) -> void:
 	var player := get_tree().get_first_node_in_group("player") as Node3D
 	var distance := global_position.distance_to(player.global_position) if player != null else INF
 	var tier := NPCLifeDirector.simulation_tier(npc_id, distance)
-	if not NPCLifeDirector.should_simulate(npc_id, delta, tier):
-		return
-	_update_player_proximity(distance)
-	var scheduled := NPCLifeDirector.resolve_activity(npc_id, WorldClock.hour)
-	if scheduled != _active_schedule_entry:
-		_active_schedule_entry = scheduled
-		_apply_schedule_entry()
+	if NPCLifeDirector.should_simulate(npc_id, delta, tier):
+		_update_player_proximity(distance)
+		var scheduled := NPCLifeDirector.resolve_activity(npc_id, WorldClock.hour)
+		if scheduled != _active_schedule_entry:
+			_active_schedule_entry = scheduled
+			_apply_schedule_entry()
 	_update_navigation(delta)
 
 func _refresh_schedule() -> void:
