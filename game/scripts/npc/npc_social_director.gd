@@ -15,6 +15,14 @@ const SOCIAL_ACTIVITIES := [&"socialise", &"shop", &"eat", &"rest", &"work", &"t
 var _active: Dictionary = {}
 var _cooldowns: Dictionary = {}
 var _relationships: Dictionary = {}
+var _family_links: Dictionary = {}
+const SAVE_PATH := "user://npc_social_state.cfg"
+
+func _ready() -> void:
+	_load_state()
+
+func _exit_tree() -> void:
+	_save_state()
 
 func _process(delta: float) -> void:
 	for pair_key in _active.keys():
@@ -72,6 +80,7 @@ func _finish_pair(key: String, session: Dictionary) -> void:
 	state.trust = clampi(int(state.trust) + 1, -100, 100)
 	state.friendship = clampi(int(state.friendship) + 2, -100, 100)
 	_relationships[key] = state
+	_save_state()
 	social_relationship_changed.emit(first_id, second_id, int(state.trust), int(state.friendship))
 	interaction_completed.emit(first_id, second_id, StringName(session.kind))
 	NPCLifeDirector.remember_event(first_id, StringName("npc_%s_%s" % [second_id, session.kind]), {"other_npc": second_id, "interaction": session.kind})
@@ -84,6 +93,41 @@ func relationship(first_id: StringName, second_id: StringName) -> Dictionary:
 
 func active_interaction_count() -> int:
 	return _active.size()
+
+
+func set_family_relation(first_id: StringName, second_id: StringName, relation: StringName) -> bool:
+	if first_id == second_id or not NPCLifeDirector.has_profile(first_id) or not NPCLifeDirector.has_profile(second_id):
+		return false
+	if relation == &"":
+		return false
+	_family_links[_pair_key(first_id, second_id)] = {"first": String(first_id), "second": String(second_id), "relation": String(relation)}
+	_save_state()
+	return true
+
+func family_relation(first_id: StringName, second_id: StringName) -> StringName:
+	if first_id == second_id:
+		return &""
+	var link: Dictionary = _family_links.get(_pair_key(first_id, second_id), {})
+	if link.is_empty():
+		return &""
+	return StringName(link.get("relation", ""))
+
+func _save_state() -> void:
+	var config := ConfigFile.new()
+	config.set_value("social", "relationships", _relationships)
+	config.set_value("social", "family_links", _family_links)
+	config.save(SAVE_PATH)
+
+func _load_state() -> void:
+	var config := ConfigFile.new()
+	if config.load(SAVE_PATH) != OK:
+		return
+	var saved_relationships: Variant = config.get_value("social", "relationships", {})
+	var saved_family: Variant = config.get_value("social", "family_links", {})
+	if saved_relationships is Dictionary:
+		_relationships = saved_relationships
+	if saved_family is Dictionary:
+		_family_links = saved_family
 
 func _pair_key(first_id: StringName, second_id: StringName) -> String:
 	var first := String(first_id)
