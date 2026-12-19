@@ -33,13 +33,13 @@ func observe_agent(npc_id: StringName, position: Vector3, activity: StringName) 
 		return
 	var candidates := NPCRegistry.all_npcs()
 	for candidate in candidates:
-		if not candidate is Node3D or candidate == NPCRegistry.get_npc(npc_id):
+		if not candidate is GoodAndEvilNPCAgent or candidate == NPCRegistry.get_npc(npc_id):
 			continue
-		var other := candidate as Node3D
-		var other_id := StringName(other.get("npc_id"))
+		var other := candidate as GoodAndEvilNPCAgent
+		var other_id := other.npc_id
 		if other_id == &"" or not NPCLifeDirector.has_profile(other_id):
 			continue
-		var other_activity := StringName(other.get("current_activity"))
+		var other_activity := other.current_activity
 		if not SOCIAL_ACTIVITIES.has(other_activity):
 			continue
 		if position.distance_to(other.global_position) > SOCIAL_RADIUS:
