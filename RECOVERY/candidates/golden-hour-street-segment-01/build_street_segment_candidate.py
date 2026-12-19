@@ -17,6 +17,11 @@ scene.render.image_settings.file_format="PNG"; scene.view_settings.view_transfor
 scene.render.filepath=PREVIEW
 scene.world=bpy.data.worlds.new("Golden Hour | soft blue sky")
 scene.world.color=(.22,.25,.3)
+scene.world.use_nodes=True
+scene.world.node_tree.nodes["Background"].inputs["Color"].default_value=(0.32,0.40,0.52,1)
+scene.world.node_tree.nodes["Background"].inputs["Strength"].default_value=0.75
+scene.view_settings.exposure=1.35
+scene.view_settings.gamma=1.0
 
 def mat(n,c,r=.7,m=0):
     x=bpy.data.materials.new(n); x.diffuse_color=(*c,1); x.use_nodes=True
@@ -143,12 +148,15 @@ for x,y,w,d,h in [(-55,5,14,16,15),(54,4,18,18,19),(-52,-25,15,15,12),(54,-25,16
     cube("Background city mass",(x,y,h/2),(w,d,h),mat("Context concrete",(.31,.33,.32),.9),.1)
 
 # Hero-height camera, golden-hour sun and soft sky fill.
-bpy.ops.object.camera_add(location=(5,-43,7.2))
+bpy.ops.object.camera_add(location=(-43,-1.5,5.8))
 cam=bpy.context.object; cam.name="Review camera | pedestrian eye height"
-target=Vector((5,-4,4.5)); cam.rotation_euler=(target-cam.location).to_track_quat("-Z","Y").to_euler(); cam.data.lens=38; scene.camera=cam  # Wider street-level composition keeps the junction and both frontages readable.
-bpy.ops.object.light_add(type="AREA",location=(-18,-24,34))
-sun=bpy.context.object; sun.data.energy=5200; sun.data.shape="DISK"; sun.data.size=18
-sun.rotation_euler=(math.radians(24),math.radians(-28),math.radians(-24))
+target=Vector((18,0,4.2)); cam.rotation_euler=(target-cam.location).to_track_quat("-Z","Y").to_euler(); cam.data.lens=38; scene.camera=cam  # View runs along the avenue so the junction and both sidewalks remain visible.
+bpy.ops.object.light_add(type="SUN",location=(-18,-24,34))
+sun=bpy.context.object; sun.data.energy=3.2; sun.data.angle=math.radians(18)
+sun.rotation_euler=(math.radians(28),math.radians(-24),math.radians(-32))
+bpy.ops.object.light_add(type="AREA",location=(2,-12,18))
+fill=bpy.context.object; fill.data.energy=1800; fill.data.shape="DISK"; fill.data.size=22
+fill.rotation_euler=(math.radians(12),0,math.radians(8))
 scene.render.image_settings.file_format="PNG"
 bpy.ops.wm.save_as_mainfile(filepath=OUT.replace(".glb",".blend"))
 bpy.ops.export_scene.gltf(filepath=OUT,export_format="GLB",export_apply=True)
