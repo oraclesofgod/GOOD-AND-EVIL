@@ -1,0 +1,99 @@
+extends Node
+class_name GoodAndEvilNPCLifeDirector
+
+## Data-driven daily-life scheduler. It resolves what an NPC should be doing;
+## authored NPC scenes and navigation are integrated separately, never replaced
+## with primitive placeholder people.
+
+enum SimulationTier { STORY, RESIDENT, CROWD }
+
+const STORY_RADIUS := 45.0
+const RESIDENT_RADIUS := 140.0
+const STORY_TICK := 0.20
+const RESIDENT_TICK := 1.0
+const CROWD_TICK := 4.0
+
+var _profiles: Dictionary = {}
+var _elapsed: Dictionary = {}
+
+func register_profile(profile: Dictionary) -> bool:
+	var npc_id := StringName(profile.get("id", ""))
+	if npc_id == &"" or _profiles.has(npc_id):
+		return false
+	var role := StringName(profile.get("role", &"resident"))
+	if not [&"story", &"mission", &"resident", &"crowd"].has(role):
+		return false
+	var schedule: Variant = profile.get("schedule", [])
+	if not schedule is Array or schedule.is_empty():
+		return false
+	for entry in schedule:
+		if not entry is Dictionary:
+			return false
+		if not entry.has("start") or not entry.has("end") or not entry.has("activity"):
+			return false
+		if float(entry.start) < 0.0 or float(entry.start) >= 24.0:
+			return false
+		if float(entry.end) < 0.0 or float(entry.end) > 24.0 or is_equal_approx(float(entry.start), float(entry.end)):
+			return false
+	_profiles[npc_id] = profile.duplicate(true)
+	return true
+
+func unregister_profile(npc_id: StringName) -> void:
+	_profiles.erase(npc_id)
+	_elapsed.erase(npc_id)
+
+func has_profile(npc_id: StringName) -> bool:
+	return _profiles.has(npc_id)
+
+func profile(npc_id: StringName) -> Dictionary:
+	return (_profiles.get(npc_id, {}) as Dictionary).duplicate(true)
+
+func resolve_activity(npc_id: StringName, hour: float) -> Dictionary:
+	if not _profiles.has(npc_id):
+		return {}
+	var normalized_hour := fposmod(hour, 24.0)
+	var schedule: Array = _profiles[npc_id].schedule
+	for entry in schedule:
+		var start := float(entry.start)
+		var finish := float(entry.end)
+		var active := normalized_hour >= start and normalized_hour < finish
+		if finish < start:
+			active = normalized_hour >= start or normalized_hour < finish
+		if active:
+			return entry.duplicate(true)
+	return {}
+
+func simulation_tier(npc_id: StringName, distance_to_player: float) -> int:
+	if not _profiles.has(npc_id):
+		return SimulationTier.CROWD
+	var role := StringName(_profiles[npc_id].role)
+	if role == &"story" or role == &"mission":
+		return SimulationTier.STORY
+	if distance_to_player <= STORY_RADIUS:
+		return SimulationTier.RESIDENT
+	if distance_to_player <= RESIDENT_RADIUS:
+		return SimulationTier.RESIDENT
+	return SimulationTier.CROWD
+
+func simulation_interval(tier: int) -> float:
+	match tier:
+		SimulationTier.STORY:
+			return STORY_TICK
+		SimulationTier.RESIDENT:
+			return RESIDENT_TICK
+		_:
+			return CROWD_TICK
+
+func should_simulate(npc_id: StringName, delta: float, tier: int) -> bool:
+	if not _profiles.has(npc_id) or delta <= 0.0:
+		return false
+	var elapsed := float(_elapsed.get(npc_id, 0.0)) + delta
+	var interval := simulation_interval(tier)
+	if elapsed < interval:
+		_elapsed[npc_id] = elapsed
+		return false
+	_elapsed[npc_id] = fmod(elapsed, interval)
+	return true
+
+func profile_count() -> int:
+	return _profiles.size()
