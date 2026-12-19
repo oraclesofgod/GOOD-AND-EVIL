@@ -232,33 +232,20 @@ func _open_android_installer() -> void:
 	if OS.get_name() != "Android":
 		_status_label.text = "Installation is available from the Android app only."
 		return
-	if not Engine.has_singleton("AndroidRuntime"):
-		_status_label.text = "Android runtime bridge is unavailable in this build."
+	if not Engine.has_singleton("GoodAndEvilUpdater"):
+		_status_label.text = "The native Android installer bridge is missing from this build."
 		return
-	var runtime: Object = Engine.get_singleton("AndroidRuntime")
-	var activity: Object = runtime.getActivity()
-	if not Engine.has_singleton("JavaClassWrapper"):
-		_status_label.text = "Android Java bridge is unavailable in this build."
+	var updater: Object = Engine.get_singleton("GoodAndEvilUpdater")
+	if not bool(updater.call("canInstallPackages")):
+		if bool(updater.call("openInstallPermissionSettings")):
+			_status_label.text = "Allow GOOD AND EVIL to install its verified update, then return and tap INSTALL UPDATE."
+		else:
+			_status_label.text = "Android could not open the installation permission screen."
 		return
-	var java_wrapper: Object = Engine.get_singleton("JavaClassWrapper")
-	var Intent = java_wrapper.call("wrap", "android.content.Intent")
-	var Uri = java_wrapper.call("wrap", "android.net.Uri")
-	var api_version = java_wrapper.call("wrap", "android.os.Build$VERSION")
-	var package_manager: Object = activity.getPackageManager()
-	if int(api_version.SDK_INT) >= 26 and not bool(package_manager.canRequestPackageInstalls()):
-		var settings_intent = Intent.Intent(Intent.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + String(activity.getPackageName())))
-		activity.startActivity(settings_intent)
-		_status_label.text = "Allow this app to install its verified update, then return and tap INSTALL UPDATE."
+	var absolute_apk_path := ProjectSettings.globalize_path(_apk_path)
+	if not bool(updater.call("installApk", absolute_apk_path)):
+		_status_label.text = "Android could not open the installer. Your current game remains unchanged."
 		return
-	var java_file = java_wrapper.call("wrap", "java.io.File")
-	var file_object = java_file.File(ProjectSettings.globalize_path(_apk_path))
-	var file_provider = java_wrapper.call("wrap", "androidx.core.content.FileProvider")
-	var content_uri = file_provider.getUriForFile(activity, String(activity.getPackageName()) + ".fileprovider", file_object)
-	var install_intent = Intent.Intent(Intent.ACTION_VIEW)
-	install_intent.setDataAndType(content_uri, "application/vnd.android.package-archive")
-	install_intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-	install_intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-	activity.startActivity(install_intent)
 	_status_label.text = "Android's installer is open. Confirm the update there to complete installation."
 
 func _on_later_pressed() -> void:
