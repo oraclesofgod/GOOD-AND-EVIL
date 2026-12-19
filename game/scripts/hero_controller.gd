@@ -209,8 +209,19 @@ func _update_camera(delta: float) -> void:
 	camera_look_delta = camera_look_delta.limit_length(240.0)
 	camera_yaw -= camera_look_delta.x * camera_sensitivity_x
 	camera_pitch = clampf(camera_pitch - camera_look_delta.y * camera_sensitivity_y, -0.72, 0.22)
+	var gamepad_look := _get_gamepad_look_vector()
+	camera_yaw -= gamepad_look.x * 2.4 * delta
+	camera_pitch = clampf(camera_pitch - gamepad_look.y * 1.8 * delta, -0.72, 0.22)
 	camera_look_delta = Vector2.ZERO
 	# Apply the same yaw used by movement immediately. This removes camera/steering
 	# drift: the visible camera heading and movement basis are always identical.
 	_camera_rig.rotation.y = camera_yaw
 	_camera_rig.rotation.x = camera_pitch
+
+
+func _get_gamepad_look_vector() -> Vector2:
+	for device in Input.get_connected_joypads():
+		var look := Vector2(Input.get_joy_axis(device, JOY_AXIS_RIGHT_X), Input.get_joy_axis(device, JOY_AXIS_RIGHT_Y))
+		if look.length() > 0.14:
+			return look.limit_length(1.0)
+	return Vector2.ZERO
