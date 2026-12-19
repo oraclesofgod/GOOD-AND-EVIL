@@ -72,7 +72,11 @@ func _refresh_schedule() -> void:
 
 func _apply_schedule_entry() -> void:
 	current_activity = StringName(_active_schedule_entry.get("activity", &"idle"))
-	current_destination = StringName(_active_schedule_entry.get("destination", _active_schedule_entry.get("location", &"")) )
+	current_destination = StringName(_active_schedule_entry.get("destination", _active_schedule_entry.get("location", &"")))
+	if current_destination == &"" and current_activity == &"resting":
+		var household_id := NPCHouseholdDirector.household_of(npc_id)
+		if household_id != &"":
+			current_destination = NPCHouseholdDirector.home_destination(household_id)
 	activity_changed.emit(npc_id, current_activity)
 	if _navigation == null or current_destination == &"":
 		return
