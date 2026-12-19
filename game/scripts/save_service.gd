@@ -133,3 +133,16 @@ static func _save() -> void:
 	var error := config.save(SAVE_PATH)
 	if error != OK:
 		push_warning("Progress could not be saved (error %s)." % error)
+
+
+static func reset_progress() -> void:
+	_depths = 0
+	_checkpoint = ""
+	_collected.clear()
+	_story_flags.clear()
+	_story_decisions.clear()
+	_spawn_transform = Transform3D.IDENTITY
+	_loaded = true
+	var absolute_path := ProjectSettings.globalize_path(SAVE_PATH)
+	if FileAccess.file_exists(SAVE_PATH):
+		DirAccess.remove_absolute(absolute_path)
