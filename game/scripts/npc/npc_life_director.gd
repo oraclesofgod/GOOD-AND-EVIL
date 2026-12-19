@@ -126,7 +126,7 @@ func simulation_tier(npc_id: StringName, distance_to_player: float) -> int:
 	if role == &"story" or role == &"mission":
 		return SimulationTier.STORY
 	if distance_to_player <= STORY_RADIUS:
-		return SimulationTier.RESIDENT
+		return SimulationTier.STORY
 	if distance_to_player <= RESIDENT_RADIUS:
 		return SimulationTier.RESIDENT
 	return SimulationTier.CROWD
