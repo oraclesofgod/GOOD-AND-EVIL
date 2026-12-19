@@ -298,7 +298,7 @@ func _test_npc_life_director(errors: Array[String]) -> void:
 	var overnight: Dictionary = director.resolve_activity(&"smoke_resident", 23.0)
 	if StringName(overnight.get("activity", &"")) != &"resting":
 		errors.append("NPC daily schedule did not resolve an overnight activity")
-	if director.resolve_activity(&"smoke_resident", 12.0).get("location") != &"workplace":
+	if director.resolve_activity(&"smoke_resident", 12.0).get("destination") != &"workplace":
 		errors.append("NPC daily schedule did not resolve work location")
 	if director.simulation_tier(&"smoke_resident", 200.0) != director.SimulationTier.CROWD:
 		errors.append("Distant residents were not assigned lightweight crowd simulation")
@@ -315,6 +315,23 @@ func _test_npc_life_director(errors: Array[String]) -> void:
 		errors.append("Resident simulation ignored its bounded update cadence")
 	if not director.should_simulate(&"smoke_resident", 0.80, director.SimulationTier.RESIDENT):
 		errors.append("Resident simulation did not run when its update interval elapsed")
+	if not director.adjust_relationship(&"smoke_resident", 30, 20):
+		errors.append("NPC relationship system rejected a registered NPC")
+	var relationship: Dictionary = director.relationship(&"smoke_resident")
+	if int(relationship.get("trust", 0)) != 30 or int(relationship.get("friendship", 0)) != 20:
+		errors.append("NPC relationship values did not update")
+	director.adjust_relationship(&"smoke_resident", 500, -500)
+	relationship = director.relationship(&"smoke_resident")
+	if int(relationship.trust) != 100 or int(relationship.friendship) != -100:
+		errors.append("NPC relationship values were not bounded")
+	if not director.remember_event(&"smoke_resident", &"player_helped", {"choice": &"helped"}):
+		errors.append("NPC failed to record a new player interaction")
+	if director.remember_event(&"smoke_resident", &"player_helped"):
+		errors.append("NPC overwrote an existing remembered event")
+	if not director.has_memory(&"smoke_resident", &"player_helped") or director.memory(&"smoke_resident", &"player_helped").get("choice") != &"helped":
+		errors.append("NPC memory could not be retrieved")
+	if director.adjust_relationship(&"unknown_npc", 1, 1) or director.remember_event(&"unknown_npc", &"event"):
+		errors.append("NPC social system accepted an unknown identity")
 	director.unregister_profile(&"smoke_resident")
 	director.unregister_profile(&"smoke_story_npc")
 	if director.has_profile(&"smoke_resident") or director.profile_count() != 0:
