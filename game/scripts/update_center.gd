@@ -28,6 +28,9 @@ func _ready() -> void:
 	layer = 40
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_build_interface()
+	if OS.get_name() != "Android":
+		_check_button.visible = false
+		return
 	_manifest_request = HTTPRequest.new()
 	_manifest_request.timeout = 30.0
 	_manifest_request.request_completed.connect(_on_manifest_completed)
