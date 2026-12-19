@@ -642,14 +642,14 @@ func _test_npc_identity(errors: Array[String]) -> void:
 
 func _test_npc_population_validation(errors: Array[String]) -> void:
 	var population := root.get_node("NPCPopulationDirector")
-	var missing := population.validate_definition({
+	var missing: Dictionary = population.validate_definition({
 		"id": &"missing_visual_npc",
 		"scene_path": "res://scenes/npc/not_authored_yet.tscn",
 		"profile": {"identity": {"display_name": "Missing Resident", "visual_scene": "res://scenes/npc/not_authored_yet.tscn"}}
 	})
 	if bool(missing.get("valid", true)) or String(missing.get("reason", "")) != "authored_scene_missing":
 		errors.append("NPC population accepted a missing authored character scene")
-	var unrigged := population.validate_definition({
+	var unrigged: Dictionary = population.validate_definition({
 		"id": &"unrigged_visual_npc",
 		"scene_path": "res://assets/hero/good_and_evil_hero.glb",
 		"profile": {"identity": {"display_name": "Unrigged Resident", "visual_scene": "res://assets/hero/good_and_evil_hero.glb"}}
