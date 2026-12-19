@@ -496,6 +496,7 @@ func _test_npc_player_reactions(errors: Array[String]) -> void:
 
 
 func _test_npc_social_persistence(errors: Array[String]) -> void:
+	var life := root.get_node("NPCLifeDirector")
 	var npc_id := &"social_persistence_smoke_npc"
 	var memory_id := &"persistence_smoke_memory"
 	var profile := {
@@ -504,11 +505,11 @@ func _test_npc_social_persistence(errors: Array[String]) -> void:
 		"schedule": [{"start": 0.0, "end": 24.0, "activity": &"available"}],
 		"identity": {"display_name": "Persistence Test Resident"}
 	}
-	if not NPCLifeDirector.register_profile(profile):
+	if not life.register_profile(profile):
 		errors.append("Could not register NPC social persistence test profile")
 		return
-	NPCLifeDirector.adjust_relationship(npc_id, 7, 11)
-	NPCLifeDirector.remember_event(npc_id, memory_id, {"event": "persistence_check", "value": 42})
+	life.adjust_relationship(npc_id, 7, 11)
+	life.remember_event(npc_id, memory_id, {"event": "persistence_check", "value": 42})
 
 	var restored := load("res://scripts/npc/npc_life_director.gd").new() as Node
 	restored.name = "SocialPersistenceRestoreTest"
@@ -523,7 +524,7 @@ func _test_npc_social_persistence(errors: Array[String]) -> void:
 		if String(saved_memory.get("event", "")) != "persistence_check" or int(saved_memory.get("value", 0)) != 42:
 			errors.append("NPC remembered event did not survive a director reload")
 	restored.queue_free()
-	NPCLifeDirector.unregister_profile(npc_id)
+	life.unregister_profile(npc_id)
 
 
 func _test_npc_interaction_target(errors: Array[String]) -> void:
