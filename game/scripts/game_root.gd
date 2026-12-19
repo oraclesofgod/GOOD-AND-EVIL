@@ -14,10 +14,6 @@ class_name GoodAndEvilGameRoot
 @onready var presentation_anchor: Marker3D = %PresentationAnchor
 
 func _ready() -> void:
-	var updater := GoodAndEvilUpdateCenter.new()
-	updater.name = "UpdateCenter"
-	add_child(updater)
-
 	var director := GoodAndEvilMissionDirector.new()
 	director.name = "MissionDirector"
 	director.add_to_group("mission_director")
