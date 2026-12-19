@@ -25,7 +25,15 @@ func begin_conversation(npc_id: StringName, dialogue_id: StringName, lines: Arra
 		var choices: Variant = line.get("choices", [])
 		if not choices is Array:
 			return false
+		for choice in choices:
+			if not choice is Dictionary or StringName(choice.get("id", &"")) == &"":
+				return false
 		indexed[line_id] = line.duplicate(true)
+	for line_id in indexed:
+		for choice in indexed[line_id].get("choices", []):
+			var next_id := StringName(choice.get("next", &""))
+			if next_id != &"" and not indexed.has(next_id):
+				return false
 	var first_id := StringName(lines[0].id)
 	_sessions[npc_id] = {"dialogue_id": dialogue_id, "lines": indexed, "current": first_id}
 	conversation_started.emit(npc_id, dialogue_id)
@@ -67,17 +75,20 @@ func choose(npc_id: StringName, choice_id: StringName) -> bool:
 			break
 	if selected.is_empty():
 		return false
+	var next_id := StringName(selected.get("next", &""))
+	var session: Dictionary = _sessions[npc_id]
+	var lines: Dictionary = session.lines
+	if next_id != &"" and not lines.has(next_id):
+		return false
 	if not NPCLifeDirector.adjust_relationship(npc_id, int(selected.get("trust_delta", 0)), int(selected.get("friendship_delta", 0))):
 		return false
 	var memory_id := StringName(selected.get("memory_id", &""))
 	if memory_id != &"":
-		NPCLifeDirector.remember_event(npc_id, memory_id, {"dialogue": _sessions[npc_id].dialogue_id, "choice": choice_id})
+		NPCLifeDirector.remember_event(npc_id, memory_id, {"dialogue": session.dialogue_id, "choice": choice_id})
 	choice_selected.emit(npc_id, choice_id)
-	var next_id := StringName(selected.get("next", &""))
 	if next_id == &"":
 		end_conversation(npc_id)
 		return true
-	var session: Dictionary = _sessions[npc_id]
 	session.current = next_id
 	_sessions[npc_id] = session
 	_emit_current_line(npc_id)
