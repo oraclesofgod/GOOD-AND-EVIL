@@ -248,6 +248,10 @@ func _test_character_runtime(errors: Array[String]) -> void:
 		return
 	if catalog[&"male"].rig_family == catalog[&"female"].rig_family:
 		errors.append("Male and female profiles must not share an authored rig family")
+	if String(catalog[&"male"].desktop_model_path) != "res://assets/hero/good_and_evil_hero.glb" or String(catalog[&"male"].mobile_model_path) != "res://assets/hero/good_and_evil_hero_mobile.glb":
+		errors.append("Male profile is not mapped to its approved desktop/mobile hero assets")
+	if not String(catalog[&"female"].desktop_model_path).is_empty() or not String(catalog[&"female"].mobile_model_path).is_empty():
+		errors.append("Female profile must remain unbound until its separate authored assets are approved")
 	if not runtime.select_profile(&"female") or runtime.selected_profile_id() != &"female":
 		errors.append("Character runtime could not select the female profile")
 	if runtime.select_profile(&"unknown"):
