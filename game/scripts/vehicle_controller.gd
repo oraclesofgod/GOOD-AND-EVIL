@@ -127,7 +127,7 @@ func _physics_process(delta: float) -> void:
 		brake = brake_force * 0.15
 		steering = move_toward(steering, 0.0, steering_response * delta)
 		return
-	_update_vehicle_camera()
+	_update_vehicle_camera(delta)
 	var forward_input := -_driver.move_input.y
 	var steer_input := _driver.move_input.x
 	if _driver.move_input.length() < 0.05:
@@ -141,12 +141,19 @@ func _physics_process(delta: float) -> void:
 	steering = deg_to_rad(steering_limit_degrees) * _steering_input
 
 
-func _update_vehicle_camera() -> void:
+func _update_vehicle_camera(delta: float) -> void:
 	if _vehicle_camera_pivot == null or _vehicle_camera == null or not _vehicle_camera.current:
 		_vehicle_camera_look_delta = Vector2.ZERO
 		return
 	_vehicle_camera_yaw -= _vehicle_camera_look_delta.x * 0.0035
 	_vehicle_camera_pitch = clampf(_vehicle_camera_pitch - _vehicle_camera_look_delta.y * 0.0028, -0.58, 0.12)
 	_vehicle_camera_look_delta = Vector2.ZERO
+	if _driver != null:
+		for device in Input.get_connected_joypads():
+			var look := Vector2(Input.get_joy_axis(device, JOY_AXIS_RIGHT_X), Input.get_joy_axis(device, JOY_AXIS_RIGHT_Y))
+			if look.length() > 0.14:
+				_vehicle_camera_yaw -= look.x * 2.4 * delta
+				_vehicle_camera_pitch = clampf(_vehicle_camera_pitch - look.y * 1.8 * delta, -0.58, 0.12)
+				break
 	_vehicle_camera_pivot.rotation.y = _vehicle_camera_yaw
 	_vehicle_camera_pivot.rotation.x = _vehicle_camera_pitch
