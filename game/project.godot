@@ -20,6 +20,7 @@ NPCWorkDirector="*res://scripts/npc/npc_work_director.gd"
 NPCReactionDirector="*res://scripts/npc/npc_reaction_director.gd"
 NPCPopulationDirector="*res://scripts/npc/npc_population_director.gd"
 CharacterRuntime="*res://scripts/character_runtime.gd"
+GoodAndEvilUpdateCenter="*res://scripts/update_center.gd"
 
 [display]
 window/size/viewport_width=1920
