@@ -11,3 +11,8 @@ android {
         targetSdk 35
     }
 }
+
+dependencies {
+    implementation("org.godotengine:godot:4.4.1.stable")
+    implementation("androidx.core:core:1.13.1")
+}
