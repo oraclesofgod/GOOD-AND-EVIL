@@ -123,17 +123,17 @@ func _test_location_registry(errors: Array[String]) -> void:
 	if not registry.register_location(&"smoke_test_location_b", second_scene):
 		errors.append("Location registry rejected a second location definition")
 
-	var first_instance := registry.load_location(&"smoke_test_location_a", parent)
+	var first_instance: Node = registry.load_location(&"smoke_test_location_a", parent)
 	if first_instance == null or registry.active_instance() != first_instance:
 		errors.append("Location registry failed to activate the first location")
 	if registry.active_location_id() != &"smoke_test_location_a":
 		errors.append("Location registry reported the wrong active location")
 
-	var repeated_instance := registry.load_location(&"smoke_test_location_a", parent)
+	var repeated_instance: Node = registry.load_location(&"smoke_test_location_a", parent)
 	if repeated_instance != first_instance:
 		errors.append("Loading the active location created a duplicate instance")
 
-	var second_instance := registry.load_location(&"smoke_test_location_b", parent)
+	var second_instance: Node = registry.load_location(&"smoke_test_location_b", parent)
 	if second_instance == null or registry.active_instance() != second_instance:
 		errors.append("Location registry failed to switch active locations")
 	await process_frame
