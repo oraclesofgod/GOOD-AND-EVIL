@@ -1,0 +1,18 @@
+plugins {
+    id "com.android.library"
+}
+
+android {
+    namespace "com.elohims.goodandevil.updater"
+    compileSdk 35
+
+    defaultConfig {
+        minSdk 24
+        targetSdk 35
+    }
+}
+
+dependencies {
+    implementation("org.godotengine:godot:4.4.1.stable")
+    implementation("androidx.core:core:1.13.1")
+}

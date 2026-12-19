@@ -4,6 +4,7 @@ on:
   pull_request:
     branches:
       - "production/visual-foundation-reset"
+      - "recovery/production-baseline"
     paths:
       - "game/**"
       - "docs/**"
@@ -11,6 +12,7 @@ on:
   push:
     branches:
       - "production/visual-foundation-reset"
+      - "recovery/production-baseline"
     paths:
       - "game/**"
       - "docs/**"
@@ -63,3 +65,5 @@ jobs:
         run: |
           /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 \
             --headless --path game --script res://tests/foundation_smoke_test.gd
+          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 \
+            --headless --path game --script res://tests/landing_smoke_test.gd

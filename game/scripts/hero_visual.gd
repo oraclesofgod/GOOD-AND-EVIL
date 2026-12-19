@@ -2,11 +2,12 @@ extends Node3D
 class_name GoodAndEvilHeroVisual
 
 ## Loads the rigged production GLB and drives its imported locomotion clips.
-## Android/iOS use a separately generated low-detail model; desktop keeps the
-## high-detail model. No fallback capsule or generic visible mesh is created.
+## The selected CharacterRuntime profile determines the authored model.
+## Female visuals remain unavailable until a separate approved female rig exists;
+## this loader never substitutes or duplicates the male asset.
 
-@export_file("*.glb") var model_path: String = "res://assets/hero/good_and_evil_hero.glb"
-@export_file("*.glb") var mobile_model_path: String = "res://assets/hero/good_and_evil_hero_mobile.glb"
+const DESKTOP_MODEL_FALLBACK := "res://assets/hero/good_and_evil_hero.glb"
+const MOBILE_MODEL_FALLBACK := "res://assets/hero/good_and_evil_hero_mobile.glb"
 @export_range(0.0, 1.0) var animation_blend_seconds: float = 0.18
 
 var _model: Node3D
@@ -16,11 +17,31 @@ var _active_action: String = ""
 var _social_action_locked: bool = false
 
 func _ready() -> void:
-	if OS.has_feature("android") or OS.has_feature("ios") or OS.has_feature("web"):
-		model_path = mobile_model_path
-	_load_approved_model()
+	if not CharacterRuntime.character_profile_changed.is_connected(_on_character_profile_changed):
+		CharacterRuntime.character_profile_changed.connect(_on_character_profile_changed)
+	_load_selected_profile_model()
 
-func _load_approved_model() -> void:
+func _on_character_profile_changed(_profile_id: StringName) -> void:
+	_clear_loaded_model()
+	_load_selected_profile_model()
+
+func _clear_loaded_model() -> void:
+	if is_instance_valid(_model):
+		_model.queue_free()
+	_model = null
+	_animation_player = null
+	_clips.clear()
+	_active_action = ""
+	_social_action_locked = false
+
+func _load_selected_profile_model() -> void:
+	var profile: Dictionary = CharacterRuntime.selected_profile()
+	var model_path := String(profile.get("desktop_model_path", ""))
+	if OS.has_feature("android") or OS.has_feature("ios") or OS.has_feature("web"):
+		model_path = String(profile.get("mobile_model_path", ""))
+	if model_path.is_empty():
+		push_warning("No separately authored, approved visual asset is available for profile %s. VisualRoot remains empty; no other profile model will be substituted." % CharacterRuntime.selected_profile_id())
+		return
 	if not ResourceLoader.exists(model_path):
 		push_warning("Approved hero GLB is not installed yet: %s. VisualRoot remains empty by design." % model_path)
 		return

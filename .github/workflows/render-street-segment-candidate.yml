@@ -1,0 +1,53 @@
+name: Golden Hour street segment candidate review
+
+on:
+  push:
+    branches:
+      - recovery/production-baseline
+    paths:
+      - 'RECOVERY/candidates/golden-hour-street-segment-01/**'
+      - '.github/workflows/render-street-segment-candidate.yml'
+  workflow_dispatch:
+    inputs:
+      mobile:
+        description: "Render the reduced-density mobile study"
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  render-candidate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: recovery/production-baseline
+      - name: Install Blender and exporter dependency
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender python3-numpy libegl1 libgl1-mesa-dri
+      - name: Generate GLB and pedestrian-height preview
+        run: |
+          mkdir -p candidate-output
+          FLAGS=""
+          if [ "${{ inputs.mobile }}" = "true" ]; then FLAGS="--mobile"; fi
+          PYTHONPATH=/usr/lib/python3/dist-packages blender --background --python RECOVERY/candidates/golden-hour-street-segment-01/build_street_segment_candidate.py -- \
+            --output "$PWD/candidate-output/golden-hour-street-segment-01.glb" \
+            --preview "$PWD/candidate-output/golden-hour-street-segment-01.png" $FLAGS
+          test -s candidate-output/golden-hour-street-segment-01.glb
+          test -s candidate-output/golden-hour-street-segment-01.png
+          test -s candidate-output/golden-hour-street-segment-01.blend
+          ls -lh candidate-output/
+      - name: Upload isolated candidate review
+        uses: actions/upload-artifact@v4
+        with:
+          name: golden-hour-street-segment-01-review
+          path: |
+            candidate-output/golden-hour-street-segment-01.glb
+            candidate-output/golden-hour-street-segment-01.png
+            candidate-output/golden-hour-street-segment-01.blend
+          if-no-files-found: error
+          retention-days: 14

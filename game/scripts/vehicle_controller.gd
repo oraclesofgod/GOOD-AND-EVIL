@@ -22,6 +22,10 @@ var _driver: GoodAndEvilHeroController
 var _seat: Node3D
 var _exit_point: Node3D
 var _vehicle_camera: Camera3D
+var _vehicle_camera_pivot: Node3D
+var _vehicle_camera_look_delta := Vector2.ZERO
+var _vehicle_camera_yaw := 0.0
+var _vehicle_camera_pitch := -0.12
 var _steering_input := 0.0
 var _entry_door_hinge: Node3D
 var _door_tween: Tween
@@ -32,6 +36,7 @@ func _ready() -> void:
 	_seat = get_node_or_null(seat_path) as Node3D
 	_exit_point = get_node_or_null(exit_path) as Node3D
 	_vehicle_camera = get_node_or_null(vehicle_camera_path) as Camera3D
+	_vehicle_camera_pivot = _vehicle_camera.get_parent() as Node3D if _vehicle_camera != null else null
 	_entry_door_hinge = get_node_or_null(entry_door_hinge_path) as Node3D
 	if _seat == null or _exit_point == null:
 		push_error("Vehicle requires authored Seat and ExitPoint markers.")
@@ -40,6 +45,9 @@ func _ready() -> void:
 
 func get_interaction_label() -> String:
 	return "Exit vehicle" if _driver != null else "Enter vehicle"
+
+func add_mobile_camera_delta(value: Vector2) -> void:
+	_vehicle_camera_look_delta += value
 
 func interact(actor: Node) -> bool:
 	if not actor is GoodAndEvilHeroController:
@@ -119,6 +127,7 @@ func _physics_process(delta: float) -> void:
 		brake = brake_force * 0.15
 		steering = move_toward(steering, 0.0, steering_response * delta)
 		return
+	_update_vehicle_camera(delta)
 	var forward_input := -_driver.move_input.y
 	var steer_input := _driver.move_input.x
 	if _driver.move_input.length() < 0.05:
@@ -130,3 +139,21 @@ func _physics_process(delta: float) -> void:
 	brake = brake_force if _driver.mobile_vehicle_brake or Input.is_action_pressed("run") else 0.0
 	_steering_input = move_toward(_steering_input, steer_input, steering_response * delta)
 	steering = deg_to_rad(steering_limit_degrees) * _steering_input
+
+
+func _update_vehicle_camera(delta: float) -> void:
+	if _vehicle_camera_pivot == null or _vehicle_camera == null or not _vehicle_camera.current:
+		_vehicle_camera_look_delta = Vector2.ZERO
+		return
+	_vehicle_camera_yaw -= _vehicle_camera_look_delta.x * 0.0035
+	_vehicle_camera_pitch = clampf(_vehicle_camera_pitch - _vehicle_camera_look_delta.y * 0.0028, -0.58, 0.12)
+	_vehicle_camera_look_delta = Vector2.ZERO
+	if _driver != null:
+		for device in Input.get_connected_joypads():
+			var look := Vector2(Input.get_joy_axis(device, JOY_AXIS_RIGHT_X), Input.get_joy_axis(device, JOY_AXIS_RIGHT_Y))
+			if look.length() > 0.14:
+				_vehicle_camera_yaw -= look.x * 2.4 * delta
+				_vehicle_camera_pitch = clampf(_vehicle_camera_pitch - look.y * 1.8 * delta, -0.58, 0.12)
+				break
+	_vehicle_camera_pivot.rotation.y = _vehicle_camera_yaw
+	_vehicle_camera_pivot.rotation.x = _vehicle_camera_pitch
