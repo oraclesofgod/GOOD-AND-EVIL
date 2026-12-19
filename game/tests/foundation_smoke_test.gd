@@ -411,5 +411,11 @@ func _test_npc_social_simulation(errors: Array[String]) -> void:
 		errors.append("NPC social cooldown did not prevent immediate repeat")
 	if social.start_interaction(&"social_test_a", &"social_test_a", &"conversation"):
 		errors.append("NPC social director allowed self-interaction")
+	if not social.set_family_relation(&"social_test_a", &"social_test_b", &"siblings"):
+		errors.append("NPC social director rejected valid family link")
+	if social.family_relation(&"social_test_b", &"social_test_a") != &"siblings":
+		errors.append("NPC family link was not symmetric")
+	if social.set_family_relation(&"social_test_a", &"social_test_a", &"siblings"):
+		errors.append("NPC social director allowed self-family link")
 	life.unregister_profile(&"social_test_a")
 	life.unregister_profile(&"social_test_b")
