@@ -32,6 +32,7 @@ const REQUIRED_SCRIPTS := [
 	"res://scripts/npc/npc_life_director.gd",
 	"res://scripts/npc/npc_agent.gd",
 	"res://scripts/npc/npc_dialogue_service.gd",
+	"res://scripts/npc/npc_social_director.gd",
 	"res://scripts/world_door.gd",
 	"res://scripts/vehicle_controller.gd",
 	"res://scripts/character_runtime.gd",
@@ -52,13 +53,14 @@ func _run_test() -> void:
 		if load(script_path) as Script == null:
 			errors.append("Could not parse/load script: %s" % script_path)
 
-	for service_name in ["GoodAndEvilWorldEventBus", "WorldClock", "LocationRegistry", "NPCRegistry", "NPCLifeDirector", "NPCDialogueService", "CharacterRuntime"]:
+	for service_name in ["GoodAndEvilWorldEventBus", "WorldClock", "LocationRegistry", "NPCRegistry", "NPCLifeDirector", "NPCDialogueService", "NPCSocialDirector", "CharacterRuntime"]:
 		if root.get_node_or_null(service_name) == null:
 			errors.append("Missing foundation autoload: %s" % service_name)
 
 	await _test_npc_registry(errors)
 	_test_npc_life_director(errors)
 	_test_npc_dialogue(errors)
+	_test_npc_social_simulation(errors)
 	await _test_location_registry(errors)
 	_test_world_clock(errors)
 	await _test_door_interaction(errors)
@@ -382,3 +384,32 @@ func _test_npc_dialogue(errors: Array[String]) -> void:
 			errors.append("Invalid dialogue branch changed relationship state")
 		dialogue.end_conversation(&"dialogue_test_npc")
 	director.unregister_profile(&"dialogue_test_npc")
+
+func _test_npc_social_simulation(errors: Array[String]) -> void:
+	var life := root.get_node("NPCLifeDirector")
+	var social := root.get_node("NPCSocialDirector")
+	var schedule := [{"start": 0.0, "end": 24.0, "activity": &"socialise"}]
+	for npc_id in [&"social_test_a", &"social_test_b"]:
+		if not life.register_profile({"id": npc_id, "role": &"resident", "schedule": schedule}):
+			errors.append("Could not register NPC for social simulation")
+			return
+	if not social.start_interaction(&"social_test_a", &"social_test_b", &"conversation"):
+		errors.append("NPC social director rejected valid interaction")
+	if social.start_interaction(&"social_test_b", &"social_test_a", &"conversation"):
+		errors.append("NPC social director allowed duplicate pair interaction")
+	if social.active_interaction_count() != 1:
+		errors.append("NPC social director did not track active interaction")
+	social._process(6.0)
+	if social.active_interaction_count() != 0:
+		errors.append("NPC social interaction did not complete")
+	var relationship := social.relationship(&"social_test_a", &"social_test_b")
+	if int(relationship.friendship) != 2 or int(relationship.trust) != 1:
+		errors.append("NPC social interaction did not update pair relationship")
+	if not life.has_memory(&"social_test_a", &"npc_social_test_b_conversation"):
+		errors.append("NPC social interaction did not record participant memory")
+	if social.start_interaction(&"social_test_a", &"social_test_b", &"conversation"):
+		errors.append("NPC social cooldown did not prevent immediate repeat")
+	if social.start_interaction(&"social_test_a", &"social_test_a", &"conversation"):
+		errors.append("NPC social director allowed self-interaction")
+	life.unregister_profile(&"social_test_a")
+	life.unregister_profile(&"social_test_b")
