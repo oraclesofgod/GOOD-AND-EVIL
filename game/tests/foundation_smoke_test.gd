@@ -395,7 +395,7 @@ func _test_npc_social_simulation(errors: Array[String]) -> void:
 	var social := root.get_node("NPCSocialDirector")
 	var schedule := [{"start": 0.0, "end": 24.0, "activity": &"socialise"}]
 	for npc_id in [&"social_test_a", &"social_test_b"]:
-		if not life.register_profile({"id": npc_id, "role": &"resident", "schedule": schedule}):
+		if not life.register_profile({"id": npc_id, "role": &"resident", "schedule": schedule, "personality": {"empathy": 100, "sociability": 100}}):
 			errors.append("Could not register NPC for social simulation")
 			return
 	if not social.start_interaction(&"social_test_a", &"social_test_b", &"conversation"):
@@ -408,7 +408,7 @@ func _test_npc_social_simulation(errors: Array[String]) -> void:
 	if social.active_interaction_count() != 0:
 		errors.append("NPC social interaction did not complete")
 	var relationship: Dictionary = social.relationship(&"social_test_a", &"social_test_b")
-	if int(relationship.friendship) != 2 or int(relationship.trust) != 1:
+	if int(relationship.friendship) != 3 or int(relationship.trust) != 2:
 		errors.append("NPC social interaction did not update pair relationship")
 	if not life.has_memory(&"social_test_a", &"npc_social_test_b_conversation"):
 		errors.append("NPC social interaction did not record participant memory")
