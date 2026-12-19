@@ -13,6 +13,7 @@ WorldClock="*res://scripts/foundation/world_clock.gd"
 LocationRegistry="*res://scripts/foundation/location_registry.gd"
 NPCRegistry="*res://scripts/foundation/npc_registry.gd"
 NPCLifeDirector="*res://scripts/npc/npc_life_director.gd"
+NPCDialogueService="*res://scripts/npc/npc_dialogue_service.gd"
 CharacterRuntime="*res://scripts/character_runtime.gd"
 
 [display]
