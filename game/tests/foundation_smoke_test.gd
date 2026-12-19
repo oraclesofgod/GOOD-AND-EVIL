@@ -62,6 +62,7 @@ func _run_test() -> void:
 	await _test_npc_registry(errors)
 	_test_npc_life_director(errors)
 	_test_npc_personality(errors)
+	_test_npc_identity(errors)
 	_test_npc_employment(errors)
 	_test_npc_dialogue(errors)
 	_test_npc_social_simulation(errors)
@@ -491,3 +492,24 @@ func _test_npc_personality(errors: Array[String]) -> void:
 		errors.append("NPC personality accepted a trait outside its -100 to 100 range")
 	if life.register_profile({"id": &"unknown_trait_npc", "role": &"resident", "schedule": [{"start": 0.0, "end": 24.0, "activity": &"idle"}], "personality": {"telepathy": 50}}):
 		errors.append("NPC personality accepted an undefined trait")
+
+func _test_npc_identity(errors: Array[String]) -> void:
+	var life := root.get_node("NPCLifeDirector")
+	var npc_id := &"identity_smoke_npc"
+	var profile := {
+		"id": npc_id,
+		"role": &"resident",
+		"schedule": [{"start": 0.0, "end": 24.0, "activity": &"idle"}],
+		"identity": {"display_name": "Ada Okafor", "background_id": "market_vendor_family", "dialogue_id": "ada_resident_intro", "visual_scene": "res://scenes/npcs/ada_okafor.tscn"}
+	}
+	if not life.register_profile(profile):
+		errors.append("NPC life director rejected valid authored identity metadata")
+		return
+	var identity: Dictionary = life.identity(npc_id)
+	if life.display_name(npc_id) != "Ada Okafor" or String(identity.get("background_id", "")) != "market_vendor_family":
+		errors.append("NPC identity metadata could not be retrieved")
+	if String(identity.get("visual_scene", "")) != "res://scenes/npcs/ada_okafor.tscn":
+		errors.append("NPC identity did not preserve its authored visual scene reference")
+	life.unregister_profile(npc_id)
+	if life.register_profile({"id": &"invalid_identity_npc", "role": &"resident", "schedule": [{"start": 0.0, "end": 24.0, "activity": &"idle"}], "identity": {"display_name": ""}}):
+		errors.append("NPC identity accepted an empty display name")
