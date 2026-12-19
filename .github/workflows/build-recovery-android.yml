@@ -50,6 +50,7 @@ jobs:
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$HOME/.android/good-and-evil-release.keystore"
           test -s "$HOME/.android/good-and-evil-release.keystore"
           keytool -list -keystore "$HOME/.android/good-and-evil-release.keystore" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null
+          keytool -list -keystore "$HOME/.android/good-and-evil-release.keystore" -storepass "$ANDROID_KEYSTORE_PASSWORD" -keypass "$ANDROID_KEY_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null
           echo "RELEASE_KEYSTORE_PATH=$HOME/.android/good-and-evil-release.keystore" >> "$GITHUB_ENV"
 
       - name: Set up Java 17
