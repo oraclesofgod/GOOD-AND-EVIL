@@ -15,12 +15,16 @@ const PROFILE_DEFINITIONS := {
 	&"male": {
 		"label": "Male",
 		"rig_family": &"male_authored_rig",
-		"visual_asset_status": &"awaiting_approved_asset"
+		"desktop_model_path": "res://assets/hero/good_and_evil_hero.glb",
+		"mobile_model_path": "res://assets/hero/good_and_evil_hero_mobile.glb",
+		"visual_asset_status": &"approved_existing_asset_pending_runtime_review"
 	},
 	&"female": {
 		"label": "Female",
 		"rig_family": &"female_authored_rig",
-		"visual_asset_status": &"awaiting_approved_asset"
+		"desktop_model_path": "",
+		"mobile_model_path": "",
+		"visual_asset_status": &"awaiting_separately_authored_approved_asset"
 	}
 }
 const ATTRIBUTE_IDS: Array[StringName] = [
