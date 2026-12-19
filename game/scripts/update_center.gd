@@ -6,7 +6,7 @@ class_name GoodAndEvilUpdateCenter
 ## signature/package/version checks and asks the user to approve installation.
 
 const CURRENT_APP_ID := "com.elohims.goodandevil"
-const CURRENT_VERSION_CODE := 2
+const CURRENT_VERSION_CODE := 3
 const MANIFEST_URL := "https://github.com/oraclesofgod/GOOD-AND-EVIL/releases/latest/download/android-update.json"
 const TRUSTED_APK_PREFIX := "https://github.com/oraclesofgod/GOOD-AND-EVIL/releases/download/"
 const UPDATE_DIRECTORY := "user://updates/"
