@@ -33,6 +33,7 @@ const REQUIRED_SCRIPTS := [
 	"res://scripts/npc/npc_agent.gd",
 	"res://scripts/npc/npc_dialogue_service.gd",
 	"res://scripts/npc/npc_social_director.gd",
+	"res://scripts/npc/npc_household_director.gd",
 	"res://scripts/world_door.gd",
 	"res://scripts/vehicle_controller.gd",
 	"res://scripts/character_runtime.gd",
@@ -53,7 +54,7 @@ func _run_test() -> void:
 		if load(script_path) as Script == null:
 			errors.append("Could not parse/load script: %s" % script_path)
 
-	for service_name in ["GoodAndEvilWorldEventBus", "WorldClock", "LocationRegistry", "NPCRegistry", "NPCLifeDirector", "NPCDialogueService", "NPCSocialDirector", "CharacterRuntime"]:
+	for service_name in ["GoodAndEvilWorldEventBus", "WorldClock", "LocationRegistry", "NPCRegistry", "NPCLifeDirector", "NPCDialogueService", "NPCSocialDirector", "NPCHouseholdDirector", "CharacterRuntime"]:
 		if root.get_node_or_null(service_name) == null:
 			errors.append("Missing foundation autoload: %s" % service_name)
 
@@ -374,15 +375,16 @@ func _test_npc_dialogue(errors: Array[String]) -> void:
 		errors.append("NPC dialogue did not record a consequential choice")
 	if not dialogue.choose(&"dialogue_test_npc", &"end") or dialogue.is_conversing(&"dialogue_test_npc"):
 		errors.append("NPC dialogue did not end cleanly")
+	var before_trust: int = int(director.relationship(&"dialogue_test_npc").trust)
 	if dialogue.begin_conversation(&"dialogue_test_npc", &"bad_branch", [
 		{"id": &"start", "text": "Invalid branch", "choices": [
 			{"id": &"bad", "text": "Bad", "next": &"missing", "trust_delta": 20}
 		]}
 	]):
-		var before_trust: int = int(director.relationship(&"dialogue_test_npc").trust)
-		if dialogue.choose(&"dialogue_test_npc", &"bad") or int(director.relationship(&"dialogue_test_npc").trust) != before_trust:
-			errors.append("Invalid dialogue branch changed relationship state")
+		errors.append("NPC dialogue accepted a branch pointing to a missing line")
 		dialogue.end_conversation(&"dialogue_test_npc")
+	if int(director.relationship(&"dialogue_test_npc").trust) != before_trust:
+		errors.append("Invalid dialogue branch changed relationship state")
 	director.unregister_profile(&"dialogue_test_npc")
 
 func _test_npc_social_simulation(errors: Array[String]) -> void:
@@ -417,5 +419,21 @@ func _test_npc_social_simulation(errors: Array[String]) -> void:
 		errors.append("NPC family link was not symmetric")
 	if social.set_family_relation(&"social_test_a", &"social_test_a", &"siblings"):
 		errors.append("NPC social director allowed self-family link")
+	var households := root.get_node("NPCHouseholdDirector")
+	if not households.register_household(&"smoke_household", &"home_smoke"):
+		errors.append("NPC household director rejected a valid household")
+	if not households.add_member(&"smoke_household", &"social_test_a") or not households.add_member(&"smoke_household", &"social_test_b"):
+		errors.append("NPC household director rejected valid household members")
+	if households.add_member(&"smoke_household", &"social_test_a"):
+		errors.append("NPC household director allowed duplicate membership")
+	if households.household_of(&"social_test_b") != &"smoke_household" or households.members(&"smoke_household").size() != 2:
+		errors.append("NPC household membership lookup failed")
+	if households.home_destination(&"smoke_household") != &"home_smoke":
+		errors.append("NPC household did not preserve shared home destination")
+	if not households.set_home_destination(&"smoke_household", &"new_home_smoke") or households.home_destination(&"smoke_household") != &"new_home_smoke":
+		errors.append("NPC household home destination could not be updated")
+	if not households.remove_member(&"social_test_b") or households.household_of(&"social_test_b") != &"":
+		errors.append("NPC household could not remove a member cleanly")
+	households.remove_member(&"social_test_a")
 	life.unregister_profile(&"social_test_a")
 	life.unregister_profile(&"social_test_b")
