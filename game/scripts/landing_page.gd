@@ -16,26 +16,20 @@ func _ready() -> void:
 
 func _build_shell() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var background := ColorRect.new()
-	background.color = INK
+	var background := TextureRect.new()
 	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	background.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	background.stretch_mode = TextureRect.STRETCH_SCALE
 	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(background)
-
-	var glow := ColorRect.new()
-	glow.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var gradient := Gradient.new()
 	gradient.set_color(0, Color("#18202b"))
-	gradient.set_color(1, Color("#090d13"))
+	gradient.set_color(1, INK)
 	var gradient_texture := GradientTexture2D.new()
 	gradient_texture.gradient = gradient
 	gradient_texture.fill_from = Vector2(0.0, 0.0)
 	gradient_texture.fill_to = Vector2(1.0, 1.0)
-	var material := CanvasItemMaterial.new()
-	glow.material = material
-	glow.color = Color(0.12, 0.16, 0.21, 0.22)
-	glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(glow)
+	background.texture = gradient_texture
+	add_child(background)
 
 	var safe := MarginContainer.new()
 	safe.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
