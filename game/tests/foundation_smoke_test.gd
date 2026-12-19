@@ -31,6 +31,7 @@ const REQUIRED_SCRIPTS := [
 	"res://scripts/foundation/npc_registry.gd",
 	"res://scripts/world_door.gd",
 	"res://scripts/vehicle_controller.gd",
+	"res://scripts/character_runtime.gd",
 ]
 
 func _initialize() -> void:
@@ -48,7 +49,7 @@ func _run_test() -> void:
 		if load(script_path) as Script == null:
 			errors.append("Could not parse/load script: %s" % script_path)
 
-	for service_name in ["GoodAndEvilWorldEventBus", "WorldClock", "LocationRegistry", "NPCRegistry"]:
+	for service_name in ["GoodAndEvilWorldEventBus", "WorldClock", "LocationRegistry", "NPCRegistry", "CharacterRuntime"]:
 		if root.get_node_or_null(service_name) == null:
 			errors.append("Missing foundation autoload: %s" % service_name)
 
@@ -57,6 +58,7 @@ func _run_test() -> void:
 	_test_world_clock(errors)
 	await _test_door_interaction(errors)
 	_test_persistent_story_state(errors)
+	_test_character_runtime(errors)
 
 	if errors.size() > 0:
 		for error in errors:
@@ -237,3 +239,33 @@ func _test_persistent_story_state(errors: Array[String]) -> void:
 	GoodAndEvilSaveService.set_story_flag("smoke_test_world_state", false)
 	if GoodAndEvilSaveService.story_flag("smoke_test_world_state"):
 		errors.append("Story consequence flag could not be reversed")
+
+func _test_character_runtime(errors: Array[String]) -> void:
+	var runtime := root.get_node("CharacterRuntime")
+	var catalog: Dictionary = runtime.profile_catalog()
+	if not catalog.has(&"male") or not catalog.has(&"female"):
+		errors.append("Character runtime must expose distinct male and female profiles")
+		return
+	if catalog[&"male"].rig_family == catalog[&"female"].rig_family:
+		errors.append("Male and female profiles must not share an authored rig family")
+	if not runtime.select_profile(&"female") or runtime.selected_profile_id() != &"female":
+		errors.append("Character runtime could not select the female profile")
+	if runtime.select_profile(&"unknown"):
+		errors.append("Character runtime accepted an undefined profile")
+	if not runtime.select_profile(&"male"):
+		errors.append("Character runtime could not restore the male profile")
+	if not runtime.set_display_name("Smoke Test"):
+		errors.append("Character runtime rejected a valid display name")
+	if runtime.set_display_name(""):
+		errors.append("Character runtime accepted an empty display name")
+	if runtime.add_experience(100) != 1 or runtime.level() != 2:
+		errors.append("Character experience did not advance the player to level two")
+	if runtime.unspent_attribute_points() != 2:
+		errors.append("Character level-up did not award two attribute points")
+	var original_strength := runtime.attribute_value(&"strength")
+	if not runtime.improve_attribute(&"strength"):
+		errors.append("Character runtime could not spend a valid attribute point")
+	if runtime.attribute_value(&"strength") != original_strength + 1:
+		errors.append("Character attribute did not increase after spending a point")
+	if runtime.improve_attribute(&"unknown"):
+		errors.append("Character runtime accepted an unknown attribute")
