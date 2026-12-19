@@ -17,6 +17,7 @@ var _profiles: Dictionary = {}
 var _elapsed: Dictionary = {}
 var _relationships: Dictionary = {}
 var _memories: Dictionary = {}
+const PERSONALITY_TRAITS := [&"sociability", &"empathy", &"diligence", &"courage", &"curiosity", &"patience"]
 
 signal relationship_changed(npc_id: StringName, trust: int, friendship: int)
 signal memory_recorded(npc_id: StringName, memory_id: StringName)
@@ -40,7 +41,21 @@ func register_profile(profile: Dictionary) -> bool:
 			return false
 		if float(entry.end) < 0.0 or float(entry.end) > 24.0 or is_equal_approx(float(entry.start), float(entry.end)):
 			return false
-	_profiles[npc_id] = profile.duplicate(true)
+	var normalized_profile := profile.duplicate(true)
+	var traits: Variant = normalized_profile.get("personality", {})
+	if not traits is Dictionary:
+		return false
+	var normalized_traits: Dictionary = {}
+	for trait_id in PERSONALITY_TRAITS:
+		var trait_value := int(traits.get(trait_id, 0))
+		if trait_value < -100 or trait_value > 100:
+			return false
+		normalized_traits[trait_id] = trait_value
+	for trait_key in traits.keys():
+		if not PERSONALITY_TRAITS.has(StringName(trait_key)):
+			return false
+	normalized_profile["personality"] = normalized_traits
+	_profiles[npc_id] = normalized_profile
 	return true
 
 func unregister_profile(npc_id: StringName) -> void:
@@ -138,3 +153,14 @@ func memory(npc_id: StringName, memory_id: StringName) -> Dictionary:
 	if not has_memory(npc_id, memory_id):
 		return {}
 	return ((_memories[npc_id] as Dictionary)[memory_id] as Dictionary).duplicate(true)
+
+func personality(npc_id: StringName) -> Dictionary:
+	if not _profiles.has(npc_id):
+		return {}
+	return (_profiles[npc_id].get("personality", {}) as Dictionary).duplicate(true)
+
+func personality_trait(npc_id: StringName, trait_id: StringName) -> int:
+	if not PERSONALITY_TRAITS.has(trait_id) or not _profiles.has(npc_id):
+		return 0
+	var traits: Dictionary = _profiles[npc_id].get("personality", {})
+	return int(traits.get(trait_id, 0))
