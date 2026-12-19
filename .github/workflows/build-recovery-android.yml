@@ -5,7 +5,9 @@ on:
     branches:
       - "recovery/production-baseline"
     paths:
-      - "game/**"
+      - "game/export_presets.cfg"
+      - "game/addons/good_and_evil_updater/**"
+      - "game/scripts/update_center.gd"
       - ".github/workflows/build-recovery-android.yml"
   workflow_dispatch:
     inputs:
@@ -20,7 +22,7 @@ permissions:
 
 concurrency:
   group: recovery-android-release
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   export:
@@ -92,7 +94,7 @@ jobs:
 
       - name: Install Godot Android Gradle build template
         run: |
-          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --editor --path game --install-android-build-template
+          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --editor --path game --install-android-build-template --quit
 
       - name: Inject persistent release signing values into temporary export preset
         env:
