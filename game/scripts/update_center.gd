@@ -237,18 +237,22 @@ func _open_android_installer() -> void:
 		return
 	var runtime: Object = Engine.get_singleton("AndroidRuntime")
 	var activity: Object = runtime.getActivity()
-	var Intent = JavaClassWrapper.wrap("android.content.Intent")
-	var Uri = JavaClassWrapper.wrap("android.net.Uri")
-	var api_version = JavaClassWrapper.wrap("android.os.Build$VERSION")
+	if not Engine.has_singleton("JavaClassWrapper"):
+		_status_label.text = "Android Java bridge is unavailable in this build."
+		return
+	var java_wrapper: Object = Engine.get_singleton("JavaClassWrapper")
+	var Intent = java_wrapper.call("wrap", "android.content.Intent")
+	var Uri = java_wrapper.call("wrap", "android.net.Uri")
+	var api_version = java_wrapper.call("wrap", "android.os.Build$VERSION")
 	var package_manager: Object = activity.getPackageManager()
 	if int(api_version.SDK_INT) >= 26 and not bool(package_manager.canRequestPackageInstalls()):
 		var settings_intent = Intent.Intent(Intent.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + String(activity.getPackageName())))
 		activity.startActivity(settings_intent)
 		_status_label.text = "Allow this app to install its verified update, then return and tap INSTALL UPDATE."
 		return
-	var java_file = JavaClassWrapper.wrap("java.io.File")
+	var java_file = java_wrapper.call("wrap", "java.io.File")
 	var file_object = java_file.File(ProjectSettings.globalize_path(_apk_path))
-	var file_provider = JavaClassWrapper.wrap("androidx.core.content.FileProvider")
+	var file_provider = java_wrapper.call("wrap", "androidx.core.content.FileProvider")
 	var content_uri = file_provider.getUriForFile(activity, String(activity.getPackageName()) + ".fileprovider", file_object)
 	var install_intent = Intent.Intent(Intent.ACTION_VIEW)
 	install_intent.setDataAndType(content_uri, "application/vnd.android.package-archive")
