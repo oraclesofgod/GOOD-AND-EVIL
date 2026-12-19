@@ -12,6 +12,7 @@ GoodAndEvilWorldEventBus="*res://scripts/foundation/world_event_bus.gd"
 WorldClock="*res://scripts/foundation/world_clock.gd"
 LocationRegistry="*res://scripts/foundation/location_registry.gd"
 NPCRegistry="*res://scripts/foundation/npc_registry.gd"
+NPCLifeDirector="*res://scripts/npc/npc_life_director.gd"
 CharacterRuntime="*res://scripts/character_runtime.gd"
 
 [display]
