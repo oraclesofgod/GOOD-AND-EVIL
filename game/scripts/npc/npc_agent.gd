@@ -71,7 +71,7 @@ func _refresh_schedule() -> void:
 
 func _apply_schedule_entry() -> void:
 	current_activity = StringName(_active_schedule_entry.get("activity", &"idle"))
-	current_destination = StringName(_active_schedule_entry.get("destination", &""))
+	current_destination = StringName(_active_schedule_entry.get("destination", _active_schedule_entry.get("location", &"")) )
 	activity_changed.emit(npc_id, current_activity)
 	if _navigation == null or current_destination == &"":
 		return
