@@ -40,7 +40,8 @@ func _run_test() -> void:
 	var errors: Array[String] = []
 
 	for scene_path in REQUIRED_SCENES:
-		if load(scene_path) as PackedScene == null:
+		var packed_scene := load(scene_path) as PackedScene
+		if packed_scene == null:
 			errors.append("Could not load scene: %s" % scene_path)
 
 	for script_path in REQUIRED_SCRIPTS:
@@ -51,7 +52,7 @@ func _run_test() -> void:
 		if root.get_node_or_null(service_name) == null:
 			errors.append("Missing foundation autoload: %s" % service_name)
 
-	_test_npc_registry(errors)
+	await _test_npc_registry(errors)
 	await _test_location_registry(errors)
 	_test_world_clock(errors)
 	await _test_door_interaction(errors)
