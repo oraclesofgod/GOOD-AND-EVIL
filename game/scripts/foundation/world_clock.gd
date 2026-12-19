@@ -7,7 +7,7 @@ signal period_changed(period: StringName)
 
 @export_range(0.1, 120.0, 0.1) var game_minutes_per_real_minute: float = 2.0
 @export_range(0.0, 24.0, 0.25) var starting_hour: float = 8.0
-@export_range(0.0, 72.0, 0.25) var max_offline_hours: float = 8.0
+@export_range(0.0, 72.0, 0.25) var max_offline_real_hours: float = 8.0
 
 var day: int = 1
 var hour: float = 8.0
@@ -15,7 +15,7 @@ var _last_period: StringName = &"morning"
 var _save_path := "user://world_clock.cfg"
 
 func _ready() -> void:
-	hour = starting_hour
+	hour = clampf(starting_hour, 0.0, 23.999)
 	_last_period = period()
 	_load_clock()
 
@@ -26,11 +26,12 @@ func advance_hours(amount: float) -> void:
 	if amount > 0.0:
 		_advance_hours(amount)
 
+## seconds is real elapsed time; the configured cap is also measured in real hours.
 func apply_offline_seconds(seconds: float) -> void:
 	if seconds <= 0.0:
 		return
-	var bounded := minf(seconds, max_offline_hours * 3600.0)
-	_advance_hours(bounded * game_minutes_per_real_minute / 3600.0)
+	var bounded_real_seconds := minf(seconds, max_offline_real_hours * 3600.0)
+	_advance_hours(bounded_real_seconds * game_minutes_per_real_minute / 3600.0)
 
 func _advance_hours(amount: float) -> void:
 	if amount <= 0.0:
@@ -47,9 +48,12 @@ func _advance_hours(amount: float) -> void:
 	GoodAndEvilWorldEventBus.publish(&"world_time_advanced", {"day": day, "hour": hour})
 
 func period() -> StringName:
-	if hour >= 5.0 and hour < 11.0: return &"morning"
-	if hour >= 11.0 and hour < 16.0: return &"afternoon"
-	if hour >= 16.0 and hour < 19.0: return &"evening"
+	if hour >= 5.0 and hour < 11.0:
+		return &"morning"
+	if hour >= 11.0 and hour < 16.0:
+		return &"afternoon"
+	if hour >= 16.0 and hour < 19.0:
+		return &"evening"
 	return &"night"
 
 func _load_clock() -> void:
@@ -73,5 +77,5 @@ func save_clock() -> void:
 		push_warning("World clock could not save (error %s)." % error)
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_PAUSED:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_PREDELETE:
 		save_clock()
