@@ -36,6 +36,7 @@ const REQUIRED_SCRIPTS := [
 	"res://scripts/npc/npc_household_director.gd",
 	"res://scripts/npc/npc_work_director.gd",
 	"res://scripts/npc/npc_reaction_director.gd",
+	"res://scripts/npc/npc_population_director.gd",
 	"res://scripts/npc/npc_interaction_target.gd",
 	"res://scripts/world_door.gd",
 	"res://scripts/vehicle_controller.gd",
@@ -57,7 +58,7 @@ func _run_test() -> void:
 		if load(script_path) as Script == null:
 			errors.append("Could not parse/load script: %s" % script_path)
 
-	for service_name in ["GoodAndEvilWorldEventBus", "WorldClock", "LocationRegistry", "NPCRegistry", "NPCLifeDirector", "NPCDialogueService", "NPCSocialDirector", "NPCHouseholdDirector", "NPCWorkDirector", "NPCReactionDirector", "CharacterRuntime"]:
+	for service_name in ["GoodAndEvilWorldEventBus", "WorldClock", "LocationRegistry", "NPCRegistry", "NPCLifeDirector", "NPCDialogueService", "NPCSocialDirector", "NPCHouseholdDirector", "NPCWorkDirector", "NPCReactionDirector", "NPCPopulationDirector", "CharacterRuntime"]:
 		if root.get_node_or_null(service_name) == null:
 			errors.append("Missing foundation autoload: %s" % service_name)
 
@@ -66,6 +67,7 @@ func _run_test() -> void:
 	_test_npc_personality(errors)
 	_test_npc_identity(errors)
 	_test_npc_player_reactions(errors)
+	_test_npc_population_validation(errors)
 	_test_npc_social_persistence(errors)
 	_test_npc_interaction_target(errors)
 	_test_npc_employment(errors)
@@ -637,3 +639,22 @@ func _test_npc_identity(errors: Array[String]) -> void:
 	life.unregister_profile(npc_id)
 	if life.register_profile({"id": &"invalid_identity_npc", "role": &"resident", "schedule": [{"start": 0.0, "end": 24.0, "activity": &"idle"}], "identity": {"display_name": ""}}):
 		errors.append("NPC identity accepted an empty display name")
+
+func _test_npc_population_validation(errors: Array[String]) -> void:
+	var population := root.get_node("NPCPopulationDirector")
+	var missing := population.validate_definition({
+		"id": &"missing_visual_npc",
+		"scene_path": "res://scenes/npc/not_authored_yet.tscn",
+		"profile": {"identity": {"display_name": "Missing Resident", "visual_scene": "res://scenes/npc/not_authored_yet.tscn"}}
+	})
+	if bool(missing.get("valid", true)) or String(missing.get("reason", "")) != "authored_scene_missing":
+		errors.append("NPC population accepted a missing authored character scene")
+	var unrigged := population.validate_definition({
+		"id": &"unrigged_visual_npc",
+		"scene_path": "res://assets/hero/good_and_evil_hero.glb",
+		"profile": {"identity": {"display_name": "Unrigged Resident", "visual_scene": "res://assets/hero/good_and_evil_hero.glb"}}
+	})
+	if bool(unrigged.get("valid", true)) or String(unrigged.get("reason", "")) != "scene_root_must_be_npc_agent":
+		errors.append("NPC population accepted a visual asset without the NPC agent root")
+	if population.active_count() != 0:
+		errors.append("NPC population director unexpectedly created residents without approved authored scenes")
