@@ -262,7 +262,7 @@ func _test_character_runtime(errors: Array[String]) -> void:
 		errors.append("Character experience did not advance the player to level two")
 	if runtime.unspent_attribute_points() != 2:
 		errors.append("Character level-up did not award two attribute points")
-	var original_strength := runtime.attribute_value(&"strength")
+	var original_strength: int = runtime.attribute_value(&"strength")
 	if not runtime.improve_attribute(&"strength"):
 		errors.append("Character runtime could not spend a valid attribute point")
 	if runtime.attribute_value(&"strength") != original_strength + 1:
