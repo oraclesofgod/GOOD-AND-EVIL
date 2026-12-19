@@ -506,7 +506,7 @@ func _test_npc_player_reactions(errors: Array[String]) -> void:
 	clock.hour = original_hour
 	clock.process_mode = Node.PROCESS_MODE_INHERIT
 	var helped: Dictionary = reactions.react_to_player_action(npc_id, &"help")
-	if StringName(helped.get("response", &"")) != &"grateful" or int(life.relationship(npc_id).trust) != 4:
+	if StringName(helped.get("response", &"")) != &"grateful" or int(life.relationship(npc_id).trust) != 8:
 		errors.append("Helpful player action did not affect NPC trust")
 	if reactions.react_to_player_action(npc_id, &"undefined_action").size() != 0:
 		errors.append("NPC reaction service accepted an undefined player action")
