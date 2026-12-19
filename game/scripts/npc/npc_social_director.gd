@@ -46,6 +46,15 @@ func observe_agent(npc_id: StringName, position: Vector3, activity: StringName) 
 			continue
 		_start_pair(npc_id, other_id, _interaction_for(activity, other_activity))
 
+func start_interaction(first_id: StringName, second_id: StringName, interaction: StringName) -> bool:
+	if first_id == second_id or not NPCLifeDirector.has_profile(first_id) or not NPCLifeDirector.has_profile(second_id) or interaction == &\"\":
+		return false
+	var key := _pair_key(first_id, second_id)
+	if _active.has(key) or _cooldowns.has(key):
+		return false
+	_start_pair(first_id, second_id, interaction)
+	return true
+
 func _start_pair(first_id: StringName, second_id: StringName, interaction: StringName) -> void:
 	var key := _pair_key(first_id, second_id)
 	if _active.has(key) or _cooldowns.has(key):
