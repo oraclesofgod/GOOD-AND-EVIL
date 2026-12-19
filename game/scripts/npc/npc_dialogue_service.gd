@@ -78,8 +78,6 @@ func choose(npc_id: StringName, choice_id: StringName) -> bool:
 		end_conversation(npc_id)
 		return true
 	var session: Dictionary = _sessions[npc_id]
-	if not (session.lines as Dictionary).has(next_id):
-		return false
 	session.current = next_id
 	_sessions[npc_id] = session
 	_emit_current_line(npc_id)
