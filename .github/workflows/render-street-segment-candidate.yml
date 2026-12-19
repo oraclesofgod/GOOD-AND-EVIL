@@ -28,7 +28,7 @@ jobs:
       - name: Install Blender and exporter dependency
         run: |
           sudo apt-get update
-          sudo apt-get install -y blender python3-numpy
+          sudo apt-get install -y blender python3-numpy libegl1 libgl1-mesa-dri
       - name: Generate GLB and pedestrian-height preview
         run: |
           mkdir -p candidate-output
