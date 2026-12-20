@@ -5,7 +5,7 @@ extends CanvasLayer
 ## signature/package/version checks and asks the user to approve installation.
 
 const CURRENT_APP_ID := "com.elohims.goodandevil"
-const CURRENT_VERSION_CODE := 4
+const CURRENT_VERSION_CODE := 5
 const MANIFEST_URL := "https://github.com/oraclesofgod/GOOD-AND-EVIL/releases/latest/download/android-update.json"
 const TRUSTED_APK_PREFIX := "https://github.com/oraclesofgod/GOOD-AND-EVIL/releases/download/"
 const UPDATE_DIRECTORY := "user://updates/"
@@ -199,6 +199,9 @@ func _start_download() -> void:
 		return
 	var version := String(_manifest.get("version_name", "update")).validate_filename()
 	_apk_path = UPDATE_DIRECTORY + "good_and_evil_" + version + ".apk"
+	var absolute_path := ProjectSettings.globalize_path(_apk_path)
+	if FileAccess.file_exists(_apk_path):
+		DirAccess.remove_absolute(absolute_path)
 	_download_request.download_file = _apk_path
 	_download_active = true
 	_primary_button.disabled = true
