@@ -1,15 +1,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application>
-        <provider
-            android:name="androidx.core.content.FileProvider"
-            android:authorities="${applicationId}.fileprovider"
-            android:exported="false"
-            android:grantUriPermissions="true">
-            <meta-data
-                android:name="android.support.FILE_PROVIDER_PATHS"
-                android:resource="@xml/good_and_evil_update_paths" />
-        </provider>
-
+        <!-- Godot's Android template already registers the FileProvider at
+             ${applicationId}.fileprovider and its shared path metadata.
+             Reuse that provider; declaring a second one causes manifest-merger
+             conflicts and the native bridge uses the same authority. -->
         <meta-data
             android:name="org.godotengine.plugin.v2.GoodAndEvilUpdater"
             android:value="com.elohims.goodandevil.updater.GoodAndEvilUpdaterPlugin" />
