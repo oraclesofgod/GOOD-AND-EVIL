@@ -14,6 +14,12 @@ var eye_spacing := 0.5
 var eye_size := 0.5
 var nose_width := 0.5
 var lip_fullness := 0.5
+var eye_color := Color("#24170f")
+var shoulder_scale := 1.0
+var torso_scale := 1.0
+var leg_scale := 1.0
+var hip_scale := 1.0
+var arm_scale := 1.0
 
 func _ready() -> void:
 	custom_minimum_size = Vector2(360, 520)
@@ -31,20 +37,25 @@ func apply_profile(profile: CharacterAppearance) -> void:
 	eye_size = profile.eye_size
 	nose_width = profile.nose_width
 	lip_fullness = profile.lip_fullness
+	eye_color = profile.eye_color
+	shoulder_scale = profile.shoulder_scale
+	torso_scale = profile.torso_scale
+	leg_scale = profile.leg_scale
+	hip_scale = profile.hip_scale
+	arm_scale = profile.arm_scale
 	queue_redraw()
 
 func _draw() -> void:
 	var s := size
 	var cx := s.x * 0.5
-	var scale_y := stature
-	var head_r := minf(s.x * 0.105, 39.0)
+		var head_r := minf(s.x * 0.105, 39.0)
 	var head_y := s.y * (0.245 - (stature - 1.0) * 0.42)
-	var shoulder_w := s.x * (0.19 if body_frame == 0 else 0.17)
-	var waist_w := s.x * (0.115 if body_frame == 0 else 0.13)
-	var hip_w := s.x * (0.15 if body_frame == 0 else 0.17)
+	var shoulder_w := s.x * (0.19 if body_frame == 0 else 0.17) * shoulder_scale
+	var waist_w := s.x * (0.115 if body_frame == 0 else 0.13) * torso_scale
+	var hip_w := s.x * (0.15 if body_frame == 0 else 0.17) * hip_scale
 	var torso_top := s.y * 0.34
-	var torso_bottom := s.y * (0.61 + (stature - 1.0) * 0.18)
-	var leg_bottom := s.y * (0.91 + (stature - 1.0) * 0.25)
+	var torso_bottom := s.y * (0.61 + (stature - 1.0) * 0.18) * torso_scale
+	var leg_bottom := s.y * (0.91 + (stature - 1.0) * 0.25) * leg_scale
 	draw_rect(Rect2(Vector2.ZERO, s), Color("#111923"), true)
 	draw_circle(Vector2(cx, s.y * 0.48), s.x * 0.38, Color("#182635"))
 	draw_circle(Vector2(cx, s.y * 0.48), s.x * 0.29, Color("#1d3040"))
@@ -59,7 +70,7 @@ func _draw() -> void:
 	var eye_y := head_y + head_r * 0.02
 	var eye_offset := head_r * (0.25 + (eye_spacing - 0.5) * 0.22)
 	var eye_radius := head_r * (0.045 + eye_size * 0.035)
-	var eye_color := Color("#211a18")
+	
 	draw_circle(Vector2(cx - eye_offset, eye_y), eye_radius, eye_color)
 	draw_circle(Vector2(cx + eye_offset, eye_y), eye_radius, eye_color)
 	var nose_top := Vector2(cx, head_y + head_r * 0.12)
@@ -83,17 +94,17 @@ func _draw() -> void:
 	var torso := PackedVector2Array([
 		Vector2(cx - shoulder_w, torso_top),
 		Vector2(cx + shoulder_w, torso_top),
-		Vector2(cx + waist_w, torso_bottom),
-		Vector2(cx - waist_w, torso_bottom)
+		Vector2(cx + hip_w, torso_bottom),
+		Vector2(cx - hip_w, torso_bottom)
 	])
 	draw_colored_polygon(torso, outfit)
 	draw_line(Vector2(cx, torso_top + 8), Vector2(cx, torso_bottom - 4), Color("#ffffff22"), 1.0)
 	# Arms
-	draw_line(Vector2(cx - shoulder_w, torso_top + 8), Vector2(cx - shoulder_w * 1.38, torso_bottom - 12), skin.darkened(0.08), 13.0)
+	draw_line(Vector2(cx - shoulder_w, torso_top + 8), Vector2(cx - shoulder_w * 1.38, torso_bottom - 12), skin.darkened(0.08), 13.0 * arm_scale)
 	draw_line(Vector2(cx + shoulder_w, torso_top + 8), Vector2(cx + shoulder_w * 1.38, torso_bottom - 12), skin.darkened(0.08), 13.0)
 	# Legs
 	var leg_gap := s.x * 0.045
-	draw_line(Vector2(cx - leg_gap, torso_bottom), Vector2(cx - leg_gap * 1.5, leg_bottom), Color("#303b48"), s.x * 0.085)
+	draw_line(Vector2(cx - leg_gap, torso_bottom), Vector2(cx - leg_gap * 1.5, leg_bottom), Color("#303b48"), s.x * 0.085 * leg_scale)
 	draw_line(Vector2(cx + leg_gap, torso_bottom), Vector2(cx + leg_gap * 1.5, leg_bottom), Color("#303b48"), s.x * 0.085)
 	draw_line(Vector2(cx - leg_gap * 1.5, leg_bottom), Vector2(cx - leg_gap * 1.5 - 12, leg_bottom), Color("#0b1119"), 10.0)
 	draw_line(Vector2(cx + leg_gap * 1.5, leg_bottom), Vector2(cx + leg_gap * 1.5 + 12, leg_bottom), Color("#0b1119"), 10.0)
