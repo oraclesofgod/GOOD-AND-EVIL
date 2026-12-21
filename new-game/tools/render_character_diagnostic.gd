@@ -1,6 +1,6 @@
 extends SceneTree
 
-const MODEL_PATH := "res://assets/evaluation/good_and_evil_hero_candidate.glb"
+const MODEL_PATH := "res://assets/evaluation/good_and_evil_mpfb_evaluation.glb"
 
 func _initialize() -> void:
 	call_deferred("_render")
@@ -8,7 +8,7 @@ func _initialize() -> void:
 func _render() -> void:
 	var packed := ResourceLoader.load(MODEL_PATH) as PackedScene
 	if packed == null:
-		push_error("Unable to load legacy hero candidate")
+		push_error("Unable to load MPFB evaluation candidate")
 		quit(1)
 		return
 
@@ -111,7 +111,7 @@ func _add_diagnostic_tag() -> void:
 	var sha := OS.get_environment("GITHUB_SHA")
 	if sha.is_empty():
 		sha = "LOCAL/UNPINNED"
-	label.text = "GOOD & EVIL  |  GODOT 4.4.1  |  LEGACY HERO CANDIDATE  |  REVIEW ONLY\nCOMMIT " + sha + "\nGL COMPATIBILITY / MESA SOFTWARE"
+	label.text = "GOOD & EVIL  |  GODOT 4.4.1  |  MPFB " + OS.get_environment("GAE_CANDIDATE_LABEL") + "  |  NOT APPROVED\nCOMMIT " + sha + "\nGL COMPATIBILITY / MESA SOFTWARE"
 	label.position = Vector2(20, 652)
 	label.size = Vector2(1240, 64)
 	label.add_theme_font_size_override("font_size", 15)
