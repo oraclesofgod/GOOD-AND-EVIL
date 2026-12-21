@@ -236,7 +236,7 @@ func _on_update_state_changed(update_state: int, message: String) -> void:
 
 func _on_update_available(release: Dictionary) -> void:
 	var mandatory := bool(release.get("mandatory", false))
-	continue_button.disabled = mandatory or not continue_button.disabled and SaveService.load_character_appearance().is_empty()
+	continue_button.disabled = mandatory or SaveService.load_character_appearance().is_empty()
 	new_journey_button.disabled = mandatory
 	creator_button.disabled = mandatory
 	if mandatory:
