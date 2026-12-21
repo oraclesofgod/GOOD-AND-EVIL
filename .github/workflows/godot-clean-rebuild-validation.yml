@@ -57,6 +57,9 @@ jobs:
       - name: Run appearance and assembly regression tests
         run: godot --headless --path new-game --script res://tests/test_character_appearance.gd
 
+      - name: Run atomic local save and resume regression tests
+        run: godot --headless --path new-game --script res://tests/test_local_save_service.gd
+
       - name: Run NPC modular assembly preflight tests
         run: godot --headless --path new-game --script res://tests/test_npc_appearance_assembly.gd
 
