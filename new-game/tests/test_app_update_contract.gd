@@ -1,10 +1,12 @@
 extends SceneTree
 
+const AppUpdater = preload("res://scripts/updates/app_update_coordinator.gd")
+
 func _initialize() -> void:
 	call_deferred("_run")
 
 func _run() -> void:
-	var updater := AppUpdateCoordinator.new()
+	var updater := AppUpdater.new()
 	updater.expected_channel = "stable"
 	updater.expected_package_id = "com.elohims.goodandevil.dev"
 	updater._installed_version_code = 12
@@ -23,20 +25,32 @@ func _run() -> void:
 		"signing_cert_sha256": "b".repeat(64),
 		"mandatory": false
 	}
-	assert(updater._validate_release(valid_release).is_empty(), "Valid signed-release payload should pass schema validation.")
+	if not _expect(updater._validate_release(valid_release).is_empty(), "Valid signed-release payload should pass schema validation."):
+		return
 	var wrong_package := valid_release.duplicate(true)
 	wrong_package["package_id"] = "com.example.other"
-	assert(not updater._validate_release(wrong_package).is_empty(), "Wrong package identity must be rejected.")
+	if not _expect(not updater._validate_release(wrong_package).is_empty(), "Wrong package identity must be rejected."):
+		return
 	var invalid_url := valid_release.duplicate(true)
 	invalid_url["apk_url"] = "http://updates.example.com/app.apk"
-	assert(not updater._validate_release(invalid_url).is_empty(), "Non-HTTPS APK URL must be rejected.")
+	if not _expect(not updater._validate_release(invalid_url).is_empty(), "Non-HTTPS APK URL must be rejected."):
+		return
 	var invalid_hash := valid_release.duplicate(true)
 	invalid_hash["apk_sha256"] = "not-a-hash"
-	assert(not updater._validate_release(invalid_hash).is_empty(), "Malformed APK hash must be rejected.")
+	if not _expect(not updater._validate_release(invalid_hash).is_empty(), "Malformed APK hash must be rejected."):
+		return
 	var invalid_version := valid_release.duplicate(true)
 	invalid_version["version_code"] = 12
 	invalid_version["minimum_supported_version_code"] = 13
-	assert(not updater._validate_release(invalid_version).is_empty(), "Minimum version cannot exceed the release version.")
+	if not _expect(not updater._validate_release(invalid_version).is_empty(), "Minimum version cannot exceed the release version."):
+		return
 	updater.free()
-	print("APP UPDATE CONTRACT TESTS PASSED")
+	print("PASS: application updater manifest and release identity contract.")
 	quit(0)
+
+func _expect(condition: bool, message: String) -> bool:
+	if condition:
+		return true
+	push_error("TEST FAILURE: " + message)
+	quit(1)
+	return false
