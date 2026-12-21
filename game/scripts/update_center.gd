@@ -175,7 +175,9 @@ func _on_manifest_completed(result: int, response_code: int, _headers: PackedStr
 	_manifest["mandatory"] = bool(data.get("mandatory", false))
 	var version_name := String(data.get("version_name", "New version"))
 	var notes := String(data.get("release_notes", "Performance and gameplay improvements."))
-	_details_label.text = "%s  •  Build %d\n\n%s" % [version_name, next_code, notes]
+	var package_size := int(data.get("apk_size_bytes", 0))
+	var size_text := String.humanize_size(package_size) if package_size > 0 else "Size will be confirmed during download"
+	_details_label.text = "%s  •  Build %d\nDownload size: %s\n\n%s" % [version_name, next_code, size_text, notes]
 	_status_label.text = "Verified update found. Your game will not be replaced until you approve installation."
 	_panel.visible = true
 	_later_button.visible = not bool(_manifest["mandatory"])
