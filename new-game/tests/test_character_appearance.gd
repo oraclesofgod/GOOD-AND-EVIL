@@ -43,6 +43,18 @@ func _initialize() -> void:
 		return
 	if not _expect(profile["foundation_id"] == "neutral", "Foundation ID must serialize explicitly."):
 		return
+	var legacy_profile := profile.duplicate(true)
+	legacy_profile["schema_version"] = 2
+	legacy_profile["body_frame"] = 1
+	legacy_profile.erase("foundation_id")
+	legacy_profile.erase("hip_scale")
+	legacy_profile.erase("arm_scale")
+	legacy_profile.erase("eye_color")
+	var migrated_appearance = Appearance.new()
+	if not _expect(migrated_appearance.apply_profile_dictionary(legacy_profile), "Schema v2 character profiles must migrate to v3."):
+		return
+	if not _expect(migrated_appearance.foundation_id == &"female" and migrated_appearance.schema_version == 3, "Legacy feminine frame must migrate to the female foundation ID."):
+		return
 	if not _expect(profile.has("hip_scale") and profile.has("arm_scale") and profile.has("eye_color"), "Body proportion and eye colour settings must serialize."):
 		return
 	if not _expect(profile["facial_features"]["jaw_width"] == 0.72, "Jaw width must serialize."):
