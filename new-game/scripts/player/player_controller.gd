@@ -15,6 +15,7 @@ signal interaction_prompt_changed(prompt: String)
 
 @onready var camera_rig: ThirdPersonCamera = $CameraRig
 @onready var interaction_ray: RayCast3D = $CameraRig/PitchPivot/SpringArm3D/Camera3D/InteractionRay
+@onready var input_intent: Node = get_node_or_null("/root/InputIntent")
 var current_interaction_prompt := ""
 var appearance_profile: CharacterAppearance
 
@@ -70,7 +71,7 @@ func _process(_delta: float) -> void:
 	if prompt != current_interaction_prompt:
 		current_interaction_prompt = prompt
 		interaction_prompt_changed.emit(prompt)
-	if InputIntent.consume_action_just_pressed("interact") and interaction_ray.is_colliding():
+	if input_intent != null and input_intent.call("consume_action_just_pressed", "interact") and interaction_ray.is_colliding():
 		var target := interaction_ray.get_collider()
 		if target != null and target.has_method("interact"):
 			target.interact(self)
@@ -80,9 +81,11 @@ func _physics_process(delta: float) -> void:
 	if not grounded:
 		velocity.y -= gravity * delta
 
-	var input_2d := InputIntent.get_move_vector()
+	var input_2d: Vector2 = Vector2.ZERO
+	if input_intent != null:
+		input_2d = input_intent.call("get_move_vector")
 	var direction := calculate_world_direction(input_2d, camera_rig.global_basis)
-	var running := InputIntent.is_action_pressed("sprint")
+	var running: bool = input_intent != null and input_intent.call("is_action_pressed", "sprint")
 	var speed := sprint_speed if running else walk_speed
 	var target_velocity := direction * speed
 	var control_rate := acceleration if grounded else air_control_acceleration
@@ -94,7 +97,7 @@ func _physics_process(delta: float) -> void:
 		velocity.x = move_toward(velocity.x, 0.0, ground_deceleration * delta)
 		velocity.z = move_toward(velocity.z, 0.0, ground_deceleration * delta)
 
-	if InputIntent.consume_action_just_pressed("jump") and grounded:
+	if input_intent != null and input_intent.call("consume_action_just_pressed", "jump") and grounded:
 		var planar_velocity := calculate_run_jump_planar_velocity(
 			velocity,
 			direction,
