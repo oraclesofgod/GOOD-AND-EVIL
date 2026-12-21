@@ -22,12 +22,18 @@ func set_touch_action(action_name: String, pressed: bool) -> void:
 	else:
 		_touch_actions.erase(action_name)
 
+static func combine_move_vectors(hardware: Vector2, touch: Vector2) -> Vector2:
+	return (hardware + touch).limit_length(1.0)
+
+static func is_action_active(hardware_pressed: bool, touch_pressed: bool) -> bool:
+	return hardware_pressed or touch_pressed
+
 func get_move_vector() -> Vector2:
 	var hardware := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
-	return (hardware + _touch_move).limit_length(1.0)
+	return combine_move_vectors(hardware, _touch_move)
 
 func is_action_pressed(action_name: String) -> bool:
-	return Input.is_action_pressed(action_name) or bool(_touch_actions.get(action_name, false))
+	return is_action_active(Input.is_action_pressed(action_name), bool(_touch_actions.get(action_name, false)))
 
 func consume_action_just_pressed(action_name: String) -> bool:
 	var touch_edge := bool(_touch_pressed_edges.get(action_name, false))
