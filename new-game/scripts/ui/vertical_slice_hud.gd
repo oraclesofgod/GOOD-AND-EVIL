@@ -7,6 +7,11 @@ extends CanvasLayer
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	status_label.text = "GOOD & EVIL  •  DEVELOPMENT BLOCKOUT"
+	var character_button := Button.new()
+	character_button.text = "EDIT CHARACTER"
+	character_button.custom_minimum_size = Vector2(150, 38)
+	$Margin/VBox.add_child(character_button)
+	character_button.pressed.connect(_open_character_editor)
 	prompt_label.text = "WASD / Arrows: Move    Shift: Sprint    Space: Jump    E: Interact    Right mouse: Look    Esc: Pause"
 	var player := get_parent().get_node_or_null("Player")
 	if player and player.has_signal("interaction_prompt_changed"):
@@ -15,6 +20,12 @@ func _ready() -> void:
 	if mission and mission.has_signal("objective_changed"):
 		mission.objective_changed.connect(_on_objective_changed)
 		_on_objective_changed(mission.get_objective_text(), mission.objective_complete)
+
+func _open_character_editor() -> void:
+	get_tree().paused = false
+	var error := get_tree().change_scene_to_file("res://scenes/character_creation/character_creator.tscn")
+	if error != OK:
+		push_error("Unable to open character creator: %s" % error)
 
 func _on_interaction_prompt_changed(prompt: String) -> void:
 	if OS.has_feature("mobile"):
