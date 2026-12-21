@@ -1,4 +1,4 @@
-name: MPFB Dual-Character Evaluation
+name: MPFB Dual-Character Accessory Evaluation
 
 on:
   workflow_dispatch:
@@ -93,35 +93,46 @@ jobs:
                   raise SystemExit(f"Expected asset folder missing: {required}")
           PY
 
-      - name: Generate distinct male and female foundations
+      - name: Generate male and female accessory comparison candidates
         run: |
-          mkdir -p .build/candidate/male .build/candidate/female
+          mkdir -p .build/candidate
           BLENDER="$PWD/.build/blender/blender-4.2.23-linux-x64/blender"
           for FOUNDATION in male female; do
-            "$BLENDER" --background \
-              --python new-game/tools/generate_mpfb_candidate.py \
-              -- "$MPFB_DIR" ".build/candidate/$FOUNDATION" "$FOUNDATION"
-            GLB=".build/candidate/$FOUNDATION/good_and_evil_${FOUNDATION}_evaluation.glb"
-            PROVENANCE=".build/candidate/$FOUNDATION/provenance.json"
-            test -s "$GLB"
-            test -s "$PROVENANCE"
-            python3 - "$GLB" "$PROVENANCE" "$FOUNDATION" <<'PY'
+            for PROFILE in clothing-only all-accessories; do
+              OUT=".build/candidate/$FOUNDATION/$PROFILE"
+              mkdir -p "$OUT"
+              "$BLENDER" --background \
+                --python new-game/tools/generate_mpfb_candidate.py \
+                -- "$MPFB_DIR" "$OUT" "$FOUNDATION" "$PROFILE"
+              SUFFIX=""
+              if [ "$PROFILE" != "clothing-only" ]; then SUFFIX="_${PROFILE//-/_}"; fi
+              GLB="$OUT/good_and_evil_${FOUNDATION}${SUFFIX}_evaluation.glb"
+              PROVENANCE="$OUT/provenance.json"
+              test -s "$GLB"
+              test -s "$PROVENANCE"
+              python3 - "$GLB" "$PROVENANCE" "$FOUNDATION" "$PROFILE" <<'PY'
           import json, pathlib, sys
           glb = pathlib.Path(sys.argv[1])
           provenance = pathlib.Path(sys.argv[2])
-          foundation = sys.argv[3]
+          foundation, profile = sys.argv[3:5]
           if glb.stat().st_size < 100_000 or glb.read_bytes()[:4] != b"glTF":
-              raise SystemExit(f"Invalid {foundation} GLB")
+              raise SystemExit(f"Invalid {foundation}/{profile} GLB")
           report = json.loads(provenance.read_text(encoding="utf-8"))
           if report.get("status") != "GENERATED_CANDIDATE" or report.get("approval") != "NOT_APPROVED":
-              raise SystemExit(f"{foundation} candidate approval state is incorrect")
-          if report.get("foundation") != foundation or report.get("export", {}).get("file") != glb.name:
-              raise SystemExit(f"{foundation} provenance does not match GLB")
-          print(f"Verified {foundation}: {glb.stat().st_size} bytes")
+              raise SystemExit(f"{foundation}/{profile} candidate approval state is incorrect")
+          if report.get("foundation") != foundation or report.get("attachment_profile") != profile:
+              raise SystemExit(f"{foundation}/{profile} provenance identity mismatch")
+          if report.get("export", {}).get("file") != glb.name:
+              raise SystemExit(f"{foundation}/{profile} provenance file mismatch")
+          expected = {"clothing-only": ["clothing"], "all-accessories": ["eyes", "eyebrows", "eyelashes", "hair", "clothing"]}[profile]
+          if report.get("attached_asset_keys") != expected:
+              raise SystemExit(f"{foundation}/{profile} attached assets mismatch")
+          print(f"Verified {foundation}/{profile}: {glb.stat().st_size} bytes")
           PY
+            done
           done
 
-      - name: Download and import-test with Godot 4.4.1
+      - name: Download and import-test all candidate variants with Godot 4.4.1
         run: |
           mkdir -p new-game/assets/evaluation .build/godot .build/candidate/renders
           curl --fail --location --retry 5 --retry-all-errors \
@@ -136,26 +147,30 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y xvfb libgl1-mesa-dri
           for FOUNDATION in male female; do
-            SOURCE_GLB=".build/candidate/$FOUNDATION/good_and_evil_${FOUNDATION}_evaluation.glb"
-            cp "$SOURCE_GLB" new-game/assets/evaluation/good_and_evil_mpfb_evaluation.glb
-            "$GODOT" --headless --editor --path new-game --import
-            "$GODOT" --headless --path new-game --script res://tools/validate_imported_character.gd
-            for VIEW in full portrait face rig; do
-              GAE_CAMERA_MODE="$VIEW" LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a "$GODOT" \
-                --path new-game \
-                --rendering-method gl_compatibility \
-                --resolution 1280x720 \
-                --script res://tools/render_character_diagnostic.gd
-              test -s ".build/good-and-evil-godot-character-$VIEW.png"
-              cp ".build/good-and-evil-godot-character-$VIEW.png" \
-                ".build/candidate/renders/good-and-evil-$FOUNDATION-$VIEW-godot-diagnostic.png"
+            for PROFILE in clothing-only all-accessories; do
+              SUFFIX=""
+              if [ "$PROFILE" != "clothing-only" ]; then SUFFIX="_${PROFILE//-/_}"; fi
+              SOURCE_GLB=".build/candidate/$FOUNDATION/$PROFILE/good_and_evil_${FOUNDATION}${SUFFIX}_evaluation.glb"
+              cp "$SOURCE_GLB" new-game/assets/evaluation/good_and_evil_mpfb_evaluation.glb
+              "$GODOT" --headless --editor --path new-game --import
+              "$GODOT" --headless --path new-game --script res://tools/validate_imported_character.gd
+              for VIEW in full portrait face rig; do
+                GAE_CAMERA_MODE="$VIEW" LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a "$GODOT" \
+                  --path new-game \
+                  --rendering-method gl_compatibility \
+                  --resolution 1280x720 \
+                  --script res://tools/render_character_diagnostic.gd
+                test -s ".build/good-and-evil-godot-character-$VIEW.png"
+                cp ".build/good-and-evil-godot-character-$VIEW.png" \
+                  ".build/candidate/renders/good-and-evil-$FOUNDATION-$PROFILE-$VIEW-godot-diagnostic.png"
+              done
             done
           done
 
       - name: Upload non-publishing dual-character evaluation
         uses: actions/upload-artifact@v4
         with:
-          name: good-and-evil-mpfb-dual-character-candidates
+          name: good-and-evil-mpfb-dual-character-accessory-candidates
           path: |
             .build/candidate/male/*.glb
             .build/candidate/male/provenance.json
