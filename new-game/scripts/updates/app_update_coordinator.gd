@@ -183,6 +183,10 @@ func _handle_manifest(result: int, response_code: int, body: PackedByteArray) ->
 		_fail("Signed application release failed validation: %s" % "; ".join(errors))
 		return
 	release = parsed.duplicate(true)
+	# A manifest may mark an update optional only for installations at or above
+	# its declared minimum. Older installations must be routed through the
+	# mandatory-update path even if the publisher flag was accidentally false.
+	release["mandatory"] = is_update_mandatory(release, _installed_version_code)
 	if int(release["version_code"]) <= _installed_version_code:
 		_set_state(State.IDLE, "GOOD & EVIL is already up to date.")
 		return
@@ -297,6 +301,9 @@ func _fail(message: String) -> Error:
 func _set_state(next_state: State, message: String) -> void:
 	state = next_state
 	state_changed.emit(state, message)
+
+static func is_update_mandatory(candidate: Dictionary, installed_version_code: int) -> bool:
+	return bool(candidate.get("mandatory", false)) or installed_version_code < int(candidate.get("minimum_supported_version_code", 1))
 
 static func _download_body_limit_for_size(expected_size: int) -> int:
 	# HTTPRequest applies this limit to file downloads too. One extra byte
