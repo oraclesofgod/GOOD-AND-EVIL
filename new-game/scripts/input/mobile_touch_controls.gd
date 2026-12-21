@@ -24,6 +24,23 @@ func _ready() -> void:
 	set_process_input(touch_enabled)
 	queue_redraw()
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+		_cancel_all_touch_input()
+
+func _cancel_all_touch_input() -> void:
+	InputIntent.set_touch_move_vector(Vector2.ZERO)
+	for action_value in button_fingers.values():
+		InputIntent.set_touch_action(str(action_value), false)
+	move_finger = -1
+	look_finger = -1
+	move_vector = Vector2.ZERO
+	look_touches.clear()
+	button_fingers.clear()
+	active_buttons.clear()
+	previous_pinch_distance = 0.0
+	queue_redraw()
+
 func _input(event: InputEvent) -> void:
 	if not touch_enabled:
 		return
