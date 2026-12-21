@@ -27,7 +27,7 @@ func _run() -> void:
 	}
 	if not _expect(updater._validate_release(valid_release).is_empty(), "Valid signed-release payload should pass schema validation."):
 		return
-	if not _expect(not updater.is_update_mandatory(valid_release, 12), "A supported installation should not be forced to update when the publisher marks the release optional."):
+	if not _expect(not AppUpdater.is_update_mandatory(valid_release, 12), "A supported installation should not be forced to update when the publisher marks the release optional."):
 		return
 	if not _expect(updater.is_update_mandatory(valid_release, 9), "An installation below minimum_supported_version_code must be forced through the mandatory-update path."):
 		return
