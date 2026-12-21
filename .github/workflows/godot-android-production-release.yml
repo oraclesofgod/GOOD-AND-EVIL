@@ -68,6 +68,25 @@ jobs:
           if git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null 2>&1; then
             echo "::error::Release tag $TAG already exists; use a new version."; exit 1
           fi
+          # Enforce monotonic Android versionCode against the published stable manifest.
+          previous_manifest="$RUNNER_TEMP/previous-app-update-manifest.json"
+          http_code="$(curl --silent --show-error --location --output "$previous_manifest" --write-out '%{http_code}' "https://github.com/$GITHUB_REPOSITORY/releases/latest/download/app-update-manifest.json")"
+          if [[ "$http_code" == "200" ]]; then
+            python - "$previous_manifest" "$VERSION_CODE" <<'PY'
+          import json, sys
+          from pathlib import Path
+          envelope = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+          payload = json.loads(envelope["payload"])
+          previous = payload.get("version_code")
+          if not isinstance(previous, int) or previous <= 0:
+              raise SystemExit("Published stable manifest has an invalid version_code; refusing release.")
+          requested = int(sys.argv[2])
+          if requested <= previous:
+              raise SystemExit(f"version_code {requested} must be greater than published version_code {previous}.")
+          PY
+          elif [[ "$http_code" != "404" ]]; then
+            echo "::error::Could not safely inspect the currently published stable manifest (HTTP $http_code)."; exit 1
+          fi
           echo "RELEASE_TAG=$TAG" >> "$GITHUB_ENV"
           echo "APP_VERSION=$APP_VERSION" >> "$GITHUB_ENV"
           echo "VERSION_CODE=$VERSION_CODE" >> "$GITHUB_ENV"
@@ -131,6 +150,7 @@ jobs:
           EOF
           printf '%s' "$RELEASE_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/gae-signing/release.jks"
           test -s "$RUNNER_TEMP/gae-signing/release.jks"
+          keytool -list -keystore "$RUNNER_TEMP/gae-signing/release.jks" -storepass "$RELEASE_KEYSTORE_PASSWORD" -alias "$RELEASE_KEY_ALIAS" >/dev/null
           printf '%s\n' "$PUBLISHER_PRIVATE_KEY" > "$RUNNER_TEMP/gae-signing/publisher-private.pem"
           printf '%s\n' "$PUBLISHER_PUBLIC_KEY" > new-game/updates/publisher_public.pem
           chmod 600 "$RUNNER_TEMP/gae-signing/release.jks" "$RUNNER_TEMP/gae-signing/publisher-private.pem"
