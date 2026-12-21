@@ -60,6 +60,9 @@ jobs:
       - name: Run runtime modular character assembly tests
         run: godot --headless --path new-game --script res://tests/test_character_assembler_runtime.gd
 
+      - name: Run publisher signature and manifest coordinator security tests
+        run: timeout -k 5s 20s godot --headless --verbose --path new-game --script res://tests/test_manifest_security.gd
+
       - name: Run platform and content-manifest contract tests
         run: timeout -k 5s 45s godot --headless --verbose --path new-game --script res://tests/test_platform_and_manifest.gd
 
