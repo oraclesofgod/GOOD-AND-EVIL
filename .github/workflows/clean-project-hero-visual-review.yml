@@ -76,4 +76,5 @@ jobs:
             .build/good-and-evil-godot-character-*.png
             new-game/assets/evaluation/good_and_evil_hero_candidate.glb.import
           if-no-files-found: error
+          include-hidden-files: true
           retention-days: 14
