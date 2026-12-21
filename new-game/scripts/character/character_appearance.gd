@@ -116,7 +116,7 @@ func apply_profile_dictionary(profile: Dictionary) -> bool:
 	var features: Variant = migrated.get("facial_features", null)
 	if typeof(frame) != TYPE_INT or int(frame) < 0 or int(frame) > 2 or typeof(features) != TYPE_DICTIONARY:
 		return false
-	body_frame = int(frame) as BodyFrame
+	body_frame = int(frame)
 	foundation_id = StringName(str(migrated.get("foundation_id", "")))
 	stature_scale = float(migrated.get("stature_scale", 1.0))
 	shoulder_scale = float(migrated.get("shoulder_scale", 1.0))
