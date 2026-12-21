@@ -21,7 +21,7 @@ jobs:
   render:
     name: Import and render protagonist candidate in clean project
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 12
     steps:
       - name: Check out staging source
         uses: actions/checkout@v4
@@ -55,7 +55,8 @@ jobs:
           GODOT=Godot_v4.4.1-stable_linux.x86_64
           for MODE in full portrait face rig; do
             echo "Rendering candidate view: $MODE"
-            GAE_CAMERA_MODE="$MODE" GITHUB_SHA="$GITHUB_SHA" "$GODOT" \
+            timeout --signal=TERM --kill-after=5s 90s \
+              env GAE_CAMERA_MODE="$MODE" GITHUB_SHA="$GITHUB_SHA" "$GODOT" \
               --headless --path new-game --audio-driver Dummy \
               --rendering-method gl_compatibility --disable-vsync \
               --script res://tools/render_character_diagnostic.gd
