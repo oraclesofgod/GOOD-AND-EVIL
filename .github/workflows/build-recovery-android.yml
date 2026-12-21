@@ -77,7 +77,23 @@ jobs:
 
       - name: Build the scoped Android APK installer bridge
         run: |
-          gradle -p game/addons/good_and_evil_updater/android --no-daemon :fileprovider:assembleRelease
+          set -euo pipefail
+          # Maven Central and the Gradle Plugin Portal can temporarily rate-limit
+          # GitHub-hosted runners. Retry the complete dependency resolution with
+          # bounded backoff; fail clearly if the repositories remain unavailable.
+          for attempt in 1 2 3 4; do
+            echo "Android installer bridge build attempt ${attempt}/4"
+            if gradle -p game/addons/good_and_evil_updater/android --no-daemon --max-workers=2 --refresh-dependencies :fileprovider:assembleRelease; then
+              break
+            fi
+            if [ "$attempt" -eq 4 ]; then
+              echo "::error::Android installer bridge build failed after four attempts; check Maven/Gradle repository availability."
+              exit 1
+            fi
+            delay=$((attempt * 30))
+            echo "Dependency resolution failed; retrying in ${delay}s."
+            sleep "$delay"
+          done
           mkdir -p game/addons/good_and_evil_updater/bin
           cp game/addons/good_and_evil_updater/android/fileprovider/build/outputs/aar/fileprovider-release.aar game/addons/good_and_evil_updater/bin/goodandevilupdater-release.aar
           test -s game/addons/good_and_evil_updater/bin/goodandevilupdater-release.aar
