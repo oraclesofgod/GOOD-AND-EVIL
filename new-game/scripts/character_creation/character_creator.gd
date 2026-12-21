@@ -66,6 +66,11 @@ func _build_interface() -> void:
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(spacer)
+	var back_button := Button.new()
+	back_button.text = "MAIN MENU"
+	back_button.custom_minimum_size = Vector2(112, 38)
+	back_button.pressed.connect(_return_to_main_menu)
+	header.add_child(back_button)
 	var step := Label.new()
 	step.text = "IDENTITY  /  01"
 	step.add_theme_color_override("font_color", Color("#9aabbc"))
@@ -423,3 +428,8 @@ func _save_profile() -> void:
 	var resource_result := ResourceSaver.save(appearance, PROFILE_PATH)
 	status_label.text = "SAVED LOCALLY" if service_saved and resource_result == OK else "SAVE FAILED"
 
+
+func _return_to_main_menu() -> void:
+	var error := get_tree().change_scene_to_file("res://scenes/startup/startup_router.tscn")
+	if error != OK:
+		status_label.text = "MAIN MENU COULD NOT BE OPENED"
