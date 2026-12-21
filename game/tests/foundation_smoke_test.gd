@@ -12,6 +12,8 @@ const REQUIRED_SCENES := [
 
 const REQUIRED_SCRIPTS := [
 	"res://scripts/game_root.gd",
+	"res://scripts/world_map.gd",
+	"res://scripts/world_map_canvas.gd",
 	"res://scripts/hero_controller.gd",
 	"res://scripts/hero_visual.gd",
 	"res://scripts/interaction_prompt.gd",
@@ -81,6 +83,7 @@ func _run_test() -> void:
 	_test_npc_social_simulation(errors)
 	await _test_location_registry(errors)
 	_test_world_clock(errors)
+	_test_world_map(errors)
 	await _test_door_interaction(errors)
 	_test_persistent_story_state(errors)
 	_test_character_runtime(errors)
@@ -664,3 +667,35 @@ func _test_npc_population_validation(errors: Array[String]) -> void:
 		errors.append("NPC population accepted a visual asset without the NPC agent root")
 	if population.active_count() != 0:
 		errors.append("NPC population director unexpectedly created residents without approved authored scenes")
+
+func _test_world_map(errors: Array[String]) -> void:
+	var canvas_script := load("res://scripts/world_map_canvas.gd") as Script
+	var overlay_script := load("res://scripts/world_map.gd") as Script
+	if canvas_script == null or overlay_script == null:
+		errors.append("World map scripts could not be loaded")
+		return
+	var canvas := canvas_script.new() as Control
+	if canvas == null:
+		errors.append("World map canvas could not be instantiated")
+		return
+	var expected_position := Vector3(14.0, 0.0, -9.0)
+	canvas.call("set_player_position", expected_position)
+	if canvas.get("player_position") != expected_position:
+		errors.append("World map canvas did not retain the live player position")
+	canvas.free()
+
+	var overlay := overlay_script.new() as CanvasLayer
+	if overlay == null:
+		errors.append("World map overlay could not be instantiated")
+		return
+	root.add_child(overlay)
+	await process_frame
+	overlay.call("_set_open", true)
+	var panel := overlay.get("_panel") as Control
+	if panel == null or not panel.visible:
+		errors.append("World map overlay did not open its navigation panel")
+	overlay.call("_set_open", false)
+	if panel != null and panel.visible:
+		errors.append("World map overlay did not close its navigation panel")
+	overlay.queue_free()
+	await process_frame
