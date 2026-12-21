@@ -15,6 +15,8 @@ enum State { IDLE, CHECKING, AVAILABLE, DOWNLOADING, VERIFYING, READY_TO_INSTALL
 const NATIVE_PLUGIN_NAME := "GoodAndEvilAndroidUpdater"
 const MANIFEST_SCHEMA_VERSION := 1
 const MAX_MANIFEST_BYTES := 256 * 1024
+const MAX_APK_BYTES := 1500 * 1024 * 1024
+const DOWNLOAD_REDIRECT_LIMIT := 8
 const MIN_FREE_SPACE_RESERVE_BYTES := 64 * 1024 * 1024
 const DOWNLOAD_PATH := "user://cache/app_updates/pending_update.apk"
 
@@ -32,7 +34,7 @@ var _total_bytes := 0
 
 func _ready() -> void:
 	_http.timeout = 45.0
-	_http.max_redirects = 0
+	_http.max_redirects = DOWNLOAD_REDIRECT_LIMIT
 	_http.body_size_limit = MAX_MANIFEST_BYTES
 	_http.request_completed.connect(_on_request_completed)
 	_http.download_file = ""
@@ -42,6 +44,13 @@ func _process(_delta: float) -> void:
 	if state == State.DOWNLOADING:
 		var downloaded := _http.get_downloaded_bytes()
 		var total := _http.get_body_size()
+		if downloaded > int(release.get("apk_size_bytes", 0)):
+			_http.cancel_request()
+			_http.download_file = ""
+			_http.body_size_limit = MAX_MANIFEST_BYTES
+			_remove_download()
+			_fail("Application download exceeded the signed manifest size. The partial package was discarded.")
+			return
 		if downloaded != _downloaded_bytes or (total > 0 and total != _total_bytes):
 			_on_download_progress(downloaded, total)
 
@@ -93,6 +102,7 @@ func download_update() -> Error:
 		if remove_error != OK:
 			return _fail("Unable to replace an earlier incomplete application update.")
 	_http.download_file = destination
+	_http.body_size_limit = _download_body_limit_for_size(int(release["apk_size_bytes"]))
 	_http.timeout = 0.0
 	_downloaded_bytes = 0
 	_total_bytes = int(release.get("apk_size_bytes", 0))
@@ -100,6 +110,8 @@ func download_update() -> Error:
 	var error := _http.request(str(release["apk_url"]), PackedStringArray(["Accept: application/vnd.android.package-archive"]), HTTPClient.METHOD_GET)
 	if error != OK:
 		_http.download_file = ""
+		_http.body_size_limit = MAX_MANIFEST_BYTES
+		_http.timeout = 45.0
 		_remove_download()
 		return _fail("Unable to start the application update download.")
 	return OK
@@ -127,6 +139,7 @@ func cancel_update() -> Error:
 		return ERR_UNAVAILABLE
 	_http.cancel_request()
 	_http.download_file = ""
+	_http.body_size_limit = MAX_MANIFEST_BYTES
 	_http.timeout = 45.0
 	_remove_download()
 	_set_state(State.IDLE, "Update cancelled. The installed application remains unchanged.")
@@ -137,6 +150,7 @@ func _on_request_completed(result: int, response_code: int, _headers: PackedStri
 		_handle_manifest(result, response_code, body)
 	elif state == State.DOWNLOADING:
 		_http.download_file = ""
+		_http.body_size_limit = MAX_MANIFEST_BYTES
 		_http.timeout = 45.0
 		if result != HTTPRequest.RESULT_SUCCESS or response_code != 200:
 			_remove_download()
@@ -187,6 +201,8 @@ func _validate_release(candidate: Dictionary) -> PackedStringArray:
 		errors.append("Package identity mismatch.")
 	if not _is_positive_integer(candidate["version_code"]) or not _is_positive_integer(candidate["minimum_supported_version_code"]) or not _is_positive_integer(candidate["apk_size_bytes"]):
 		errors.append("Version codes and APK size must be positive integers.")
+	elif int(candidate["apk_size_bytes"]) > MAX_APK_BYTES:
+		errors.append("APK size exceeds the supported safety limit.")
 	else:
 		if int(candidate["minimum_supported_version_code"]) > int(candidate["version_code"]):
 			errors.append("Minimum supported version exceeds release version.")
@@ -273,6 +289,11 @@ func _fail(message: String) -> Error:
 func _set_state(next_state: State, message: String) -> void:
 	state = next_state
 	state_changed.emit(state, message)
+
+static func _download_body_limit_for_size(expected_size: int) -> int:
+	# HTTPRequest applies this limit to file downloads too. One extra byte
+	# makes any response larger than the signed manifest size fail closed.
+	return expected_size + 1 if expected_size > 0 and expected_size <= MAX_APK_BYTES else MAX_MANIFEST_BYTES
 
 static func _is_positive_integer(value: Variant) -> bool:
 	if typeof(value) == TYPE_INT:
