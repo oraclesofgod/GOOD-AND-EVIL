@@ -49,6 +49,12 @@ func _initialize() -> void:
 func _run_test() -> void:
 	var errors: Array[String] = []
 
+	var icon_path := "res://assets/branding/good_and_evil_icon.svg"
+	if not ResourceLoader.exists(icon_path):
+		errors.append("Missing branded application icon asset")
+	if String(ProjectSettings.get_setting("application/config/icon", "")) != icon_path:
+		errors.append("Godot application icon is not wired to the branded icon asset")
+
 	for scene_path in REQUIRED_SCENES:
 		var packed_scene := load(scene_path) as PackedScene
 		if packed_scene == null:
