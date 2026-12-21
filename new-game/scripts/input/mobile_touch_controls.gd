@@ -2,6 +2,7 @@ extends Control
 class_name MobileTouchControls
 
 signal look_delta(delta: Vector2)
+signal zoom_delta(distance_delta: float)
 
 const JOYSTICK_RADIUS := 76.0
 const DEAD_ZONE := 0.18
@@ -9,6 +10,8 @@ var move_finger := -1
 var look_finger := -1
 var move_origin := Vector2.ZERO
 var move_vector := Vector2.ZERO
+var look_touches: Dictionary = {}
+var previous_pinch_distance := 0.0
 var active_buttons: Dictionary = {}
 var button_fingers: Dictionary = {}
 var touch_enabled := false
@@ -35,8 +38,8 @@ func _input(event: InputEvent) -> void:
 			move_vector = move_vector.limit_length(1.0)
 			_update_move_actions()
 			queue_redraw()
-		elif event.index == look_finger:
-			look_delta.emit(event.relative)
+		elif look_touches.has(event.index):
+			_update_look_touch(event.index, event.position, event.relative)
 
 func _begin_touch(index: int, position: Vector2) -> void:
 	var size := get_viewport_rect().size
@@ -48,8 +51,13 @@ func _begin_touch(index: int, position: Vector2) -> void:
 		return
 	if _press_button_at_position(index, position, size):
 		return
-	if position.x > size.x * 0.58 and look_finger == -1:
-		look_finger = index
+	if position.x > size.x * 0.58:
+		look_touches[index] = position
+		if look_touches.size() == 1:
+			look_finger = index
+		else:
+			look_finger = -1
+			previous_pinch_distance = _current_pinch_distance()
 
 func _end_touch(index: int) -> void:
 	if index == move_finger:
@@ -69,8 +77,33 @@ func _end_touch(index: int) -> void:
 			active_buttons.erase(action)
 			Input.action_release(action)
 		queue_redraw()
-	if index == look_finger:
-		look_finger = -1
+	if look_touches.has(index):
+		look_touches.erase(index)
+		previous_pinch_distance = 0.0
+		if look_touches.size() == 1:
+			look_finger = int(look_touches.keys()[0])
+		else:
+			look_finger = -1
+
+func _update_look_touch(index: int, position: Vector2, relative: Vector2) -> void:
+	look_touches[index] = position
+	if look_touches.size() >= 2:
+		var distance := _current_pinch_distance()
+		if previous_pinch_distance > 0.0:
+			var change := distance - previous_pinch_distance
+			if absf(change) >= 0.5:
+				zoom_delta.emit(change)
+		previous_pinch_distance = distance
+		return
+	look_delta.emit(relative)
+
+func _current_pinch_distance() -> float:
+	if look_touches.size() < 2:
+		return 0.0
+	var indices := look_touches.keys()
+	var first: Vector2 = look_touches[indices[0]]
+	var second: Vector2 = look_touches[indices[1]]
+	return first.distance_to(second)
 
 func _press_button_at_position(index: int, position: Vector2, size: Vector2) -> bool:
 	for spec in _button_specs(size):
