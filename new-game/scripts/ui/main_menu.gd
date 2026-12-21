@@ -6,6 +6,8 @@ const SETTINGS_PATH := "user://good_and_evil_settings.cfg"
 
 var status_label: Label
 var continue_button: Button
+var new_journey_button: Button
+var creator_button: Button
 var update_button: Button
 var settings_panel: PanelContainer
 var master_slider: HSlider
@@ -18,6 +20,7 @@ func _ready() -> void:
 	if AppUpdates != null:
 		AppUpdates.state_changed.connect(_on_update_state_changed)
 		AppUpdates.update_available.connect(_on_update_available)
+		AppUpdates.download_progress.connect(_on_update_progress)
 
 func _build_interface() -> void:
 	var background := ColorRect.new()
@@ -100,8 +103,8 @@ func _build_interface() -> void:
 	menu.add_child(menu_title)
 
 	continue_button = _add_menu_button(menu, "CONTINUE JOURNEY", _continue_journey)
-	_add_menu_button(menu, "NEW JOURNEY", _start_new_journey)
-	_add_menu_button(menu, "CHARACTER CREATOR", _open_character_creator)
+	new_journey_button = _add_menu_button(menu, "NEW JOURNEY", _start_new_journey)
+	creator_button = _add_menu_button(menu, "CHARACTER CREATOR", _open_character_creator)
 	_add_menu_button(menu, "SETTINGS", _toggle_settings)
 	update_button = _add_menu_button(menu, "CHECK FOR UPDATES", _handle_update_action)
 	_add_menu_button(menu, "EXIT GAME", _exit_game)
@@ -232,10 +235,22 @@ func _on_update_state_changed(update_state: int, message: String) -> void:
 			update_button.text = "CHECK FOR UPDATES"
 
 func _on_update_available(release: Dictionary) -> void:
-	if bool(release.get("mandatory", false)):
+	var mandatory := bool(release.get("mandatory", false))
+	continue_button.disabled = mandatory or not continue_button.disabled and SaveService.load_character_appearance().is_empty()
+	new_journey_button.disabled = mandatory
+	creator_button.disabled = mandatory
+	if mandatory:
 		status_label.text = "REQUIRED UPDATE AVAILABLE  •  " + str(release.get("app_version", ""))
 	else:
 		status_label.text = "UPDATE AVAILABLE  •  " + str(release.get("app_version", ""))
+
+func _on_update_progress(downloaded: int, total: int) -> void:
+	var downloaded_mb := float(downloaded) / 1048576.0
+	if total > 0:
+		var percent := 100.0 * float(downloaded) / float(total)
+		status_label.text = "DOWNLOADING UPDATE  •  %.1f / %.1f MB  •  %.0f%%" % [downloaded_mb, float(total) / 1048576.0, percent]
+	else:
+		status_label.text = "DOWNLOADING UPDATE  •  %.1f MB" % downloaded_mb
 
 func _on_master_volume_changed(value: float) -> void:
 	var bus := AudioServer.get_bus_index("Master")
