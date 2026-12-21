@@ -58,7 +58,7 @@ jobs:
         run: godot --headless --path new-game --script res://tests/test_npc_appearance_assembly.gd
 
       - name: Run platform and content-manifest contract tests
-        run: godot --headless --path new-game --script res://tests/test_platform_and_manifest.gd
+        run: timeout 90s godot --headless --path new-game --script res://tests/test_platform_and_manifest.gd
 
       - name: Run content-pack integrity and archive safety tests
         run: godot --headless --path new-game --script res://tests/test_content_pack_installer.gd
