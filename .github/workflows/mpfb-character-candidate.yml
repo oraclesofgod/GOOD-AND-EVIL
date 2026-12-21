@@ -155,7 +155,7 @@ jobs:
               "$GODOT" --headless --editor --path new-game --import
               "$GODOT" --headless --path new-game --script res://tools/validate_imported_character.gd
               for VIEW in full portrait face rig; do
-                GAE_CAMERA_MODE="$VIEW" LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a "$GODOT" \
+                GAE_CANDIDATE_LABEL="$FOUNDATION / $PROFILE" GAE_CAMERA_MODE="$VIEW" LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a "$GODOT" \
                   --path new-game \
                   --rendering-method gl_compatibility \
                   --resolution 1280x720 \
