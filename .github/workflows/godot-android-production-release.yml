@@ -1,0 +1,273 @@
+name: GOOD & EVIL — Production Android release
+
+on:
+  workflow_dispatch:
+    inputs:
+      app_version:
+        description: "Human-readable release version (for example 0.3.0)"
+        required: true
+        type: string
+      version_code:
+        description: "Android versionCode; must be greater than every previous production release"
+        required: true
+        type: string
+      minimum_supported_version_code:
+        description: "Oldest installed production version allowed to update"
+        required: true
+        default: "1"
+        type: string
+      release_notes:
+        description: "Release notes shown by the in-app updater"
+        required: true
+        type: string
+      mandatory:
+        description: "Require this update before continuing"
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: gae-production-release
+  cancel-in-progress: false
+
+jobs:
+  production-release:
+    name: Build, inspect, sign and publish production APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Validate release credentials and inputs
+        shell: bash
+        env:
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.GAE_PROD_KEYSTORE_BASE64 }}
+          RELEASE_KEYSTORE_PASSWORD: ${{ secrets.GAE_PROD_KEYSTORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.GAE_PROD_KEYSTORE_ALIAS }}
+          PUBLISHER_PRIVATE_KEY: ${{ secrets.GAE_PUBLISHER_PRIVATE_KEY_PEM }}
+          PUBLISHER_PUBLIC_KEY: ${{ secrets.GAE_PUBLISHER_PUBLIC_KEY_PEM }}
+          APP_VERSION: ${{ inputs.app_version }}
+          VERSION_CODE: ${{ inputs.version_code }}
+          MIN_VERSION_CODE: ${{ inputs.minimum_supported_version_code }}
+        run: |
+          set -euo pipefail
+          for name in RELEASE_KEYSTORE_BASE64 RELEASE_KEYSTORE_PASSWORD RELEASE_KEY_ALIAS PUBLISHER_PRIVATE_KEY PUBLISHER_PUBLIC_KEY; do
+            if [[ -z "${!name}" ]]; then echo "::error::Required production secret $name is missing."; exit 1; fi
+          done
+          [[ "$APP_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.-][A-Za-z0-9.-]+)?$ ]] || { echo "::error::Invalid app_version."; exit 1; }
+          [[ "$VERSION_CODE" =~ ^[1-9][0-9]*$ ]] || { echo "::error::version_code must be a positive integer."; exit 1; }
+          [[ "$MIN_VERSION_CODE" =~ ^[1-9][0-9]*$ ]] || { echo "::error::minimum_supported_version_code must be a positive integer."; exit 1; }
+          (( MIN_VERSION_CODE <= VERSION_CODE )) || { echo "::error::Minimum supported version exceeds release version."; exit 1; }
+          TAG="gae-v$APP_VERSION"
+          if git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null 2>&1; then
+            echo "::error::Release tag $TAG already exists; use a new version."; exit 1
+          fi
+          echo "RELEASE_TAG=$TAG" >> "$GITHUB_ENV"
+
+      - name: Set up Java 17 and Android SDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: android-actions/setup-android@v4
+
+      - name: Install Android SDK packages
+        run: |
+          set -euo pipefail
+          sdkmanager --install "platform-tools" "platforms;android-35" "build-tools;35.0.0" "cmdline-tools;latest" "cmake;3.10.2.4988404" "ndk;23.2.8568313"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Build Android updater bridge
+        working-directory: new-game/android-updater
+        run: |
+          set -euo pipefail
+          gradle --no-daemon :plugin:assembleRelease
+          mkdir -p ../addons/GoodAndEvilAndroidUpdater/bin/release
+          cp plugin/build/outputs/aar/plugin-release.aar ../addons/GoodAndEvilAndroidUpdater/bin/release/GoodAndEvilAndroidUpdater-release.aar
+          test -s ../addons/GoodAndEvilAndroidUpdater/bin/release/GoodAndEvilAndroidUpdater-release.aar
+
+      - name: Install pinned Godot 4.4.1 and export templates
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 5 --retry-all-errors https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip -o "$RUNNER_TEMP/godot.zip"
+          curl --fail --location --retry 5 --retry-all-errors https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_export_templates.tpz -o "$RUNNER_TEMP/templates.tpz"
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP/godot"
+          mkdir -p "$HOME/.local/share/godot/export_templates/4.4.1.stable"
+          unzip -q "$RUNNER_TEMP/templates.tpz" -d "$RUNNER_TEMP/templates"
+          cp -a "$RUNNER_TEMP/templates/templates/." "$HOME/.local/share/godot/export_templates/4.4.1.stable/"
+          chmod +x "$RUNNER_TEMP/godot/Godot_v4.4.1-stable_linux.x86_64"
+          echo "GODOT_BIN=$RUNNER_TEMP/godot/Godot_v4.4.1-stable_linux.x86_64" >> "$GITHUB_ENV"
+
+      - name: Configure SDK paths and release credentials
+        shell: bash
+        env:
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.GAE_PROD_KEYSTORE_BASE64 }}
+          RELEASE_KEYSTORE_PASSWORD: ${{ secrets.GAE_PROD_KEYSTORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.GAE_PROD_KEYSTORE_ALIAS }}
+          PUBLISHER_PRIVATE_KEY: ${{ secrets.GAE_PUBLISHER_PRIVATE_KEY_PEM }}
+          PUBLISHER_PUBLIC_KEY: ${{ secrets.GAE_PUBLISHER_PUBLIC_KEY_PEM }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.config/godot" "$RUNNER_TEMP/gae-signing" new-game/updates
+          cat > "$HOME/.config/godot/editor_settings-4.4.tres" <<EOF
+          [gd_resource type="EditorSettings" format=3]
+          [resource]
+          export/android/java_sdk_path = "$JAVA_HOME"
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          EOF
+          printf '%s' "$RELEASE_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/gae-signing/release.jks"
+          test -s "$RUNNER_TEMP/gae-signing/release.jks"
+          printf '%s\n' "$PUBLISHER_PRIVATE_KEY" > "$RUNNER_TEMP/gae-signing/publisher-private.pem"
+          printf '%s\n' "$PUBLISHER_PUBLIC_KEY" > new-game/updates/publisher_public.pem
+          chmod 600 "$RUNNER_TEMP/gae-signing/release.jks" "$RUNNER_TEMP/gae-signing/publisher-private.pem"
+          openssl pkey -in "$RUNNER_TEMP/gae-signing/publisher-private.pem" -pubout -out "$RUNNER_TEMP/gae-signing/derived-public.pem"
+          openssl pkey -pubin -in new-game/updates/publisher_public.pem -out "$RUNNER_TEMP/gae-signing/configured-public.pem"
+          diff -u "$RUNNER_TEMP/gae-signing/derived-public.pem" "$RUNNER_TEMP/gae-signing/configured-public.pem"
+          echo "RELEASE_KEYSTORE_PATH=$RUNNER_TEMP/gae-signing/release.jks" >> "$GITHUB_ENV"
+
+      - name: Run updater and content integrity tests
+        run: |
+          set -euo pipefail
+          "$GODOT_BIN" --headless --editor --path new-game --quit
+          "$GODOT_BIN" --headless --path new-game --script res://tests/test_app_update_contract.gd
+          "$GODOT_BIN" --headless --path new-game --script res://tests/test_update_build_config.gd
+          "$GODOT_BIN" --headless --path new-game --script res://tests/test_content_pack_installer.gd
+          "$GODOT_BIN" --headless --path new-game --script res://tests/test_manifest_security.gd
+
+      - name: Configure immutable production export preset
+        shell: bash
+        env:
+          RELEASE_KEYSTORE_PASSWORD: ${{ secrets.GAE_PROD_KEYSTORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.GAE_PROD_KEYSTORE_ALIAS }}
+          APP_VERSION: ${{ inputs.app_version }}
+          VERSION_CODE: ${{ inputs.version_code }}
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          path = Path("new-game/export_presets.cfg")
+          text = path.read_text()
+          start = text.index("[preset.1.options]")
+          head, tail = text[:start], text[start:]
+          replacements = {
+              'version/code=1': f'version/code={os.environ["VERSION_CODE"]}',
+              'version/name="0.1.0"': f'version/name="{os.environ["APP_VERSION"]}"',
+              'keystore/release=""': f'keystore/release="{os.environ["RELEASE_KEYSTORE_PATH"]}"',
+              'keystore/release_user=""': f'keystore/release_user="{os.environ["RELEASE_KEY_ALIAS"]}"',
+              'keystore/release_password=""': f'keystore/release_password="{os.environ["RELEASE_KEYSTORE_PASSWORD"]}"',
+          }
+          for old, new in replacements.items():
+              if old not in tail:
+                  raise SystemExit(f"Missing expected production preset setting: {old}")
+              tail = tail.replace(old, new, 1)
+          path.write_text(head + tail)
+          PY
+          echo "::add-mask::$RELEASE_KEYSTORE_PASSWORD"
+          echo "::add-mask::$RELEASE_KEY_ALIAS"
+
+      - name: Export and inspect signed production APK
+        shell: bash
+        env:
+          APP_VERSION: ${{ inputs.app_version }}
+          VERSION_CODE: ${{ inputs.version_code }}
+        run: |
+          set -euo pipefail
+          mkdir -p .build
+          "$GODOT_BIN" --headless --verbose --path new-game --install-android-build-template --export-release "Android Production" "$GITHUB_WORKSPACE/.build/GOOD_AND_EVIL.apk" 2>&1 | tee .build/android-production-export.log
+          test -s .build/GOOD_AND_EVIL.apk
+          unzip -t .build/GOOD_AND_EVIL.apk
+          BUILD_TOOLS="$ANDROID_HOME/build-tools/35.0.0"
+          "$BUILD_TOOLS/apksigner" verify --verbose --print-certs .build/GOOD_AND_EVIL.apk | tee .build/apk-signature.txt
+          APP_ID="$("$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" manifest application-id .build/GOOD_AND_EVIL.apk)"
+          APK_VERSION_CODE="$("$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" manifest version-code .build/GOOD_AND_EVIL.apk)"
+          test "$APP_ID" = "com.elohims.goodandevil"
+          test "$APK_VERSION_CODE" = "$VERSION_CODE"
+          SIGNER_SHA256="$(sed -n 's/.*certificate SHA-256 digest: //p' .build/apk-signature.txt | head -n 1 | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+          [[ "$SIGNER_SHA256" =~ ^[0-9a-f]{64}$ ]] || { echo "::error::Could not extract APK signer certificate SHA-256."; exit 1; }
+          APK_SHA256="$(sha256sum .build/GOOD_AND_EVIL.apk | awk '{print $1}')"
+          APK_SIZE="$(stat -c%s .build/GOOD_AND_EVIL.apk)"
+          printf 'APP_ID=%s\nVERSION_CODE=%s\nSIGNER_SHA256=%s\nAPK_SHA256=%s\nAPK_SIZE=%s\n' "$APP_ID" "$APK_VERSION_CODE" "$SIGNER_SHA256" "$APK_SHA256" "$APK_SIZE" >> "$GITHUB_ENV"
+
+      - name: Create and sign app and content manifests
+        shell: bash
+        env:
+          APP_VERSION: ${{ inputs.app_version }}
+          MIN_VERSION_CODE: ${{ inputs.minimum_supported_version_code }}
+          RELEASE_NOTES: ${{ inputs.release_notes }}
+          MANDATORY: ${{ inputs.mandatory }}
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json, os
+          from datetime import datetime, timezone
+          common = {
+              "schema_version": 1,
+              "channel": "stable",
+              "package_id": "com.elohims.goodandevil",
+              "app_version": os.environ["APP_VERSION"],
+              "version_code": int(os.environ["VERSION_CODE"]),
+              "minimum_supported_version_code": int(os.environ["MIN_VERSION_CODE"]),
+          }
+          app = dict(common)
+          app.update({
+              "release_notes": os.environ["RELEASE_NOTES"],
+              "published_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+              "apk_url": f"https://github.com/{os.environ['GITHUB_REPOSITORY']}/releases/download/{os.environ['RELEASE_TAG']}/GOOD_AND_EVIL.apk",
+              "apk_size_bytes": int(os.environ["APK_SIZE"]),
+              "apk_sha256": os.environ["APK_SHA256"],
+              "signing_cert_sha256": os.environ["SIGNER_SHA256"],
+              "mandatory": os.environ["MANDATORY"].lower() == "true",
+          })
+          content = dict(common)
+          content.update({"content_manifest_version": 1, "content_packs": []})
+          for name, data in (("app-update-payload.json", app), ("content-update-payload.json", content)):
+              with open(f".build/{name}", "w", encoding="utf-8", newline="\n") as f:
+                  json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
+                  f.write("\n")
+          PY
+          openssl dgst -sha256 -sign "$RUNNER_TEMP/gae-signing/publisher-private.pem" -out .build/app-signature.bin .build/app-update-payload.json
+          openssl dgst -sha256 -sign "$RUNNER_TEMP/gae-signing/publisher-private.pem" -out .build/content-signature.bin .build/content-update-payload.json
+          python - <<'PY'
+          import base64, json
+          from pathlib import Path
+          for name in ("app-update", "content-update"):
+              payload = Path(f".build/{name}-payload.json").read_text(encoding="utf-8")
+              signature = base64.b64encode(Path(f".build/{name.split('-')[0]}-signature.bin").read_bytes()).decode("ascii")
+              Path(f".build/{name}-manifest.json").write_text(json.dumps({"payload": payload, "signature": signature}, separators=(",", ":")) + "\n", encoding="utf-8")
+          PY
+
+      - name: Publish immutable GitHub Release assets
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.RELEASE_TAG }}
+          name: GOOD & EVIL ${{ inputs.app_version }}
+          body: ${{ inputs.release_notes }}
+          draft: false
+          prerelease: false
+          fail_on_unmatched_files: true
+          files: |
+            .build/GOOD_AND_EVIL.apk
+            .build/app-update-manifest.json
+            .build/content-update-manifest.json
+
+      - name: Upload private diagnostics as workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: GOOD-AND-EVIL-Production-Release-Diagnostics
+          path: |
+            .build/android-production-export.log
+            .build/apk-signature.txt
+          if-no-files-found: error
+          retention-days: 14
