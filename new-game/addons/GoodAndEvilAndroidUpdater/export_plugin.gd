@@ -19,7 +19,7 @@ class AndroidUpdaterExportPlugin extends EditorExportPlugin:
 	func _get_android_libraries(_platform: EditorExportPlatform, debug: bool) -> PackedStringArray:
 		var variant := "debug" if debug else "release"
 		var filename := "GoodAndEvilAndroidUpdater-%s.aar" % variant
-		return PackedStringArray(["GoodAndEvilAndroidUpdater/bin/%s/%s" % [variant, filename]])
+		return PackedStringArray(["res://addons/GoodAndEvilAndroidUpdater/bin/%s/%s" % [variant, filename]])
 
 	func _get_android_dependencies(_platform: EditorExportPlatform, _debug: bool) -> PackedStringArray:
 		return PackedStringArray(["androidx.core:core:1.13.1"])
