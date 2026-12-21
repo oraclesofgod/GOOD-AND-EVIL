@@ -14,6 +14,7 @@ textures/default_filters/use_nearest_mipmap_filter=false
 textures/vram_compression/import_etc2_astc=true
 
 [autoload]
+DomainEvents="*res://scripts/core/domain_event_bus.gd"
 PlatformRuntime="*res://scripts/core/platform_runtime_service.gd"
 ContentUpdates="*res://scripts/updates/content_update_coordinator.gd"
 AppUpdates="*res://scripts/updates/app_update_coordinator.gd"
