@@ -5,45 +5,43 @@ const SAVE_PATH := "user://good_and_evil_profile.cfg"
 const TEMP_PATH := "user://good_and_evil_profile.tmp"
 const BACKUP_PATH := "user://good_and_evil_profile.bak"
 const SCHEMA_VERSION := 1
+const CHARACTER_PROFILE_SCHEMA := 3
 
 func save_progress(objective_id: String, completed: bool, checkpoint: Vector3) -> bool:
 	if objective_id.strip_edges().is_empty() or not _is_valid_vector3(checkpoint):
 		return false
 	_recover_save_state()
-	var config := ConfigFile.new()
+	var config := _load_existing_config()
+	if config == null:
+		return false
 	config.set_value("meta", "schema_version", SCHEMA_VERSION)
 	config.set_value("progress", "objective_id", objective_id)
 	config.set_value("progress", "completed", completed)
 	config.set_value("player", "checkpoint", checkpoint)
-	var error := config.save(TEMP_PATH)
-	if error != OK:
-		push_error("Unable to write temporary save: %s" % error)
+	return _write_config_atomically(config)
+
+func save_character_appearance(profile: Dictionary) -> bool:
+	if not _is_valid_character_profile(profile):
 		return false
-
-	var absolute_temp := ProjectSettings.globalize_path(TEMP_PATH)
-	var absolute_save := ProjectSettings.globalize_path(SAVE_PATH)
-	var absolute_backup := ProjectSettings.globalize_path(BACKUP_PATH)
-	var had_previous_save := FileAccess.file_exists(SAVE_PATH)
-	if had_previous_save:
-		var backup_error := DirAccess.rename_absolute(absolute_save, absolute_backup)
-		if backup_error != OK:
-			push_error("Unable to preserve previous save: %s" % backup_error)
-			return false
-
-	var activate_error := DirAccess.rename_absolute(absolute_temp, absolute_save)
-	if activate_error != OK:
-		if had_previous_save:
-			var restore_error := DirAccess.rename_absolute(absolute_backup, absolute_save)
-			if restore_error != OK:
-				push_error("Save activation failed and previous save restoration also failed: %s" % restore_error)
-		push_error("Unable to activate new save: %s" % activate_error)
+	_recover_save_state()
+	var config := _load_existing_config()
+	if config == null:
 		return false
+	config.set_value("meta", "schema_version", SCHEMA_VERSION)
+	config.set_value("character", "appearance_profile", profile.duplicate(true))
+	return _write_config_atomically(config)
 
-	if FileAccess.file_exists(BACKUP_PATH):
-		var cleanup_error := DirAccess.remove_absolute(absolute_backup)
-		if cleanup_error != OK:
-			push_warning("New save is active, but its recovery backup could not be removed: %s" % cleanup_error)
-	return true
+func load_character_appearance() -> Dictionary:
+	_recover_save_state()
+	var config := ConfigFile.new()
+	if config.load(SAVE_PATH) != OK:
+		return {}
+	if int(config.get_value("meta", "schema_version", 0)) != SCHEMA_VERSION:
+		return {}
+	var profile: Variant = config.get_value("character", "appearance_profile", null)
+	if typeof(profile) != TYPE_DICTIONARY or not _is_valid_character_profile(profile):
+		return {}
+	return profile.duplicate(true)
 
 func load_progress() -> Dictionary:
 	_recover_save_state()
@@ -70,15 +68,84 @@ func load_progress() -> Dictionary:
 		"checkpoint": checkpoint_variant
 	}
 
+func _load_existing_config() -> ConfigFile:
+	var config := ConfigFile.new()
+	if not FileAccess.file_exists(SAVE_PATH):
+		return config
+	if config.load(SAVE_PATH) != OK:
+		push_error("Existing save could not be read; refusing to overwrite it.")
+		return null
+	if int(config.get_value("meta", "schema_version", 0)) != SCHEMA_VERSION:
+		push_error("Existing save schema is unsupported; refusing to overwrite it.")
+		return null
+	return config
+
+func _write_config_atomically(config: ConfigFile) -> bool:
+	var error := config.save(TEMP_PATH)
+	if error != OK:
+		push_error("Unable to write temporary save: %s" % error)
+		return false
+	var absolute_temp := ProjectSettings.globalize_path(TEMP_PATH)
+	var absolute_save := ProjectSettings.globalize_path(SAVE_PATH)
+	var absolute_backup := ProjectSettings.globalize_path(BACKUP_PATH)
+	var had_previous_save := FileAccess.file_exists(SAVE_PATH)
+	if had_previous_save:
+		var backup_error := DirAccess.rename_absolute(absolute_save, absolute_backup)
+		if backup_error != OK:
+			push_error("Unable to preserve previous save: %s" % backup_error)
+			return false
+	var activate_error := DirAccess.rename_absolute(absolute_temp, absolute_save)
+	if activate_error != OK:
+		if had_previous_save:
+			var restore_error := DirAccess.rename_absolute(absolute_backup, absolute_save)
+			if restore_error != OK:
+				push_error("Save activation failed and previous save restoration also failed: %s" % restore_error)
+		push_error("Unable to activate new save: %s" % activate_error)
+		return false
+	if FileAccess.file_exists(BACKUP_PATH):
+		var cleanup_error := DirAccess.remove_absolute(absolute_backup)
+		if cleanup_error != OK:
+			push_warning("New save is active, but its recovery backup could not be removed: %s" % cleanup_error)
+	return true
+
+func _is_valid_character_profile(profile: Dictionary) -> bool:
+	if int(profile.get("schema_version", -1)) != CHARACTER_PROFILE_SCHEMA:
+		return false
+	var frame: Variant = profile.get("body_frame", null)
+	if typeof(frame) != TYPE_INT or int(frame) < 0 or int(frame) > 2:
+		return false
+	var expected_foundation := ["male", "female", "neutral"][int(frame)]
+	if str(profile.get("foundation_id", "")) != expected_foundation:
+		return false
+	var features: Variant = profile.get("facial_features", null)
+	if typeof(features) != TYPE_DICTIONARY:
+		return false
+	for key in ["jaw_width", "cheek_fullness", "eye_spacing", "eye_size", "nose_width", "lip_fullness"]:
+		var value: Variant = features.get(key, null)
+		if typeof(value) != TYPE_FLOAT and typeof(value) != TYPE_INT:
+			return false
+		if not is_finite(float(value)) or float(value) < 0.0 or float(value) > 1.0:
+			return false
+	for key in ["stature_scale", "shoulder_scale", "torso_scale", "leg_scale", "hip_scale", "arm_scale"]:
+		var value: Variant = profile.get(key, null)
+		if typeof(value) != TYPE_FLOAT and typeof(value) != TYPE_INT:
+			return false
+		if not is_finite(float(value)):
+			return false
+	if str(profile.get("head_preset", "")).is_empty() or str(profile.get("hair_style", "")).is_empty() or str(profile.get("outfit_id", "")).is_empty():
+		return false
+	for key in ["skin_tone", "eye_color", "hair_color"]:
+		if typeof(profile.get(key, null)) != TYPE_STRING:
+			return false
+	return true
+
 func _recover_save_state() -> void:
 	var absolute_save := ProjectSettings.globalize_path(SAVE_PATH)
 	var absolute_backup := ProjectSettings.globalize_path(BACKUP_PATH)
 	if FileAccess.file_exists(SAVE_PATH):
-		# The new save was activated before an interrupted backup cleanup.
 		if FileAccess.file_exists(BACKUP_PATH):
 			DirAccess.remove_absolute(absolute_backup)
 	elif FileAccess.file_exists(BACKUP_PATH):
-		# Preserve the last known-good save if activation was interrupted.
 		var restore_error := DirAccess.rename_absolute(absolute_backup, absolute_save)
 		if restore_error != OK:
 			push_error("Unable to recover previous save: %s" % restore_error)
