@@ -16,6 +16,7 @@ signal interaction_prompt_changed(prompt: String)
 @onready var camera_rig: ThirdPersonCamera = $CameraRig
 @onready var interaction_ray: RayCast3D = $CameraRig/PitchPivot/SpringArm3D/Camera3D/InteractionRay
 var current_interaction_prompt := ""
+var appearance_profile: CharacterAppearance
 
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 
@@ -52,6 +53,10 @@ func _ready() -> void:
 	interaction_ray.add_exception(self)
 	var save_service := get_node_or_null("/root/SaveService")
 	if save_service != null:
+		appearance_profile = CharacterAppearance.new()
+		var appearance_data: Dictionary = save_service.call("load_character_appearance")
+		if not appearance_data.is_empty() and not appearance_profile.apply_profile_dictionary(appearance_data):
+			push_warning("Saved character profile is invalid; appearance will remain at its safe default.")
 		var saved: Dictionary = save_service.call("load_progress")
 		if saved.has("checkpoint"):
 			global_position = saved["checkpoint"]
