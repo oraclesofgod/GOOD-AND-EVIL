@@ -60,6 +60,9 @@ jobs:
       - name: Run atomic local save and resume regression tests
         run: godot --headless --path new-game --script res://tests/test_local_save_service.gd
 
+      - name: Run reusable character and district template factory tests
+        run: godot --headless --path new-game --script res://tests/test_production_template_factories.gd
+
       - name: Run NPC modular assembly preflight tests
         run: godot --headless --path new-game --script res://tests/test_npc_appearance_assembly.gd
 
