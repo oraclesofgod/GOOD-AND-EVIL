@@ -1,8 +1,8 @@
 extends Node
 class_name ContentUpdateCoordinator
 ## Coordinates authenticated manifest checks, verified downloads and transactional data-pack activation.
-## It never installs native code or executes downloaded scripts. Runtime mounting
-## of activated data remains a separate, explicit integration step.
+## It never installs native code or executes downloaded scripts. Activated data is
+## indexed by ContentRuntime immediately after recovery and transactional activation.
 
 signal state_changed(new_state: int, message: String)
 signal manifest_verified(manifest: Dictionary)
@@ -54,6 +54,8 @@ func _ready() -> void:
 		_set_state(State.FAILED, "Previous content activation needs recovery review: %s" % "; ".join(recovery_errors))
 		push_error("Content activation recovery failed; existing files were preserved.")
 		return
+	if ContentRuntime.refresh().size() > 0:
+		push_warning("One or more activated content files were excluded from the runtime registry.")
 	_request.timeout = request_timeout_seconds
 	_request.max_redirects = DOWNLOAD_REDIRECT_LIMIT
 	_request.use_threads = true
@@ -219,6 +221,10 @@ func install_verified_pack(pack_id: String) -> Error:
 	_verified_downloads.erase(pack_id)
 	_set_state(State.READY, "Content pack installed and activated; previous content remains in its backup.")
 	pack_installed.emit(pack_id, active_path)
+	var registry_errors := ContentRuntime.refresh()
+	if not registry_errors.is_empty():
+		_set_state(State.FAILED, "Pack activated, but runtime indexing reported rejected files: %s" % "; ".join(registry_errors))
+		return ERR_INVALID_DATA
 	return OK
 
 func _on_request_completed(result: int, response_code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
