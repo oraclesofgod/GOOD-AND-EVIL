@@ -172,10 +172,10 @@ jobs:
         with:
           name: good-and-evil-mpfb-dual-character-accessory-candidates
           path: |
-            .build/candidate/male/*.glb
-            .build/candidate/male/provenance.json
-            .build/candidate/female/*.glb
-            .build/candidate/female/provenance.json
+            .build/candidate/male/**/*.glb
+            .build/candidate/male/**/provenance.json
+            .build/candidate/female/**/*.glb
+            .build/candidate/female/**/provenance.json
             .build/candidate/renders/*.png
           if-no-files-found: error
           retention-days: 14
