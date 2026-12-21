@@ -21,6 +21,7 @@ func _ready() -> void:
 		AppUpdates.state_changed.connect(_on_update_state_changed)
 		AppUpdates.update_available.connect(_on_update_available)
 		AppUpdates.download_progress.connect(_on_update_progress)
+		call_deferred("_check_for_updates_on_launch")
 
 func _build_interface() -> void:
 	var background := ColorRect.new()
@@ -207,6 +208,12 @@ func _change_scene(path: String) -> void:
 func _toggle_settings() -> void:
 	_settings_open = not _settings_open
 	settings_panel.visible = _settings_open
+
+func _check_for_updates_on_launch() -> void:
+	# Silent no-op until a publisher endpoint and public verification key are provisioned.
+	# Once configured, every app launch checks the signed release manifest automatically.
+	if AppUpdates != null and AppUpdates.is_configured():
+		AppUpdates.check_for_app_update()
 
 func _handle_update_action() -> void:
 	var error: Error = OK
