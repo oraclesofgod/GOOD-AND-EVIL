@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - "recovery/production-baseline"
+      - "integration/release-consolidation-0.2.4"
     paths:
       - "game/**"
       - ".github/workflows/build-recovery-android.yml"
@@ -31,7 +32,7 @@ jobs:
       - name: Check out recovery source
         uses: actions/checkout@v4
         with:
-          ref: recovery/production-baseline
+          ref: ${{ github.sha }}
 
       - name: Require persistent release signing credentials
         env:
@@ -141,25 +142,28 @@ jobs:
         run: |
           mkdir -p build
           set -o pipefail
-          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --verbose --path game --export-release "Android" "$GITHUB_WORKSPACE/build/GOOD_AND_EVIL_0.2.3_ANDROID_ARM64.apk" 2>&1 | tee "$GITHUB_WORKSPACE/build/android-export.log"
-          test -s "$GITHUB_WORKSPACE/build/GOOD_AND_EVIL_0.2.3_ANDROID_ARM64.apk"
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$GITHUB_WORKSPACE/build/GOOD_AND_EVIL_0.2.3_ANDROID_ARM64.apk"
-          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$GITHUB_WORKSPACE/build/GOOD_AND_EVIL_0.2.3_ANDROID_ARM64.apk" | grep -F "package: name='com.elohims.goodandevil' versionCode='5' versionName='0.2.3'"
+          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --verbose --path game --export-release "Android" "$GITHUB_WORKSPACE/build/GOOD_AND_EVIL_0.2.4_ANDROID_ARM64.apk" 2>&1 | tee "$GITHUB_WORKSPACE/build/android-export.log"
+          test -s "$GITHUB_WORKSPACE/build/GOOD_AND_EVIL_0.2.4_ANDROID_ARM64.apk"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$GITHUB_WORKSPACE/build/GOOD_AND_EVIL_0.2.4_ANDROID_ARM64.apk"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$GITHUB_WORKSPACE/build/GOOD_AND_EVIL_0.2.4_ANDROID_ARM64.apk" | grep -F "package: name='com.elohims.goodandevil' versionCode='6' versionName='0.2.4'"
+          BADGING="$("$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$GITHUB_WORKSPACE/build/GOOD_AND_EVIL_0.2.4_ANDROID_ARM64.apk")"
+          printf '%s\\n' "$BADGING" | grep -F "application-icon-"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$GITHUB_WORKSPACE/build/GOOD_AND_EVIL_0.2.4_ANDROID_ARM64.apk"
 
       - name: Generate update manifest with verified APK hash
         run: |
           python3 - <<'PY'
           import hashlib, json
           from pathlib import Path
-          apk = Path("build/GOOD_AND_EVIL_0.2.3_ANDROID_ARM64.apk")
+          apk = Path("build/GOOD_AND_EVIL_0.2.4_ANDROID_ARM64.apk")
           digest = hashlib.sha256(apk.read_bytes()).hexdigest()
           manifest = {
               "app_id": "com.elohims.goodandevil",
-              "version_name": "0.2.3",
-              "version_code": 5,
+              "version_name": "0.2.4",
+              "version_code": 6,
               "mandatory": False,
               "release_notes": "A verified recovery build with synchronized camera and movement, gamepad bindings, and the in-game update service.",
-              "apk_url": "https://github.com/oraclesofgod/GOOD-AND-EVIL/releases/download/android-v0.2.3/GOOD_AND_EVIL_0.2.3_ANDROID_ARM64.apk",
+              "apk_url": "https://github.com/oraclesofgod/GOOD-AND-EVIL/releases/download/android-v0.2.4/GOOD_AND_EVIL_0.2.4_ANDROID_ARM64.apk",
               "sha256": digest
           }
           Path("build/android-update.json").write_text(json.dumps(manifest, indent=2) + "\n")
@@ -169,9 +173,9 @@ jobs:
       - name: Upload signed APK and update manifest for device verification
         uses: actions/upload-artifact@v4
         with:
-          name: GOOD-AND-EVIL-0.2.3-SIGNED-ANDROID-ARM64
+          name: GOOD-AND-EVIL-0.2.4-SIGNED-ANDROID-ARM64
           path: |
-            build/GOOD_AND_EVIL_0.2.3_ANDROID_ARM64.apk
+            build/GOOD_AND_EVIL_0.2.4_ANDROID_ARM64.apk
             build/android-update.json
             build/android-export.log
           if-no-files-found: error
@@ -182,16 +186,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG="android-v0.2.3"
-          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "GOOD AND EVIL Android 0.2.3" --notes "Signed Android recovery update. Install over an existing installation only when Android accepts the matching signing identity."
+          TAG="android-v0.2.4"
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "GOOD AND EVIL Android 0.2.4" --notes "Signed Android recovery update. Install over an existing installation only when Android accepts the matching signing identity."
 
-          gh release upload "$TAG" build/GOOD_AND_EVIL_0.2.3_ANDROID_ARM64.apk build/android-update.json --clobber
+          gh release upload "$TAG" build/GOOD_AND_EVIL_0.2.4_ANDROID_ARM64.apk build/android-update.json --clobber
 
       - name: Preserve export diagnostics
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: GOOD-AND-EVIL-0.2.3-ANDROID-RELEASE-DIAGNOSTICS
+          name: GOOD-AND-EVIL-0.2.4-ANDROID-RELEASE-DIAGNOSTICS
           path: build/android-export.log
           if-no-files-found: ignore
           retention-days: 30
