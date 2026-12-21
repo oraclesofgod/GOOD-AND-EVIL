@@ -20,3 +20,7 @@ AppUpdates="*res://scripts/updates/app_update_coordinator.gd"
 Session="*res://scripts/core/game_session.gd"
 SaveService="*res://scripts/save/local_save_service.gd"
 InputIntent="*res://scripts/input/input_intent_router.gd"
+
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/GoodAndEvilAndroidUpdater/plugin.cfg")
