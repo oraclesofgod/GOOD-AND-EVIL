@@ -24,8 +24,6 @@ func _ready() -> void:
 	_build_authored_static_collision()
 	_create_landmark_trigger()
 
-# Collision is authored alongside the environment. Never guess building or ground
-# dimensions from a layout that may change independently of the visible GLB.
 func _build_authored_static_collision() -> void:
 	var collision_meshes: Array[MeshInstance3D] = []
 	_collect_authored_collision_meshes(_district, collision_meshes)
@@ -53,6 +51,7 @@ func _create_landmark_trigger() -> void:
 	trigger.collision_layer = 0
 	trigger.collision_mask = 1
 	trigger.monitoring = true
+	trigger.add_to_group("map_landmark")
 	add_child(trigger)
 	var shape := CollisionShape3D.new()
 	var sphere := SphereShape3D.new()
