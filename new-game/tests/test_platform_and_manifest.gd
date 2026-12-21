@@ -113,6 +113,40 @@ func _initialize() -> void:
 	var diagonal_direction := PlayerControllerScript.calculate_world_direction(Vector2(1.0, -1.0), Basis.IDENTITY)
 	if not _expect(is_equal_approx(diagonal_direction.length(), 1.0), "Diagonal movement must be normalized to prevent faster diagonal travel."):
 		return
+
+	var yaw_90 := Basis(Vector3.UP, deg_to_rad(90.0))
+	var yaw_180 := Basis(Vector3.UP, deg_to_rad(180.0))
+	var yaw_270 := Basis(Vector3.UP, deg_to_rad(270.0))
+	if not _expect(PlayerControllerScript.calculate_world_direction(Vector2(0.0, -1.0), yaw_90).is_equal_approx(Vector3(-1.0, 0.0, 0.0)), "Forward input must follow a camera rotated 90 degrees."):
+		return
+	if not _expect(PlayerControllerScript.calculate_world_direction(Vector2(0.0, -1.0), yaw_180).is_equal_approx(Vector3(0.0, 0.0, 1.0)), "Forward input must follow a camera rotated 180 degrees."):
+		return
+	if not _expect(PlayerControllerScript.calculate_world_direction(Vector2(0.0, -1.0), yaw_270).is_equal_approx(Vector3(1.0, 0.0, 0.0)), "Forward input must follow a camera rotated 270 degrees."):
+		return
+	var running_velocity := PlayerControllerScript.calculate_run_jump_planar_velocity(
+		Vector3(0.0, 0.0, -6.4),
+		Vector3(0.0, 0.0, -1.0),
+		true,
+		2.2,
+		8.2
+	)
+	if not _expect(running_velocity.z < -6.4 and running_velocity.length() <= 8.2, "A running jump must add bounded forward momentum."):
+		return
+	var walking_velocity := PlayerControllerScript.calculate_run_jump_planar_velocity(
+		Vector3(0.0, 0.0, -4.2),
+		Vector3(0.0, 0.0, -1.0),
+		false,
+		2.2,
+		8.2
+	)
+	if not _expect(walking_velocity.is_equal_approx(Vector3(0.0, 0.0, -4.2)), "A non-running jump must not receive the run-leap boost."):
+		return
+	if not _expect(is_equal_approx(ThirdPersonCameraScript.calculate_zoom_length(4.2, 100.0, 0.012, 2.5, 6.2), 3.0), "Pinch zoom must respond to distance changes."):
+		return
+	if not _expect(is_equal_approx(ThirdPersonCameraScript.calculate_zoom_length(4.2, 1000.0, 0.012, 2.5, 6.2), 2.5), "Pinch zoom must clamp to the minimum camera distance."):
+		return
+	if not _expect(is_equal_approx(ThirdPersonCameraScript.calculate_zoom_length(4.2, -1000.0, 0.012, 2.5, 6.2), 6.2), "Pinch zoom must clamp to the maximum camera distance."):
+		return
 	GameInput.ensure_actions()
 	var has_left_stick := false
 	for input_event in InputMap.action_get_events("move_left"):
