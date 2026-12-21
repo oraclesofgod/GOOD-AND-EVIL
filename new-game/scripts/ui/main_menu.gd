@@ -85,10 +85,13 @@ func _build_interface() -> void:
 	menu_card.add_theme_stylebox_override("panel", _panel_style())
 	layout.add_child(menu_card)
 
+	var card_stack := VBoxContainer.new()
+	card_stack.add_theme_constant_override("separation", 10)
+	menu_card.add_child(card_stack)
 	var menu := VBoxContainer.new()
 	menu.alignment = BoxContainer.ALIGNMENT_CENTER
 	menu.add_theme_constant_override("separation", 12)
-	menu_card.add_child(menu)
+	card_stack.add_child(menu)
 
 	var menu_title := Label.new()
 	menu_title.text = "MAIN MENU"
@@ -106,7 +109,7 @@ func _build_interface() -> void:
 	settings_panel = PanelContainer.new()
 	settings_panel.visible = false
 	settings_panel.add_theme_stylebox_override("panel", _panel_style())
-	menu_card.add_child(settings_panel)
+	card_stack.add_child(settings_panel)
 	var settings := VBoxContainer.new()
 	settings.add_theme_constant_override("separation", 8)
 	settings_panel.add_child(settings)
