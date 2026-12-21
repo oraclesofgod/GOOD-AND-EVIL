@@ -48,10 +48,9 @@ func apply_profile(profile: CharacterAppearance) -> void:
 func _draw() -> void:
 	var s := size
 	var cx := s.x * 0.5
-		var head_r := minf(s.x * 0.105, 39.0)
+	var head_r := minf(s.x * 0.105, 39.0)
 	var head_y := s.y * (0.245 - (stature - 1.0) * 0.42)
 	var shoulder_w := s.x * (0.19 if body_frame == 0 else 0.17) * shoulder_scale
-	var waist_w := s.x * (0.115 if body_frame == 0 else 0.13) * torso_scale
 	var hip_w := s.x * (0.15 if body_frame == 0 else 0.17) * hip_scale
 	var torso_top := s.y * 0.34
 	var torso_bottom := s.y * (0.61 + (stature - 1.0) * 0.18) * torso_scale
@@ -101,11 +100,11 @@ func _draw() -> void:
 	draw_line(Vector2(cx, torso_top + 8), Vector2(cx, torso_bottom - 4), Color("#ffffff22"), 1.0)
 	# Arms
 	draw_line(Vector2(cx - shoulder_w, torso_top + 8), Vector2(cx - shoulder_w * 1.38, torso_bottom - 12), skin.darkened(0.08), 13.0 * arm_scale)
-	draw_line(Vector2(cx + shoulder_w, torso_top + 8), Vector2(cx + shoulder_w * 1.38, torso_bottom - 12), skin.darkened(0.08), 13.0)
+	draw_line(Vector2(cx + shoulder_w, torso_top + 8), Vector2(cx + shoulder_w * 1.38, torso_bottom - 12), skin.darkened(0.08), 13.0 * arm_scale)
 	# Legs
 	var leg_gap := s.x * 0.045
 	draw_line(Vector2(cx - leg_gap, torso_bottom), Vector2(cx - leg_gap * 1.5, leg_bottom), Color("#303b48"), s.x * 0.085 * leg_scale)
-	draw_line(Vector2(cx + leg_gap, torso_bottom), Vector2(cx + leg_gap * 1.5, leg_bottom), Color("#303b48"), s.x * 0.085)
+	draw_line(Vector2(cx + leg_gap, torso_bottom), Vector2(cx + leg_gap * 1.5, leg_bottom), Color("#303b48"), s.x * 0.085 * leg_scale)
 	draw_line(Vector2(cx - leg_gap * 1.5, leg_bottom), Vector2(cx - leg_gap * 1.5 - 12, leg_bottom), Color("#0b1119"), 10.0)
 	draw_line(Vector2(cx + leg_gap * 1.5, leg_bottom), Vector2(cx + leg_gap * 1.5 + 12, leg_bottom), Color("#0b1119"), 10.0)
 	draw_string(ThemeDB.fallback_font, Vector2(18, s.y - 26), "PROPORTION STUDY  /  NOT FINAL CHARACTER ART", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#9aabbc"))
