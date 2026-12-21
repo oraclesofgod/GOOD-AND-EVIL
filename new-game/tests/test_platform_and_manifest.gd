@@ -1,6 +1,7 @@
 extends SceneTree
 
 const ManifestValidator = preload("res://scripts/updates/content_manifest_validator.gd")
+const AppUpdateCoordinatorScript = preload("res://scripts/updates/app_update_coordinator.gd")
 const UpdateCoordinator = preload("res://scripts/updates/content_update_coordinator.gd")
 const PlatformService = preload("res://scripts/core/platform_runtime_service.gd")
 const SaveServiceScript = preload("res://scripts/save/local_save_service.gd")
@@ -11,6 +12,13 @@ const InputIntentScript = preload("res://scripts/input/input_intent_router.gd")
 const NPCAppearanceProfile = preload("res://scripts/character/npc_appearance_profile.gd")
 func _initialize() -> void:
 	print("TRACE platform-manifest: test start")
+	var representative_apk_size := 48 * 1024 * 1024
+	if not _expect(AppUpdateCoordinatorScript._download_body_limit_for_size(representative_apk_size) == representative_apk_size + 1, "APK downloads must use a response limit derived from the signed APK size, not the small manifest limit."):
+		return
+	if not _expect(AppUpdateCoordinatorScript._download_body_limit_for_size(0) == AppUpdateCoordinatorScript.MAX_MANIFEST_BYTES, "Invalid APK sizes must not disable the bounded manifest response limit."):
+		return
+	if not _expect(AppUpdateCoordinatorScript.DOWNLOAD_REDIRECT_LIMIT >= 1, "HTTPS release downloads must support standard secure CDN redirects."):
+		return
 	var manifest := {
 		"schema_version": 1,
 		"channel": "stable",
