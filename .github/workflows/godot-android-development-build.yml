@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - production/godot-clean-rebuild
+      - audit/clean-production-source-register
     paths:
       - "new-game/**"
       - ".github/workflows/godot-android-development-build.yml"
@@ -47,6 +48,22 @@ jobs:
             "cmdline-tools;latest" \
             "cmake;3.10.2.4988404" \
             "ndk;23.2.8568313"
+
+      - name: Set up Gradle for native updater bridge
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Build native Android updater bridge AARs
+        working-directory: new-game/android-updater
+        run: |
+          set -euo pipefail
+          gradle --no-daemon :plugin:assembleDebug :plugin:assembleRelease
+          mkdir -p ../addons/GoodAndEvilAndroidUpdater/bin/debug ../addons/GoodAndEvilAndroidUpdater/bin/release
+          cp plugin/build/outputs/aar/plugin-debug.aar ../addons/GoodAndEvilAndroidUpdater/bin/debug/GoodAndEvilAndroidUpdater-debug.aar
+          cp plugin/build/outputs/aar/plugin-release.aar ../addons/GoodAndEvilAndroidUpdater/bin/release/GoodAndEvilAndroidUpdater-release.aar
+          test -s ../addons/GoodAndEvilAndroidUpdater/bin/debug/GoodAndEvilAndroidUpdater-debug.aar
+          test -s ../addons/GoodAndEvilAndroidUpdater/bin/release/GoodAndEvilAndroidUpdater-release.aar
 
       - name: Install Godot 4.4.1 and Android export templates
         shell: bash
