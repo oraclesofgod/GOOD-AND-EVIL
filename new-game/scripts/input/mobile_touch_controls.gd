@@ -128,7 +128,7 @@ func _button_specs(size: Vector2) -> Array[Dictionary]:
 
 func _update_move_actions() -> void:
 	var normalized := Vector2.ZERO if move_vector.length() <= DEAD_ZONE else move_vector.limit_length(1.0)
-	InputIntent.set_touch_move_vector(Vector2(normalized.x, -normalized.y))
+	InputIntent.set_touch_move_vector(normalized)
 
 func _draw() -> void:
 	if not touch_enabled:
