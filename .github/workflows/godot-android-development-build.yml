@@ -60,7 +60,18 @@ jobs:
         working-directory: new-game/android-updater
         run: |
           set -euo pipefail
-          gradle --no-daemon :plugin:assembleDebug :plugin:assembleRelease
+          build_attempt=1
+          max_attempts=4
+          until gradle --no-daemon --stacktrace :plugin:assembleDebug :plugin:assembleRelease; do
+            if [[ "$build_attempt" -ge "$max_attempts" ]]; then
+              echo "::error::Native updater Gradle build failed after $max_attempts attempts."
+              exit 1
+            fi
+            delay_seconds=$((build_attempt * 30))
+            echo "::warning::Gradle build attempt $build_attempt failed; retrying in $delay_seconds seconds. This can recover from transient Maven Central rate limits."
+            sleep "$delay_seconds"
+            build_attempt=$((build_attempt + 1))
+          done
           mkdir -p ../addons/GoodAndEvilAndroidUpdater/bin/debug ../addons/GoodAndEvilAndroidUpdater/bin/release
           cp plugin/build/outputs/aar/plugin-debug.aar ../addons/GoodAndEvilAndroidUpdater/bin/debug/GoodAndEvilAndroidUpdater-debug.aar
           cp plugin/build/outputs/aar/plugin-release.aar ../addons/GoodAndEvilAndroidUpdater/bin/release/GoodAndEvilAndroidUpdater-release.aar
