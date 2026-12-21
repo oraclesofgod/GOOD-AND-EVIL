@@ -35,3 +35,10 @@ Role is not a substitute for identity. Two office workers must not automatically
 
 ## Integration status
 Added to the isolated staging branch only. No NPC actor, mesh or population system is claimed complete, and the production branch remains untouched.
+
+
+## Modular assembly bridge — added on 2026-12-21
+
+A new `NPCAppearanceAssemblyPlan` preflight now resolves a profile and explicit slot-to-asset map against the character asset catalog before asking `CharacterAssembler` to instantiate anything. It requires a stable identity, explicit rig family and skeleton profile, and distinct registered body, head, hair and outfit assets. It rejects missing slots, duplicate asset IDs, wrong asset types, unsupported body foundations, rig/skeleton mismatches and invalid or missing scene resources. Failed preflight returns no partial asset selection.
+
+Regression coverage now includes incomplete modular scenes, a missing hair slot, wrong rig family, male-only assets selected for a female foundation and missing stable identity. The clean Godot workflow runs this suite. These are negative/fail-closed contract tests; they do not prove a finished assembled character can render or deform correctly. Actual approved modular scenes and compatible skeleton assets remain a prerequisite for a visual assembly test.
