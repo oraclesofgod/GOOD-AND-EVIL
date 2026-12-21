@@ -97,6 +97,48 @@ func to_profile_dictionary() -> Dictionary:
 		"outfit_id": String(outfit_id),
 	}
 
+ 
+func apply_profile_dictionary(profile: Dictionary) -> bool:
+	var migrated := profile.duplicate(true)
+	var version := int(migrated.get("schema_version", -1))
+	if version == 2:
+		var old_frame := int(migrated.get("body_frame", BodyFrame.NEUTRAL))
+		if old_frame < BodyFrame.MASCULINE or old_frame > BodyFrame.NEUTRAL:
+			return false
+		migrated["schema_version"] = CURRENT_SCHEMA_VERSION
+		migrated["foundation_id"] = ["male", "female", "neutral"][old_frame]
+		migrated["hip_scale"] = 1.0
+		migrated["arm_scale"] = 1.0
+		migrated["eye_color"] = "#291c14"
+	if int(migrated.get("schema_version", -1)) != CURRENT_SCHEMA_VERSION:
+		return false
+	var frame: Variant = migrated.get("body_frame", null)
+	var features: Variant = migrated.get("facial_features", null)
+	if typeof(frame) != TYPE_INT or int(frame) < 0 or int(frame) > 2 or typeof(features) != TYPE_DICTIONARY:
+		return false
+	body_frame = int(frame) as BodyFrame
+	foundation_id = StringName(str(migrated.get("foundation_id", "")))
+	stature_scale = float(migrated.get("stature_scale", 1.0))
+	shoulder_scale = float(migrated.get("shoulder_scale", 1.0))
+	torso_scale = float(migrated.get("torso_scale", 1.0))
+	leg_scale = float(migrated.get("leg_scale", 1.0))
+	hip_scale = float(migrated.get("hip_scale", 1.0))
+	arm_scale = float(migrated.get("arm_scale", 1.0))
+	head_preset = StringName(str(migrated.get("head_preset", "")))
+	jaw_width = float(features.get("jaw_width", 0.5))
+	cheek_fullness = float(features.get("cheek_fullness", 0.5))
+	eye_spacing = float(features.get("eye_spacing", 0.5))
+	eye_size = float(features.get("eye_size", 0.5))
+	nose_width = float(features.get("nose_width", 0.5))
+	lip_fullness = float(features.get("lip_fullness", 0.5))
+	skin_tone = Color.from_string(str(migrated.get("skin_tone", "")), skin_tone)
+	eye_color = Color.from_string(str(migrated.get("eye_color", "")), eye_color)
+	hair_style = StringName(str(migrated.get("hair_style", "")))
+	hair_color = Color.from_string(str(migrated.get("hair_color", "")), hair_color)
+	outfit_id = StringName(str(migrated.get("outfit_id", "")))
+	schema_version = CURRENT_SCHEMA_VERSION
+	return validation_errors().is_empty()
+
 
 func _validate_range(
 	errors: PackedStringArray,
