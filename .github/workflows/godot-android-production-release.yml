@@ -69,6 +69,9 @@ jobs:
             echo "::error::Release tag $TAG already exists; use a new version."; exit 1
           fi
           echo "RELEASE_TAG=$TAG" >> "$GITHUB_ENV"
+          echo "APP_VERSION=$APP_VERSION" >> "$GITHUB_ENV"
+          echo "VERSION_CODE=$VERSION_CODE" >> "$GITHUB_ENV"
+          echo "MIN_VERSION_CODE=$MIN_VERSION_CODE" >> "$GITHUB_ENV"
 
       - name: Set up Java 17 and Android SDK
         uses: actions/setup-java@v4
