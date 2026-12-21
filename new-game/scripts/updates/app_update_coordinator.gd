@@ -190,8 +190,6 @@ func _validate_release(candidate: Dictionary) -> PackedStringArray:
 	else:
 		if int(candidate["minimum_supported_version_code"]) > int(candidate["version_code"]):
 			errors.append("Minimum supported version exceeds release version.")
-		if int(candidate["minimum_supported_version_code"]) > _installed_version_code:
-			errors.append("Installed version is below the supported upgrade floor.")
 	if not _is_https_url(str(candidate["apk_url"])):
 		errors.append("APK URL must use HTTPS without embedded credentials.")
 	if not _is_sha256(str(candidate["apk_sha256"])) or not _is_sha256(str(candidate["signing_cert_sha256"])):
