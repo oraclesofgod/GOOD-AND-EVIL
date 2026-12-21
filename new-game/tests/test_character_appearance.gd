@@ -26,6 +26,10 @@ func _initialize() -> void:
 	if not _expect(not appearance.validation_errors().is_empty(), "Out-of-range facial features must be rejected."):
 		return
 	appearance.jaw_width = 0.72
+	appearance.foundation_id = &"male"
+	if not _expect(not appearance.validation_errors().is_empty(), "A mismatched foundation ID must be rejected."):
+		return
+	appearance.foundation_id = &"neutral"
 	appearance.cheek_fullness = 0.61
 	appearance.eye_spacing = 0.43
 	appearance.eye_size = 0.58
@@ -35,7 +39,11 @@ func _initialize() -> void:
 		return
 
 	var profile: Dictionary = appearance.to_profile_dictionary()
-	if not _expect(profile["schema_version"] == 3, "Profile must use schema version 2."):
+	if not _expect(profile["schema_version"] == 3, "Profile must use schema version 3."):
+		return
+	if not _expect(profile["foundation_id"] == "neutral", "Foundation ID must serialize explicitly."):
+		return
+	if not _expect(profile.has("hip_scale") and profile.has("arm_scale") and profile.has("eye_color"), "Body proportion and eye colour settings must serialize."):
 		return
 	if not _expect(profile["facial_features"]["jaw_width"] == 0.72, "Jaw width must serialize."):
 		return
