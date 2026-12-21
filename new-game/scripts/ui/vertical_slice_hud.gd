@@ -15,7 +15,11 @@ func _ready() -> void:
 	$Margin/VBox.add_child(app_update_button)
 	app_update_button.pressed.connect(_handle_app_update_action)
 	AppUpdates.state_changed.connect(_on_app_update_state_changed)
-	AppUpdates.state_changed.connect(_on_app_update_state_changed)
+	var map_button := Button.new()
+	map_button.text = "WORLD MAP"
+	map_button.custom_minimum_size = Vector2(150, 38)
+	$Margin/VBox.add_child(map_button)
+	map_button.pressed.connect(_toggle_world_map)
 	var character_button := Button.new()
 	character_button.text = "EDIT CHARACTER"
 	character_button.custom_minimum_size = Vector2(150, 38)
@@ -55,6 +59,15 @@ func _on_app_update_state_changed(update_state: int, message: String) -> void:
 			app_update_button.text = "INSTALLER OPENED"
 		_:
 			app_update_button.text = "CHECK FOR APP UPDATES"
+
+func _toggle_world_map() -> void:
+	var map := get_node_or_null("WorldMapOverlay")
+	if map == null:
+		map = preload("res://scenes/ui/world_map_overlay.tscn").instantiate()
+		map.name = "WorldMapOverlay"
+		add_child(map)
+	else:
+		map.queue_free()
 
 func _open_character_editor() -> void:
 	get_tree().paused = false
