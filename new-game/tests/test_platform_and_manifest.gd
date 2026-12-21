@@ -35,6 +35,7 @@ const COORDINATOR_TEST_SIGNATURE := "ZG6rzQM+gJICgZcEg2SEuX4qRjn60IGIEkoEPom0xVg
 
 
 func _initialize() -> void:
+	print("TRACE platform-manifest: test start")
 	var manifest := {
 		"schema_version": 1,
 		"channel": "stable",
@@ -76,10 +77,13 @@ func _initialize() -> void:
 	invalid["content_packs"][0]["url"] = "https://user:password@updates.example.invalid/pack"
 	if not _expect(not ManifestValidator.validate(invalid, 1, 1).is_empty(), "URLs with embedded credentials must be rejected."):
 		return
+	print("TRACE platform-manifest: structural manifest checks passed")
 	if not _test_manifest_signature_verification():
 		return
+	print("TRACE platform-manifest: signature fixtures passed")
 	if not _test_coordinator_manifest_gate():
 		return
+	print("TRACE platform-manifest: coordinator gate passed")
 	if not _expect(UpdateCoordinator._is_expected_download_destination("district-intro", 2, "user://cache/downloads/district-intro_2.gae"), "A canonical cache destination must be accepted."):
 		return
 	if not _expect(not UpdateCoordinator._is_expected_download_destination("district-intro", 2, "user://important/savegame.dat"), "A download must not target an arbitrary user file."):
@@ -91,6 +95,7 @@ func _initialize() -> void:
 		return
 	if not _expect(platform.runtime_report().has("godot_version"), "Runtime report must expose the engine version."):
 		return
+	print("TRACE platform-manifest: platform checks passed")
 	var save_service := SaveServiceScript.new()
 	if not _expect(save_service.save_progress("runtime_save_test", true, Vector3(1.0, 2.0, 3.0)), "A valid local checkpoint must save successfully."):
 		return
@@ -102,6 +107,7 @@ func _initialize() -> void:
 	var restored_appearance: Dictionary = save_service.load_character_appearance()
 	if not _expect(restored_appearance.get("foundation_id", "") == "neutral" and restored_appearance.get("schema_version", 0) == 3, "The main save service must round-trip the versioned character profile."):
 		return
+	print("TRACE platform-manifest: character save round-trip passed")
 	var saved_progress := save_service.load_progress()
 	if not _expect(saved_progress.get("objective_id", "") == "runtime_save_test" and saved_progress.get("completed", false) and saved_progress.get("checkpoint", Vector3.ZERO) == Vector3(1.0, 2.0, 3.0), "A saved objective and checkpoint must round-trip."):
 		return
@@ -213,6 +219,7 @@ func _initialize() -> void:
 		var age_profile := NPCAppearanceProfile.create("age_test_" + String(age_band), &"resident", age_band)
 		if not _expect(age_profile.get("age_visual_preset", &"") != &"", "Every supported NPC age band must resolve to a visual preset."):
 			return
+	print("TRACE platform-manifest: movement and camera checks passed")
 	GameInput.ensure_actions()
 	var has_left_stick := false
 	for input_event in InputMap.action_get_events("move_left"):
@@ -228,6 +235,7 @@ func _initialize() -> void:
 			break
 	if not _expect(has_right_stick_look, "Right-stick camera look must map to the shared look action."):
 		return
+	print("TRACE platform-manifest: shared input checks passed")
 	print("PASS: platform runtime, content-manifest, local-save, and shared-input validation tests.")
 	quit(0)
 
