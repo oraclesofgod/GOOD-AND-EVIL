@@ -2,6 +2,12 @@ name: Legacy Hero GLB Compatibility Audit
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches:
+      - production/godot-clean-rebuild
+    paths:
+      - "new-game/tools/inspect_imported_hero.gd"
+      - ".github/workflows/legacy-hero-compatibility.yml"
   push:
     branches:
       - audit/clean-production-source-register
