@@ -64,3 +64,26 @@ The previous `.github/workflows/mpfb-character-candidate.yml` was malformed and 
 ## Acceptance decision
 
 The character creator is now connected to the first-run journey, the main save service and player runtime data contract. It is **not** a finished realistic character system. The decisive next milestone is to obtain two visually acceptable, rig-compatible character foundations, import them, and replace both the 2D preview and player capsule with a shared 3D appearance pipeline. No production release claim should be made until those checks pass.
+
+
+## First dual-foundation render review — 2026-12-21
+
+The MPFB evaluation workflow completed successfully at source commit `6de8009f7d3e8ea4628b5faa7344675afea0a2a9` (run `50799028324`). The archived candidate package was downloaded and its provenance and Godot diagnostic images were inspected.
+
+Observed facts:
+- Both male and female GLB candidates were generated and imported by Godot 4.4.1.
+- Each GLB reports two meshes, one skin, 56 nodes and morph targets, but **zero animation clips**.
+- Both candidate reports explicitly identify `attachment_profile: clothing-only`. Although hair, eyes, eyebrows and eyelashes are resolved and recorded in provenance, those assets were not attached in this first run.
+- The first renders show the expected foundation split and the selected skin/clothing materials. The male outfit has visibly oversized shoulder/sleeve proportions in this render; neither candidate is approved as final art.
+- The images are diagnostic framing, not gameplay camera or final presentation. The portrait framing also crops the lower legs, so it is not a full-body approval image.
+- The selected asset pack declares CC0 1.0 in its project metadata; retain source and asset provenance with any later approved art.
+
+## Follow-up evaluation now queued by source change
+
+The workflow has been strengthened to generate and compare two profiles for each foundation:
+- `clothing-only`: control candidate matching the first run.
+- `all-accessories`: attaches eyes, eyebrows, eyelashes, hair and clothing.
+
+It now validates the declared attachment list and provenance per variant, imports all four variants with Godot 4.4.1, and captures separate full, portrait, face and rig diagnostics. This comparison is specifically intended to catch detached/misaligned accessory assets instead of assuming that a successful export means a good character.
+
+The new workflow remains evaluation-only. It does not publish or wire the candidates into the game. The next approval gate is visual comparison plus rig/morph inspection and animation compatibility; zero animation clips means a separate compatible locomotion animation source or retargeting plan is still required.
