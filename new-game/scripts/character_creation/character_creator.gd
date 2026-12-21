@@ -352,6 +352,10 @@ func _randomise() -> void:
 	_on_stature_changed(rng.randf_range(0.94, 1.06))
 	_on_skin_selected(SKIN_TONES[rng.randi_range(0, SKIN_TONES.size() - 1)])
 	_on_hair_colour_selected(HAIR_TONES[rng.randi_range(0, HAIR_TONES.size() - 1)])
+	_on_eye_colour_selected(EYE_TONES[rng.randi_range(0, EYE_TONES.size() - 1)])
+	for property_name in proportion_sliders:
+		var slider: HSlider = proportion_sliders[property_name]
+		_on_proportion_changed(rng.randf_range(slider.min_value, slider.max_value), property_name)
 	status_label.text = "RANDOMISED • NOT SAVED"
 
 func _load_saved_profile() -> void:
