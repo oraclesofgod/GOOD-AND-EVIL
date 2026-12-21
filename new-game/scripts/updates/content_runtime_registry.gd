@@ -107,8 +107,6 @@ func _scan_directory(pack_root: String, current: String, output: Dictionary, err
 				var relative_path := absolute_path.trim_prefix(pack_root + "/")
 				if _is_safe_relative_path(relative_path) and extension in ALLOWED_RUNTIME_EXTENSIONS:
 					output[relative_path] = absolute_path
-				else:
-					errors.append("Ignored a file that is not approved for runtime content access.")
 		entry = directory.get_next()
 	directory.list_dir_end()
 
