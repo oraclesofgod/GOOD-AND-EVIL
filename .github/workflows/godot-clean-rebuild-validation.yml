@@ -57,6 +57,9 @@ jobs:
       - name: Run NPC modular assembly preflight tests
         run: godot --headless --path new-game --script res://tests/test_npc_appearance_assembly.gd
 
+      - name: Run runtime modular character assembly tests
+        run: godot --headless --path new-game --script res://tests/test_character_assembler_runtime.gd
+
       - name: Run platform and content-manifest contract tests
         run: timeout 90s godot --headless --path new-game --script res://tests/test_platform_and_manifest.gd
 
