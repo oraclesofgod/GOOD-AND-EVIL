@@ -55,7 +55,9 @@ func _process(_delta: float) -> void:
 			_remove_download_file()
 			_set_state(State.FAILED, "Content download exceeded its authenticated manifest size; partial data was discarded.")
 
-func check_for_updates(manifest_url: String, installed_app_version_code: int, installed_content_version: int) -> Error:
+func check_for_updates(manifest_url: String = "", installed_app_version_code: int = 0, installed_content_version: int = 0) -> Error:
+	if manifest_url.strip_edges().is_empty():
+		manifest_url = UpdateBuildConfig.content_manifest_url()
 	if state in [State.FETCHING_MANIFEST, State.DOWNLOADING_PACK]:
 		return ERR_BUSY
 	if not _is_https_url(manifest_url):
