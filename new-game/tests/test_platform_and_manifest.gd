@@ -191,16 +191,16 @@ func _initialize() -> void:
 	var nearby_profiles: Array = [npc_a, npc_b, npc_elder, npc_thug]
 	var crowd_candidate := NPCAppearanceProfile.create_distinct("resident_0099", &"office_worker", &"adult", nearby_profiles)
 	var repeated_crowd_candidate := NPCAppearanceProfile.create_distinct("resident_0099", &"office_worker", &"adult", nearby_profiles)
-	if not _expect(not crowd_candidate.is_empty() and crowd_candidate == repeated_crowd_candidate, "Crowd-aware appearance selection must remain deterministic.")
+	if not _expect(not crowd_candidate.is_empty() and crowd_candidate == repeated_crowd_candidate, "Crowd-aware appearance selection must remain deterministic."):
 		return
 	var nearest_distance := NPCAppearanceProfile.DISTINCT_CHANNELS.size()
 	for nearby_profile in nearby_profiles:
 		nearest_distance = mini(nearest_distance, NPCAppearanceProfile.profile_distance(crowd_candidate, nearby_profile))
-	if not _expect(nearest_distance >= 4, "A nearby NPC should differ across at least four independent appearance channels.")
+	if not _expect(nearest_distance >= 4, "A nearby NPC should differ across at least four independent appearance channels."):
 		return
 	for age_band in NPCAppearanceProfile.AGE_BANDS:
 		var age_profile := NPCAppearanceProfile.create("age_test_" + String(age_band), &"resident", age_band)
-		if not _expect(age_profile.get("age_visual_preset", &"") != &"", "Every supported NPC age band must resolve to a visual preset.")
+		if not _expect(age_profile.get("age_visual_preset", &"") != &"", "Every supported NPC age band must resolve to a visual preset."):
 			return
 	GameInput.ensure_actions()
 	var has_left_stick := false
