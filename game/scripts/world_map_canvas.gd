@@ -20,13 +20,17 @@ func _draw() -> void:
 	draw_rect(bounds, Color("#42505a"), false, 1.0)
 	var center := bounds.get_center()
 	var scale := minf(bounds.size.x, bounds.size.y) / (WORLD_RANGE * 2.0)
-	for coord in range(-100, 101, int(GRID_STEP)):
-		var x := center.x + float(coord) * scale
-		var y := center.y + float(coord) * scale
-		draw_line(Vector2(x, bounds.position.y), Vector2(x, bounds.end.y), Color(0.45, 0.53, 0.59, 0.12), 1.0)
-		draw_line(Vector2(bounds.position.x, y), Vector2(bounds.end.x, y), Color(0.45, 0.53, 0.59, 0.12), 1.0)
-	draw_line(Vector2(center.x, bounds.position.y), Vector2(center.x, bounds.end.y), Color(0.72, 0.76, 0.78, 0.3), 1.2)
-	draw_line(Vector2(bounds.position.x, center.y), Vector2(bounds.end.x, center.y), Color(0.72, 0.76, 0.78, 0.3), 1.2)
+	# Keep grid lines fixed to world coordinates while the player remains centred.
+	var grid_offset_x := fposmod(-player_position.x, GRID_STEP) * scale
+	var grid_offset_z := fposmod(-player_position.z, GRID_STEP) * scale
+	var grid_count := int(ceil(WORLD_RANGE / GRID_STEP)) + 2
+	for index in range(-grid_count, grid_count + 1):
+		var x := center.x + grid_offset_x + float(index) * GRID_STEP * scale
+		var y := center.y + grid_offset_z + float(index) * GRID_STEP * scale
+		if x >= bounds.position.x and x <= bounds.end.x:
+			draw_line(Vector2(x, bounds.position.y), Vector2(x, bounds.end.y), Color(0.45, 0.53, 0.59, 0.12), 1.0)
+		if y >= bounds.position.y and y <= bounds.end.y:
+			draw_line(Vector2(bounds.position.x, y), Vector2(bounds.end.x, y), Color(0.45, 0.53, 0.59, 0.12), 1.0)
 	_draw_coordinate_label(center, scale, Vector3.ZERO, "WORLD ORIGIN", Color("#a9b5bf"))
 	_draw_coordinate_label(center, scale, church_position, "CHURCH LANDMARK", Color("#e0b66d"))
 	_draw_coordinate_label(center, scale, player_position, "YOU", Color("#6ed3c0"))
