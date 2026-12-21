@@ -1,0 +1,11 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- Godot's Android template already registers the FileProvider at
+             ${applicationId}.fileprovider and its shared path metadata.
+             Reuse that provider; declaring a second one causes manifest-merger
+             conflicts and the native bridge uses the same authority. -->
+        <meta-data
+            android:name="org.godotengine.plugin.v2.GoodAndEvilUpdater"
+            android:value="com.elohims.goodandevil.updater.GoodAndEvilUpdaterPlugin" />
+    </application>
+</manifest>

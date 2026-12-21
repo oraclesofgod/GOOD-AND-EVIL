@@ -1,0 +1,218 @@
+name: Build and publish signed GOOD AND EVIL Android update
+
+on:
+  push:
+    branches:
+      - "recovery/production-baseline"
+      - "integration/release-consolidation-0.2.4"
+    paths:
+      - "game/**"
+      - ".github/workflows/build-recovery-android.yml"
+  workflow_dispatch:
+    inputs:
+      publish_release:
+        description: "Publish the verified APK as the public in-game update"
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: recovery-android-release
+  cancel-in-progress: true
+
+jobs:
+  export:
+    name: Build, verify and publish signed Android arm64 update
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - name: Check out recovery source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Require persistent release signing credentials
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Missing GitHub Actions secret: $name. A persistent signing identity is required; debug-signed APKs are not update-safe."
+              exit 1
+            fi
+          done
+          mkdir -p "$HOME/.android"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$HOME/.android/good-and-evil-release.keystore"
+          test -s "$HOME/.android/good-and-evil-release.keystore"
+          keytool -list -keystore "$HOME/.android/good-and-evil-release.keystore" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null
+          keytool -list -keystore "$HOME/.android/good-and-evil-release.keystore" -storepass "$ANDROID_KEYSTORE_PASSWORD" -keypass "$ANDROID_KEY_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null
+          echo "RELEASE_KEYSTORE_PATH=$HOME/.android/good-and-evil-release.keystore" >> "$GITHUB_ENV"
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: platform-tools
+
+      - name: Install Android build tools
+        run: |
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0" "cmdline-tools;latest" "cmake;3.10.2.4988404" "ndk;23.2.8568313"
+          yes | sdkmanager --licenses
+
+      - name: Build the scoped Android APK installer bridge
+        run: |
+          set -euo pipefail
+          # Maven Central and the Gradle Plugin Portal can temporarily rate-limit
+          # GitHub-hosted runners. Retry the complete dependency resolution with
+          # bounded backoff; fail clearly if the repositories remain unavailable.
+          for attempt in 1 2 3 4; do
+            echo "Android installer bridge build attempt ${attempt}/4"
+            if gradle -p game/addons/good_and_evil_updater/android --no-daemon --max-workers=2 --refresh-dependencies :fileprovider:assembleRelease; then
+              break
+            fi
+            if [ "$attempt" -eq 4 ]; then
+              echo "::error::Android installer bridge build failed after four attempts; check Maven/Gradle repository availability."
+              exit 1
+            fi
+            delay=$((attempt * 30))
+            echo "Dependency resolution failed; retrying in ${delay}s."
+            sleep "$delay"
+          done
+          mkdir -p game/addons/good_and_evil_updater/bin
+          cp game/addons/good_and_evil_updater/android/fileprovider/build/outputs/aar/fileprovider-release.aar game/addons/good_and_evil_updater/bin/goodandevilupdater-release.aar
+          test -s game/addons/good_and_evil_updater/bin/goodandevilupdater-release.aar
+
+      - name: Install Godot 4.4.1 and Android export templates
+        run: |
+          curl --fail --location --retry 4 https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip -o /tmp/godot.zip
+          curl --fail --location --retry 4 https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_export_templates.tpz -o /tmp/templates.tpz
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          mkdir -p "$HOME/.local/share/godot/export_templates/4.4.1.stable"
+          unzip -q /tmp/templates.tpz -d /tmp/templates
+          cp -a /tmp/templates/templates/. "$HOME/.local/share/godot/export_templates/4.4.1.stable/"
+          chmod +x /tmp/godot/Godot_v4.4.1-stable_linux.x86_64
+
+      - name: Import recovery project before Android template installation
+        run: |
+          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --editor --path game --quit
+
+      - name: Install and verify Godot Android Gradle build template
+        run: |
+          test -s "$HOME/.local/share/godot/export_templates/4.4.1.stable/android_source.zip"
+          mkdir -p game/android/build
+          unzip -q "$HOME/.local/share/godot/export_templates/4.4.1.stable/android_source.zip" -d game/android/build
+          test -f game/android/build/build.gradle
+          test -f game/android/build/settings.gradle
+          # Godot's exporter checks this marker in the parent of android/build.
+          # It must match ExportTemplateManager::VERSION_FULL_CONFIG for 4.4.1.
+          printf '%s\n' '4.4.1.stable' > game/android/.build_version
+          test "$(cat game/android/.build_version)" = "4.4.1.stable"
+          echo "Godot 4.4.1 Android Gradle template extracted, version-marked and verified."
+
+      - name: Inject persistent release signing values into temporary export preset
+        env:
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          path = Path("game/export_presets.cfg")
+          content = path.read_text()
+          replacements = {
+              "__RELEASE_KEYSTORE_PATH__": os.environ["RELEASE_KEYSTORE_PATH"],
+              "__RELEASE_KEY_ALIAS__": os.environ["ANDROID_KEY_ALIAS"],
+              # Godot's Android export field expects the keystore password.
+              # The configured release keystore is PKCS12; its key password
+              # is the store password (keytool ignores a separate -keypass).
+              "__RELEASE_KEY_PASSWORD__": os.environ["ANDROID_KEYSTORE_PASSWORD"],
+          }
+          for old, new in replacements.items():
+              content = content.replace(old, new.replace("\\", "\\\\").replace('"', '\\"'))
+          path.write_text(content)
+          if "__RELEASE_" in content:
+              raise SystemExit("Release signing placeholders remain unresolved.")
+          PY
+
+      - name: Test recovery project
+        run: |
+          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --path game --script res://tests/foundation_smoke_test.gd
+
+      - name: Export signed Android APK
+        run: |
+          mkdir -p build
+          set -o pipefail
+          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --verbose --path game --export-release "Android" "$GITHUB_WORKSPACE/build/GOOD_AND_EVIL_0.2.4_ANDROID_ARM64.apk" 2>&1 | tee "$GITHUB_WORKSPACE/build/android-export.log"
+          test -s "$GITHUB_WORKSPACE/build/GOOD_AND_EVIL_0.2.4_ANDROID_ARM64.apk"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$GITHUB_WORKSPACE/build/GOOD_AND_EVIL_0.2.4_ANDROID_ARM64.apk"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$GITHUB_WORKSPACE/build/GOOD_AND_EVIL_0.2.4_ANDROID_ARM64.apk" | grep -F "package: name='com.elohims.goodandevil' versionCode='6' versionName='0.2.4'"
+          BADGING="$("$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$GITHUB_WORKSPACE/build/GOOD_AND_EVIL_0.2.4_ANDROID_ARM64.apk")"
+          printf '%s\n' "$BADGING" | grep -F "application-icon-"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$GITHUB_WORKSPACE/build/GOOD_AND_EVIL_0.2.4_ANDROID_ARM64.apk"
+
+      - name: Generate update manifest with verified APK hash
+        run: |
+          python3 - <<'PY'
+          import hashlib, json
+          from pathlib import Path
+          apk = Path("build/GOOD_AND_EVIL_0.2.4_ANDROID_ARM64.apk")
+          digest = hashlib.sha256(apk.read_bytes()).hexdigest()
+          manifest = {
+              "app_id": "com.elohims.goodandevil",
+              "version_name": "0.2.4",
+              "version_code": 6,
+              "apk_size_bytes": apk.stat().st_size,
+              "mandatory": False,
+              "release_notes": "A verified recovery build with synchronized camera and movement, gamepad bindings, and the in-game update service.",
+              "apk_url": "https://github.com/oraclesofgod/GOOD-AND-EVIL/releases/download/android-v0.2.4/GOOD_AND_EVIL_0.2.4_ANDROID_ARM64.apk",
+              "sha256": digest
+          }
+          Path("build/android-update.json").write_text(json.dumps(manifest, indent=2) + "\n")
+          print("Update manifest generated; APK SHA-256:", digest)
+          PY
+
+      - name: Upload signed APK and update manifest for device verification
+        uses: actions/upload-artifact@v4
+        with:
+          name: GOOD-AND-EVIL-0.2.4-SIGNED-ANDROID-ARM64
+          path: |
+            build/GOOD_AND_EVIL_0.2.4_ANDROID_ARM64.apk
+            build/android-update.json
+            build/android-export.log
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish signed APK and update manifest for the in-game updater
+        if: (github.event_name == 'push' && github.ref == 'refs/heads/recovery/production-baseline') || (github.event_name == 'workflow_dispatch' && inputs.publish_release == 'true')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="android-v0.2.4"
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "GOOD AND EVIL Android 0.2.4" --notes "Signed Android recovery update. Install over an existing installation only when Android accepts the matching signing identity."
+
+          gh release upload "$TAG" build/GOOD_AND_EVIL_0.2.4_ANDROID_ARM64.apk build/android-update.json --clobber
+
+      - name: Preserve export diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: GOOD-AND-EVIL-0.2.4-ANDROID-RELEASE-DIAGNOSTICS
+          path: build/android-export.log
+          if-no-files-found: ignore
+          retention-days: 30

@@ -121,6 +121,10 @@ func _on_look_delta(value: Vector2) -> void:
 func _on_vehicle_mode_changed(active: bool) -> void:
 	if _brake_button != null:
 		_brake_button.visible = active
+	if _run_button != null:
+		_run_button.visible = not active
+	if _jump_button != null:
+		_jump_button.visible = not active
 	if _wave_button != null:
 		_wave_button.visible = not active
 	if not active and _hero != null:

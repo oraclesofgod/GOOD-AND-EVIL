@@ -1,6 +1,6 @@
 # GOOD AND EVIL
 
-An original, contemporary 3D open-world life simulation and adventure game with a distinctly Christ-centred identity.
+An original, contemporary 3D open-world life simulation and adventure game. Its deeper creative roots are Christian and God-centred, but GOOD AND EVIL is not presented as a religious-game genre.
 
 **GitHub is the source of truth.** Development is independent of Elohim's Bible. Any shared identity or Depths integration is a later, deliberate phase.
 
@@ -20,7 +20,7 @@ An original, contemporary 3D open-world life simulation and adventure game with 
 
 GOOD AND EVIL is a living, connected world rather than a disconnected mission list. Players should be able to explore, build a life, form relationships and community, work, discover stories, and make choices with meaningful consequences.
 
-Its Christian identity is foundational to the world and narrative—not decorative religious content. The broad redemptive arc is Creation, the Fall, human history, Christ's death and resurrection as the central turning point, and humanity's continuing response. Fictional stories must never be presented as actual biblical events; Scripture remains authoritative.
+Christian and God-centred roots inform the deeper themes of truth, grace, consequence, redemption and human choice. The game remains a broad fictional life-and-adventure experience rather than a religious-game label. Fictional stories must never be presented as actual biblical events; Scripture remains authoritative where biblical material is used.
 
 ## Visual target
 
@@ -61,7 +61,8 @@ Godot is the current native-engine candidate in the clean `game/` project. It is
 
 - `main`: preserved; not the active rebuild work area.
 - `production/rebuild-foundation`: preserved as the earlier clean-rebuild attempt; frozen for reference.
-- `production/visual-foundation-reset`: active working branch for the visual foundation reset.
+- `production/visual-foundation-reset`: frozen production reference; do not modify.
+- `recovery/production-baseline`: active isolated recovery and validation branch.
 - `prototypes/threejs/` and `prototypes/godot/`: frozen references only; not production runtime sources.
 
 Do not merge the reset branch into `main` until the visual, gameplay, licence, and Android acceptance gates are met.
@@ -70,5 +71,5 @@ Do not merge the reset branch into `main` until the visual, gameplay, licence, a
 
 - GitHub source of truth: `oraclesofgod/GOOD-AND-EVIL`
 - Default branch: `main`
-- Vercel: intentionally not connected at this stage.
+- Vercel: not connected to this game project at this stage. The in-game title screen is separate from any future public marketing website.
 - Lovable: not used for editing or committing.

@@ -21,36 +21,30 @@ func _ready() -> void:
 		return
 	_district.name = "GoldenHourDistrict"
 	add_child(_district)
-	_build_static_collision()
+	_build_authored_static_collision()
 	_create_landmark_trigger()
 
-func _build_static_collision() -> void:
-	var ground := StaticBody3D.new()
-	ground.name = "DistrictGroundCollision"
-	add_child(ground)
-	var ground_shape := CollisionShape3D.new()
-	var ground_box := BoxShape3D.new()
-	ground_box.size = Vector3(120.0, 0.5, 60.0)
-	ground_shape.shape = ground_box
-	ground.position = Vector3(0.0, -0.22, 0.0)
-	ground.add_child(ground_shape)
+# Collision is authored alongside the environment. Never guess building or ground
+# dimensions from a layout that may change independently of the visible GLB.
+func _build_authored_static_collision() -> void:
+	var collision_meshes: Array[MeshInstance3D] = []
+	_collect_authored_collision_meshes(_district, collision_meshes)
+	for mesh_instance in collision_meshes:
+		mesh_instance.create_trimesh_collision()
+		mesh_instance.visible = false
+		mesh_instance.add_to_group("world_collision_source")
+	if collision_meshes.is_empty():
+		push_warning("District has no explicitly named collision meshes. World collision remains disabled until authored collision geometry is supplied.")
 
-	var house_x_positions: Array[float] = [-36.0, -12.0, 12.0, 36.0]
-	for side in [-1.0, 1.0]:
-		for x in house_x_positions:
-			_add_building_collision(Vector3(x, 4.7, -side * 16.0), Vector3(20.0, 9.6, 6.2))
-	_add_building_collision(Vector3(47.0, 5.0, -26.0), Vector3(16.0, 10.2, 6.4))
-
-func _add_building_collision(center: Vector3, dimensions: Vector3) -> void:
-	var body := StaticBody3D.new()
-	body.name = "BuildingCollision"
-	body.position = center
-	add_child(body)
-	var shape := CollisionShape3D.new()
-	var box := BoxShape3D.new()
-	box.size = dimensions
-	shape.shape = box
-	body.add_child(shape)
+func _collect_authored_collision_meshes(node: Node, output: Array[MeshInstance3D]) -> void:
+	for child in node.get_children():
+		if child is MeshInstance3D:
+			var mesh_instance := child as MeshInstance3D
+			var node_name := mesh_instance.name.to_lower()
+			if node_name.ends_with("_collision") or node_name.ends_with("_collider"):
+				if mesh_instance.mesh != null:
+					output.append(mesh_instance)
+		_collect_authored_collision_meshes(child, output)
 
 func _create_landmark_trigger() -> void:
 	var trigger := Area3D.new()

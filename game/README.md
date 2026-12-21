@@ -19,7 +19,7 @@ These are candidate systems. They still require import, runtime, gameplay and An
 
 - An approved protagonist matching the agreed character brief.
 - An approved custom hoodie, cross garment, denim, shoes, face and hair.
-- An approved, coherent, detailed first district.
+- An approved, coherent, detailed first district (candidate desktop/mobile GLBs exist but remain blocked pending visual and collision acceptance).
 - A completed pedestrian and traffic simulation.
 - A verified Android package or Pixel 6a performance result.
 - A complete playable narrative encounter.
