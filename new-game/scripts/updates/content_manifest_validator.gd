@@ -4,6 +4,7 @@ class_name ContentManifestValidator
 ## Publisher authenticity/signature verification is a separate mandatory gate.
 
 const MANIFEST_SCHEMA_VERSION := 1
+const MAX_CONTENT_PACK_BYTES := 1500 * 1024 * 1024
 
 static func validate(manifest: Dictionary, installed_app_version_code: int, installed_content_version: int) -> PackedStringArray:
 	var errors := PackedStringArray()
@@ -58,6 +59,8 @@ static func validate(manifest: Dictionary, installed_app_version_code: int, inst
 			seen_ids[pack_id] = true
 		if not _is_positive_integer(pack["version"]) or not _is_positive_integer(pack["size_bytes"]):
 			errors.append("Content pack version and size must be positive integers.")
+		elif int(pack["size_bytes"]) > MAX_CONTENT_PACK_BYTES:
+			errors.append("Content pack exceeds the supported safety size limit.")
 		if not _is_https_url(str(pack["url"])):
 			errors.append("Content pack URL must be a valid HTTPS URL without embedded credentials.")
 		if not _matches(str(pack["sha256"]), "^[0-9a-fA-F]{64}$"):
