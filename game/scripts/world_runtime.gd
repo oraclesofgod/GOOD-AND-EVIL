@@ -24,8 +24,6 @@ func _ready() -> void:
 	_build_authored_static_collision()
 	_create_landmark_trigger()
 
-# Collision is authored alongside the environment. Never guess building or ground
-# dimensions from a layout that may change independently of the visible GLB.
 func _build_authored_static_collision() -> void:
 	var collision_meshes: Array[MeshInstance3D] = []
 	_collect_authored_collision_meshes(_district, collision_meshes)
@@ -49,10 +47,11 @@ func _collect_authored_collision_meshes(node: Node, output: Array[MeshInstance3D
 func _create_landmark_trigger() -> void:
 	var trigger := Area3D.new()
 	trigger.name = "ChurchLandmarkTrigger"
-	trigger.position = Vector3(47.0, 1.0, -26.0)
+	trigger.position = Vector3(47.0, 1.0, 26.0)
 	trigger.collision_layer = 0
 	trigger.collision_mask = 1
 	trigger.monitoring = true
+	trigger.add_to_group("map_landmark")
 	add_child(trigger)
 	var shape := CollisionShape3D.new()
 	var sphere := SphereShape3D.new()
@@ -67,7 +66,7 @@ func _on_landmark_body_entered(body: Node3D) -> void:
 	if GoodAndEvilSaveService.checkpoint() == "church_landmark":
 		return
 	GoodAndEvilSaveService.set_checkpoint("church_landmark")
-	GoodAndEvilSaveService.set_spawn_transform(Transform3D(Basis.IDENTITY, Vector3(40.0, 0.15, -26.0)))
+	GoodAndEvilSaveService.set_spawn_transform(Transform3D(Basis.IDENTITY, Vector3(40.0, 0.15, 26.0)))
 	var director := get_tree().get_first_node_in_group("mission_director") as GoodAndEvilMissionDirector
 	if director != null:
 		director.add_objective_progress()

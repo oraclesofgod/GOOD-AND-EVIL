@@ -12,6 +12,8 @@ const REQUIRED_SCENES := [
 
 const REQUIRED_SCRIPTS := [
 	"res://scripts/game_root.gd",
+	"res://scripts/world_map.gd",
+	"res://scripts/world_map_canvas.gd",
 	"res://scripts/hero_controller.gd",
 	"res://scripts/hero_visual.gd",
 	"res://scripts/interaction_prompt.gd",
@@ -81,6 +83,7 @@ func _run_test() -> void:
 	_test_npc_social_simulation(errors)
 	await _test_location_registry(errors)
 	_test_world_clock(errors)
+	_test_world_map(errors)
 	await _test_door_interaction(errors)
 	_test_persistent_story_state(errors)
 	_test_character_runtime(errors)
@@ -664,3 +667,58 @@ func _test_npc_population_validation(errors: Array[String]) -> void:
 		errors.append("NPC population accepted a visual asset without the NPC agent root")
 	if population.active_count() != 0:
 		errors.append("NPC population director unexpectedly created residents without approved authored scenes")
+
+func _test_world_map(errors: Array[String]) -> void:
+	var canvas_script := load("res://scripts/world_map_canvas.gd") as Script
+	var overlay_script := load("res://scripts/world_map.gd") as Script
+	if canvas_script == null or overlay_script == null:
+		errors.append("World map scripts could not be loaded")
+		return
+	var canvas := canvas_script.new() as Control
+	if canvas == null:
+		errors.append("World map canvas could not be instantiated")
+		return
+	var expected_position := Vector3(14.0, 0.0, -9.0)
+	canvas.call("set_player_position", expected_position)
+	if canvas.get("player_position") != expected_position:
+		errors.append("World map canvas did not retain the live player position")
+	var map_center := Vector2(100.0, 100.0)
+	var player_marker: Vector2 = canvas.call("_world_to_map", map_center, 1.0, expected_position)
+	if player_marker.distance_to(map_center) > 0.001:
+		errors.append("World map did not keep the live player centred while navigating")
+	canvas.call("set_church_landmark", Vector3(47.0, 1.0, 26.0), true)
+	if not bool(canvas.get("has_church_landmark")):
+		errors.append("World map did not accept a live landmark position")
+	var church_position: Vector3 = canvas.get("church_position")
+	var church_marker: Vector2 = canvas.call("_world_to_map", map_center, 1.0, church_position)
+	if church_marker != map_center + Vector2(33.0, 35.0):
+		errors.append("World map landmark projection did not use its supplied live position")
+	canvas.call("set_church_landmark", Vector3.ZERO, false)
+	if bool(canvas.get("has_church_landmark")):
+		errors.append("World map displayed a landmark after its world node was unavailable")
+	canvas.free()
+
+	var landmark := Area3D.new()
+	landmark.add_to_group("map_landmark")
+	landmark.position = Vector3(47.0, 1.0, 26.0)
+	root.add_child(landmark)
+	var overlay := overlay_script.new() as CanvasLayer
+	if overlay == null:
+		errors.append("World map overlay could not be instantiated")
+		landmark.queue_free()
+		return
+	root.add_child(overlay)
+	await process_frame
+	var overlay_canvas := overlay.get("_map_canvas") as Control
+	if overlay_canvas == null or not bool(overlay_canvas.get("has_church_landmark")):
+		errors.append("World map overlay did not discover the live world landmark group")
+	overlay.call("_set_open", true)
+	var panel := overlay.get("_panel") as Control
+	if panel == null or not panel.visible:
+		errors.append("World map overlay did not open its navigation panel")
+	overlay.call("_set_open", false)
+	if panel != null and panel.visible:
+		errors.append("World map overlay did not close its navigation panel")
+	overlay.queue_free()
+	landmark.queue_free()
+	await process_frame

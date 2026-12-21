@@ -5,6 +5,7 @@ class_name GoodAndEvilGameRoot
 ## Final hero, world, camera and HUD are loaded as authored scenes;
 ## no legacy prototype nodes or primitive fallback characters are instantiated.
 
+const WORLD_MAP_SCRIPT := preload("res://scripts/world_map.gd")
 @export var hero_scene: PackedScene
 @export var world_scene: PackedScene = preload("res://scenes/world.tscn")
 @export var presentation_scene: PackedScene
@@ -39,6 +40,10 @@ func _ready() -> void:
 	var hud := GoodAndEvilObjectiveHUD.new()
 	hud.name = "ObjectiveHUD"
 	add_child(hud)
+	var world_map := WORLD_MAP_SCRIPT.new()
+	world_map.name = "WorldMap"
+	add_child(world_map)
+
 	if GoodAndEvilSaveService.checkpoint().is_empty():
 		director.mission_completed.connect(_on_mission_completed)
 		director.start_mission("FIRST LIGHT", "A new day begins in the district.", "Reach the church landmark", 1)
