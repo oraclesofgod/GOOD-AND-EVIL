@@ -1,6 +1,8 @@
 extends Control
 class_name GoodAndEvilWorldMapCanvas
 
+## Player-centred local navigation view. The authored world remains the source
+## of truth; this canvas only projects known world coordinates into map space.
 const WORLD_RANGE := 110.0
 const GRID_STEP := 20.0
 var player_position := Vector3.ZERO
@@ -12,6 +14,8 @@ func set_player_position(value: Vector3) -> void:
 
 func _draw() -> void:
 	var bounds := Rect2(Vector2(12, 12), size - Vector2(24, 24))
+	if bounds.size.x <= 0.0 or bounds.size.y <= 0.0:
+		return
 	draw_rect(bounds, Color("#101923"), true)
 	draw_rect(bounds, Color("#42505a"), false, 1.0)
 	var center := bounds.get_center()
@@ -30,7 +34,8 @@ func _draw() -> void:
 	draw_line(Vector2(bounds.position.x + 14, bounds.position.y + 25), Vector2(bounds.position.x + 14, bounds.position.y + 43), Color("#d7e0e5"), 2.0)
 
 func _world_to_map(center: Vector2, scale: float, world: Vector3) -> Vector2:
-	return center + Vector2(world.x, world.z) * scale
+	var relative := world - player_position
+	return center + Vector2(relative.x, relative.z) * scale
 
 func _draw_coordinate_label(center: Vector2, scale: float, world: Vector3, label: String, color: Color) -> void:
 	var point := _world_to_map(center, scale, world)
