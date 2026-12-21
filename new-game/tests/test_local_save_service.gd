@@ -58,7 +58,36 @@ func _run() -> void:
 		_finish(service)
 		return
 
-	print("PASS: atomic local profile, mission progress, checkpoint reload, and invalid-write preservation.")
+	var active_file := FileAccess.open(SaveService.SAVE_PATH, FileAccess.READ)
+	if not _expect(active_file != null, "A committed save must be readable before recovery testing."):
+		_finish(service)
+		return
+	var saved_bytes := active_file.get_buffer(active_file.get_length())
+	active_file.close()
+	var backup_file := FileAccess.open(SaveService.BACKUP_PATH, FileAccess.WRITE)
+	if not _expect(backup_file != null, "Recovery backup fixture must be writable."):
+		_finish(service)
+		return
+	backup_file.store_buffer(saved_bytes)
+	backup_file.close()
+	var corrupt_file := FileAccess.open(SaveService.SAVE_PATH, FileAccess.WRITE)
+	if not _expect(corrupt_file != null, "Corrupt-save fixture must be writable."):
+		_finish(service)
+		return
+	corrupt_file.store_string("[broken")
+	corrupt_file.close()
+	var recovered_progress: Dictionary = service.load_progress()
+	if not _expect(recovered_progress.get("objective_id", "") == "find_the_marker", "A valid backup must restore a corrupt active save."):
+		_finish(service)
+		return
+	if not _expect(service.load_character_appearance().get("foundation_id", "") == "neutral", "Recovery must preserve character appearance from the backup."):
+		_finish(service)
+		return
+	if not _expect(not FileAccess.file_exists(SaveService.BACKUP_PATH), "A successfully restored backup must become the active save, not remain stale."):
+		_finish(service)
+		return
+
+	print("PASS: atomic saves, profile/progress reload, invalid-write preservation, and corrupt-save backup recovery.")
 	_finish(service, 0)
 
 func _finish(service: Node, exit_code: int = 1) -> void:
