@@ -44,6 +44,18 @@ func _run() -> void:
 	invalid_version["minimum_supported_version_code"] = 13
 	if not _expect(not updater._validate_release(invalid_version).is_empty(), "Minimum version cannot exceed the release version."):
 		return
+	var empty_version := valid_release.duplicate(true)
+	empty_version["app_version"] = "  "
+	if not _expect(not updater._validate_release(empty_version).is_empty(), "Empty app version must be rejected."):
+		return
+	var empty_timestamp := valid_release.duplicate(true)
+	empty_timestamp["published_at"] = ""
+	if not _expect(not updater._validate_release(empty_timestamp).is_empty(), "Empty publication timestamp must be rejected."):
+		return
+	var empty_notes := valid_release.duplicate(true)
+	empty_notes["release_notes"] = ""
+	if not _expect(not updater._validate_release(empty_notes).is_empty(), "Empty release notes must be rejected."):
+		return
 	updater.free()
 	print("PASS: application updater manifest and release identity contract.")
 	quit(0)
