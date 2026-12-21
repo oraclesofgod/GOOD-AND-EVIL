@@ -114,7 +114,7 @@ func _is_valid_character_profile(profile: Dictionary) -> bool:
 	var frame: Variant = profile.get("body_frame", null)
 	if typeof(frame) != TYPE_INT or int(frame) < 0 or int(frame) > 2:
 		return false
-	var expected_foundation := ["male", "female", "neutral"][int(frame)]
+	var expected_foundation: String = ["male", "female", "neutral"][int(frame)]
 	if str(profile.get("foundation_id", "")) != expected_foundation:
 		return false
 	var features: Variant = profile.get("facial_features", null)
