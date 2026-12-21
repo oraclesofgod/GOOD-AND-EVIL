@@ -6,17 +6,19 @@ A deterministic NPC appearance-profile generator has been added to the clean pro
 This is a data foundation, not a claim that the game already contains finished 3D assets for every profile. A compatible modular character renderer, approved male/female rigs, age morphs, hair, clothing and accessory assets still need to be connected and visually accepted.
 
 ## Profile dimensions
-- Age bands: young adult, adult, middle-aged and elder.
+- Age bands: child, teen, young adult, adult, middle-aged and elder.
 - Role wardrobe families: office worker, trader, driver, security, student, mechanic, street thug, resident and cleaner.
 - Individual variation: body frame, skin tone palette, hairstyle, build, height scale, accessory seed, face-variation seed, hair-colour seed, outfit-colour seed and facial-detail seed.
 - Age presentation: distinct visual and posture presets; elder profiles use a grey/white hair palette preset and age-specific hair choices.
-- Stable identity: seeded from the NPC identity string, not from frame time or global random state.
+- Stable identity: seeded from the NPC identity string and an explicit variation salt, not from frame time or global random state.
+- Nearby-crowd de-duplication: `create_distinct()` evaluates deterministic candidates against the already-assigned visible crowd and selects the candidate with the strongest channel separation. It does not promise mathematical uniqueness when the available profile space is exhausted.
 
 ## Important visual-design rule
 Role is not a substitute for identity. Two office workers must not automatically share the same face, body, hair and outfit. Role selects a coherent wardrobe family; deterministic per-person variation supplies individual appearance. Age must be visible in the eventual face/skin/hairstyle assets and supported by animation/posture, not represented only by a label.
 
 ## Current limits
 - The profile generator does not create meshes, facial morphs, hair geometry, clothing or textures.
+- Crowd de-duplication operates on profile data only; it cannot prove that final rendered characters look distinct until approved assets and material variation are connected.
 - It does not yet assign voice, accent, facial expression, gait animation or social behaviour.
 - Asset coverage for each wardrobe/age/body-frame combination is not yet available.
 - No NPC scene/population runtime has been migrated into the clean project yet.
