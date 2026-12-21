@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - production/godot-clean-rebuild
+      - audit/clean-production-source-register
     paths:
       - "new-game/**"
       - ".github/workflows/godot-clean-rebuild-validation.yml"
