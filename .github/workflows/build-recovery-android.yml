@@ -145,7 +145,7 @@ jobs:
           /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --verbose --path game --export-release "Android" "$GITHUB_WORKSPACE/build/GOOD_AND_EVIL_0.2.4_ANDROID_ARM64.apk" 2>&1 | tee "$GITHUB_WORKSPACE/build/android-export.log"
           test -s "$GITHUB_WORKSPACE/build/GOOD_AND_EVIL_0.2.4_ANDROID_ARM64.apk"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$GITHUB_WORKSPACE/build/GOOD_AND_EVIL_0.2.4_ANDROID_ARM64.apk"
-          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$GITHUB_WORKSPACE/build/GOOD_AND_EVIL_0.2.4_ANDROID_ARM64.apk" | grep -F "package: name='com.elohims.goodandevil' versionCode='5' versionName='0.2.3'"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$GITHUB_WORKSPACE/build/GOOD_AND_EVIL_0.2.4_ANDROID_ARM64.apk" | grep -F "package: name='com.elohims.goodandevil' versionCode='6' versionName='0.2.4'"
 
       - name: Generate update manifest with verified APK hash
         run: |
@@ -171,7 +171,7 @@ jobs:
       - name: Upload signed APK and update manifest for device verification
         uses: actions/upload-artifact@v4
         with:
-          name: GOOD-AND-EVIL-0.2.3-SIGNED-ANDROID-ARM64
+          name: GOOD-AND-EVIL-0.2.4-SIGNED-ANDROID-ARM64
           path: |
             build/GOOD_AND_EVIL_0.2.4_ANDROID_ARM64.apk
             build/android-update.json
