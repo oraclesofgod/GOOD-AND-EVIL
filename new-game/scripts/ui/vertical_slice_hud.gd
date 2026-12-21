@@ -1,6 +1,8 @@
 extends CanvasLayer
 
 var app_update_button: Button
+var pause_overlay: ColorRect
+var pause_panel: PanelContainer
 
 @onready var status_label: Label = $Margin/VBox/Status
 @onready var prompt_label: Label = $Margin/VBox/Prompt
@@ -15,6 +17,7 @@ func _ready() -> void:
 	$Margin/VBox.add_child(app_update_button)
 	app_update_button.pressed.connect(_handle_app_update_action)
 	AppUpdates.state_changed.connect(_on_app_update_state_changed)
+	_build_pause_menu()
 	var map_button := Button.new()
 	map_button.text = "WORLD MAP"
 	map_button.custom_minimum_size = Vector2(150, 38)
@@ -75,6 +78,68 @@ func _open_character_editor() -> void:
 	if error != OK:
 		push_error("Unable to open character creator: %s" % error)
 
+func _build_pause_menu() -> void:
+	pause_overlay = ColorRect.new()
+	pause_overlay.name = "PauseOverlay"
+	pause_overlay.color = Color(0.015, 0.025, 0.04, 0.88)
+	pause_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	pause_overlay.visible = false
+	pause_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(pause_overlay)
+
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	pause_overlay.add_child(center)
+
+	pause_panel = PanelContainer.new()
+	pause_panel.custom_minimum_size = Vector2(300, 0)
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color("#111a23")
+	style.border_color = Color("#b99c68")
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(12)
+	style.content_margin_left = 24
+	style.content_margin_right = 24
+	style.content_margin_top = 22
+	style.content_margin_bottom = 22
+	pause_panel.add_theme_stylebox_override("panel", style)
+	center.add_child(pause_panel)
+
+	var stack := VBoxContainer.new()
+	stack.add_theme_constant_override("separation", 12)
+	pause_panel.add_child(stack)
+	var heading := Label.new()
+	heading.text = "JOURNEY PAUSED"
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	heading.add_theme_color_override("font_color", Color("#b99c68"))
+	stack.add_child(heading)
+	_add_pause_button(stack, "RESUME JOURNEY", _resume_game)
+	_add_pause_button(stack, "WORLD MAP", _toggle_world_map)
+	_add_pause_button(stack, "MAIN MENU", _return_to_main_menu)
+	_add_pause_button(stack, "EXIT GAME", _exit_game)
+
+func _add_pause_button(parent: VBoxContainer, caption: String, action: Callable) -> void:
+	var button := Button.new()
+	button.text = caption
+	button.custom_minimum_size = Vector2(240, 42)
+	button.pressed.connect(action)
+	parent.add_child(button)
+
+func _resume_game() -> void:
+	pause_overlay.visible = false
+	get_tree().paused = false
+	status_label.text = "GOOD & EVIL  •  DEVELOPMENT BLOCKOUT"
+
+func _return_to_main_menu() -> void:
+	get_tree().paused = false
+	var error := get_tree().change_scene_to_file("res://scenes/startup/startup_router.tscn")
+	if error != OK:
+		status_label.text = "Unable to return to the main menu (%d)." % error
+
+func _exit_game() -> void:
+	get_tree().paused = false
+	get_tree().quit()
+
 func _on_interaction_prompt_changed(prompt: String) -> void:
 	if OS.has_feature("mobile"):
 		prompt_label.text = "TAP INTERACT" if not prompt.is_empty() else ""
@@ -86,6 +151,10 @@ func _on_objective_changed(objective_text: String, _is_complete: bool) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if InputIntent.consume_action_just_pressed("pause"):
-		get_tree().paused = not get_tree().paused
-		status_label.text = "PAUSED" if get_tree().paused else "GOOD & EVIL  •  DEVELOPMENT BLOCKOUT"
+		if get_tree().paused:
+			_resume_game()
+		else:
+			pause_overlay.visible = true
+			get_tree().paused = true
+			status_label.text = "PAUSED"
 		get_viewport().set_input_as_handled()
