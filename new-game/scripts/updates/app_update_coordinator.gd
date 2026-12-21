@@ -37,7 +37,13 @@ func _ready() -> void:
 	_http.request_completed.connect(_on_request_completed)
 	_http.download_file = ""
 	add_child(_http)
-	_http.progress.connect(_on_download_progress)
+
+func _process(_delta: float) -> void:
+	if state == State.DOWNLOADING:
+		var downloaded := _http.get_downloaded_bytes()
+		var total := _http.get_body_size()
+		if downloaded != _downloaded_bytes or (total > 0 and total != _total_bytes):
+			_on_download_progress(downloaded, total)
 
 func check_for_app_update() -> Error:
 	if state in [State.CHECKING, State.DOWNLOADING, State.VERIFYING]:
