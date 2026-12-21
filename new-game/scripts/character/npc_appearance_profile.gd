@@ -1,0 +1,69 @@
+extends RefCounted
+class_name NPCAppearanceProfile
+## Deterministic, data-driven appearance identity for an NPC.
+## This produces a validated design profile; a rig/wardrobe renderer must apply it.
+
+const AGE_BANDS := [&"young_adult", &"adult", &"middle_aged", &"elder"]
+const BODY_FRAMES := [&"male", &"female"]
+const HAIR_STYLES := [&"close_cut", &"fade", &"short_curls", &"braids", &"locs", &"wavy", &"long", &"bald"]
+const SKIN_TONES := [
+	Color("#593b2d"), Color("#704936"), Color("#895b43"),
+	Color("#a87355"), Color("#c58d6a"), Color("#dfb18c")
+]
+const BUILD_TYPES := [&"slim", &"average", &"broad", &"stocky"]
+const ROLE_OUTFITS := {
+	&"office_worker": [&"business_formal", &"business_casual", &"smart_casual"],
+	&"trader": [&"market_practical", &"casual_shirt", &"work_apron"],
+	&"driver": [&"driver_uniform", &"casual_practical", &"workwear"],
+	&"security": [&"security_uniform", &"plainclothes_security"],
+	&"student": [&"student_casual", &"school_uniform"],
+	&"mechanic": [&"mechanic_coveralls", &"workwear"],
+	&"street_thug": [&"urban_streetwear", &"layered_casual", &"sportswear"],
+	&"resident": [&"everyday_casual", &"smart_casual", &"traditional_casual"],
+	&"cleaner": [&"cleaner_uniform", &"workwear"]
+}
+const DEFAULT_OUTFITS := [&"everyday_casual", &"smart_casual"]
+
+static func create(identity_id: String, role: StringName, age_band: StringName) -> Dictionary:
+	if identity_id.strip_edges().is_empty():
+		return {}
+	if age_band not in AGE_BANDS:
+		return {}
+	var rng := RandomNumberGenerator.new()
+	rng.seed = absi(identity_id.hash())
+	var outfit_options: Array = ROLE_OUTFITS.get(role, DEFAULT_OUTFITS)
+	var selected_age: StringName = age_band
+	var hair_options: Array = HAIR_STYLES
+	if selected_age == &"elder":
+		hair_options = [&"short_curls", &"close_cut", &"bald", &"wavy", &"braids"]
+	var profile := {
+		"identity_id": identity_id,
+		"role": role,
+		"age_band": selected_age,
+		"body_frame": BODY_FRAMES[rng.randi_range(0, BODY_FRAMES.size() - 1)],
+		"skin_tone": SKIN_TONES[rng.randi_range(0, SKIN_TONES.size() - 1)],
+		"hair_style": hair_options[rng.randi_range(0, hair_options.size() - 1)],
+		"build_type": BUILD_TYPES[rng.randi_range(0, BUILD_TYPES.size() - 1)],
+		"height_scale": rng.randf_range(0.94, 1.07),
+		"outfit_id": outfit_options[rng.randi_range(0, outfit_options.size() - 1)],
+		"accessory_seed": rng.randi()
+	}
+	_apply_age_traits(profile, rng)
+	return profile
+
+static func _apply_age_traits(profile: Dictionary, rng: RandomNumberGenerator) -> void:
+	match profile["age_band"]:
+		&"young_adult":
+			profile["age_visual_preset"] = &"youthful"
+			profile["posture_preset"] = &"upright"
+		&"adult":
+			profile["age_visual_preset"] = &"adult"
+			profile["posture_preset"] = &"natural"
+		&"middle_aged":
+			profile["age_visual_preset"] = &"mature"
+			profile["posture_preset"] = &"relaxed"
+		&"elder":
+			profile["age_visual_preset"] = &"elderly"
+			profile["posture_preset"] = &"elderly"
+			profile["hair_color_preset"] = &"grey_or_white"
+			profile["height_scale"] = minf(float(profile["height_scale"]), rng.randf_range(0.94, 1.01))
