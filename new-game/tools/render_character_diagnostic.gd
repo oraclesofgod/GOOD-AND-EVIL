@@ -165,7 +165,7 @@ func _add_rig_markers(character: Node, world: Node3D, extent: float) -> void:
 			push_warning("RIG_DIAGNOSTIC: no recognised bone for semantic slot " + semantic_name)
 			continue
 		var bone_pose := skeleton.get_bone_global_pose(bone_index)
-		var marker_world_position := character.global_transform * skeleton.transform * bone_pose.origin
+		var marker_world_position: Vector3 = character.global_transform * skeleton.transform * bone_pose.origin
 		var marker := MeshInstance3D.new()
 		marker.name = "RigMarker_" + semantic_name
 		var sphere := SphereMesh.new()
