@@ -268,7 +268,7 @@ func _remove_download() -> void:
 func _fail(message: String) -> Error:
 	_set_state(State.FAILED, message)
 	update_error.emit(message)
-	return ERR_FAILED
+	return ERR_UNAVAILABLE
 
 func _set_state(next_state: State, message: String) -> void:
 	state = next_state
