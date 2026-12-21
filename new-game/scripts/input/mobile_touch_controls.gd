@@ -75,7 +75,7 @@ func _end_touch(index: int) -> void:
 				break
 		if not action_still_held:
 			active_buttons.erase(action)
-			Input.action_release(action)
+			InputIntent.set_touch_action(action, false)
 		queue_redraw()
 	if look_touches.has(index):
 		look_touches.erase(index)
@@ -113,7 +113,7 @@ func _press_button_at_position(index: int, position: Vector2, size: Vector2) -> 
 			var action := str(spec["action"])
 			button_fingers[index] = action
 			active_buttons[action] = true
-			Input.action_press(action)
+			InputIntent.set_touch_action(action, true)
 			queue_redraw()
 			return true
 	return false
@@ -127,16 +127,8 @@ func _button_specs(size: Vector2) -> Array[Dictionary]:
 	]
 
 func _update_move_actions() -> void:
-	_set_action("move_left", move_vector.x < -DEAD_ZONE)
-	_set_action("move_right", move_vector.x > DEAD_ZONE)
-	_set_action("move_forward", move_vector.y < -DEAD_ZONE)
-	_set_action("move_back", move_vector.y > DEAD_ZONE)
-
-func _set_action(action: String, pressed: bool) -> void:
-	if pressed:
-		Input.action_press(action, absf(move_vector.x) if action in ["move_left", "move_right"] else absf(move_vector.y))
-	else:
-		Input.action_release(action)
+	var normalized := Vector2.ZERO if move_vector.length() <= DEAD_ZONE else move_vector.limit_length(1.0)
+	InputIntent.set_touch_move_vector(normalized)
 
 func _draw() -> void:
 	if not touch_enabled:
