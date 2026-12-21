@@ -165,7 +165,7 @@ func _add_rig_markers(character: Node, world: Node3D, extent: float) -> void:
 			push_warning("RIG_DIAGNOSTIC: no recognised bone for semantic slot " + semantic_name)
 			continue
 		var bone_pose := skeleton.get_bone_global_pose(bone_index)
-		var marker_position := skeleton.global_transform * bone_pose.origin
+		var marker_world_position := character.global_transform * skeleton.transform * bone_pose.origin
 		var marker := MeshInstance3D.new()
 		marker.name = "RigMarker_" + semantic_name
 		var sphere := SphereMesh.new()
@@ -176,9 +176,9 @@ func _add_rig_markers(character: Node, world: Node3D, extent: float) -> void:
 		material.albedo_color = spec["color"]
 		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		marker.material_override = material
-		marker.global_position = marker_position
 		world.add_child(marker)
-		print("RIG_DIAGNOSTIC semantic=", semantic_name, " bone=", matched_name, " index=", bone_index, " world_position=", marker_position)
+		marker.position = world.to_local(marker_world_position)
+		print("RIG_DIAGNOSTIC semantic=", semantic_name, " bone=", matched_name, " index=", bone_index, " world_position=", marker_world_position)
 
 
 func _head_world_position(character: Node, fallback: Vector3) -> Vector3:
@@ -192,7 +192,7 @@ func _head_world_position(character: Node, fallback: Vector3) -> Vector3:
 			break
 	if head_index < 0:
 		return fallback
-	return skeleton.global_transform * skeleton.get_bone_global_pose(head_index).origin
+	return character.global_transform * skeleton.transform * skeleton.get_bone_global_pose(head_index).origin
 
 
 func _find_skeleton(node: Node) -> Skeleton3D:
