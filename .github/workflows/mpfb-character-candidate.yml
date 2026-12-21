@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - production/godot-clean-rebuild
+      - audit/clean-production-source-register
     paths:
       - 'new-game/tools/generate_mpfb_candidate.py'
       - 'new-game/tools/validate_imported_character.gd'
