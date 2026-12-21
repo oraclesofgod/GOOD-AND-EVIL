@@ -691,7 +691,7 @@ func _test_world_map(errors: Array[String]) -> void:
 		errors.append("World map did not accept a live landmark position")
 	var church_position: Vector3 = canvas.get("church_position")
 	var church_marker: Vector2 = canvas.call("_world_to_map", map_center, 1.0, church_position)
-	if church_marker != map_center + Vector2(33.0, -17.0):
+	if church_marker != map_center + Vector2(33.0, 35.0):
 		errors.append("World map landmark projection did not use its supplied live position")
 	canvas.call("set_church_landmark", Vector3.ZERO, false)
 	if bool(canvas.get("has_church_landmark")):
@@ -700,7 +700,7 @@ func _test_world_map(errors: Array[String]) -> void:
 
 	var landmark := Area3D.new()
 	landmark.add_to_group("map_landmark")
-	landmark.position = Vector3(47.0, 1.0, -26.0)
+	landmark.position = Vector3(47.0, 1.0, 26.0)
 	root.add_child(landmark)
 	var overlay := overlay_script.new() as CanvasLayer
 	if overlay == null:
