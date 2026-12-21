@@ -1,6 +1,7 @@
 extends SceneTree
 
 const ManifestValidator = preload("res://scripts/updates/content_manifest_validator.gd")
+const UpdateCoordinator = preload("res://scripts/updates/content_update_coordinator.gd")
 const PlatformService = preload("res://scripts/core/platform_runtime_service.gd")
 const SaveServiceScript = preload("res://scripts/save/local_save_service.gd")
 const MissionDirectorScript = preload("res://scripts/missions/mission_director.gd")
