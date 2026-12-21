@@ -9,6 +9,7 @@ const MissionDirectorScript = preload("res://scripts/missions/mission_director.g
 const ThirdPersonCameraScript = preload("res://scripts/camera/third_person_camera.gd")
 const PlayerControllerScript = preload("res://scripts/player/player_controller.gd")
 const InputIntentScript = preload("res://scripts/input/input_intent_router.gd")
+const NPCAppearanceProfile = preload("res://scripts/character/npc_appearance_profile.gd")
 const EXTERNAL_TEST_PUBLIC_KEY := """-----BEGIN PUBLIC KEY-----
 MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA0h6yr1n8O4zIqgIfunUC
 OhwlRTx+KzoKoM9z5CTxo/v+whQ9EzwJ0V9ALc4B7gu3p6cNGed5ve1cwjsIgrd9
@@ -169,6 +170,23 @@ func _initialize() -> void:
 	if not _expect(InputIntentScript.is_action_active(false, true), "A touch-held action must remain active without a hardware input."):
 		return
 	if not _expect(not InputIntentScript.is_action_active(false, false), "An action must be inactive when no input source holds it."):
+		return
+	var npc_a := NPCAppearanceProfile.create("resident_0001", &"office_worker", &"adult")
+	var npc_a_repeat := NPCAppearanceProfile.create("resident_0001", &"office_worker", &"adult")
+	var npc_b := NPCAppearanceProfile.create("resident_0002", &"office_worker", &"adult")
+	var npc_elder := NPCAppearanceProfile.create("resident_0003", &"resident", &"elder")
+	var npc_thug := NPCAppearanceProfile.create("resident_0004", &"street_thug", &"young_adult")
+	if not _expect(not npc_a.is_empty() and npc_a == npc_a_repeat, "An NPC identity must produce a stable appearance profile across runs."):
+		return
+	if not _expect(npc_a.get("identity_id", "") != npc_b.get("identity_id", ""), "Distinct NPCs must retain distinct identity IDs."):
+		return
+	if not _expect(npc_a.get("outfit_id", "") in NPCAppearanceProfile.ROLE_OUTFITS[&"office_worker"], "Office workers must receive a role-appropriate wardrobe family."):
+		return
+	if not _expect(npc_thug.get("outfit_id", "") in NPCAppearanceProfile.ROLE_OUTFITS[&"street_thug"], "Street thugs must receive a distinct role-appropriate wardrobe family."):
+		return
+	if not _expect(npc_elder.get("age_visual_preset", &"") == &"elderly" and npc_elder.get("hair_color_preset", &"") == &"grey_or_white", "Elder NPCs must receive age-specific visual traits."):
+		return
+	if not _expect(npc_a.get("accessory_seed", -1) != npc_b.get("accessory_seed", -1), "Different NPC identities should receive different accessory variation seeds."):
 		return
 	GameInput.ensure_actions()
 	var has_left_stick := false
