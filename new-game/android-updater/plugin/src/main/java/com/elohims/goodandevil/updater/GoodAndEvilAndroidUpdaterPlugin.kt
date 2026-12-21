@@ -130,9 +130,11 @@ class GoodAndEvilAndroidUpdaterPlugin(godot: Godot) : GodotPlugin(godot) {
         }
     }
 
-    private fun signingFlags(): Int =
-        if (Build.VERSION.SDK_INT >= 28) PackageManager.GET_SIGNING_CERTIFICATES
-        else @Suppress("DEPRECATION") PackageManager.GET_SIGNATURES
+    @Suppress("DEPRECATION")
+    private fun signingFlags(): Int {
+        return if (Build.VERSION.SDK_INT >= 28) PackageManager.GET_SIGNING_CERTIFICATES
+        else PackageManager.GET_SIGNATURES
+    }
 
     private fun signerDigest(info: PackageInfo): String {
         val signatures = if (Build.VERSION.SDK_INT >= 28) {
@@ -145,8 +147,10 @@ class GoodAndEvilAndroidUpdaterPlugin(godot: Godot) : GodotPlugin(godot) {
         return digest.joinToString("") { "%02x".format(it) }
     }
 
-    private fun PackageInfo.longVersionCodeCompat(): Long =
-        if (Build.VERSION.SDK_INT >= 28) longVersionCode else @Suppress("DEPRECATION") versionCode.toLong()
+    @Suppress("DEPRECATION")
+    private fun PackageInfo.longVersionCodeCompat(): Long {
+        return if (Build.VERSION.SDK_INT >= 28) longVersionCode else versionCode.toLong()
+    }
 
     private fun fail(message: String): Boolean {
         lastError = message
