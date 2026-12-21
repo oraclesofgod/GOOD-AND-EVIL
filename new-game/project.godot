@@ -4,7 +4,7 @@ config_version=5
 config/name="GOOD & EVIL"
 config/description="A Christian narrative open-world experience."
 config/version="0.1.0"
-run/main_scene="res://scenes/world/vertical_slice_world.tscn"
+run/main_scene="res://scenes/startup/startup_router.tscn"
 config/features=PackedStringArray("4.4")
 
 [rendering]
