@@ -235,12 +235,14 @@ func _verify_download() -> void:
 	var hash := HashingContext.new()
 	if hash.start(HashingContext.HASH_SHA256) != OK:
 		file.close()
+		_remove_download()
 		_fail("Unable to initialise APK integrity verification.")
 		return
 	while file.get_position() < file.get_length():
 		var chunk := file.get_buffer(65536)
 		if chunk.is_empty() or hash.update(chunk) != OK:
 			file.close()
+			_remove_download()
 			_fail("APK read or integrity verification failed.")
 			return
 	file.close()
