@@ -23,23 +23,25 @@ const ROLE_OUTFITS := {
 	&"cleaner": [&"cleaner_uniform", &"workwear"]
 }
 const DEFAULT_OUTFITS := [&"everyday_casual", &"smart_casual"]
+const DISTINCT_CHANNELS := [
+	"body_frame", "skin_tone", "hair_style", "build_type", "outfit_id",
+	"accessory_seed", "face_variation_seed", "hair_color_seed",
+	"outfit_color_seed", "facial_detail_seed"
+]
 
-static func create(identity_id: String, role: StringName, age_band: StringName) -> Dictionary:
-	if identity_id.strip_edges().is_empty():
-		return {}
-	if age_band not in AGE_BANDS:
+static func create(identity_id: String, role: StringName, age_band: StringName, variation_salt: int = 0) -> Dictionary:
+	if identity_id.strip_edges().is_empty() or age_band not in AGE_BANDS:
 		return {}
 	var rng := RandomNumberGenerator.new()
-	rng.seed = absi(identity_id.hash())
+	rng.seed = int(identity_id.hash()) + variation_salt * 104729
 	var outfit_options: Array = ROLE_OUTFITS.get(role, DEFAULT_OUTFITS)
-	var selected_age: StringName = age_band
 	var hair_options: Array = HAIR_STYLES
-	if selected_age == &"elder":
+	if age_band == &"elder":
 		hair_options = [&"short_curls", &"close_cut", &"bald", &"wavy", &"braids"]
 	var profile := {
 		"identity_id": identity_id,
 		"role": role,
-		"age_band": selected_age,
+		"age_band": age_band,
 		"body_frame": BODY_FRAMES[rng.randi_range(0, BODY_FRAMES.size() - 1)],
 		"skin_tone": SKIN_TONES[rng.randi_range(0, SKIN_TONES.size() - 1)],
 		"hair_style": hair_options[rng.randi_range(0, hair_options.size() - 1)],
@@ -54,6 +56,47 @@ static func create(identity_id: String, role: StringName, age_band: StringName) 
 	}
 	_apply_age_traits(profile, rng)
 	return profile
+
+
+## Chooses the strongest deterministic candidate against the nearby crowd.
+## The caller supplies already-assigned profiles in the same visible crowd.
+static func create_distinct(
+	identity_id: String,
+	role: StringName,
+	age_band: StringName,
+	nearby_profiles: Array,
+	max_attempts: int = 24
+) -> Dictionary:
+	if identity_id.strip_edges().is_empty() or age_band not in AGE_BANDS:
+		return {}
+	var attempts := clampi(max_attempts, 1, 64)
+	var best: Dictionary = {}
+	var best_distance := -1
+	for salt in range(attempts):
+		var candidate := create(identity_id, role, age_band, salt)
+		var nearest_distance := DISTINCT_CHANNELS.size()
+		for nearby in nearby_profiles:
+			if not nearby is Dictionary:
+				continue
+			nearest_distance = mini(nearest_distance, profile_distance(candidate, nearby))
+		if nearest_distance > best_distance:
+			best = candidate
+			best_distance = nearest_distance
+		if best_distance == DISTINCT_CHANNELS.size():
+			break
+	return best
+
+
+## Counts independent appearance channels that differ between two profiles.
+static func profile_distance(first: Dictionary, second: Dictionary) -> int:
+	var distance := 0
+	for channel in DISTINCT_CHANNELS:
+		if first.get(channel) != second.get(channel):
+			distance += 1
+	if absf(float(first.get("height_scale", 1.0)) - float(second.get("height_scale", 1.0))) >= 0.015:
+		distance += 1
+	return distance
+
 
 static func _apply_age_traits(profile: Dictionary, rng: RandomNumberGenerator) -> void:
 	match profile["age_band"]:
