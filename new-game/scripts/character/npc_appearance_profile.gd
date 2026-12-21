@@ -3,7 +3,7 @@ class_name NPCAppearanceProfile
 ## Deterministic, data-driven appearance identity for an NPC.
 ## This produces a validated design profile; a rig/wardrobe renderer must apply it.
 
-const AGE_BANDS := [&"young_adult", &"adult", &"middle_aged", &"elder"]
+const AGE_BANDS := [&"child", &"teen", &"young_adult", &"adult", &"middle_aged", &"elder"]
 const BODY_FRAMES := [&"male", &"female"]
 const HAIR_STYLES := [&"close_cut", &"fade", &"short_curls", &"braids", &"locs", &"wavy", &"long", &"bald"]
 const SKIN_TONES := [
@@ -46,13 +46,25 @@ static func create(identity_id: String, role: StringName, age_band: StringName) 
 		"build_type": BUILD_TYPES[rng.randi_range(0, BUILD_TYPES.size() - 1)],
 		"height_scale": rng.randf_range(0.94, 1.07),
 		"outfit_id": outfit_options[rng.randi_range(0, outfit_options.size() - 1)],
-		"accessory_seed": rng.randi()
+		"accessory_seed": rng.randi(),
+		"face_variation_seed": rng.randi(),
+		"hair_color_seed": rng.randi(),
+		"outfit_color_seed": rng.randi(),
+		"facial_detail_seed": rng.randi()
 	}
 	_apply_age_traits(profile, rng)
 	return profile
 
 static func _apply_age_traits(profile: Dictionary, rng: RandomNumberGenerator) -> void:
 	match profile["age_band"]:
+		&"child":
+			profile["age_visual_preset"] = &"child"
+			profile["posture_preset"] = &"child"
+			profile["height_scale"] = rng.randf_range(0.72, 0.86)
+		&"teen":
+			profile["age_visual_preset"] = &"teen"
+			profile["posture_preset"] = &"youthful"
+			profile["height_scale"] = rng.randf_range(0.86, 0.97)
 		&"young_adult":
 			profile["age_visual_preset"] = &"youthful"
 			profile["posture_preset"] = &"upright"
