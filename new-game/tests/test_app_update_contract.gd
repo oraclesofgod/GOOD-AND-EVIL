@@ -27,6 +27,14 @@ func _run() -> void:
 	}
 	if not _expect(updater._validate_release(valid_release).is_empty(), "Valid signed-release payload should pass schema validation."):
 		return
+	if not _expect(not updater.is_update_mandatory(valid_release, 12), "A supported installation should not be forced to update when the publisher marks the release optional."):
+		return
+	if not _expect(updater.is_update_mandatory(valid_release, 9), "An installation below minimum_supported_version_code must be forced through the mandatory-update path."):
+		return
+	var explicitly_mandatory := valid_release.duplicate(true)
+	explicitly_mandatory["mandatory"] = true
+	if not _expect(updater.is_update_mandatory(explicitly_mandatory, 12), "Publisher-mandatory releases must remain mandatory for supported installations."):
+		return
 	var wrong_package := valid_release.duplicate(true)
 	wrong_package["package_id"] = "com.example.other"
 	if not _expect(not updater._validate_release(wrong_package).is_empty(), "Wrong package identity must be rejected."):
