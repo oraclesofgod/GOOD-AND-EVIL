@@ -135,7 +135,7 @@ jobs:
           set -euo pipefail
           mkdir -p .build
           sed -i "s/version\/code=1/version\/code=$GITHUB_RUN_NUMBER/" new-game/export_presets.cfg
-          "$GODOT_BIN" --headless --verbose --path new-game --export-debug "Android Development" "$GITHUB_WORKSPACE/.build/GOOD_AND_EVIL_DEV.apk" 2>&1 | tee .build/android-export.log
+          "$GODOT_BIN" --headless --verbose --path new-game --install-android-build-template --export-debug "Android Development" "$GITHUB_WORKSPACE/.build/GOOD_AND_EVIL_DEV.apk" 2>&1 | tee .build/android-export.log
           test -s .build/GOOD_AND_EVIL_DEV.apk
           unzip -t .build/GOOD_AND_EVIL_DEV.apk
           BUILD_TOOLS="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
