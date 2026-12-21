@@ -682,6 +682,13 @@ func _test_world_map(errors: Array[String]) -> void:
 	canvas.call("set_player_position", expected_position)
 	if canvas.get("player_position") != expected_position:
 		errors.append("World map canvas did not retain the live player position")
+	var map_center := Vector2(100.0, 100.0)
+	var player_marker: Vector2 = canvas.call("_world_to_map", map_center, 1.0, expected_position)
+	if player_marker.distance_to(map_center) > 0.001:
+		errors.append("World map did not keep the live player centred while navigating")
+	var church_marker: Vector2 = canvas.call("_world_to_map", map_center, 1.0, Vector3(47.0, 0.0, -26.0))
+	if church_marker != map_center + Vector2(33.0, -17.0):
+		errors.append("World map landmark projection did not use player-relative coordinates")
 	canvas.free()
 
 	var overlay := overlay_script.new() as CanvasLayer
