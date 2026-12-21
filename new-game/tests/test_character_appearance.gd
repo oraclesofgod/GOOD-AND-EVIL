@@ -14,6 +14,10 @@ func _initialize() -> void:
 	if not _expect(not appearance.validation_errors().is_empty(), "Out-of-range stature must be rejected."):
 		return
 	appearance.stature_scale = 1.0
+	appearance.foundation_id = &"neutral"
+	appearance.hip_scale = 1.12
+	appearance.arm_scale = 0.94
+	appearance.eye_color = Color("#466b52")
 	appearance.head_preset = &""
 	if not _expect(not appearance.validation_errors().is_empty(), "Missing head preset must be rejected."):
 		return
@@ -31,7 +35,7 @@ func _initialize() -> void:
 		return
 
 	var profile: Dictionary = appearance.to_profile_dictionary()
-	if not _expect(profile["schema_version"] == 2, "Profile must use schema version 2."):
+	if not _expect(profile["schema_version"] == 3, "Profile must use schema version 2."):
 		return
 	if not _expect(profile["facial_features"]["jaw_width"] == 0.72, "Jaw width must serialize."):
 		return
