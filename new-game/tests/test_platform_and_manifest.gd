@@ -23,6 +23,14 @@ func _initialize() -> void:
 		return
 	if not _expect(UpdateCoordinator.DOWNLOAD_REDIRECT_LIMIT >= 1, "HTTPS content-pack downloads must support standard secure CDN redirects."):
 		return
+	var app_updater := AppUpdateCoordinatorScript.new()
+	if not _expect(not app_updater.is_configured(), "The app updater must remain safely dormant when publisher configuration is absent."):
+		return
+	app_updater.manifest_url = "https://updates.example.invalid/app/manifest.json"
+	app_updater.publisher_public_key_pem = "PUBLIC KEY CONFIGURED FOR TEST"
+	if not _expect(app_updater.is_configured(), "A configured HTTPS endpoint and publisher key must enable launch-time update discovery."):
+		return
+	app_updater.free()
 	var manifest := {
 		"schema_version": 1,
 		"channel": "stable",
