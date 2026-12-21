@@ -1,5 +1,7 @@
 extends CanvasLayer
 
+var app_update_button: Button
+
 @onready var status_label: Label = $Margin/VBox/Status
 @onready var prompt_label: Label = $Margin/VBox/Prompt
 @onready var mission_label: Label = $Margin/VBox/Mission
@@ -7,11 +9,12 @@ extends CanvasLayer
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	status_label.text = "GOOD & EVIL  •  DEVELOPMENT BLOCKOUT"
-	var update_button := Button.new()
-	update_button.text = "CHECK FOR APP UPDATES"
-	update_button.custom_minimum_size = Vector2(190, 38)
-	$Margin/VBox.add_child(update_button)
-	update_button.pressed.connect(_check_for_app_updates)
+	app_update_button = Button.new()
+	app_update_button.text = "CHECK FOR APP UPDATES"
+	app_update_button.custom_minimum_size = Vector2(190, 38)
+	$Margin/VBox.add_child(app_update_button)
+	app_update_button.pressed.connect(_handle_app_update_action)
+	AppUpdates.state_changed.connect(_on_app_update_state_changed)
 	AppUpdates.state_changed.connect(_on_app_update_state_changed)
 	var character_button := Button.new()
 	character_button.text = "EDIT CHARACTER"
@@ -27,13 +30,31 @@ func _ready() -> void:
 		mission.objective_changed.connect(_on_objective_changed)
 		_on_objective_changed(mission.get_objective_text(), mission.objective_complete)
 
-func _check_for_app_updates() -> void:
-	var error: Error = AppUpdates.check_for_app_update()
+func _handle_app_update_action() -> void:
+	var error: Error = OK
+	match AppUpdates.state:
+		AppUpdates.State.AVAILABLE:
+			error = AppUpdates.download_update()
+		AppUpdates.State.READY_TO_INSTALL:
+			error = AppUpdates.request_install()
+		_:
+			error = AppUpdates.check_for_app_update()
 	if error != OK:
 		status_label.text = "APP UPDATE: " + str(AppUpdates.state)
 
-func _on_app_update_state_changed(_state: int, message: String) -> void:
+func _on_app_update_state_changed(update_state: int, message: String) -> void:
 	status_label.text = "GOOD & EVIL  •  " + message
+	match update_state:
+		AppUpdates.State.AVAILABLE:
+			app_update_button.text = "DOWNLOAD UPDATE"
+		AppUpdates.State.READY_TO_INSTALL:
+			app_update_button.text = "INSTALL UPDATE"
+		AppUpdates.State.DOWNLOADING:
+			app_update_button.text = "DOWNLOADING…"
+		AppUpdates.State.INSTALLER_OPENED:
+			app_update_button.text = "INSTALLER OPENED"
+		_:
+			app_update_button.text = "CHECK FOR APP UPDATES"
 
 func _open_character_editor() -> void:
 	get_tree().paused = false
