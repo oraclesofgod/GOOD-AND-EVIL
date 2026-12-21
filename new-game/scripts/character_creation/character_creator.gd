@@ -15,10 +15,13 @@ var outfit_select: OptionButton
 var skin_buttons: Array[Button] = []
 var hair_buttons: Array[Button] = []
 var face_feature_sliders: Dictionary = {}
+var proportion_sliders: Dictionary = {}
+var eye_buttons: Array[Button] = []
 
 const SKIN_TONES := [Color("#6b4435"), Color("#8a5942"), Color("#a97456"), Color("#c58e6b"), Color("#e0b18d")]
 const HAIR_TONES := [Color("#171412"), Color("#38251c"), Color("#765039"), Color("#b18a55"), Color("#343b43")]
 const OUTFIT_TONES := [Color("#263b4b"), Color("#4c3d35"), Color("#35493c"), Color("#51405b")]
+const EYE_TONES := [Color("#24170f"), Color("#68462d"), Color("#466b52"), Color("#547c9b"), Color("#777777")]
 
 func _ready() -> void:
 	appearance = CharacterAppearance.new()
@@ -130,6 +133,12 @@ func _build_interface() -> void:
 	stature_value.text = "1.00"
 	stature_row.add_child(stature_value)
 	stature_slider.value_changed.connect(_on_stature_changed)
+	_add_section(options, "BODY PROPORTIONS")
+	_add_proportion_control(options, "Shoulders", &"shoulder_scale", 0.85, 1.15)
+	_add_proportion_control(options, "Torso", &"torso_scale", 0.90, 1.10)
+	_add_proportion_control(options, "Waist / hips", &"hip_scale", 0.85, 1.15)
+	_add_proportion_control(options, "Leg proportion", &"leg_scale", 0.90, 1.10)
+	_add_proportion_control(options, "Arm proportion", &"arm_scale", 0.85, 1.15)
 	_add_section(options, "FACE PRESET")
 	face_select = _add_select(options, ["Classic A", "Classic B", "Soft A", "Strong A"], 0)
 	face_select.item_selected.connect(_on_face_changed)
@@ -140,6 +149,14 @@ func _build_interface() -> void:
 	_add_face_feature(options, "Eye size", &"eye_size")
 	_add_face_feature(options, "Nose width", &"nose_width")
 	_add_face_feature(options, "Lip fullness", &"lip_fullness")
+	_add_section(options, "EYE COLOUR")
+	var eye_row := HBoxContainer.new()
+	options.add_child(eye_row)
+	for tone in EYE_TONES:
+		var swatch := _swatch(tone)
+		eye_row.add_child(swatch)
+		swatch.pressed.connect(_on_eye_colour_selected.bind(tone))
+		eye_buttons.append(swatch)
 	_add_section(options, "SKIN TONE")
 	var skin_row := HBoxContainer.new()
 	options.add_child(skin_row)
@@ -254,6 +271,7 @@ func _swatch(tone: Color) -> Button:
 
 func _on_body_changed(index: int) -> void:
 	appearance.body_frame = index
+	appearance.foundation_id = [&"male", &"female", &"neutral"][index]
 	_sync_preview()
 
 func _on_stature_changed(value: float) -> void:
@@ -265,12 +283,38 @@ func _on_face_changed(index: int) -> void:
 	appearance.head_preset = [&"head_base_a", &"head_base_b", &"head_soft_a", &"head_strong_a"][index]
 	_sync_preview()
 
+func _add_proportion_control(parent: VBoxContainer, label_text: String, property_name: StringName, minimum: float, maximum: float) -> void:
+	var row := VBoxContainer.new()
+	row.add_theme_constant_override("separation", 2)
+	parent.add_child(row)
+	var label := Label.new()
+	label.text = label_text
+	label.add_theme_font_size_override("font_size", 11)
+	row.add_child(label)
+	var slider := HSlider.new()
+	slider.min_value = minimum
+	slider.max_value = maximum
+	slider.step = 0.01
+	slider.value = float(appearance.get(property_name))
+	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(slider)
+	slider.value_changed.connect(_on_proportion_changed.bind(property_name))
+	proportion_sliders[property_name] = slider
+
+func _on_proportion_changed(value: float, property_name: StringName) -> void:
+	appearance.set(property_name, value)
+	_sync_preview()
+
 func _on_face_feature_changed(value: float, feature: StringName) -> void:
 	appearance.set(feature, value)
 	_sync_preview()
 
 func _on_skin_selected(tone: Color) -> void:
 	appearance.skin_tone = tone
+	_sync_preview()
+
+func _on_eye_colour_selected(tone: Color) -> void:
+	appearance.eye_color = tone
 	_sync_preview()
 
 func _on_hair_style_changed(index: int) -> void:
@@ -314,8 +358,12 @@ func _load_saved_profile() -> void:
 	if not ResourceLoader.exists(PROFILE_PATH):
 		return
 	var loaded := ResourceLoader.load(PROFILE_PATH) as CharacterAppearance
-	if loaded != null and loaded.validation_errors().is_empty():
-		appearance = loaded
+	if loaded != null:
+		if loaded.schema_version == 2:
+			loaded.schema_version = CharacterAppearance.CURRENT_SCHEMA_VERSION
+			loaded.foundation_id = [&"male", &"female", &"neutral"][clampi(loaded.body_frame, 0, 2)]
+		if loaded.validation_errors().is_empty():
+			appearance = loaded
 
 func _sync_controls_from_profile() -> void:
 	body_select.select(appearance.body_frame)
@@ -326,6 +374,8 @@ func _sync_controls_from_profile() -> void:
 	stature_slider.value = appearance.stature_scale
 	for feature in face_feature_sliders:
 		face_feature_sliders[feature].value = float(appearance.get(feature))
+	for property_name in proportion_sliders:
+		proportion_sliders[property_name].value = float(appearance.get(property_name))
 
 func _load_profile() -> void:
 	_load_saved_profile()
