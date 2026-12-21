@@ -26,7 +26,7 @@ func _on_objective_changed(objective_text: String, _is_complete: bool) -> void:
 	mission_label.text = objective_text
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("pause"):
+	if InputIntent.consume_action_just_pressed("pause"):
 		get_tree().paused = not get_tree().paused
 		status_label.text = "PAUSED" if get_tree().paused else "GOOD & EVIL  •  DEVELOPMENT BLOCKOUT"
 		get_viewport().set_input_as_handled()
