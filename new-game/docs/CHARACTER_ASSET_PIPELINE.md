@@ -68,3 +68,10 @@ The catalog rejects missing metadata, duplicate IDs, unknown selections, wrong a
 ## Current boundary
 
 This pipeline establishes a machine-checkable contract. It does not generate or supply production hero meshes, rigs, hair, clothing, textures, facial/physique blend shapes, animations or a finished 3D creator preview. Those require authored 3D assets and actual engine validation.
+
+
+## Runtime assembly regression coverage — 2026-12-21
+
+The clean validation suite now includes a runtime assembly smoke test. It creates temporary test-only PackedScenes containing simple mesh fixtures, registers them as body/head/hair/outfit slots, builds a character root with a shared Skeleton3D, and calls the same NPC profile-to-assembly entry point used by the runtime contract. It verifies that all four parts attach, each mesh resolves a path to the shared skeleton, and a subsequent incomplete replacement is rejected without removing the previously assembled set.
+
+These primitive meshes exist only as automated test fixtures; they are not production character art and must never be exposed as player/NPC visuals. The test verifies scene loading, slot assembly, skeleton path assignment and transactional replacement behaviour. It does not validate skin weights, actual bone deformation, facial/physique morphs, animation retargeting, clothing clipping or final visual quality.
