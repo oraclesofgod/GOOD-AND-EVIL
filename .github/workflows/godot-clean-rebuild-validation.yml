@@ -85,7 +85,7 @@ jobs:
         env:
           GITHUB_SHA: ${{ github.sha }}
           GITHUB_WORKSPACE: ${{ github.workspace }}
-        run: xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 godot --path new-game --rendering-method gl_compatibility --script res://tools/render_district_diagnostic.gd
+        run: xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 godot --audio-driver Dummy --disable-vsync --path new-game --rendering-method gl_compatibility --script res://tools/render_district_diagnostic.gd
 
       - name: Upload tagged district diagnostic
         uses: actions/upload-artifact@v4
