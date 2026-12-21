@@ -20,3 +20,7 @@
 - The hero visual aligns the lowest authored mesh point to the controller floor plane.
 - CharacterBody3D floor snapping and collision margins reduce floor penetration on uneven ground.
 - Reaction actions are exposed only when the imported rig actually contains the corresponding animation clip. Full slope-aware foot IK must be calibrated against the final rig and terrain before it is considered complete.
+
+## Navigation map landmark registration
+
+The in-game district map discovers destination markers through the `map_landmark` node group. Register a world-space `Node3D` (or `Area3D`) in that group and position it at the visible destination's authored transform. The map reads `global_position` every frame; do not duplicate a landmark's coordinates in the map UI. If no landmark node is present, the map hides that destination marker. Keep mission triggers, checkpoint spawn transforms, and visible landmark geometry aligned to the same authored location.
