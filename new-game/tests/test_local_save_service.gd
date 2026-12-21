@@ -87,7 +87,21 @@ func _run() -> void:
 		_finish(service)
 		return
 
-	print("PASS: atomic saves, profile/progress reload, invalid-write preservation, and corrupt-save backup recovery.")
+	var invalid_active := FileAccess.open(SaveService.SAVE_PATH, FileAccess.WRITE)
+	invalid_active.store_string("[invalid_active")
+	invalid_active.close()
+	var invalid_backup := FileAccess.open(SaveService.BACKUP_PATH, FileAccess.WRITE)
+	invalid_backup.store_string("[invalid_backup")
+	invalid_backup.close()
+	var unreadable_progress: Dictionary = service.load_progress()
+	if not _expect(unreadable_progress.is_empty(), "Two invalid save candidates must not be presented as valid progress."):
+		_finish(service)
+		return
+	if not _expect(FileAccess.file_exists(SaveService.SAVE_PATH) and FileAccess.file_exists(SaveService.BACKUP_PATH), "When neither save candidate is valid, preserve both originals for manual recovery."):
+		_finish(service)
+		return
+
+	print("PASS: atomic saves, profile/progress reload, invalid-write preservation, valid-backup recovery, and preservation when all save candidates are invalid.")
 	_finish(service, 0)
 
 func _finish(service: Node, exit_code: int = 1) -> void:
