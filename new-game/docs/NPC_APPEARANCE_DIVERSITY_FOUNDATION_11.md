@@ -8,7 +8,7 @@ This is a data foundation, not a claim that the game already contains finished 3
 ## Profile dimensions
 - Age bands: young adult, adult, middle-aged and elder.
 - Role wardrobe families: office worker, trader, driver, security, student, mechanic, street thug, resident and cleaner.
-- Individual variation: body frame, skin tone palette, hairstyle, build, height scale and accessory seed.
+- Individual variation: body frame, skin tone palette, hairstyle, build, height scale, accessory seed, face-variation seed, hair-colour seed, outfit-colour seed and facial-detail seed.
 - Age presentation: distinct visual and posture presets; elder profiles use a grey/white hair palette preset and age-specific hair choices.
 - Stable identity: seeded from the NPC identity string, not from frame time or global random state.
 
