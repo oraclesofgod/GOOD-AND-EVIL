@@ -28,5 +28,13 @@ func _run() -> void:
 		push_error("Production channel constant is incorrect.")
 		quit(1)
 		return
+	if UpdateBuildConfig.PRODUCTION_APP_MANIFEST_URL != "https://github.com/oraclesofgod/GOOD-AND-EVIL/releases/latest/download/app-update-manifest.json":
+		push_error("Production app manifest endpoint is incorrect.")
+		quit(1)
+		return
+	if UpdateBuildConfig.PRODUCTION_CONTENT_MANIFEST_URL != "https://github.com/oraclesofgod/GOOD-AND-EVIL/releases/latest/download/content-update-manifest.json":
+		push_error("Production content manifest endpoint is incorrect.")
+		quit(1)
+		return
 	print("PASS: development and production updater identities are separated.")
 	quit(0)
