@@ -38,6 +38,7 @@ const DOWNLOAD_REDIRECT_LIMIT := 8
 @onready var _request: HTTPRequest = HTTPRequest.new()
 
 func _ready() -> void:
+	UpdateBuildConfig.configure_content_updater(self)
 	_request.timeout = request_timeout_seconds
 	_request.max_redirects = DOWNLOAD_REDIRECT_LIMIT
 	_request.use_threads = true
