@@ -15,7 +15,7 @@ permissions:
 
 concurrency:
   group: gae-android-dev-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   android-development-apk:
