@@ -97,7 +97,13 @@ Decision: define one typed manifest and one native plugin interface, then implem
 
 The clean project has architecture, scenes, GDScript, tests and content-update infrastructure, but the audited `new-game/` tree has no tracked production art assets. Its current Android package identifier is a development identity. It is not ready to be packaged as the complete game.
 
-### 4.5 District and character assets
+### 4.5 Additional workflow defect found during full-source review
+
+The existing `.github/workflows/mpfb-character-candidate.yml` in the clean-rebuild source snapshot contains a malformed shell/YAML section: the alternative-hairstyle asset-discovery pipeline is cut off and a subsequent step is spliced into the same line. GitHub Actions reports a workflow-level failure with no job execution for pushes on the audit branch. This is a pre-existing source/workflow defect, not caused by the player-control changes.
+
+Decision: do not migrate this candidate-generation workflow into the new repository until it is reconstructed and validated independently. The character candidate generator is not a release prerequisite and must not be allowed to block the primary Godot validation workflow.
+
+### 4.6 District and character assets
 
 A larger GLB or more mesh-bearing nodes is not proof of a better district. The asset-selection gate is visual comparison plus licensing and runtime validation. The female profile in the recovery runtime has no production model path and must remain explicitly blocked until a separately authored and approved female rig is available.
 
