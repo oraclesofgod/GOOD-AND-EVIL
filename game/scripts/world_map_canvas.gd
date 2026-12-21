@@ -43,7 +43,7 @@ func _draw_coordinate_label(center: Vector2, scale: float, world: Vector3, label
 		draw_arc(point, 11.0, 0.0, TAU, 32, color, 1.5)
 	elif label == "CHURCH LANDMARK":
 		draw_circle(point, 6.0, color)
-		draw_circle(point, 10.0, Color(color, 0.25), false, 1.5)
+		draw_circle(point, 10.0, Color(color.r, color.g, color.b, 0.25), false, 1.5)
 	else:
 		draw_circle(point, 3.0, color)
 	var label_offset := Vector2(10, -9)
