@@ -144,8 +144,10 @@ jobs:
           set -o pipefail
           /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --verbose --path game --export-release "Android" "$GITHUB_WORKSPACE/build/GOOD_AND_EVIL_0.2.4_ANDROID_ARM64.apk" 2>&1 | tee "$GITHUB_WORKSPACE/build/android-export.log"
           test -s "$GITHUB_WORKSPACE/build/GOOD_AND_EVIL_0.2.4_ANDROID_ARM64.apk"
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$GITHUB_WORKSPACE/build/GOOD_AND_EVIL_0.2.4_ANDROID_ARM64.apk"
-          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$GITHUB_WORKSPACE/build/GOOD_AND_EVIL_0.2.4_ANDROID_ARM64.apk" | grep -F "package: name='com.elohims.goodandevil' versionCode='6' versionName='0.2.4'"
+          APK="$GITHUB_WORKSPACE/build/GOOD_AND_EVIL_0.2.4_ANDROID_ARM64.apk"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK" | tee "$GITHUB_WORKSPACE/build/signing-certificate.txt"
+          grep -F "Signer #1 certificate SHA-256 digest: eaa8606cbf5d0e9f6b455dd3a833565bdad287b7ebd3921f5e700cb7848f777a" "$GITHUB_WORKSPACE/build/signing-certificate.txt"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -F "package: name='com.elohims.goodandevil' versionCode='6' versionName='0.2.4'"
 
       - name: Generate update manifest with verified APK hash
         run: |
