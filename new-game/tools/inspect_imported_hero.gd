@@ -57,7 +57,7 @@ func _run() -> void:
 	if (report["animation_players"] as Array).is_empty():
 		report["warnings"].append("No AnimationPlayer nodes found.")
 	_write_report(report)
-	quit(0 if report["loaded"] and int(report["mesh_instances"]) > 0 and not (report["skeletons"] as Array).is_empty() else 5)
+	var required_ok := true\n\tfor required in ["idle", "walk", "run", "jump", "wave"]:\n\t\tif not bool((report["required_clip_checks"] as Dictionary).get(required, false)):\n\t\t\trequired_ok = false\n\t\t\treport["warnings"].append("Required animation clip not found: %s" % required)\n\t_write_report(report)\n\tquit(0 if report["loaded"] and int(report["mesh_instances"]) > 0 and not (report["skeletons"] as Array).is_empty() and required_ok else 5)
 
 func _inspect_node(node: Node, report: Dictionary) -> void:
 	if node is MeshInstance3D:
