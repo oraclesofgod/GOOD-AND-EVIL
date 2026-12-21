@@ -359,6 +359,14 @@ func _randomise() -> void:
 	status_label.text = "RANDOMISED • NOT SAVED"
 
 func _load_saved_profile() -> void:
+	var save_service := get_node_or_null("/root/SaveService")
+	if save_service != null:
+		var saved_profile: Dictionary = save_service.call("load_character_appearance")
+		if not saved_profile.is_empty():
+			var from_save := CharacterAppearance.new()
+			if from_save.apply_profile_dictionary(saved_profile):
+				appearance = from_save
+				return
 	if not ResourceLoader.exists(PROFILE_PATH):
 		return
 	var loaded := ResourceLoader.load(PROFILE_PATH) as CharacterAppearance
@@ -392,6 +400,10 @@ func _save_profile() -> void:
 	if not errors.is_empty():
 		status_label.text = "CHECK APPEARANCE OPTIONS"
 		return
-	var result := ResourceSaver.save(appearance, PROFILE_PATH)
-	status_label.text = "SAVED LOCALLY" if result == OK else "SAVE FAILED"
+	var save_service := get_node_or_null("/root/SaveService")
+	var service_saved := true
+	if save_service != null:
+		service_saved = bool(save_service.call("save_character_appearance", appearance.to_profile_dictionary()))
+	var resource_result := ResourceSaver.save(appearance, PROFILE_PATH)
+	status_label.text = "SAVED LOCALLY" if service_saved and resource_result == OK else "SAVE FAILED"
 
