@@ -37,8 +37,23 @@ const DOWNLOAD_REDIRECT_LIMIT := 8
 
 @onready var _request: HTTPRequest = HTTPRequest.new()
 
+const CONTENT_ROOT := "user://content"
+const STAGING_ROOT := "user://content_staging"
+const BACKUP_ROOT := "user://content_backups"
+
 func _ready() -> void:
 	UpdateBuildConfig.configure_content_updater(self)
+	# Recover interrupted transactional activation before exposing content updates.
+	# Fail closed: ambiguous journals and their files are preserved for review.
+	var recovery_errors := ContentPackInstaller.recover_all_pending_activations(
+		CONTENT_ROOT,
+		STAGING_ROOT,
+		BACKUP_ROOT
+	)
+	if not recovery_errors.is_empty():
+		_set_state(State.FAILED, "Previous content activation needs recovery review: %s" % "; ".join(recovery_errors))
+		push_error("Content activation recovery failed; existing files were preserved.")
+		return
 	_request.timeout = request_timeout_seconds
 	_request.max_redirects = DOWNLOAD_REDIRECT_LIMIT
 	_request.use_threads = true
