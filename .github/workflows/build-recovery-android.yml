@@ -161,6 +161,7 @@ jobs:
               "app_id": "com.elohims.goodandevil",
               "version_name": "0.2.4",
               "version_code": 6,
+              "apk_size_bytes": apk.stat().st_size,
               "mandatory": False,
               "release_notes": "A verified recovery build with synchronized camera and movement, gamepad bindings, and the in-game update service.",
               "apk_url": "https://github.com/oraclesofgod/GOOD-AND-EVIL/releases/download/android-v0.2.4/GOOD_AND_EVIL_0.2.4_ANDROID_ARM64.apk",
