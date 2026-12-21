@@ -1,13 +1,15 @@
 extends SceneTree
 
 const OUTPUT_NAME := "good-and-evil-district-diagnostic.png"
+const DIAGNOSTIC_SCENE := "res://scenes/world/vertical_slice_world.tscn"
 const CAPTURE_SIZE := Vector2i(1600, 900)
 
 func _initialize() -> void:
 	call_deferred("_capture")
 
 func _capture() -> void:
-	var scene_path := str(ProjectSettings.get_setting("application/run/main_scene", ""))
+	# The configured main scene is a startup router; render the actual world scene directly.
+	var scene_path := DIAGNOSTIC_SCENE
 	var packed := ResourceLoader.load(scene_path) as PackedScene
 	if packed == null:
 		push_error("Unable to load configured main scene: " + scene_path)
