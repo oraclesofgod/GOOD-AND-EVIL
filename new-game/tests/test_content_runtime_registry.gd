@@ -1,0 +1,54 @@
+extends SceneTree
+
+const Registry = preload("res://scripts/updates/content_runtime_registry.gd")
+
+func _initialize() -> void:
+	var root := ProjectSettings.globalize_path("user://content")
+	var pack_root := root.path_join("runtime_registry_test")
+	Registry.new()
+	if not _expect(DirAccess.make_dir_recursive_absolute(pack_root.path_join("metadata")) == OK, "Test content directory must be created."):
+		return
+	var metadata := FileAccess.open(pack_root.path_join("metadata/pack.json"), FileAccess.WRITE)
+	if not _expect(metadata != null, "JSON fixture must be writable."):
+		return
+	metadata.store_string(JSON.stringify({"pack_id":"runtime_registry_test","schema":1}))
+	metadata.close()
+	var forbidden := FileAccess.open(pack_root.path_join("metadata/remote.gd"), FileAccess.WRITE)
+	if not _expect(forbidden != null, "Forbidden fixture must be writable."):
+		return
+	forbidden.store_string("extends Node")
+	forbidden.close()
+	var registry := Registry.new()
+	root = "user://content"
+	var errors: PackedStringArray = registry.refresh()
+	if not _expect(errors.is_empty(), "Registry should safely ignore non-runtime files without failing: " + str(errors)):
+		return
+	if not _expect(registry.has_pack("runtime_registry_test"), "Activated pack should be discovered."):
+		return
+	if not _expect(registry.get_asset_path("runtime_registry_test", "metadata/pack.json") != "", "Approved JSON asset should be addressable."):
+		return
+	if not _expect(registry.get_asset_path("runtime_registry_test", "metadata/remote.gd") == "", "Script files must never be exposed to runtime consumers."):
+		return
+	var data := registry.read_json_object("runtime_registry_test", "metadata/pack.json")
+	if not _expect(str(data.get("pack_id", "")) == "runtime_registry_test", "JSON metadata should be readable as data."):
+		return
+	if not _expect(registry.get_asset_path("runtime_registry_test", "../outside.json") == "", "Path traversal must be rejected."):
+		return
+	if not _expect(registry.get_asset_path("missing_pack", "metadata/pack.json") == "", "Unknown packs must not resolve assets."):
+		return
+	var listed := registry.list_asset_paths("runtime_registry_test")
+	if not _expect(listed.size() == 1 and listed[0] == "metadata/pack.json", "Only approved data assets should be indexed."):
+		return
+	DirAccess.remove_absolute(pack_root.path_join("metadata/pack.json"))
+	DirAccess.remove_absolute(pack_root.path_join("metadata/remote.gd"))
+	DirAccess.remove_absolute(pack_root.path_join("metadata"))
+	DirAccess.remove_absolute(pack_root)
+	print("PASS: activated data-only content runtime registry.")
+	quit(0)
+
+func _expect(condition: bool, message: String) -> bool:
+	if condition:
+		return true
+	push_error("TEST FAILURE: " + message)
+	quit(1)
+	return false
