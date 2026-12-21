@@ -43,9 +43,10 @@ func validation_errors() -> PackedStringArray:
 		errors.append("Unsupported appearance schema version.")
 	if body_frame < BodyFrame.MASCULINE or body_frame > BodyFrame.NEUTRAL:
 		errors.append("Body frame selection is invalid.")
-	var expected_foundation: StringName = [&"male", &"female", &"neutral"][body_frame]
-	if foundation_id != expected_foundation:
-		errors.append("Character foundation ID must match the selected body frame.")
+	if body_frame >= BodyFrame.MASCULINE and body_frame <= BodyFrame.NEUTRAL:
+		var expected_foundation: StringName = [&"male", &"female", &"neutral"][body_frame]
+		if foundation_id != expected_foundation:
+			errors.append("Character foundation ID must match the selected body frame.")
 	_validate_range(errors, "Stature", stature_scale, 0.90, 1.10)
 	_validate_range(errors, "Shoulder", shoulder_scale, 0.85, 1.15)
 	_validate_range(errors, "Torso", torso_scale, 0.90, 1.10)
