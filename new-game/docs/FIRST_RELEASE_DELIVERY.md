@@ -11,17 +11,24 @@ A single coherent first release must launch into a complete first-time flow, all
 
 The first release is a compact, complete vertical slice. It is not a claim that the entire future open world, multiplayer, every NPC profession, all locations, or all later missions are finished.
 
-## Systems that must be integrated
+## Integrated systems and present evidence
 
-1. **App shell and navigation:** branded startup, first-run character creation, main menu, continue/new game, pause, settings, accessibility and update entry.
-2. **Player:** authored approved protagonist, animation, camera, locomotion, interaction and save restoration.
-3. **World:** one cohesive authored district, road/junction network, collision/navigation, lighting, audio ambience and map/navigation UI.
-4. **NPCs:** authored distinct identities, age/occupation/appearance/behaviour, dialogue/interaction and population lifecycle.
-5. **Gameplay:** first mission, objectives, interaction feedback, completion, progression and persistent state.
-6. **Controls:** touch, keyboard/mouse and gamepad routed through shared actions.
-7. **Persistence:** versioned atomic save, profile, checkpoint, mission state, settings and migration/recovery tests.
-8. **Updates:** signed app release manifest, APK download/integrity/identity/signer checks, Android installer hand-off, post-relaunch version confirmation, plus separate signed data-only content-pack updates.
-9. **Build/release:** repeatable Godot imports, test suite, Android native bridge build, Android APK export, Windows export, artifact identity checks, signing and install verification.
+| System | Present implementation | Actual release status |
+|---|---|---|
+| Branded startup/menu | Startup router, main menu, new/continue, creator entry, settings, update entry | Code present; runtime and navigation QA pending |
+| Character creator | Separate male/female/neutral schema choices, face/body sliders, palette and silhouette preview; save/load | UI/schema study only; final 3D preview and production meshes absent |
+| Creator navigation | Main Menu return control added in this execution | Code change; CI/runtime verification pending |
+| Player | Camera-relative locomotion, sprint, jump, interaction ray, checkpoint restoration | Capsule development visual; not final character |
+| Mobile controls | Touch movement, camera look/pinch zoom, sprint, jump, pause and interact action mapping | Wired in player scene; device interaction QA pending |
+| World district | Street/junction blockout and marker objective | Blockout only; production art/lighting/audio absent |
+| NPCs | NPC architecture/assembly experiments | No approved, populated, distinct production NPC cast |
+| Mission | Find and inspect district marker; objective state saved | One objective only; not a complete narrative mission |
+| World map | Regional map overlay and selectable POIs | Navigation concept only; not a live world atlas or route system |
+| Pause menu | Resume, map, main menu, exit | Code present; runtime QA pending |
+| Save system | Versioned local profile/progress save and checkpoint | End-to-end close/reopen and recovery QA pending |
+| App updater | Coordinator, native Android bridge source, manifest contract test | Build, endpoint/signature configuration and device install validation pending |
+| Content updater | Data-only pack foundation | Signed pack release and install QA pending |
+| Windows/Android delivery | Export and native bridge workflow foundations | No verified final release artifacts/installations |
 
 ## Update architecture
 
@@ -35,27 +42,29 @@ Application updates and game-content updates are separate services.
 ## Current execution evidence
 
 - Clean Godot project root and legacy dependency boundary are established.
-- Existing local save, player input, character creator, first mission and data-only content updater are present but not yet sufficient to pass the full release outcome.
-- A separate app-update coordinator has been added and registered as `AppUpdates`.
-- The in-game HUD now exposes update check, download and install actions based on updater state.
-- Android native updater source has been added with one canonical plugin name and method contract; it inspects package ID, version code and SHA-256 signer identity, and uses a dedicated FileProvider rooted at the app update cache.
-- Android development CI now builds the native bridge AAR before exporting the APK.
-- A manifest contract test has been added to clean-project CI.
-- The Godot clean-project workflow was observed running after these changes. Its final result is not yet recorded in this register.
-- The Android native AAR and APK have not yet been verified by a completed workflow or installed on a physical device.
+- Local save, player input, character creator, first marker objective and data-only content updater exist, but do not yet satisfy the full release outcome.
+- Main menu exposes continue/new journey, character creator, settings, update check and exit.
+- The world HUD exposes app update, world map and character editing.
+- Pause overlay was added with Resume Journey, World Map, Main Menu and Exit Game actions.
+- Touch-control source is instanced in the player scene and maps movement, camera look, zoom, sprint, jump, pause and interact to the shared input-intent service.
+- Character creator now has a direct return-to-menu action; this latest edit awaits CI/runtime verification.
+- The world map is configured to remain interactive while the game tree is paused; this latest edit awaits CI/runtime verification.
+- Android native updater source and a manifest contract test are present.
+- Three workflows were queued for commit `b4f916d95913f9542626beb6315acd175dcb0adb`: clean project validation, Godot clean rebuild validation, and legacy hero compatibility audit. Their state at the last check was **queued**, not passed.
+- The Android native AAR and APK have not been verified by a completed workflow or installed on a physical device.
 
 ## Hard blockers before calling the first app complete
 
-- Approve and integrate a production-quality protagonist and NPC asset family. Current candidates were rejected; no capsule/primitive character may be passed off as final.
-- Build and approve the complete first district art, not the current blockout.
-- Implement actual NPC scene/profile/population/dialogue behaviour, not only registries or assembly tests.
-- Integrate a real map and navigation system using one world-location data source.
-- Complete the branded menu/settings/pause/audio/accessibility experience.
-- Complete first mission and save/resume QA with actual player/NPC/world assets.
-- Finish and test the native Android updater bridge and exported APK, including the merged manifest/provider path and same-signer update path on a real device.
-- Provision a production update endpoint and publisher key securely; do not invent or commit secrets.
-- Produce a Windows build and verify its update/distribution path.
-- Complete Android/Windows launch, save, update, interrupted-download, hash mismatch, wrong signer, offline and recovery checks.
+1. Approve and integrate a production-quality protagonist and NPC asset family. Current candidates were rejected; no capsule/primitive character may be passed off as final.
+2. Build and approve the complete first district art, not the current blockout.
+3. Implement actual NPC scene/profile/population/dialogue behaviour, not only registries or assembly tests.
+4. Integrate a real map and navigation system using one world-location data source.
+5. Complete branded menu/settings/pause/audio/accessibility runtime QA.
+6. Complete first mission and save/resume QA with actual player/NPC/world assets.
+7. Finish and test the native Android updater bridge and exported APK, including merged manifest/provider path and same-signer update path on a real device.
+8. Provision a production update endpoint and publisher key securely; do not invent or commit secrets.
+9. Produce a Windows build and verify its update/distribution path.
+10. Complete Android/Windows launch, save, update, interrupted-download, hash mismatch, wrong signer, offline and recovery checks.
 
 ## Completion rule
 
