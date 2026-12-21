@@ -33,6 +33,7 @@ var _downloaded_bytes := 0
 var _total_bytes := 0
 
 func _ready() -> void:
+	UpdateBuildConfig.configure_app_updater(self)
 	_http.timeout = 45.0
 	_http.max_redirects = DOWNLOAD_REDIRECT_LIMIT
 	_http.body_size_limit = MAX_MANIFEST_BYTES
