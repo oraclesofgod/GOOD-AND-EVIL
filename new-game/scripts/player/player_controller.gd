@@ -65,7 +65,7 @@ func _process(_delta: float) -> void:
 	if prompt != current_interaction_prompt:
 		current_interaction_prompt = prompt
 		interaction_prompt_changed.emit(prompt)
-	if Input.is_action_just_pressed("interact") and interaction_ray.is_colliding():
+	if InputIntent.consume_action_just_pressed("interact") and interaction_ray.is_colliding():
 		var target := interaction_ray.get_collider()
 		if target != null and target.has_method("interact"):
 			target.interact(self)
@@ -75,9 +75,9 @@ func _physics_process(delta: float) -> void:
 	if not grounded:
 		velocity.y -= gravity * delta
 
-	var input_2d := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+	var input_2d := InputIntent.get_move_vector()
 	var direction := calculate_world_direction(input_2d, camera_rig.global_basis)
-	var running := Input.is_action_pressed("sprint")
+	var running := InputIntent.is_action_pressed("sprint")
 	var speed := sprint_speed if running else walk_speed
 	var target_velocity := direction * speed
 	var control_rate := acceleration if grounded else air_control_acceleration
@@ -89,7 +89,7 @@ func _physics_process(delta: float) -> void:
 		velocity.x = move_toward(velocity.x, 0.0, ground_deceleration * delta)
 		velocity.z = move_toward(velocity.z, 0.0, ground_deceleration * delta)
 
-	if Input.is_action_just_pressed("jump") and grounded:
+	if InputIntent.consume_action_just_pressed("jump") and grounded:
 		var planar_velocity := calculate_run_jump_planar_velocity(
 			velocity,
 			direction,
