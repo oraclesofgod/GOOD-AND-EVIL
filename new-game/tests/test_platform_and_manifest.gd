@@ -63,6 +63,7 @@ func _initialize() -> void:
 		return
 	if not _expect(platform.runtime_report().has("godot_version"), "Runtime report must expose the engine version."):
 		return
+	platform.free()
 	print("TRACE platform-manifest: platform checks passed")
 	var save_service := SaveServiceScript.new()
 	if not _expect(save_service.save_progress("runtime_save_test", true, Vector3(1.0, 2.0, 3.0)), "A valid local checkpoint must save successfully."):
