@@ -31,16 +31,28 @@ var _download_destination := ""
 var _auto_install_after_download := false
 var _verified_downloads: Dictionary = {}
 const MINIMUM_FREE_SPACE_RESERVE_BYTES := 32 * 1024 * 1024
+const MAX_CONTENT_PACK_BYTES := 1500 * 1024 * 1024
+const MANIFEST_BODY_LIMIT_BYTES := 1024 * 1024
+const DOWNLOAD_REDIRECT_LIMIT := 8
 
 @onready var _request: HTTPRequest = HTTPRequest.new()
 
 func _ready() -> void:
 	_request.timeout = request_timeout_seconds
-	_request.max_redirects = 0
+	_request.max_redirects = DOWNLOAD_REDIRECT_LIMIT
 	_request.use_threads = true
-	_request.body_size_limit = 1024 * 1024
+	_request.body_size_limit = MANIFEST_BODY_LIMIT_BYTES
 	_request.request_completed.connect(_on_request_completed)
 	add_child(_request)
+
+func _process(_delta: float) -> void:
+	if state == State.DOWNLOADING_PACK and not _active_pack.is_empty():
+		if _request.get_downloaded_bytes() > int(_active_pack.get("size_bytes", 0)):
+			_request.cancel_request()
+			_request.download_file = ""
+			_request.body_size_limit = MANIFEST_BODY_LIMIT_BYTES
+			_remove_download_file()
+			_set_state(State.FAILED, "Content download exceeded its authenticated manifest size; partial data was discarded.")
 
 func check_for_updates(manifest_url: String, installed_app_version_code: int, installed_content_version: int) -> Error:
 	if state in [State.FETCHING_MANIFEST, State.DOWNLOADING_PACK]:
@@ -100,11 +112,13 @@ func download_verified_pack(pack_id: String, destination_path: String) -> Error:
 			return remove_error
 	_download_destination = absolute_destination
 	_request.download_file = _download_destination
+	_request.body_size_limit = _download_body_limit_for_size(int(_active_pack["size_bytes"]))
 	_request.timeout = 0.0
 	_set_state(State.DOWNLOADING_PACK, "Downloading authenticated content pack: %s." % pack_id)
 	var error := _request.request(str(_active_pack["url"]), PackedStringArray(["Accept: application/octet-stream"]), HTTPClient.METHOD_GET)
 	if error != OK:
 		_request.download_file = ""
+		_request.body_size_limit = MANIFEST_BODY_LIMIT_BYTES
 		_request.timeout = request_timeout_seconds
 		_remove_download_file()
 		_set_state(State.FAILED, "Unable to start the content download.")
@@ -116,6 +130,7 @@ func cancel_update_request() -> Error:
 		return ERR_UNAVAILABLE
 	_request.cancel_request()
 	_request.download_file = ""
+	_request.body_size_limit = MANIFEST_BODY_LIMIT_BYTES
 	_request.timeout = request_timeout_seconds
 	_remove_download_file()
 	_set_state(State.READY if not verified_manifest.is_empty() else State.IDLE, "Update request cancelled; active content remains unchanged.")
@@ -230,6 +245,7 @@ func _handle_manifest_response(result: int, response_code: int, body: PackedByte
 
 func _handle_pack_response(result: int, response_code: int) -> void:
 	_request.download_file = ""
+	_request.body_size_limit = MANIFEST_BODY_LIMIT_BYTES
 	_request.timeout = request_timeout_seconds
 	if result != HTTPRequest.RESULT_SUCCESS or response_code != 200:
 		_remove_download_file()
@@ -256,6 +272,9 @@ func _handle_pack_response(result: int, response_code: int) -> void:
 		var install_error := install_verified_pack(pack_id)
 		if install_error != OK:
 			push_error("Verified content pack could not be activated: %d" % install_error)
+
+static func _download_body_limit_for_size(expected_size: int) -> int:
+	return expected_size + 1 if expected_size > 0 and expected_size <= MAX_CONTENT_PACK_BYTES else MANIFEST_BODY_LIMIT_BYTES
 
 func _remove_download_file() -> void:
 	if not _download_destination.is_empty() and FileAccess.file_exists(_download_destination):
