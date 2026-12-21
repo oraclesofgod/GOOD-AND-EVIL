@@ -72,7 +72,7 @@ func _initialize() -> void:
 		character_root.free()
 		return
 	for part in assembled_parts:
-		var meshes := part.find_children("*", "MeshInstance3D", true, false)
+		var meshes: Array = part.find_children("*", "MeshInstance3D", true, false)
 		if not _expect(meshes.size() == 1 and (meshes[0] as MeshInstance3D).mesh != null, "Every attached modular part must contain a valid mesh."):
 			character_root.free()
 			return
