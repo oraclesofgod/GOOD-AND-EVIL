@@ -54,6 +54,9 @@ func _process(_delta: float) -> void:
 		if downloaded != _downloaded_bytes or (total > 0 and total != _total_bytes):
 			_on_download_progress(downloaded, total)
 
+func is_configured() -> bool:
+	return _is_https_url(manifest_url) and not publisher_public_key_pem.strip_edges().is_empty() and not expected_package_id.strip_edges().is_empty() and not expected_channel.strip_edges().is_empty()
+
 func check_for_app_update() -> Error:
 	if state in [State.CHECKING, State.DOWNLOADING, State.VERIFYING]:
 		return ERR_BUSY
