@@ -491,7 +491,7 @@ def build(variant: str):
 
     # The church plaza receives low stone planters and a clear approach from the road.
     for side in (-1.0,1.0):
-        make_box(f"ChurchPlanter_{side}", (47.0 + side*7.0, -26.0, 0.32),
+        make_box(f"ChurchPlanter_{side}", (47.0 + side*7.0, 26.0, 0.32),
                  (0.65,12.0,0.64), build_collection, curb_mat, 0.08)
 
     # Retain the sunset HDRI for the Godot WorldEnvironment and for this preview.
