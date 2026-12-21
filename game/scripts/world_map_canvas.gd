@@ -1,15 +1,21 @@
 extends Control
 class_name GoodAndEvilWorldMapCanvas
 
-## Player-centred local navigation view. The authored world remains the source
-## of truth; this canvas only projects known world coordinates into map space.
+## Player-centred local navigation view. Landmark positions are supplied by
+## live world nodes; this canvas never invents map geometry.
 const WORLD_RANGE := 110.0
 const GRID_STEP := 20.0
 var player_position := Vector3.ZERO
-var church_position := Vector3(47.0, 0.0, -26.0)
+var church_position := Vector3.ZERO
+var has_church_landmark := false
 
 func set_player_position(value: Vector3) -> void:
 	player_position = value
+	queue_redraw()
+
+func set_church_landmark(value: Vector3, available: bool = true) -> void:
+	church_position = value
+	has_church_landmark = available
 	queue_redraw()
 
 func _draw() -> void:
@@ -20,7 +26,6 @@ func _draw() -> void:
 	draw_rect(bounds, Color("#42505a"), false, 1.0)
 	var center := bounds.get_center()
 	var scale := minf(bounds.size.x, bounds.size.y) / (WORLD_RANGE * 2.0)
-	# Keep grid lines fixed to world coordinates while the player remains centred.
 	var grid_offset_x := fposmod(-player_position.x, GRID_STEP) * scale
 	var grid_offset_z := fposmod(-player_position.z, GRID_STEP) * scale
 	var grid_count := int(ceil(WORLD_RANGE / GRID_STEP)) + 2
@@ -32,7 +37,8 @@ func _draw() -> void:
 		if y >= bounds.position.y and y <= bounds.end.y:
 			draw_line(Vector2(bounds.position.x, y), Vector2(bounds.end.x, y), Color(0.45, 0.53, 0.59, 0.12), 1.0)
 	_draw_coordinate_label(center, scale, Vector3.ZERO, "WORLD ORIGIN", Color("#a9b5bf"))
-	_draw_coordinate_label(center, scale, church_position, "CHURCH LANDMARK", Color("#e0b66d"))
+	if has_church_landmark:
+		_draw_coordinate_label(center, scale, church_position, "CHURCH LANDMARK", Color("#e0b66d"))
 	_draw_coordinate_label(center, scale, player_position, "YOU", Color("#6ed3c0"))
 	draw_string(ThemeDB.fallback_font, Vector2(bounds.position.x + 8, bounds.position.y + 18), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("#d7e0e5"))
 	draw_line(Vector2(bounds.position.x + 14, bounds.position.y + 25), Vector2(bounds.position.x + 14, bounds.position.y + 43), Color("#d7e0e5"), 2.0)
@@ -55,5 +61,4 @@ func _draw_coordinate_label(center: Vector2, scale: float, world: Vector3, label
 		draw_circle(point, 10.0, Color(color.r, color.g, color.b, 0.25), false, 1.5)
 	else:
 		draw_circle(point, 3.0, color)
-	var label_offset := Vector2(10, -9)
-	draw_string(ThemeDB.fallback_font, point + label_offset, label, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, color)
+	draw_string(ThemeDB.fallback_font, point + Vector2(10, -9), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, color)
