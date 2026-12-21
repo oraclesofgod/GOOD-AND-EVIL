@@ -82,10 +82,20 @@ func _initialize() -> void:
 	var save_service := SaveServiceScript.new()
 	if not _expect(save_service.save_progress("runtime_save_test", true, Vector3(1.0, 2.0, 3.0)), "A valid local checkpoint must save successfully."):
 		return
+	var appearance_script = load("res://scripts/character/character_appearance.gd")
+	var appearance_profile = appearance_script.new()
+	var appearance_dictionary: Dictionary = appearance_profile.to_profile_dictionary()
+	if not _expect(save_service.save_character_appearance(appearance_dictionary), "A valid character profile must save through the main save service."):
+		return
+	var restored_appearance: Dictionary = save_service.load_character_appearance()
+	if not _expect(restored_appearance.get("foundation_id", "") == "neutral" and restored_appearance.get("schema_version", 0) == 3, "The main save service must round-trip the versioned character profile."):
+		return
 	var saved_progress := save_service.load_progress()
 	if not _expect(saved_progress.get("objective_id", "") == "runtime_save_test" and saved_progress.get("completed", false) and saved_progress.get("checkpoint", Vector3.ZERO) == Vector3(1.0, 2.0, 3.0), "A saved objective and checkpoint must round-trip."):
 		return
 	if not _expect(not save_service.save_progress("", false, Vector3.ZERO), "An empty objective ID must not overwrite a valid save."):
+		return
+	if not _expect(save_service.load_character_appearance().get("foundation_id", "") == "neutral", "Saving invalid progress must not erase the character profile."):
 		return
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(save_service.SAVE_PATH))
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(save_service.TEMP_PATH))
