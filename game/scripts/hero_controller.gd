@@ -5,12 +5,12 @@ class_name GoodAndEvilHeroController
 ## hero scene; this controller never creates a capsule or generic fallback mesh.
 
 @export_group("Movement")
-@export var walk_speed: float = 4.2
-@export var run_speed: float = 7.0
-@export var acceleration: float = 18.0
-@export var deceleration: float = 22.0
-@export var jump_velocity: float = 4.6
-@export var gravity: float = 18.0
+@export var walk_speed: float = 2.35
+@export var run_speed: float = 5.5
+@export var acceleration: float = 14.0
+@export var deceleration: float = 18.0
+@export var jump_velocity: float = 5.7
+@export var gravity: float = 16.5
 @export_range(0.0, 1.0) var analog_deadzone: float = 0.12
 
 @export_group("Rig")
@@ -63,8 +63,6 @@ func set_mobile_vehicle_brake(active: bool) -> void:
 func request_mobile_jump() -> void:
 	mobile_jump_requested = true
 
-## Public hook for touch UI and interaction systems.
-## Social animations only begin while the hero is standing still.
 func request_social_wave() -> bool:
 	return request_social_action("wave")
 
@@ -161,8 +159,6 @@ func _physics_process(delta: float) -> void:
 	elif jump_pressed:
 		velocity.y = jump_velocity
 
-	# Godot get_vector() returns -1 on Y for the forward action.
-	# The camera faces local -Z, so invert the input Y to move forward.
 	var yaw := camera_yaw
 	var forward := Vector3(sin(yaw), 0.0, -cos(yaw))
 	var right := Vector3(cos(yaw), 0.0, sin(yaw))

@@ -7,6 +7,10 @@ on:
     paths:
       - "game/assets/hero/*.glb"
       - "game/assets/world/golden_hour_district/*.glb"
+      - "game/assets/branding/**"
+      - "game/scripts/**"
+      - "game/scenes/**"
+      - "game/tests/**"
       - "game/export_presets.cfg"
       - "game/project.godot"
       - ".github/workflows/android-build.yml"
@@ -110,8 +114,13 @@ jobs:
           set -o pipefail
           /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --verbose --path game --export-debug "Android" "$GITHUB_WORKSPACE/build/GOOD_AND_EVIL.apk" 2>&1 | tee "$GITHUB_WORKSPACE/build/android-export.log"
           test -s "$GITHUB_WORKSPACE/build/GOOD_AND_EVIL.apk"
-          file "$GITHUB_WORKSPACE/build/GOOD_AND_EVIL.apk"
-          unzip -t "$GITHUB_WORKSPACE/build/GOOD_AND_EVIL.apk"
+          APK="$GITHUB_WORKSPACE/build/GOOD_AND_EVIL.apk"
+          file "$APK"
+          unzip -t "$APK"
+          BUILD_TOOLS="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
+          "$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$APK"
+          "$BUILD_TOOLS/aapt" dump badging "$APK" | tee "$GITHUB_WORKSPACE/build/android-badging.txt"
+          grep -q "package: name='com.elohims.goodandevil'" "$GITHUB_WORKSPACE/build/android-badging.txt"
 
       - name: Preserve Android export diagnostics
         if: always()

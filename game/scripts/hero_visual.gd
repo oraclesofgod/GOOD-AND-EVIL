@@ -14,6 +14,7 @@ var _animation_player: AnimationPlayer
 var _clips: Dictionary = {}
 var _active_action: String = ""
 var _social_action_locked: bool = false
+var _was_grounded: bool = true
 
 func _ready() -> void:
 	if OS.has_feature("android") or OS.has_feature("ios") or OS.has_feature("web"):
@@ -24,24 +25,20 @@ func _load_approved_model() -> void:
 	if not ResourceLoader.exists(model_path):
 		push_warning("Approved hero GLB is not installed yet: %s. VisualRoot remains empty by design." % model_path)
 		return
-
 	var packed := load(model_path) as PackedScene
 	if packed == null:
 		push_error("Hero asset exists but did not import as a PackedScene: %s" % model_path)
 		return
-
 	_model = packed.instantiate() as Node3D
 	if _model == null:
 		push_error("Hero GLB root must instantiate as Node3D.")
 		return
-
 	add_child(_model)
 	_align_model_feet_to_origin()
 	_animation_player = _find_animation_player(_model)
 	if _animation_player == null:
 		push_error("Hero GLB contains no AnimationPlayer. Export a rigged character with animations.")
 		return
-
 	_index_clips()
 	_animation_player.animation_finished.connect(_on_animation_finished)
 	if _clips.is_empty():
@@ -97,6 +94,7 @@ func set_motion_state(planar_speed: float, grounded: bool, vertical_speed: float
 	if _animation_player == null or _social_action_locked:
 		return
 	if not grounded:
+		_was_grounded = false
 		if vertical_speed > 0.15 and _clips.has("jump"):
 			_play_action("jump")
 		elif _clips.has("fall"):
@@ -105,11 +103,25 @@ func set_motion_state(planar_speed: float, grounded: bool, vertical_speed: float
 			_play_action("jump")
 		else:
 			_play_action("idle")
-	elif planar_speed < 0.15:
+		_animation_player.speed_scale = 1.0
+		return
+	if not _was_grounded and _clips.has("land"):
+		_was_grounded = true
+		var landing := _animation_player.get_animation(_clips["land"])
+		if landing != null:
+			landing.loop_mode = Animation.LOOP_NONE
+		_animation_player.speed_scale = 1.0
+		_play_action("land")
+		return
+	_was_grounded = true
+	if planar_speed < 0.15:
+		_animation_player.speed_scale = 1.0
 		_play_action("idle")
 	elif running:
+		_animation_player.speed_scale = clampf(planar_speed / 5.5, 0.82, 1.28)
 		_play_action("run")
 	else:
+		_animation_player.speed_scale = clampf(planar_speed / 2.35, 0.82, 1.28)
 		_play_action("walk")
 
 func _play_action(action: String) -> void:
@@ -118,9 +130,6 @@ func _play_action(action: String) -> void:
 	_active_action = action
 	_animation_player.play(_clips[action], animation_blend_seconds)
 
-
-## Plays an authored social animation without allowing locomotion to interrupt it.
-## The movement state resumes automatically when the clip finishes.
 func play_social_action(action_id: String = "wave") -> bool:
 	if _animation_player == null or not _clips.has(action_id):
 		return false
@@ -139,11 +148,9 @@ func _on_animation_finished(animation_name: StringName) -> void:
 	if _social_action_locked and String(_clips.get(_active_action, "")) == String(animation_name):
 		_social_action_locked = false
 		_active_action = ""
+	elif _active_action == "land" and String(_clips.get("land", "")) == String(animation_name):
+		_active_action = ""
 
-## Aligns the lowest authored mesh vertex with the character controller's
-## floor plane. This prevents imported rig-origin offsets from burying shoes.
-## Slope adaptation still depends on the authored foot rig and is validated
-## separately; this is a reliable baseline, not a substitute for foot IK.
 func _align_model_feet_to_origin() -> void:
 	var lowest_y := INF
 	var meshes := _model.find_children("*", "MeshInstance3D", true, false)
