@@ -19,6 +19,10 @@ func _initialize() -> void:
 		return
 	if not _expect(AppUpdateCoordinatorScript.DOWNLOAD_REDIRECT_LIMIT >= 1, "HTTPS release downloads must support standard secure CDN redirects."):
 		return
+	if not _expect(UpdateCoordinator._download_body_limit_for_size(representative_apk_size) == representative_apk_size + 1, "Content-pack downloads must use their authenticated size rather than the manifest response limit."):
+		return
+	if not _expect(UpdateCoordinator.DOWNLOAD_REDIRECT_LIMIT >= 1, "HTTPS content-pack downloads must support standard secure CDN redirects."):
+		return
 	var manifest := {
 		"schema_version": 1,
 		"channel": "stable",
@@ -55,6 +59,10 @@ func _initialize() -> void:
 	invalid = manifest.duplicate(true)
 	invalid["content_packs"][0]["size_bytes"] = "1024"
 	if not _expect(not ManifestValidator.validate(invalid, 1, 1).is_empty(), "String values must not be coerced into numeric size fields."):
+		return
+	invalid = manifest.duplicate(true)
+	invalid["content_packs"][0]["size_bytes"] = ContentManifestValidator.MAX_CONTENT_PACK_BYTES + 1
+	if not _expect(not ManifestValidator.validate(invalid, 1, 1).is_empty(), "Oversized content packs must be rejected before download."):
 		return
 	invalid = manifest.duplicate(true)
 	invalid["content_packs"][0]["url"] = "https://user:password@updates.example.invalid/pack"
