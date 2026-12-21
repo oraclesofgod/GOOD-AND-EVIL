@@ -7,6 +7,12 @@ extends CanvasLayer
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	status_label.text = "GOOD & EVIL  •  DEVELOPMENT BLOCKOUT"
+	var update_button := Button.new()
+	update_button.text = "CHECK FOR APP UPDATES"
+	update_button.custom_minimum_size = Vector2(190, 38)
+	$Margin/VBox.add_child(update_button)
+	update_button.pressed.connect(_check_for_app_updates)
+	AppUpdates.state_changed.connect(_on_app_update_state_changed)
 	var character_button := Button.new()
 	character_button.text = "EDIT CHARACTER"
 	character_button.custom_minimum_size = Vector2(150, 38)
@@ -20,6 +26,14 @@ func _ready() -> void:
 	if mission and mission.has_signal("objective_changed"):
 		mission.objective_changed.connect(_on_objective_changed)
 		_on_objective_changed(mission.get_objective_text(), mission.objective_complete)
+
+func _check_for_app_updates() -> void:
+	var error: Error = AppUpdates.check_for_app_update()
+	if error != OK:
+		status_label.text = "APP UPDATE: " + str(AppUpdates.state)
+
+func _on_app_update_state_changed(_state: int, message: String) -> void:
+	status_label.text = "GOOD & EVIL  •  " + message
 
 func _open_character_editor() -> void:
 	get_tree().paused = false
