@@ -180,7 +180,7 @@ jobs:
           retention-days: 30
 
       - name: Publish signed APK and update manifest for the in-game updater
-        if: (github.event_name == 'push' && github.ref == 'refs/heads/release/consolidated-android-update') || (github.event_name == 'workflow_dispatch' && inputs.publish_release == 'true')
+        if: github.event_name == 'workflow_dispatch' && inputs.publish_release == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
