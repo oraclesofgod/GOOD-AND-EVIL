@@ -1,0 +1,79 @@
+extends SceneTree
+
+const SaveService = preload("res://scripts/save/local_save_service.gd")
+const Appearance = preload("res://scripts/character/character_appearance.gd")
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+func _run() -> void:
+	_cleanup_files()
+	var service := SaveService.new()
+	root.add_child(service)
+	await process_frame
+
+	var appearance = Appearance.new()
+	var profile: Dictionary = appearance.to_profile_dictionary()
+	if not _expect(service.save_character_appearance(profile), "A valid character profile must save atomically."):
+		_finish(service)
+		return
+	var loaded_profile: Dictionary = service.load_character_appearance()
+	if not _expect(not loaded_profile.is_empty(), "Saved character profile must reload."):
+		_finish(service)
+		return
+	if not _expect(loaded_profile.get("foundation_id", "") == "neutral", "Reloaded profile must preserve its body foundation."):
+		_finish(service)
+		return
+
+	var checkpoint := Vector3(12.5, 0.0, -8.25)
+	if not _expect(service.save_progress("find_the_marker", true, checkpoint), "Mission progress and checkpoint must save."):
+		_finish(service)
+		return
+	var progress: Dictionary = service.load_progress()
+	if not _expect(progress.get("objective_id", "") == "find_the_marker", "Mission objective ID must reload."):
+		_finish(service)
+		return
+	if not _expect(progress.get("completed", false) == true, "Mission completion must reload."):
+		_finish(service)
+		return
+	if not _expect(progress.get("checkpoint", Vector3.ZERO).is_equal_approx(checkpoint), "Checkpoint must reload without precision loss."):
+		_finish(service)
+		return
+
+	var invalid_profile := profile.duplicate(true)
+	invalid_profile["foundation_id"] = "not_a_real_foundation"
+	if not _expect(not service.save_character_appearance(invalid_profile), "Invalid profile must be rejected."):
+		_finish(service)
+		return
+	if not _expect(service.load_progress().get("objective_id", "") == "find_the_marker", "Rejecting a profile must not damage saved mission progress."):
+		_finish(service)
+		return
+	if not _expect(not service.save_progress("", true, checkpoint), "Empty objective IDs must be rejected."):
+		_finish(service)
+		return
+	if not _expect(not service.save_progress("find_the_marker", true, Vector3(INF, 0.0, 0.0)), "Non-finite checkpoints must be rejected."):
+		_finish(service)
+		return
+	if not _expect(service.load_character_appearance().get("foundation_id", "") == "neutral", "Rejected writes must preserve the previous valid profile."):
+		_finish(service)
+		return
+
+	print("PASS: atomic local profile, mission progress, checkpoint reload, and invalid-write preservation.")
+	_finish(service, 0)
+
+func _finish(service: Node, exit_code: int = 1) -> void:
+	service.queue_free()
+	await process_frame
+	_cleanup_files()
+	quit(exit_code)
+
+func _cleanup_files() -> void:
+	for path in [SaveService.SAVE_PATH, SaveService.TEMP_PATH, SaveService.BACKUP_PATH]:
+		if FileAccess.file_exists(path):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+
+func _expect(condition: bool, message: String) -> bool:
+	if condition:
+		return true
+	push_error("TEST FAILURE: " + message)
+	return false
