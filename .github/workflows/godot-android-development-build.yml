@@ -115,6 +115,7 @@ jobs:
           "$GODOT_BIN" --headless --path new-game --script res://tests/test_app_update_contract.gd
           "$GODOT_BIN" --headless --path new-game --script res://tests/test_update_build_config.gd
           "$GODOT_BIN" --headless --path new-game --script res://tests/test_content_pack_installer.gd
+          "$GODOT_BIN" --headless --path new-game --script res://tests/test_content_runtime_registry.gd
 
       - name: Prepare development signing identity
         shell: bash
