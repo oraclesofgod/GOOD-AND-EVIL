@@ -202,6 +202,22 @@ func _build_interface() -> void:
 	save_button.add_theme_stylebox_override("normal", _button_style("#c4aa7a"))
 	footer.add_child(save_button)
 	save_button.pressed.connect(_save_profile)
+	var enter_button := Button.new()
+	enter_button.text = "ENTER WORLD"
+	enter_button.add_theme_color_override("font_color", Color("#17202a"))
+	enter_button.add_theme_stylebox_override("normal", _button_style("#c4aa7a"))
+	footer.add_child(enter_button)
+	enter_button.pressed.connect(_enter_world)
+
+func _enter_world() -> void:
+	_save_profile()
+	var save_service := get_node_or_null("/root/SaveService")
+	if save_service == null or save_service.call("load_character_appearance").is_empty():
+		status_label.text = "SAVE A VALID CHARACTER BEFORE ENTERING"
+		return
+	var error := get_tree().change_scene_to_file("res://scenes/world/vertical_slice_world.tscn")
+	if error != OK:
+		status_label.text = "WORLD COULD NOT BE LOADED"
 
 func _panel_style(fill: String) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
