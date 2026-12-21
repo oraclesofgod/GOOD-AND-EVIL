@@ -23,6 +23,12 @@ func _process(_delta: float) -> void:
 	if is_instance_valid(_hero) and _map_canvas != null:
 		_map_canvas.set_player_position(_hero.global_position)
 		_coordinate_label.text = "X  %0.1f     Z  %0.1f" % [_hero.global_position.x, _hero.global_position.z]
+	var landmark := get_tree().get_first_node_in_group("map_landmark") as Node3D
+	if _map_canvas != null:
+		if is_instance_valid(landmark):
+			_map_canvas.set_church_landmark(landmark.global_position, true)
+		else:
+			_map_canvas.set_church_landmark(Vector3.ZERO, false)
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_M:
