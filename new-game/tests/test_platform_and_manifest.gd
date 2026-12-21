@@ -148,6 +148,9 @@ func _initialize() -> void:
 		return
 	if not _expect(is_equal_approx(ThirdPersonCameraScript.calculate_zoom_length(4.2, -1000.0, 0.012, 2.5, 6.2), 6.2), "Pinch zoom must clamp to the maximum camera distance."):
 		return
+	var touch_forward := InputIntentScript.combine_move_vectors(Vector2.ZERO, Vector2(0.0, -1.0))
+	if not _expect(touch_forward.is_equal_approx(Vector2(0.0, -1.0)), "Pushing the touch joystick upward must preserve forward-negative-Y convention."):
+		return
 	var combined_touch_and_hardware := InputIntentScript.combine_move_vectors(Vector2(0.0, -0.7), Vector2(0.0, -0.6))
 	if not _expect(combined_touch_and_hardware.is_equal_approx(Vector2(0.0, -1.0)), "Touch and hardware movement must combine without exceeding unit speed."):
 		return
