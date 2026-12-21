@@ -686,7 +686,7 @@ func _test_world_map(errors: Array[String]) -> void:
 	var player_marker: Vector2 = canvas.call("_world_to_map", map_center, 1.0, expected_position)
 	if player_marker.distance_to(map_center) > 0.001:
 		errors.append("World map did not keep the live player centred while navigating")
-	canvas.call("set_church_landmark", Vector3(47.0, 1.0, -26.0), true)
+	canvas.call("set_church_landmark", Vector3(47.0, 1.0, 26.0), true)
 	if not bool(canvas.get("has_church_landmark")):
 		errors.append("World map did not accept a live landmark position")
 	var church_position: Vector3 = canvas.get("church_position")
