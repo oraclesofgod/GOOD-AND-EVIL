@@ -21,6 +21,17 @@ xQIDAQAB
 -----END PUBLIC KEY-----"""
 const EXTERNAL_TEST_SIGNATURE := "KMPhy9ynb5UzRNzXmc7sq04EvqQcP9t3+V+CoKE17TOHRlDYW71t3VoAHRT4s5r/jPm31w5HqfHb5zXt+HE9hOUvlsqDHNaqyJAwXoRYIAl5/7Hl+Rfj2VbPdIBAe+TzrW5cqbL8iH3aejtD24KHRhq24noJ7KKCen7doHyj/mwuidFWqH8Zn+OZdCH52VyAUaiAO74jUw3X/pNRUglWP7GaJfDSEdVPuIBjf4XlqW2phfo9oXDWkqJX3yad4c3vp3YQGG+q68mH/vU1JwfHStakrmsrLkF9APr2pMmtxSV5uqf9839spp/5BD4dwIKLhnFL+TK7/dzErraaD0jGFQ=="
 const EXTERNAL_TEST_PAYLOAD := "{\"channel\":\"stable\",\"version\":7,\"note\":\"GOOD & EVIL signature fixture\"}"
+const COORDINATOR_TEST_PUBLIC_KEY := """-----BEGIN PUBLIC KEY-----
+MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAvFZmUX8tABRFIZabbQu+
+YdHzUar2sfJ20gFZ6KcVvF+2h/92BhKAiJgT0F5+EVDEWW5YS0IkwmrKJ0zqlz2K
+nsJJpH2cA5xNSkSHNAWNrDAS/LVJ2wYB9/taJzckqFP90bzjqMa3gYXI3j0tXuuq
+XJdwXCHvFG8KRZbdKJrXWhQKGjPpUx2Ehq47QW0gOr7wW7sEO2ezaPCqZf284jVC
+ihEAwm+a8eG2I3cP9K842eFKaoVjW0CEOM/sfZpIaDc1dsa8pAQnq/n0GFbbOcPV
+jGlmSpCkzqjajSKvivqWFfni1nW8XASxmg9BL1dQaueRfR6lSKaW2bssBV/2df3V
+ZQIDAQAB
+-----END PUBLIC KEY-----"""
+const COORDINATOR_TEST_PAYLOAD := "{\"schema_version\":1,\"channel\":\"stable\",\"app_version\":\"0.1.0\",\"version_code\":1,\"minimum_supported_version_code\":1,\"content_manifest_version\":1,\"content_packs\":[]}"
+const COORDINATOR_TEST_SIGNATURE := "ZG6rzQM+gJICgZcEg2SEuX4qRjn60IGIEkoEPom0xVgANHCrKJ72slGmqs7y/utTlFPa0RilrTGYMMmhgKnU5SgIGBQKBQU0eDxMxcOG77Q80ktJronwQoh1LBCaTdhFSyRDeIuYsh8I4+qLYazt4czCc5B3VZZyEoQe+3qV60gzggV6mAPOcGxmqZt5QvVAgJMPEMaFiqZjxavTpK6TkhqR9wmjp97WzJfVjYu41w0rgU1IDFqWCDK0cLd0hjFG9SdfdEyUhn40/TbM0/RmTRut3sagFrTGej0exHCKwia0P7WAfLsZbyUK4mSX6ktNfLgquU3J1Zp3jxcAA2RTCQ=="
 
 
 func _initialize() -> void:
@@ -222,70 +233,43 @@ func _initialize() -> void:
 
 
 func _test_coordinator_manifest_gate() -> bool:
-	var crypto := Crypto.new()
-	var private_key := crypto.generate_rsa(2048)
-	if not _expect(private_key != null, "Coordinator test signing key must be generated."):
-		return false
-	var payload_data := {
-		"schema_version": 1,
-		"channel": "stable",
-		"app_version": "0.1.0",
-		"version_code": 1,
-		"minimum_supported_version_code": 1,
-		"content_manifest_version": 1,
-		"content_packs": []
-	}
-	var payload := JSON.stringify(payload_data)
-	var hash_context := HashingContext.new()
-	if not _expect(hash_context.start(HashingContext.HASH_SHA256) == OK, "Coordinator payload hash must initialise."):
-		return false
-	if not _expect(hash_context.update(payload.to_utf8_buffer()) == OK, "Coordinator payload hash must accept bytes."):
-		return false
-	var signature := Marshalls.raw_to_base64(crypto.sign(HashingContext.HASH_SHA256, hash_context.finish(), private_key))
 	var coordinator := UpdateCoordinator.new()
-	# The coordinator must receive the public PEM, never the private-key PEM.
-	coordinator.publisher_public_key_pem = private_key.save_to_string(true)
+	coordinator.publisher_public_key_pem = COORDINATOR_TEST_PUBLIC_KEY
 	var coordinator_messages := PackedStringArray()
 	coordinator.state_changed.connect(func(_state: int, message: String) -> void: coordinator_messages.append(message))
 	coordinator._installed_app_version_code = 1
 	coordinator._installed_content_version = 0
-	coordinator._handle_manifest_response(HTTPRequest.RESULT_SUCCESS, 200, JSON.stringify({"payload":payload,"signature":signature}).to_utf8_buffer())
+	coordinator._handle_manifest_response(
+		HTTPRequest.RESULT_SUCCESS,
+		200,
+		JSON.stringify({"payload": COORDINATOR_TEST_PAYLOAD, "signature": COORDINATOR_TEST_SIGNATURE}).to_utf8_buffer()
+	)
 	if not _expect(coordinator.state == UpdateCoordinator.State.READY, "A correctly signed, structurally valid manifest must unlock READY state. Actual state=%d; message=%s" % [coordinator.state, coordinator_messages[coordinator_messages.size() - 1] if not coordinator_messages.is_empty() else "no state transition"]):
 		coordinator.free()
 		return false
 	if not _expect(coordinator.verified_manifest.get("channel", "") == "stable", "Only the authenticated manifest should be retained."):
 		coordinator.free()
 		return false
-	coordinator._handle_manifest_response(HTTPRequest.RESULT_SUCCESS, 200, JSON.stringify({"payload":payload + " ","signature":signature}).to_utf8_buffer())
+	coordinator._handle_manifest_response(
+		HTTPRequest.RESULT_SUCCESS,
+		200,
+		JSON.stringify({"payload": COORDINATOR_TEST_PAYLOAD + " ", "signature": COORDINATOR_TEST_SIGNATURE}).to_utf8_buffer()
+	)
 	if not _expect(coordinator.state == UpdateCoordinator.State.FAILED, "A tampered manifest payload must fail closed."):
 		coordinator.free()
 		return false
 	coordinator.free()
 	return true
 
+
 func _test_manifest_signature_verification() -> bool:
 	if not _expect(SignatureVerifier.verify_payload(EXTERNAL_TEST_PAYLOAD, EXTERNAL_TEST_SIGNATURE, EXTERNAL_TEST_PUBLIC_KEY), "An OpenSSL-produced RSA/SHA-256 signature must verify in Godot."):
 		return false
 	if not _expect(not SignatureVerifier.verify_payload(EXTERNAL_TEST_PAYLOAD + " ", EXTERNAL_TEST_SIGNATURE, EXTERNAL_TEST_PUBLIC_KEY), "OpenSSL signature must reject altered payload bytes."):
 		return false
-	var crypto := Crypto.new()
-	var private_key := crypto.generate_rsa(2048)
-	if not _expect(private_key != null, "A test RSA signing key must be generated."):
+	if not _expect(SignatureVerifier.verify_payload(COORDINATOR_TEST_PAYLOAD, COORDINATOR_TEST_SIGNATURE, COORDINATOR_TEST_PUBLIC_KEY), "A fixed independently signed manifest fixture must verify."):
 		return false
-	var payload := "GOOD_AND_EVIL_SIGNED_MANIFEST_FIXTURE"
-	var hash_context := HashingContext.new()
-	if not _expect(hash_context.start(HashingContext.HASH_SHA256) == OK, "Test hash context must initialise."):
-		return false
-	if not _expect(hash_context.update(payload.to_utf8_buffer()) == OK, "Test hash context must accept payload bytes."):
-		return false
-	var signature := crypto.sign(HashingContext.HASH_SHA256, hash_context.finish(), private_key)
-	var public_key_pem := private_key.save_to_string(true)
-	var signature_base64 := Marshalls.raw_to_base64(signature)
-	if not _expect(SignatureVerifier.verify_payload(payload, signature_base64, public_key_pem), "A correctly signed manifest payload must verify."):
-		return false
-	if not _expect(not SignatureVerifier.verify_payload(payload + " ", signature_base64, public_key_pem), "Any payload alteration must invalidate its signature."):
-		return false
-	if not _expect(not SignatureVerifier.verify_payload(payload, signature_base64, ""), "A missing publisher key must fail closed."):
+	if not _expect(not SignatureVerifier.verify_payload(COORDINATOR_TEST_PAYLOAD, COORDINATOR_TEST_SIGNATURE, ""), "A missing publisher key must fail closed."):
 		return false
 	return true
 
