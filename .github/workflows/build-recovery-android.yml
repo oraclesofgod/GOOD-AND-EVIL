@@ -147,7 +147,7 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$GITHUB_WORKSPACE/build/GOOD_AND_EVIL_0.2.4_ANDROID_ARM64.apk"
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$GITHUB_WORKSPACE/build/GOOD_AND_EVIL_0.2.4_ANDROID_ARM64.apk" | grep -F "package: name='com.elohims.goodandevil' versionCode='6' versionName='0.2.4'"
           BADGING="$("$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$GITHUB_WORKSPACE/build/GOOD_AND_EVIL_0.2.4_ANDROID_ARM64.apk")"
-          printf '%s\\n' "$BADGING" | grep -F "application-icon-"
+          printf '%s\n' "$BADGING" | grep -F "application-icon-"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$GITHUB_WORKSPACE/build/GOOD_AND_EVIL_0.2.4_ANDROID_ARM64.apk"
 
       - name: Generate update manifest with verified APK hash
