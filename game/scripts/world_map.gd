@@ -55,10 +55,13 @@ func _build_ui() -> void:
 	_panel.anchor_top = 0.0
 	_panel.anchor_right = 1.0
 	_panel.anchor_bottom = 0.0
-	_panel.offset_left = -370.0
+	var viewport_size := get_viewport().get_visible_rect().size
+	var panel_width := minf(350.0, maxf(260.0, viewport_size.x - 24.0))
+	var panel_bottom := minf(492.0, maxf(360.0, viewport_size.y - 12.0))
+	_panel.offset_left = -panel_width - 12.0
 	_panel.offset_top = 76.0
-	_panel.offset_right = -20.0
-	_panel.offset_bottom = 492.0
+	_panel.offset_right = -12.0
+	_panel.offset_bottom = panel_bottom
 	_panel.add_theme_stylebox_override("panel", _style(PANEL, Color("#657582")))
 	root.add_child(_panel)
 
