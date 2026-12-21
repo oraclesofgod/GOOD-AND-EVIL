@@ -51,6 +51,9 @@ jobs:
       - name: Import clean production project
         run: godot --headless --editor --path new-game --quit
 
+      - name: Run application updater manifest contract tests
+        run: godot --headless --path new-game --script res://tests/test_app_update_contract.gd
+
       - name: Run appearance and assembly regression tests
         run: godot --headless --path new-game --script res://tests/test_character_appearance.gd
 
