@@ -142,13 +142,54 @@ func _is_valid_character_profile(profile: Dictionary) -> bool:
 func _recover_save_state() -> void:
 	var absolute_save := ProjectSettings.globalize_path(SAVE_PATH)
 	var absolute_backup := ProjectSettings.globalize_path(BACKUP_PATH)
-	if FileAccess.file_exists(SAVE_PATH):
-		if FileAccess.file_exists(BACKUP_PATH):
-			DirAccess.remove_absolute(absolute_backup)
-	elif FileAccess.file_exists(BACKUP_PATH):
+	var save_exists := FileAccess.file_exists(SAVE_PATH)
+	var backup_exists := FileAccess.file_exists(BACKUP_PATH)
+	if save_exists and _is_recoverable_save(SAVE_PATH):
+		if backup_exists:
+			var cleanup_error := DirAccess.remove_absolute(absolute_backup)
+			if cleanup_error != OK:
+				push_warning("Current save is valid, but its stale backup could not be removed: %s" % cleanup_error)
+		return
+	if backup_exists and _is_recoverable_save(BACKUP_PATH):
+		if save_exists:
+			var remove_error := DirAccess.remove_absolute(absolute_save)
+			if remove_error != OK:
+				push_error("Current save is invalid and could not be moved aside; recovery was stopped: %s" % remove_error)
+				return
 		var restore_error := DirAccess.rename_absolute(absolute_backup, absolute_save)
 		if restore_error != OK:
 			push_error("Unable to recover previous save: %s" % restore_error)
+		return
+	if save_exists:
+		push_error("Current save is invalid and no valid recovery backup is available. Original files were preserved.")
+	elif backup_exists:
+		push_error("Recovery backup is invalid. Original backup was preserved.")
+
+func _is_recoverable_save(path: String) -> bool:
+	var config := ConfigFile.new()
+	if config.load(path) != OK:
+		return false
+	if typeof(config.get_value("meta", "schema_version", null)) != TYPE_INT:
+		return false
+	if int(config.get_value("meta", "schema_version", 0)) != SCHEMA_VERSION:
+		return false
+	var sections := config.get_sections()
+	var has_valid_domain_data := false
+	if sections.has("character"):
+		var profile: Variant = config.get_value("character", "appearance_profile", null)
+		if typeof(profile) != TYPE_DICTIONARY or not _is_valid_character_profile(profile):
+			return false
+		has_valid_domain_data = true
+	if sections.has("progress") or sections.has("player"):
+		var objective: Variant = config.get_value("progress", "objective_id", null)
+		var completed: Variant = config.get_value("progress", "completed", null)
+		var checkpoint: Variant = config.get_value("player", "checkpoint", null)
+		if typeof(objective) != TYPE_STRING or str(objective).strip_edges().is_empty():
+			return false
+		if typeof(completed) != TYPE_BOOL or not _is_valid_vector3(checkpoint):
+			return false
+		has_valid_domain_data = true
+	return has_valid_domain_data
 
 func _is_valid_vector3(value: Variant) -> bool:
 	if typeof(value) != TYPE_VECTOR3:
