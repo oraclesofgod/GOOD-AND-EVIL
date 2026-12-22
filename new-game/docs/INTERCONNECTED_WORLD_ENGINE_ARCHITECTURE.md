@@ -1,0 +1,146 @@
+# GOOD & EVIL — Interconnected World Engine Architecture
+
+**Status:** Architectural decision established; implementation and integration are staged behind contract tests.
+**Date:** 2026-12-22
+**Destination:** Clean Godot project under `new-game/`
+**Authority:** This document records the product architecture. It does not claim that every engine described below is implemented.
+
+## 1. Foundational principle
+
+GOOD & EVIL is to be a reusable, systemic world, not a collection of thousands of separately scripted people, animals, weather reactions and events.
+
+Build domain engines that own reusable rules and expose stable contracts. Populate them with authored assets, profiles, templates, configuration and data. A new person, goat, weather pattern, occupation or world event should reuse the relevant engine capabilities instead of reimplementing the underlying system.
+
+**Engines are distinct modules, not one giant manager.** They coordinate through versioned data contracts, typed commands and published domain events. Avoid circular dependencies and hidden direct state mutation.
+
+## 2. Engine map and ownership
+
+### 2.1 World Orchestrator
+Coordinates world lifecycle, service availability, simulation ticks, loading/unloading regions and cross-engine scheduling. It does not own the domain rules of the engines it coordinates.
+
+### 2.2 Entity Engine — foundation for living entities
+Owns the common living-entity identity and lifecycle model:
+- stable entity ID, entity/species type and profile reference;
+- life stage, age progression and lifecycle state;
+- needs, capabilities, traits, health/status abstractions and relationships;
+- location, ownership/household affiliation and persistence identity;
+- common spawn/despawn and lifecycle contracts.
+
+Humans, human NPCs, goats and other animals are entity specialisations. A goat is created from a species definition, compatible asset set and behaviour profile; it is not a one-off hand-coded creature. Non-living props and vehicles may later use a separate general World Object contract rather than being incorrectly forced into the living-entity model.
+
+### 2.3 Character Engine — human specialisation
+Builds on Entity for human characters:
+- independently authored male and female base mesh/rig families;
+- face, body, skin, hair, clothing, footwear and accessory compatibility;
+- appearance profiles, customization, identity persistence and preset generation;
+- animation, locomotion presentation, posture and expression interfaces;
+- supported life-stage presentation and parent/offspring appearance inheritance rules.
+
+Male and female foundations must not be produced by merely toggling one model or duplicating the legacy Rebel character. Shared tools and interfaces are welcome; the authored foundations, asset compatibility and deformation must be independently validated. A common rig is allowed only after measured compatibility tests.
+
+### 2.4 Behaviour and NPC Engine
+Provides decision-making and schedules to entities:
+- needs-driven and context-aware decisions;
+- occupation, role, routine, destination and activity profiles;
+- personality, social relationships, dialogue and interaction choices;
+- perception, threat/comfort/weather responses and group behaviour;
+- simulation fidelity tiers for nearby, regional and distant populations.
+
+NPC is a behavioural role, not a separate species or duplicate character foundation. A human NPC is an Entity using Character capabilities and NPC behaviour. Animal behaviour can use species-specific decision profiles without inheriting human character presentation.
+
+### 2.5 Time Engine
+Owns authoritative world time:
+- accelerated/in-game clock and calendar;
+- day/night, sunrise/sunset and seasonal progression;
+- controlled offline progression with bounded catch-up;
+- deterministic time queries and scheduled time boundaries.
+
+### 2.6 Event Engine
+Owns event lifecycle and coordination:
+- typed event definitions, conditions, triggers, priority and duration;
+- event publication, subscription, ordering and deduplication;
+- consequences, cancellation, cooldowns and persistence policy;
+- deterministic event history where required for saves and replay.
+
+The Event Engine announces and coordinates occurrences. It does not become the owner of weather, character AI or clock state.
+
+### 2.7 Environment Engine
+Owns environmental state and presentation:
+- weather states and transitions, rain intensity, wind, cloud cover and storms;
+- lighting/sky response, visibility, wetness and environmental audio cues;
+- thunder/lightning conditions and presentation;
+- environmental effects exposed through stable world-state contracts.
+
+### 2.8 Population and Reproduction Engine
+Owns population-level rules:
+- households, family links, parentage and generational identity;
+- configurable reproduction eligibility, probability, timing and population limits;
+- birth/new-entity lifecycle, inherited traits and appearance-profile generation;
+- age progression, migration, population balancing and persistence;
+- simulation budgets and safe handling of unloaded/distant populations.
+
+Birth and family simulation are in-world game systems. They must be configurable, age/lifecycle-aware, privacy-safe and consistent with the game's content rating. Do not create unbounded population growth.
+
+### 2.9 World, Spawn and Location Engine
+Owns world regions, spawn points, placement constraints, density budgets, region activation and location-specific population templates. It requests entities from the relevant engines rather than constructing bespoke people or animals itself.
+
+## 3. Cross-engine examples
+
+### Time, weather and human response
+1. Time Engine advances the world clock and publishes a time-boundary event.
+2. Environment Engine updates sky, lighting and environmental state.
+3. Event Engine publishes a rain/storm event with intensity, location and duration.
+4. Behaviour Engine evaluates each relevant entity's capabilities, current activity, shelter access and available equipment.
+5. Character presentation activates an umbrella only for a compatible equipped character; other entities may seek shelter or continue according to their profile and context.
+6. Movement/activity systems apply appropriate pace and route changes.
+7. Thunder and lightning are coordinated from storm conditions; they are not guaranteed for every rain event.
+8. When the weather state changes, affected systems transition back through the same contracts.
+
+### Reusable animal population
+1. World/Spawn requests an animal of a selected species for a region.
+2. Entity Engine creates a stable identity from the species and entity definitions.
+3. Species assets and appearance profile resolve through the asset catalogue.
+4. Species behaviour supplies movement, needs and context reactions.
+5. Population Engine tracks lifecycle, household/herd links and persistence.
+
+### Families and new generations
+1. Population rules evaluate eligible in-world entities and simulation conditions.
+2. A reproduction event is validated against configured limits and lifecycle rules.
+3. Entity Engine creates a new identity and lifecycle record.
+4. Character Engine derives a supported appearance profile from approved inheritance rules and available assets.
+5. Time Engine advances the new entity's life stage; Behaviour Engine supplies age-appropriate routines as capabilities become available.
+6. Save/persistence records relationships and state so the population remains coherent after reload.
+
+## 4. Shared contracts and engineering rules
+
+- Stable IDs and versioned resource/data schemas; no identity derived from frame time.
+- Typed event envelopes with event ID, schema version, world timestamp, source entity/system, region, payload and correlation ID where needed.
+- Explicit ownership: each engine is authoritative for its own state.
+- Deterministic seeds for reproducible generation, tests and save restoration.
+- Bounded simulation work, population caps, region LOD and offline catch-up limits.
+- Asset manifests declare species/rig/body-family compatibility, licence, scale, materials, animations and platform variants.
+- Save migrations are explicit; events are not replayed accidentally after loading.
+- Missing assets or unsupported combinations fail visibly and safely; no silent substitution with placeholder content.
+- Cross-engine integration tests verify cause and effect, not merely that each module loads.
+- Profile/template data is not proof of finished 3D content; visual and runtime acceptance remain separate gates.
+
+## 5. Implementation sequence
+
+1. **Contract foundation:** entity IDs, world-state snapshots, typed event envelope, deterministic clock and save/persistence boundaries.
+2. **Entity + Character:** living-entity lifecycle; distinct male/female human foundations; appearance and rig compatibility contracts.
+3. **Behaviour/NPC:** needs, schedules, role profiles, perception and context response; human NPCs consume Character assets.
+4. **Time + Event + Environment:** clock boundaries, weather state machine, event scheduling and lighting/weather presentation.
+5. **World/Spawn + Population:** region placement, density budgets, animal species profiles, households and lifecycle simulation.
+6. **Reproduction + generational systems:** bounded family/offspring lifecycle, inherited profiles, age progression and persistence.
+7. **Content expansion:** add species, occupations, outfits, weather patterns, events, districts and activities through templates and reviewed assets.
+
+Each phase requires unit/contract tests, integration tests, profiling and Godot runtime captures before promotion. Implement in coherent batches; do not expand content counts to hide missing engine capabilities.
+
+## 6. Current exclusions and acceptance boundary
+
+- The legacy Rebel character is not the source mesh or design foundation for the new Character Engine.
+- The existing Ara single-protagonist look-development workflow is an isolated experiment only. Its output cannot satisfy the male/female engine requirement and must not be promoted as the new foundation.
+- Existing NPC appearance-profile generation is useful data groundwork, not a complete NPC/Entity Engine.
+- Existing world clock, event, NPC and environment modules must be inventoried and compared before reuse; names or partial scripts do not prove complete engine behaviour.
+- No engine in this document is marked complete merely because its architecture is specified.
+- Production integration remains gated by source comparison, implementation contracts, tests and user acceptance.
