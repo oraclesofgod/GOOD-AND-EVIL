@@ -143,3 +143,26 @@ Workflow #98 (run ID `51036933882`) completed successfully and generated/import-
 **Corrective action:** the workflow render loop was expanded in commit `d50d37dc05cae7d0f048d2c77f2b2ea944df1ece` to render all six profiles for both foundations, with full, portrait, face and rig views (48 diagnostic images expected). The rerun must complete and its output must be visually inspected before assigning accessory-specific causes or changing asset transforms.
 
 The clean rebuild #608 (run ID `51037094831`) passed all 23 validation stages, including content integrity/runtime registry, deterministic content-pack building, configured main-scene startup, district junction/pedestrian geometry and district architecture candidate geometry. Its actual Godot district diagnostic is still a low-detail blockout: four simple building masses, road junctions and pedestrian crossings. It demonstrates geometric layout and intersection tests, **not** the intended finished street-level city quality. Detailed architecture, streetscape dressing, varied houses, lighting, signs, traffic and environmental art remain open.
+
+
+## Accessory isolation evaluation #99 — visual review, 2026-12-22
+
+Workflow #99 (run ID `51038674041`) completed successfully. It generated/import-tested all 12 male/female candidates and rendered the full intended 48-image set: six attachment profiles per foundation, each with full-body, portrait, face and rig views. Artifact `good-and-evil-mpfb-dual-character-accessory-candidates`, ID `17538103424`, 119,433,511 bytes, SHA-256 `0b5e55471368b8e39a23d1252bbf0511fedfa087c3d50d21ad500e8ce3421a7d`, expires 2027-01-05.
+
+### Visual findings from the complete isolated set
+
+- The isolated hair-only views confirm that the selected `afro01` asset is visibly poorly positioned/formed in the Godot diagnostic: the male version has a large detached-looking mass behind/above the head; the female version has a high, irregular hair mass rather than a clean fitted hairstyle. The same issue remains in all-accessories views. Do not apply an arbitrary runtime offset; inspect MPFB source asset fitting, attachment transforms, rig binding and export/import coordinate handling to identify the root cause.
+- Eyes-only and all-accessories face views show pale/blank-looking eyes without convincing iris/pupil appearance. Inspect the selected low-poly eye asset, material/texture assignments and Godot GLB import path.
+- The female all-accessories view shows jagged neckline/clothing intersections. Compare clothing-only against all-accessories and inspect mesh/skin fit before changing the body or outfit.
+- Eyebrow and eyelash isolation renders are now available for review, but their presence in the artifact is not itself a pass. All current generated candidates remain marked `NOT_APPROVED` in provenance.
+- No locomotion clips are present in the generated GLBs. A separate actual rig/deformation evaluation using the gameplay animation set remains mandatory.
+
+### Decision update
+
+| ID | Decision | Status | Reason |
+|---|---|---|---|
+| HERO-08 | Treat the #99 isolated hair and eye diagnostics as confirmed defects in the current candidate revision. | **Rejected — current assets** | Hair placement/shape and eye appearance are visibly unacceptable in isolated and combined views. |
+| HERO-09 | Do not patch hair with an arbitrary fixed transform or approve current clothing fit. | **Required** | Identify and correct the source fitting/rig/export cause; validate both body foundations and compare clothing-only vs combined views. |
+| HERO-10 | Preserve the six-profile/48-image diagnostic workflow as a required acceptance gate. | **Accepted** | It closes the previous #98 render-coverage gap and provides evidence for accessory-specific diagnosis. |
+
+Next technical correction must inspect the pinned MPFB hair asset metadata and attachment/rig pipeline, eye material/texture assignment, and female neckline fit. Rerun all 48 views after any source-level correction. Do not integrate generated candidates into production scenes until visual and animation/deformation gates pass.
