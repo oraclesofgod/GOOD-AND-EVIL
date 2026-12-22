@@ -221,10 +221,31 @@ def main() -> None:
     if not meshes or not skins:
         fail(f"GLB must contain mesh and skin data; meshes={len(meshes)}, skins={len(skins)}")
 
+    position_accessor_counts = [
+        gltf.get("accessors", [])[primitive.get("attributes", {}).get("POSITION", -1)].get("count", 0)
+        for mesh in meshes
+        for primitive in mesh.get("primitives", [])
+        if isinstance(primitive.get("attributes", {}).get("POSITION"), int)
+        and 0 <= primitive["attributes"]["POSITION"] < len(gltf.get("accessors", []))
+    ]
+    morph_target_count = sum(
+        len(primitive.get("targets", []))
+        for mesh in meshes
+        for primitive in mesh.get("primitives", [])
+    )
+    morph_target_names = [
+        name
+        for mesh in meshes
+        for name in mesh.get("extras", {}).get("targetNames", [])
+    ]
     report = {
         "status": "GENERATED_CANDIDATE",
         "approval": "NOT_APPROVED",
         "foundation": foundation,
+        "macro_parameters": {
+            "gender": float(macro["gender"]),
+            "race": dict(race),
+        },
         "attachment_profile": attachment_profile,
         "attached_asset_keys": list(attachment_keys),
         "mpfb_version": "2.0.18",
@@ -249,11 +270,10 @@ def main() -> None:
             "skin_count": len(skins),
             "node_count": len(nodes),
             "animation_count": len(gltf.get("animations", [])),
-            "has_morph_targets": any(
-                bool(primitive.get("targets"))
-                for mesh in meshes
-                for primitive in mesh.get("primitives", [])
-            ),
+            "position_vertex_count": sum(position_accessor_counts),
+            "morph_target_count": morph_target_count,
+            "morph_target_names": morph_target_names,
+            "has_morph_targets": morph_target_count > 0,
         },
         "limitations": [
             "This is a technical evaluation candidate, not approved hero art.",
