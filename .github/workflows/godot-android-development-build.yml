@@ -31,7 +31,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
-      - name: Check out exact production source
+      - name: Check out exact workflow revision
         uses: actions/checkout@v4
         with:
           ref: ${{ github.sha }}
@@ -151,6 +151,9 @@ jobs:
           grep -Fqx 'config/icon="res://assets/branding/good_and_evil_icon.svg"' new-game/project.godot
           test -s new-game/assets/branding/good_and_evil_icon.svg
 
+      - name: Validate recovered hero and district candidate imports
+        run: timeout -k 5s 180s "$GODOT_BIN" --headless --path new-game --script res://tests/test_recovered_candidate_assets.gd
+
       - name: Validate character appearance and assembly
         run: timeout -k 5s 90s "$GODOT_BIN" --headless --path new-game --script res://tests/test_character_appearance.gd
 
@@ -209,6 +212,10 @@ jobs:
 
       - name: Export Android development APK
         shell: bash
+        env:
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
+          GITHUB_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          GITHUB_BASE_SHA: ${{ github.event.pull_request.base.sha || 'n/a' }}
         run: |
           set -euo pipefail
           mkdir -p .build
@@ -224,9 +231,16 @@ jobs:
           printf "application-id: %s\nversion-code: %s\n" "$APP_ID" "$VERSION_CODE" | tee .build/android-badging.txt
           test "$APP_ID" = "com.elohims.goodandevil.dev"
           test "$VERSION_CODE" = "$GITHUB_RUN_NUMBER"
-          echo "Signing mode: $GAE_SIGNING_MODE" > .build/build-metadata.txt
-          echo "Commit: $GITHUB_SHA" >> .build/build-metadata.txt
-          echo "Version code: $GITHUB_RUN_NUMBER" >> .build/build-metadata.txt
+          {
+            echo "Signing mode: $GAE_SIGNING_MODE"
+            echo "Workflow event: $GITHUB_EVENT_NAME"
+            echo "Workflow SHA: $GITHUB_SHA"
+            echo "Checked-out commit: $(git rev-parse HEAD)"
+            echo "Pull request head SHA: $GITHUB_HEAD_SHA"
+            echo "Pull request base SHA: $GITHUB_BASE_SHA"
+            echo "Version code: $GITHUB_RUN_NUMBER"
+            echo "Application ID: $APP_ID"
+          } > .build/build-metadata.txt
 
       - name: Upload installable development build and diagnostics
         uses: actions/upload-artifact@v4
