@@ -193,3 +193,15 @@ Every substantial work update must name the milestone ID, what changed, what evi
   - Clean validation: https://github.com/oraclesofgod/GOOD-AND-EVIL/actions/runs/51171967715
   - Android development export: https://github.com/oraclesofgod/GOOD-AND-EVIL/actions/runs/51171967934
 - Do not use the earlier artifact as the user-facing install candidate; await branded rebuild, then separately resolve stable signing before any repeatable updater acceptance.
+
+
+## Player/camera/control foundation batch — verification pending
+
+- Staged commit `ee02fafa4f91d42fb9a70b3ab50462d55a1c5047` decouples the third-person camera rig from the player body's yaw while retaining smoothed world-position follow. This prevents player turning from dragging the camera orbit with it.
+- Player facing interpolation now uses an exponential time-based blend to avoid frame-rate-dependent overshoot.
+- Added `new-game/tests/test_player_camera_controls.gd` to exercise camera-relative movement vectors, player movement, sprint, jump, camera yaw independence/follow, zoom/pitch bounds, keyboard/gamepad mappings, touch+hardware vector combination and one-shot touch action edges.
+- Added this integration test to both clean Godot validation and Android development build workflows.
+- These are implementation changes only until the new CI runs finish; do not mark the control milestone passed until the exact commit's test reports success.
+- Clean validation run: https://github.com/oraclesofgod/GOOD-AND-EVIL/actions/runs/51172486239
+- Android build run: https://github.com/oraclesofgod/GOOD-AND-EVIL/actions/runs/51172486339
+- Production branch remains untouched. No device acceptance is claimed.
