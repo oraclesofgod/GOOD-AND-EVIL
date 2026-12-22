@@ -64,7 +64,7 @@ Latest verified revision: `a4b58b3d367e03a55102607e6ffdbb1f2cb610e2`.
 - Maven Central mirror added in `a4b58b3d` after transient HTTP 429 failures; subsequent clean rebuild and Android export passed.
 - Runtime registry test confirms malformed and external-URI GLBs are rejected and a self-contained GLB loads successfully (verified at `a4b58b3d`).
 - Added `ContentModelSpawner` as a reusable bridge from an activated pack's indexed GLB to a positioned Node3D in a live scene. Clean rebuild #522 passed; its test verifies parent, instance name and transform.
-- Added `DistrictContentAssembler` for validated multi-model district placements with all-or-nothing rollback if any required GLB is unavailable. Its regression tests are running on revision `ddb45b53` (clean rebuild #525; Android development build #134).
+- Added `DistrictContentAssembler` for validated multi-model district placements with all-or-nothing rollback if any required GLB is unavailable. Its regression tests are running on revision `ddb45b53` (clean rebuild #529; Android development build #138).
 - Catalog service test passed; content-pack builder/signature Python suite passed 8 tests; district road-network and architecture-candidate tests passed.
 - Existing diagnostic output still logs two out-of-tree Node path errors in the platform test and a resource-in-use warning after runtime registry tests; these did not fail CI and remain cleanup items.
 - No production merge, production signing, or production release has occurred. The development artifact must not be treated as the permanent APK.
