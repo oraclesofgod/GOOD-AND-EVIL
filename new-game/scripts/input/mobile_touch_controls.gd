@@ -28,8 +28,13 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
 		_cancel_all_touch_input()
 
+func _input_router() -> Node:
+	return get_node_or_null("/root/InputIntent")
+
 func _cancel_all_touch_input() -> void:
-	InputIntent.clear_touch_state()
+	var router := _input_router()
+	if router != null:
+		router.call("clear_touch_state")
 	move_finger = -1
 	look_finger = -1
 	move_vector = Vector2.ZERO
@@ -90,7 +95,9 @@ func _end_touch(index: int) -> void:
 				break
 		if not action_still_held:
 			active_buttons.erase(action)
-			InputIntent.set_touch_action(action, false)
+			var router := _input_router()
+			if router != null:
+				router.call("set_touch_action", action, false)
 		queue_redraw()
 	if look_touches.has(index):
 		look_touches.erase(index)
@@ -128,7 +135,9 @@ func _press_button_at_position(index: int, position: Vector2, size: Vector2) -> 
 			var action := str(spec["action"])
 			button_fingers[index] = action
 			active_buttons[action] = true
-			InputIntent.set_touch_action(action, true)
+			var router := _input_router()
+			if router != null:
+				router.call("set_touch_action", action, true)
 			queue_redraw()
 			return true
 	return false
@@ -143,7 +152,9 @@ func _button_specs(size: Vector2) -> Array[Dictionary]:
 
 func _update_move_actions() -> void:
 	var normalized := Vector2.ZERO if move_vector.length() <= DEAD_ZONE else move_vector.limit_length(1.0)
-	InputIntent.set_touch_move_vector(normalized)
+	var router := _input_router()
+	if router != null:
+		router.call("set_touch_move_vector", normalized)
 
 func _draw() -> void:
 	if not touch_enabled:

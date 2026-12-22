@@ -41,6 +41,10 @@ func _run() -> void:
 	await physics_frame
 
 	var camera_rig: ThirdPersonCamera = player.get_node("CameraRig")
+	var touch_surface := player.get_node("MobileControls/TouchSurface")
+	if not _expect(touch_surface.has_signal("look_delta") and touch_surface.has_signal("zoom_delta"), "Mobile touch controls must compile and expose camera look/zoom signals."):
+		_finish(player, floor_body)
+		return
 	if not _expect(camera_rig.top_level, "Camera rig must not inherit player yaw; orbit must remain independent."):
 		_finish(player, floor_body)
 		return
@@ -51,8 +55,8 @@ func _run() -> void:
 		_finish(player, floor_body)
 		return
 	player.global_position += Vector3(2.0, 0.0, 1.0)
-	for _frame in range(24):
-		await process_frame
+	for _frame in range(30):
+		camera_rig._process(1.0 / 60.0)
 	var desired_camera_position := player.global_position + camera_rig.follow_offset
 	if not _expect(camera_rig.global_position.distance_to(desired_camera_position) < 0.12, "Camera rig must smoothly follow the player's world position."):
 		_finish(player, floor_body)
