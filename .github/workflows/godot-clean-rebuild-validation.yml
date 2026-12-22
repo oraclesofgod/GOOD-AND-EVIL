@@ -52,22 +52,22 @@ jobs:
         run: godot --headless --editor --path new-game --quit
 
       - name: Run application updater manifest contract tests
-        run: godot --headless --path new-game --script res://tests/test_app_update_contract.gd
+        run: timeout -k 5s 90s godot --headless --path new-game --script res://tests/test_app_update_contract.gd
 
       - name: Run appearance and assembly regression tests
-        run: godot --headless --path new-game --script res://tests/test_character_appearance.gd
+        run: timeout -k 5s 90s godot --headless --path new-game --script res://tests/test_character_appearance.gd
 
       - name: Run atomic local save and resume regression tests
-        run: godot --headless --path new-game --script res://tests/test_local_save_service.gd
+        run: timeout -k 5s 90s godot --headless --path new-game --script res://tests/test_local_save_service.gd
 
       - name: Run reusable character and district template factory tests
-        run: godot --headless --path new-game --script res://tests/test_production_template_factories.gd
+        run: timeout -k 5s 90s godot --headless --path new-game --script res://tests/test_production_template_factories.gd
 
       - name: Run NPC modular assembly preflight tests
-        run: godot --headless --path new-game --script res://tests/test_npc_appearance_assembly.gd
+        run: timeout -k 5s 90s godot --headless --path new-game --script res://tests/test_npc_appearance_assembly.gd
 
       - name: Run runtime modular character assembly tests
-        run: godot --headless --path new-game --script res://tests/test_character_assembler_runtime.gd
+        run: timeout -k 5s 90s godot --headless --path new-game --script res://tests/test_character_assembler_runtime.gd
 
       - name: Run publisher signature and manifest coordinator security tests
         run: timeout -k 5s 20s godot --headless --verbose --path new-game --script res://tests/test_manifest_security.gd
@@ -76,16 +76,16 @@ jobs:
         run: timeout -k 5s 45s godot --headless --verbose --path new-game --script res://tests/test_platform_and_manifest.gd
 
       - name: Run content-pack integrity and archive safety tests
-        run: godot --headless --path new-game --script res://tests/test_content_pack_installer.gd
+        run: timeout -k 5s 90s godot --headless --path new-game --script res://tests/test_content_pack_installer.gd
 
       - name: Run activated content runtime registry regression tests
-        run: godot --headless --path new-game --script res://tests/test_content_runtime_registry.gd
+        run: timeout -k 5s 90s godot --headless --path new-game --script res://tests/test_content_runtime_registry.gd
 
       - name: Run live district content activation and atomic replacement tests
-        run: godot --headless --path new-game --script res://tests/test_district_content_layout_runtime.gd
+        run: timeout -k 5s 90s godot --headless --path new-game --script res://tests/test_district_content_layout_runtime.gd
 
       - name: Run schema-validated runtime content catalog tests
-        run: godot --headless --path new-game --script res://tests/test_content_catalog_service.gd
+        run: timeout -k 5s 90s godot --headless --path new-game --script res://tests/test_content_catalog_service.gd
 
       - name: Test deterministic streaming content-pack builder
         run: python -m unittest discover -s new-game/tools/tests -p 'test_*.py' -v
@@ -94,10 +94,10 @@ jobs:
         run: godot --headless --path new-game --quit-after 120
 
       - name: Verify district junction and pedestrian geometry
-        run: godot --headless --path new-game --script res://tests/test_district_road_network.gd
+        run: timeout -k 5s 90s godot --headless --path new-game --script res://tests/test_district_road_network.gd
 
       - name: Verify district architecture candidate geometry
-        run: godot --headless --path new-game --script res://tests/test_district_architecture_candidate.gd
+        run: timeout -k 5s 90s godot --headless --path new-game --script res://tests/test_district_architecture_candidate.gd
 
       - name: Capture actual Godot district diagnostic
         env:
