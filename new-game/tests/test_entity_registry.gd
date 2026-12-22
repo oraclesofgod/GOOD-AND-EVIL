@@ -39,9 +39,12 @@ func _initialize() -> void:
 	mismatch.definition_id = &"goat"
 	mismatch.entity_kind = &"animal"
 	mismatch.species_id = &"goat"
-	if not _expect(not registry.register_entity(identity, mismatch, Node.new()), "Identity/definition mismatch must be rejected."):
+	var mismatch_actor := Node.new()
+	if not _expect(not registry.register_entity(identity, mismatch, mismatch_actor), "Identity/definition mismatch must be rejected."):
+		mismatch_actor.free()
 		_finish(registry, actor)
 		return
+	mismatch_actor.free()
 	if not _expect(registry.get_entity_count() == 1 and registered.size() == 1, "Registry count and registration signal must agree."):
 		_finish(registry, actor)
 		return
@@ -73,6 +76,7 @@ func _finish(registry: Node, actor: Node, exit_code: int = 1) -> void:
 	if is_instance_valid(actor):
 		actor.queue_free()
 	registry.queue_free()
+	await process_frame
 	quit(exit_code)
 
 func _expect(condition: bool, message: String) -> bool:
