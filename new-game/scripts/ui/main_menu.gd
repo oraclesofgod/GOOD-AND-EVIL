@@ -20,13 +20,13 @@ func _ready() -> void:
 	_build_interface()
 	_load_settings()
 	_refresh_continue_state()
-	if AppUpdates != null:
+	if _updates() != null:
 		if _production_update_gate_active:
 			_set_gameplay_controls_locked(true)
 			status_label.text = "CHECKING FOR REQUIRED UPDATES…"
-		AppUpdates.state_changed.connect(_on_update_state_changed)
-		AppUpdates.update_available.connect(_on_update_available)
-		AppUpdates.download_progress.connect(_on_update_progress)
+		_updates().state_changed.connect(_on_update_state_changed)
+		_updates().update_available.connect(_on_update_available)
+		_updates().download_progress.connect(_on_update_progress)
 		call_deferred("_check_for_updates_on_launch")
 
 func _build_interface() -> void:
@@ -198,17 +198,17 @@ func _refresh_continue_state() -> void:
 	continue_button.text = "CONTINUE JOURNEY" if not profile.is_empty() else "CONTINUE  •  CREATE A CHARACTER FIRST"
 
 func _continue_journey() -> void:
-	if _production_update_gate_active and should_block_gameplay(true, AppUpdates.state, AppUpdates.release):
+	if _production_update_gate_active and should_block_gameplay(true, _updates().state, _updates().release):
 		return
 	_change_scene(WORLD_SCENE)
 
 func _start_new_journey() -> void:
-	if _production_update_gate_active and should_block_gameplay(true, AppUpdates.state, AppUpdates.release):
+	if _production_update_gate_active and should_block_gameplay(true, _updates().state, _updates().release):
 		return
 	_change_scene(CREATOR_SCENE)
 
 func _open_character_creator() -> void:
-	if _production_update_gate_active and should_block_gameplay(true, AppUpdates.state, AppUpdates.release):
+	if _production_update_gate_active and should_block_gameplay(true, _updates().state, _updates().release):
 		return
 	_change_scene(CREATOR_SCENE)
 
@@ -224,42 +224,42 @@ func _toggle_settings() -> void:
 func _check_for_updates_on_launch() -> void:
 	# Production builds fail closed: gameplay stays locked until a signed manifest
 	# confirms the app is current or an optional update is available.
-	if AppUpdates == null:
+	if _updates() == null:
 		if _production_update_gate_active:
 			status_label.text = "UPDATE SERVICE UNAVAILABLE  •  GAMEPLAY LOCKED"
 		return
-	if AppUpdates.is_configured():
-		AppUpdates.check_for_app_update()
+	if _updates().is_configured():
+		_updates().check_for_app_update()
 	elif _production_update_gate_active:
 		status_label.text = "UPDATE SERVICE NOT CONFIGURED  •  GAMEPLAY LOCKED"
 		update_button.text = "RETRY UPDATE CHECK"
 
 func _handle_update_action() -> void:
 	var error: Error = OK
-	match AppUpdates.state:
-		AppUpdates.State.AVAILABLE:
-			error = AppUpdates.download_update()
-		AppUpdates.State.READY_TO_INSTALL:
-			error = AppUpdates.request_install()
+	match _updates().state:
+		AppUpdateCoordinator.State.AVAILABLE:
+			error = _updates().download_update()
+		AppUpdateCoordinator.State.READY_TO_INSTALL:
+			error = _updates().request_install()
 		_:
-			error = AppUpdates.check_for_app_update()
+			error = _updates().check_for_app_update()
 	if error != OK:
-		status_label.text = "UPDATE: " + str(AppUpdates.state)
+		status_label.text = "UPDATE: " + str(_updates().state)
 
 func _on_update_state_changed(update_state: int, message: String) -> void:
 	status_label.text = message
 	if _production_update_gate_active:
-		_set_gameplay_controls_locked(should_block_gameplay(true, update_state, AppUpdates.release))
+		_set_gameplay_controls_locked(should_block_gameplay(true, update_state, _updates().release))
 	match update_state:
-		AppUpdates.State.AVAILABLE:
+		AppUpdateCoordinator.State.AVAILABLE:
 			update_button.text = "DOWNLOAD UPDATE"
-		AppUpdates.State.READY_TO_INSTALL:
+		AppUpdateCoordinator.State.READY_TO_INSTALL:
 			update_button.text = "INSTALL UPDATE"
-		AppUpdates.State.DOWNLOADING:
+		AppUpdateCoordinator.State.DOWNLOADING:
 			update_button.text = "DOWNLOADING UPDATE…"
-		AppUpdates.State.INSTALLER_OPENED:
+		AppUpdateCoordinator.State.INSTALLER_OPENED:
 			update_button.text = "INSTALLER OPENED"
-		AppUpdates.State.FAILED:
+		AppUpdateCoordinator.State.FAILED:
 			update_button.text = "RETRY UPDATE CHECK"
 		_:
 			update_button.text = "CHECK FOR UPDATES"
@@ -324,3 +324,7 @@ static func should_block_gameplay(is_production_build: bool, update_state: int, 
 			return bool(release.get("mandatory", false))
 		_:
 			return false
+
+
+func _updates() -> AppUpdateCoordinator:
+	return get_node_or_null("/root/AppUpdates") as AppUpdateCoordinator
