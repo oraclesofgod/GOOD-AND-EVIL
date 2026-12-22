@@ -70,6 +70,7 @@ func _run() -> void:
 		_finish(restored_actor)
 		return
 	root.remove_child(restored_actor)
+	restored_actor.queue_free()
 	await process_frame
 	print("PASS: live NPC registration, authoritative time-based needs, goal selection, save/restore and lifecycle cleanup.")
 	_finish(actor, 0)
