@@ -1,9 +1,10 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scripts/dialogue/npc_dialogue_actor.gd" id="1_actor"]
 [ext_resource type="Script" path="res://scripts/behaviour/npc_life_runtime.gd" id="2_life"]
 [ext_resource type="Script" path="res://scripts/behaviour/npc_goal_executor.gd" id="3_executor"]
 [ext_resource type="Script" path="res://scripts/behaviour/npc_environment_reaction_runtime.gd" id="4_environment_reaction"]
+[ext_resource type="Script" path="res://scripts/behaviour/npc_animation_bridge.gd" id="5_animation_bridge"]
 
 [sub_resource type="CapsuleShape3D" id="Capsule_npc_interaction"]
 radius = 0.34
@@ -32,3 +33,6 @@ script = ExtResource("4_environment_reaction")
 
 [node name="GoalExecutor" type="Node" parent="."]
 script = ExtResource("3_executor")
+
+[node name="AnimationBridge" type="Node" parent="."]
+script = ExtResource("5_animation_bridge")
