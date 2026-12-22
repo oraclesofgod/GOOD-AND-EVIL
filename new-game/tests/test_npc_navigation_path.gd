@@ -51,16 +51,16 @@ func _run() -> void:
 			break
 		await physics_frame
 	if not _expect(completed[0], "An NPC must navigate across a valid NavigationRegion3D to reach a compatible action target."):
-		_finish(actor, target, region)
+		await _finish(actor, target, region)
 		return
 	if not _expect(actor.global_position.distance_to(target.global_position) <= 0.8, "NPC must physically approach the target before dispatching the action."):
-		_finish(actor, target, region)
+		await _finish(actor, target, region)
 		return
 	if not _expect(is_equal_approx(float(life.need_state.get("hunger", -1.0)), 0.9), "Navigation arrival must dispatch the action and apply its need effect."):
-		_finish(actor, target, region)
+		await _finish(actor, target, region)
 		return
 	print("PASS: NavigationAgent3D path following, physical NPC movement, target arrival and action dispatch.")
-	_finish(actor, target, region, 0)
+	await _finish(actor, target, region, 0)
 func _finish(actor: Node, target: Node, region: Node, exit_code: int = 1) -> void:
 	if is_instance_valid(actor):
 		actor.queue_free()
