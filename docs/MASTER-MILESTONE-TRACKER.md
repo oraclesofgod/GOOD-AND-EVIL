@@ -317,3 +317,8 @@ This is an architecture decision, not a completion claim. Existing scripts and p
 
 ### Revised full-game milestone B7 — World simulation
 Status remains **Not started** for the integrated engine system. The existing clock/event/NPC foundations are candidates for audit, not proof of the complete system. Required sequence: contract foundation → Entity/Character → Behaviour/NPC → Time/Event/Environment → World/Spawn/Population → bounded reproduction/lifecycle → cross-engine runtime and performance acceptance.
+
+
+## Time Engine decision — 2026-12-22
+
+Proposed default: **4 real-world hours per 24-hour in-game day** (6× world-clock rate; one game hour per 10 real minutes). This is a configurable starting point pending playtest acceptance, not a hard-coded final. Time Engine owns the authoritative clock; World Orchestrator coordinates simulation; Environment owns weather/lighting state; Event Engine coordinates occurrences and consequences. Offline progression must be bounded, deterministic and safe against clock anomalies and unbounded population growth. See `new-game/docs/TIME_ENGINE_SPECIFICATION.md`.
