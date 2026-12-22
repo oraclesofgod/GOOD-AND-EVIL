@@ -80,7 +80,7 @@ static func validate(definition: Dictionary) -> PackedStringArray:
 		var reachable: Dictionary = {}
 		var pending: Array[String] = [start_line_id]
 		while not pending.is_empty():
-			var current_id := pending.pop_front()
+			var current_id: String = pending.pop_front()
 			if reachable.has(current_id) or not line_map.has(current_id):
 				continue
 			reachable[current_id] = true
