@@ -378,3 +378,11 @@ Proposed default: **4 real-world hours per 24-hour in-game day** (6× world-cloc
 - Added NPC Goal Executor to resolve the nearest compatible action target, assign a NavigationAgent3D destination, follow a valid navigation path, dispatch the action on arrival and return the resulting need effects to the NPC life runtime.
 - Added a regression test for nearby target resolution, action dispatch, need restoration and executor completion. Navigation movement across a baked NavigationRegion and animation blending still require a dedicated scene-level integration test and authored navigation data.
 - Next in this batch: connect weather/day-phase context from EnvironmentState to NPC goal eligibility so profiles can request shelter and other weather-appropriate actions. No umbrella, shelter animation, rain particles or audio is implied by context awareness alone.
+
+
+### NPC goal execution and environment reaction implementation (2026-12-23)
+- Added reusable semantic NPC action targets and an executor attached to the shared NPC actor scene. It resolves compatible targets, uses NavigationAgent3D when a navigation map is available, dispatches an action on arrival and applies validated need effects.
+- Added all-of and any-of context gating to reusable NPC goal profiles.
+- Added an EnvironmentState consumer that updates NPC context tags from weather and day phase, allowing profile-defined shelter goals to become eligible in rain or storms.
+- Added dedicated clean-CI tests for nearby goal/action completion and weather-driven goal eligibility. Navigation movement over a baked world navigation region and animation/visual reactions are not yet validated.
+- No production branch merge, APK build or release acceptance is implied.
