@@ -8,6 +8,12 @@ on:
     paths:
       - "new-game/**"
       - ".github/workflows/godot-android-development-build.yml"
+  pull_request:
+    branches:
+      - production/godot-clean-rebuild
+    paths:
+      - "new-game/**"
+      - ".github/workflows/godot-android-development-build.yml"
   workflow_dispatch:
 
 permissions:
