@@ -114,6 +114,20 @@ jobs:
       - name: Verify district architecture candidate geometry
         run: timeout -k 5s 90s godot --headless --path new-game --script res://tests/test_district_architecture_candidate.gd
 
+      - name: Capture recovered hero candidate diagnostic
+        env:
+          GITHUB_SHA: ${{ github.sha }}
+          GITHUB_WORKSPACE: ${{ github.workspace }}
+        run: xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 godot --audio-driver Dummy --disable-vsync --path new-game --script res://tools/render_hero_candidate_diagnostic.gd
+
+      - name: Upload tagged hero candidate diagnostic
+        uses: actions/upload-artifact@v4
+        with:
+          name: good-and-evil-hero-candidate-diagnostic
+          path: .build/good-and-evil-hero-candidate-diagnostic.png
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Capture actual Godot district diagnostic
         env:
           GITHUB_SHA: ${{ github.sha }}

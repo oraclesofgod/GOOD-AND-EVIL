@@ -154,6 +154,9 @@ jobs:
       - name: Validate recovered hero and district candidate imports
         run: timeout -k 5s 180s "$GODOT_BIN" --headless --path new-game --script res://tests/test_recovered_candidate_assets.gd
 
+      - name: Validate recovered hero and district candidate imports
+        run: timeout -k 5s 180s "$GODOT_BIN" --headless --path new-game --script res://tests/test_recovered_candidate_assets.gd
+
       - name: Validate character appearance and assembly
         run: timeout -k 5s 90s "$GODOT_BIN" --headless --path new-game --script res://tests/test_character_appearance.gd
 
