@@ -221,3 +221,26 @@ Every substantial work update must name the milestone ID, what changed, what evi
 - It then failed only because the test read the jump velocity immediately after `SceneTree.physics_frame`, which is emitted before the player's `_physics_process` consumes the input edge. The runtime controller had not yet processed that tick when the assertion ran.
 - Commit `7e367b0684517305f6bb003d6c331aa57db770cc` waits through the next physics-frame signal before reading the jump result. This is a test synchronization correction, not a weakening of the jump behavior check.
 - Fresh CI is running against the corrected test; movement/camera/control acceptance remains pending until it passes.
+
+
+## Verified player/control foundation and branded Android export — 2026-12-22
+
+- Latest full clean rebuild run 51172979784 completed success on PR head f624747df023e6737e1bec522d3b27010ac2b797. It passed clean import, updater contracts, appearance/assembly, save/resume, event-driven interaction persistence, touch/hardware input, integrated player/camera/control regression, NPC assembly, publisher signature/manifest, content security/runtime/catalog, deterministic pack build, startup, district geometry, diagnostic capture and artifact upload.
+- Integrated player/camera/control regression passed: camera orbit remains independent of player yaw; camera position follows the player; forward movement, sprint and jump work; mobile touch controls expose look/zoom signals; keyboard/gamepad mappings and touch+hardware input combination are validated.
+- Camera rig is top-level with explicit world-space follow; player turn interpolation uses exponential time-based smoothing. Mobile touch router resolution uses the /root/InputIntent node path rather than an unresolved parser-global reference.
+- Android development run 51172979778 completed success on the same PR head. All 24 build steps passed, including branded icon guard, control regression, Android Gradle build, APK export, signature verification and artifact upload.
+- APK artifact GOOD-AND-EVIL-Android-Development-289, ID 17594528255, archive size 27,833,593 bytes, SHA-256 99a376d44e23a058f27a4cd7bcab788663d4228e1e92114ae03b2fe02cdb5865, expires 2027-01-21. APK size 79,516,576 bytes; package com.elohims.goodandevil.dev; version code 289.
+- Export log confirms Android picked up res://assets/branding/good_and_evil_icon.svg; inspected launcher icon PNG shows the GOOD & EVIL emblem. The previous missing project icon defect is gone.
+- APK ZIP integrity passed; apksigner verify passed with one signer and APK Signature Scheme v2; package ID and version code matched the expected development identity.
+- Signing limitation remains: workflow metadata says temporary; DEV signing secrets are empty and the build generated a temporary Android debug keystore. This is a valid signed development APK for a fresh install, but it is not stable across workflow runs and cannot serve as a repeatable in-app update candidate. Do not present it as production or updater acceptance. Establish a dedicated persistent development signing key before installing a build intended for subsequent in-place updates.
+- Clean validation: https://github.com/oraclesofgod/GOOD-AND-EVIL/actions/runs/51172979784
+- Android export: https://github.com/oraclesofgod/GOOD-AND-EVIL/actions/runs/51172979778
+- Artifact: https://github.com/oraclesofgod/GOOD-AND-EVIL/actions/runs/51172979778/artifacts/17594528255
+
+## Remaining acceptance gates
+
+1. Persistent development signing identity, then physical Android fresh-install and update/rollback/cancel/retry acceptance. Production signing and release still require their own isolated workflow and explicit approval.
+2. Reusable NPC dialogue logic and a real NPC actor integration; current NPC appearance profile/assembly is data/preflight only and no approved authored NPC mesh/rig scene is claimed.
+3. Character visual assembly and male/female rig compatibility against approved assets.
+4. Final district/world art, realistic population and performance acceptance. Current district geometry remains a candidate/blockout.
+5. Final integrated gameplay acceptance on physical Android and PC; CI is not a substitute for device testing.
