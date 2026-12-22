@@ -363,7 +363,7 @@ Proposed default: **4 real-world hours per 24-hour in-game day** (6× world-cloc
 - Added an Environment Engine for weather state, day-phase response, lighting/visibility/wetness presentation data; Time Engine remains the sole clock owner.
 - Added a World Event Engine with bounded scheduling, duplicate-ID rejection, deterministic due-time ordering and a weather-change event integration path.
 - Remaining: full offline elapsed-time reconciliation, shared population save orchestration, schedules/relationships/perception, navigation/action execution, animation/audio/feeding, reproduction lifecycle, renderer/audio consumers for environment state, and actual animal/character art. No production release or asset acceptance is implied.
-- Validation note: an earlier run exposed two test-fixture issues (typed GDScript arrays and an over-strict context-gating assertion). Both were corrected; the latest full validation is pending.
+- Validation: clean Godot rebuild run `51195132708` passed all 34 steps, including the integrated Time–Event–Environment test, NPC behaviour and live NPC save/restore, live animal registration, existing gameplay/updater/content regression, main-scene startup, district geometry checks and actual Godot district diagnostic capture/upload. This is CI evidence, not physical-device or artistic approval.
 
 
 ### Time–Event–Environment runtime integration (2026-12-23)
