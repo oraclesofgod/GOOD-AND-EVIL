@@ -17,12 +17,17 @@ func _run() -> void:
 	corrupt.store_string("[invalid save")
 	corrupt.close()
 
-	var bus := EventBus.new()
-	bus.name = "DomainEvents"
-	root.add_child(bus)
-	var saves := SaveService.new()
-	saves.name = "SaveService"
-	root.add_child(saves)
+	var bus: Node = root.get_node_or_null("DomainEvents")
+	if bus == null:
+		bus = EventBus.new()
+		bus.name = "DomainEvents"
+		root.add_child(bus)
+	var saves: Node = root.get_node_or_null("SaveService")
+	if saves == null:
+		saves = SaveService.new()
+		saves.name = "SaveService"
+		root.add_child(saves)
+	var sequence_before := int(bus.call("current_sequence"))
 
 	var world := Node3D.new()
 	world.name = "TestWorld"
@@ -61,7 +66,7 @@ func _run() -> void:
 	if not _expect(saved.get("checkpoint", Vector3.ZERO).is_equal_approx(player.global_position), "The committed checkpoint must match the interacting player."):
 		_finish()
 		return
-	if not _expect(bus.current_sequence() == 3, "Interaction, save-commit and mission-complete events must each publish once."):
+	if not _expect(int(bus.call("current_sequence")) - sequence_before == 4, "The failed interaction and successful interaction/save/mission events must each publish exactly once."):
 		_finish()
 		return
 
