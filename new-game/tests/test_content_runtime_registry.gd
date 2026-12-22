@@ -5,7 +5,6 @@ const Registry = preload("res://scripts/updates/content_runtime_registry.gd")
 func _initialize() -> void:
 	var root := ProjectSettings.globalize_path("user://content")
 	var pack_root := root.path_join("runtime_registry_test")
-	Registry.new()
 	if not _expect(DirAccess.make_dir_recursive_absolute(pack_root.path_join("metadata")) == OK, "Test content directory must be created."):
 		return
 	var metadata := FileAccess.open(pack_root.path_join("metadata/pack.json"), FileAccess.WRITE)
@@ -13,6 +12,11 @@ func _initialize() -> void:
 		return
 	metadata.store_string(JSON.stringify({"pack_id":"runtime_registry_test","schema":1}))
 	metadata.close()
+	var marker := FileAccess.open(pack_root.path_join("__gae_pack.json"), FileAccess.WRITE)
+	if not _expect(marker != null, "Installed pack marker must be writable."):
+		return
+	marker.store_string(JSON.stringify({"schema":1,"pack_id":"runtime_registry_test","version":7,"package_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}))
+	marker.close()
 	var forbidden := FileAccess.open(pack_root.path_join("metadata/remote.gd"), FileAccess.WRITE)
 	if not _expect(forbidden != null, "Forbidden fixture must be writable."):
 		return
@@ -24,6 +28,8 @@ func _initialize() -> void:
 	if not _expect(errors.is_empty(), "Registry should safely ignore non-runtime files without failing: " + str(errors)):
 		return
 	if not _expect(registry.has_pack("runtime_registry_test"), "Activated pack should be discovered."):
+		return
+	if not _expect(registry.get_installed_pack_version("runtime_registry_test") == 7, "Installed pack version must be available to runtime consumers."):
 		return
 	if not _expect(registry.get_asset_path("runtime_registry_test", "metadata/pack.json") != "", "Approved JSON asset should be addressable."):
 		return
@@ -37,8 +43,9 @@ func _initialize() -> void:
 	if not _expect(registry.get_asset_path("missing_pack", "metadata/pack.json") == "", "Unknown packs must not resolve assets."):
 		return
 	var listed := registry.list_asset_paths("runtime_registry_test")
-	if not _expect(listed.size() == 1 and listed[0] == "metadata/pack.json", "Only approved data assets should be indexed."):
+	if not _expect(listed.size() == 2 and listed.has("__gae_pack.json") and listed.has("metadata/pack.json"), "Only approved data assets should be indexed."):
 		return
+	DirAccess.remove_absolute(pack_root.path_join("__gae_pack.json"))
 	DirAccess.remove_absolute(pack_root.path_join("metadata/pack.json"))
 	DirAccess.remove_absolute(pack_root.path_join("metadata/remote.gd"))
 	DirAccess.remove_absolute(pack_root.path_join("metadata"))
