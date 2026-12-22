@@ -84,6 +84,30 @@ jobs:
           test -s ../addons/GoodAndEvilAndroidUpdater/bin/debug/GoodAndEvilAndroidUpdater-debug.aar
           test -s ../addons/GoodAndEvilAndroidUpdater/bin/release/GoodAndEvilAndroidUpdater-release.aar
 
+      - name: Configure Gradle Central mirror for every Android export build
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.gradle/init.d"
+          cat > "$HOME/.gradle/init.d/gae-maven-central-mirror.gradle" <<'GRADLE'
+          settingsEvaluated { settings ->
+              def mirror = "https://maven-central.storage-download.googleapis.com/maven2/"
+              def pluginRepos = settings.pluginManagement.repositories
+              pluginRepos.removeAll { repo ->
+                  repo instanceof org.gradle.api.artifacts.repositories.MavenArtifactRepository &&
+                      repo.url.toString().contains("repo.maven.apache.org")
+              }
+              pluginRepos.maven { name = "GoogleHostedMavenCentral"; url = mirror }
+              def dependencyRepos = settings.dependencyResolutionManagement.repositories
+              dependencyRepos.removeAll { repo ->
+                  repo instanceof org.gradle.api.artifacts.repositories.MavenArtifactRepository &&
+                      repo.url.toString().contains("repo.maven.apache.org")
+              }
+              dependencyRepos.maven { name = "GoogleHostedMavenCentral"; url = mirror }
+          }
+          GRADLE
+          test -s "$HOME/.gradle/init.d/gae-maven-central-mirror.gradle"
+
       - name: Install Godot 4.4.1 and Android export templates
         shell: bash
         run: |
