@@ -234,6 +234,12 @@ func install_verified_pack(pack_id: String) -> Error:
 	if not registry_errors.is_empty():
 		_set_state(State.FAILED, "Pack activated, but runtime indexing reported rejected files: %s" % "; ".join(registry_errors))
 		return ERR_INVALID_DATA
+	var catalog_service := get_node_or_null("/root/ContentCatalogs")
+	if catalog_service != null and catalog_service.has_method("refresh"):
+		var catalog_errors: PackedStringArray = catalog_service.refresh()
+		if not catalog_errors.is_empty():
+			_set_state(State.FAILED, "Pack activated and indexed, but one or more optional catalogs were rejected: %s" % "; ".join(catalog_errors))
+			return ERR_INVALID_DATA
 	return OK
 
 func _on_request_completed(result: int, response_code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
