@@ -4,6 +4,7 @@ from __future__ import annotations
 import bpy
 import json
 import math
+import os
 import sys
 from pathlib import Path
 from mathutils import Vector
@@ -121,7 +122,9 @@ if armatures:
         animation_records.append({"name": action_name, "frame": frame, "range": [first, last]})
 
 (out / "review_manifest.json").write_text(json.dumps({
-    "source": source.name,
+    "source": str(source),
+    "source_commit": os.environ.get("REVIEW_COMMIT", "UNPINNED"),
+    "render_engine": scene.render.engine,
     "mesh_count": len(mesh_objects),
     "armature_count": len(armatures),
     "bounds_m": [round(width, 3), round(depth, 3), round(height, 3)],
