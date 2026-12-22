@@ -86,7 +86,8 @@ func _initialize() -> void:
 	]
 	var district_result: Dictionary = DistrictAssembler.assemble(district_root, registry, "runtime_registry_test", district_placements)
 	var district_nodes: Array = district_result.get("nodes", [])
-	if not _expect(district_nodes.size() == 2 and district_root.get_child_count() == 2 and (district_result.get("errors", PackedStringArray()) as PackedStringArray).is_empty(), "District assembler should create all valid model placements."):
+	var district_errors: PackedStringArray = district_result.get("errors", PackedStringArray())
+	if not _expect(district_nodes.size() == 2 and district_root.get_child_count() == 2 and district_errors.is_empty(), "District assembler should create all valid model placements."):
 		return
 	if not _expect((district_nodes[0] as Node3D).position == Vector3(-4.0, 0.0, 2.0) and (district_nodes[1] as Node3D).position == Vector3(4.0, 0.0, 2.0), "District assembler must preserve authored model positions."):
 		return
@@ -95,7 +96,8 @@ func _initialize() -> void:
 		{"instance_id": "missing_model", "asset_path": "metadata/not-installed.glb", "position": Vector3.ONE, "rotation": Vector3.ZERO, "scale": Vector3.ONE}
 	]
 	var rollback_result: Dictionary = DistrictAssembler.assemble(district_root, registry, "runtime_registry_test", invalid_placements)
-	if not _expect((rollback_result.get("errors", PackedStringArray()) as PackedStringArray).size() > 0 and district_root.get_child_count() == 2, "District assembly must roll back staged models if any required model is unavailable."):
+	var rollback_errors: PackedStringArray = rollback_result.get("errors", PackedStringArray())
+	if not _expect(rollback_errors.size() > 0 and district_root.get_child_count() == 2, "District assembly must roll back staged models if any required model is unavailable."):
 		return
 	district_root.queue_free()
 	var data := registry.read_json_object("runtime_registry_test", "metadata/pack.json")
