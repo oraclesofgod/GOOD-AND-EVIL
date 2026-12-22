@@ -1,0 +1,82 @@
+# GOOD AND EVIL — Master Milestone Tracker
+
+Last updated: 2026-12-22  
+Working branch: `audit/clean-production-source-register`  
+Production branch: `production/godot-clean-rebuild` (protected from this work; no merge authorised)
+
+## How progress is counted
+
+Milestones use four gates:
+
+1. **Built** — implementation or asset exists.
+2. **Integrated** — connected to the real application path.
+3. **Verified** — automated and applicable practical tests pass.
+4. **Accepted** — visual/gameplay quality and applicable device criteria are approved.
+
+A milestone is not complete merely because code exists or CI passes. CI does not prove visual quality, real-device behaviour, production signing, or release acceptance.
+
+Status vocabulary: **Not started**, **In progress**, **Partially verified**, **Blocked**, **Complete**. No numeric overall percentage is published until every milestone has a defined, evidence-backed denominator; an invented percentage would misrepresent progress.
+
+## Delivery target A — First complete playable application
+
+This is the immediate delivery target. It is narrower than the full game, but must be a coherent, usable, installable native Android app.
+
+| ID | Milestone | Current status | Completion evidence / remaining gate |
+|---|---|---|---|
+| A0 | Clean source and architecture baseline | Partially verified | Staging branch is isolated; clean Godot validation passes. Source/decision audit and final production-source selection remain open. |
+| A1 | App shell, identity, menus and settings | In progress | Godot startup, main menu, character creator shell and pause menu exist. Full branding, navigation and device usability acceptance remain. |
+| A2 | Core player controls and camera | In progress | Player movement and input foundations exist. Complete touch/keyboard/gamepad matrix and device acceptance remain. |
+| A3 | Character creation and player visual | In progress | Appearance data and creator UI exist. Preview is explicitly a 2D diagnostic silhouette; production 3D player, rig, animation and visual approval are missing. |
+| A4 | First playable district | In progress | Road-network and architecture blockout exist. The scene remains a blockout/candidate, not the approved detailed district. |
+| A5 | NPC interaction and first mission | In progress | NPC profile/preset and mission foundations exist. Real NPC models, behaviours, interaction loop and complete mission acceptance remain. |
+| A6 | Save, reopen and resume | Partially verified | Save/resume automated coverage exists. Full end-to-end device acceptance remains. |
+| A7 | In-app app updater | Partially verified | Signed-manifest validation, package/version/signer checks, download/hash checks and Android installer handoff are implemented. Production credentials, release publication, install-over-existing-production testing and device acceptance remain. |
+| A8 | Content updater and runtime delivery | Partially verified | Signed data-only pack installer, activation/recovery, runtime registry, catalog service and guarded GLB loader exist. Latest clean rebuild passed. End-to-end downloaded model-to-visible-game integration and content publishing remain. |
+| A9 | First complete Android APK | Blocked by release gates | Development APK exports have passed on earlier staging revisions. Current revision's export is running. A development-signed APK is not the production APK. Production signing, publication and real-device acceptance remain. |
+
+## Delivery target B — Full GOOD AND EVIL game
+
+| ID | Milestone | Current status | Completion evidence / remaining gate |
+|---|---|---|---|
+| B0 | Engineering foundation and architecture | In progress | Core services, registries, save/input systems and CI exist. Architecture integration and full acceptance remain. |
+| B1 | Production character foundations | Not started | Distinct authored male and female 3D foundations, facial/body morphs, rigs, materials and animation validation are required. |
+| B2 | NPC ecosystem | In progress | Role/age/behaviour presets exist as data. Production assets, visual variation, animation and AI behaviour remain. |
+| B3 | World and district ecosystem | In progress | District templates and road/layout foundations exist. Runtime template consumers, approved detailed environment assets, terrain, landmarks and multiple districts remain. |
+| B4 | Interiors and enterable locations | Not started | Reusable interior templates, transitions, interactions and performance validation required. |
+| B5 | Vehicles and transport | Not started | Vehicle assets, physics, driving/riding interactions and controls required. |
+| B6 | Missions, activities and progression | In progress | Mission foundation exists. A complete story/activity framework, consequences, progression and content remain. |
+| B7 | World simulation | Not started | Hybrid world clock, population, traffic, weather and event simulation required. |
+| B8 | Multiplayer | Not started | Backend, sessions, synchronization, security, progression unlocks and load testing required. |
+| B9 | Economy, monetization and DLC | Not started | Fair purchase model, entitlements, content-pack publishing and platform compliance required. |
+| B10 | Optimization and quality assurance | In progress | Automated validation and Android export checks exist. Profiling, memory/thermal/frame pacing, compatibility and device matrix remain. |
+| B11 | Production release and operations | Blocked by credentials and device acceptance | Permanent Android signing identity, publisher key pair, production secrets, release workflow execution, updater acceptance and operational rollback evidence remain. |
+| B12 | Expansion and additional worlds | Not started | Additional real and fictional locations, stories and simulator experiences follow the stable first release. |
+
+## Current verified checkpoint — 2026-12-22
+
+Working revision: `ee55f7908c17b6e1f274718bda321b71ddd5610a`.
+
+- Clean Godot rebuild validation: **passed**, run #510.
+- Legacy hero GLB compatibility audit: **passed**, PR run #119.
+- Clean Godot project validation: **passed**, PR run #424.
+- Independent PR clean rebuild validation: **passed**, run #511.
+- Android development build push run #119: **in progress** at last check; native updater bridge was building.
+- Android PR development build #120: **pending** at last check.
+- No production merge or production release has occurred.
+
+## Active work order
+
+1. Finish and verify the current Android development export.
+2. Inspect the exact runtime model and catalog contracts before wiring downloaded GLBs into gameplay. Do not assume a full character GLB is interchangeable with modular body/head/hair/outfit assets.
+3. Define and test a real content-asset mapping for one district model and one character model; require provenance and visual review before production use.
+4. Connect district and character catalog consumers to those mappings and verify the full install → activate → resolve → instantiate path.
+5. Replace diagnostic/blockout visuals only with reviewed, licensed assets that meet the production visual brief.
+6. Close production updater credentials and release gates separately; never install a temporary development-signed APK as the permanent app.
+
+## User involvement / external gates
+
+The user must complete secure credential provisioning in GitHub Actions when production release preparation reaches that gate. Required secret names are documented in the production workflow/runbook; secret values must never be pasted into chat. The user must also perform or authorise final real-device install/update acceptance and approve final visual assets. These are genuine external gates, not tasks to mark complete by assumption.
+
+## Reporting rule
+
+Every substantial work update must name the milestone ID, what changed, what evidence passed, what remains, and whether user action is required. Keep this file current on the staging branch as evidence changes. Never merge to production without explicit permission.
