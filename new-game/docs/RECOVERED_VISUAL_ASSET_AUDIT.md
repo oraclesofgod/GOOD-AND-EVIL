@@ -77,3 +77,8 @@ Recovered from `production/visual-foundation-reset` at baseline commit `25cb3348
 - `game/docs/DEVICE-REVIEW-2026-12-06.md`
 
 The asset manifest's original pending/blocked statuses are preserved. No asset approval is inferred by this recovery.
+
+
+## Clean-project persistence correction — 2026-12-22
+
+The exact binary assets are now persisted under `new-game/assets/recovered_candidate/` in the clean project using the original Git blob objects. The earlier separate compatibility workflow had only hydrated the hero into a temporary evaluation path; it did not itself persist the assets in the clean project. The new package includes both hero variants, both district variants, licence/readme records, the district environment resource and HDRI. A clean-project import regression now checks the four GLBs. This correction makes the package reproducible; it does not change any candidate's review-only status or approve it for active gameplay.

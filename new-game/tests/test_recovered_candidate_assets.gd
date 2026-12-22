@@ -14,11 +14,11 @@ func _initialize() -> void:
 
 func _run() -> void:
 	for path in HERO_PATHS:
-		if not _inspect_hero(path):
+		if not await _inspect_hero(path):
 			quit(1)
 			return
 	for path in DISTRICT_PATHS:
-		if not _inspect_district(path):
+		if not await _inspect_district(path):
 			quit(1)
 			return
 	print("PASS: all recovered hero and district desktop/mobile GLBs import from the clean project review package.")
