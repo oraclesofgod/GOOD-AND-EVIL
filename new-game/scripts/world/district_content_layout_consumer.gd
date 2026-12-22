@@ -37,17 +37,27 @@ func refresh_layout() -> PackedStringArray:
 		errors.append("District layout references a template that is not available in the validated catalog.")
 		_last_error = "; ".join(errors)
 		return errors
-	var result := DistrictContentAssembler.assemble(self, registry, content_pack_id, placements)
+	var staging_root := Node3D.new()
+	staging_root.name = "_DistrictContentStaging"
+	add_child(staging_root)
+	var result := DistrictContentAssembler.assemble(staging_root, registry, content_pack_id, placements)
 	errors = result.get("errors", PackedStringArray())
 	if not errors.is_empty():
+		staging_root.free()
 		_last_error = "; ".join(errors)
 		return errors
+	# Keep the previous district intact until every replacement model is loaded.
+	# Then swap in one frame and preserve stable instance names.
 	for old_node in _spawned_nodes:
 		if is_instance_valid(old_node):
-			old_node.queue_free()
+			remove_child(old_node)
+			old_node.free()
 	_spawned_nodes.clear()
 	for node in result.get("nodes", []):
+		staging_root.remove_child(node)
+		add_child(node)
 		_spawned_nodes.append(node)
+	staging_root.free()
 	_last_error = ""
 	return errors
 
