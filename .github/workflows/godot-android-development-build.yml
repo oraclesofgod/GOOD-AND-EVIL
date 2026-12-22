@@ -20,8 +20,10 @@ permissions:
   contents: read
 
 concurrency:
-  group: gae-android-dev-${{ github.ref }}
-  cancel-in-progress: false
+  # A newer development build supersedes a stuck/obsolete build for the same ref.
+  # This policy is limited to non-production APK validation.
+  group: gae-android-dev-v2-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   android-development-apk:
@@ -137,17 +139,32 @@ jobs:
           export/android/android_sdk_path = "$ANDROID_HOME"
           EOF
 
-      - name: Import and validate clean production project
-        run: |
-          "$GODOT_BIN" --headless --editor --path new-game --quit
-          "$GODOT_BIN" --headless --path new-game --script res://tests/test_character_appearance.gd
-          "$GODOT_BIN" --headless --path new-game --script res://tests/test_platform_and_manifest.gd
-          "$GODOT_BIN" --headless --path new-game --script res://tests/test_app_update_contract.gd
-          "$GODOT_BIN" --headless --path new-game --script res://tests/test_input_intent_router.gd
-          "$GODOT_BIN" --headless --path new-game --script res://tests/test_update_build_config.gd
-          "$GODOT_BIN" --headless --path new-game --script res://tests/test_content_pack_installer.gd
-          "$GODOT_BIN" --headless --path new-game --script res://tests/test_content_runtime_registry.gd
-          "$GODOT_BIN" --headless --path new-game --script res://tests/test_content_catalog_service.gd
+      - name: Import clean production project
+        run: timeout -k 5s 180s "$GODOT_BIN" --headless --editor --path new-game --quit
+
+      - name: Validate character appearance and assembly
+        run: timeout -k 5s 90s "$GODOT_BIN" --headless --path new-game --script res://tests/test_character_appearance.gd
+
+      - name: Validate platform and manifest contract
+        run: timeout -k 5s 90s "$GODOT_BIN" --headless --path new-game --script res://tests/test_platform_and_manifest.gd
+
+      - name: Validate application updater contract
+        run: timeout -k 5s 90s "$GODOT_BIN" --headless --path new-game --script res://tests/test_app_update_contract.gd
+
+      - name: Validate touch and hardware input intent
+        run: timeout -k 5s 90s "$GODOT_BIN" --headless --path new-game --script res://tests/test_input_intent_router.gd
+
+      - name: Validate update build configuration
+        run: timeout -k 5s 90s "$GODOT_BIN" --headless --path new-game --script res://tests/test_update_build_config.gd
+
+      - name: Validate content pack installer
+        run: timeout -k 5s 90s "$GODOT_BIN" --headless --path new-game --script res://tests/test_content_pack_installer.gd
+
+      - name: Validate content runtime registry
+        run: timeout -k 5s 90s "$GODOT_BIN" --headless --path new-game --script res://tests/test_content_runtime_registry.gd
+
+      - name: Validate runtime content catalog
+        run: timeout -k 5s 90s "$GODOT_BIN" --headless --path new-game --script res://tests/test_content_catalog_service.gd
 
       - name: Prepare development signing identity
         shell: bash
