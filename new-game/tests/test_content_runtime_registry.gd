@@ -22,6 +22,11 @@ func _initialize() -> void:
 		return
 	forbidden.store_string("extends Node")
 	forbidden.close()
+	var malformed_model := FileAccess.open(pack_root.path_join("metadata/malformed.glb"), FileAccess.WRITE)
+	if not _expect(malformed_model != null, "Malformed model fixture must be writable."):
+		return
+	malformed_model.store_string("not a valid glTF binary")
+	malformed_model.close()
 	var registry := Registry.new()
 	root = "user://content"
 	var errors: PackedStringArray = registry.refresh()
@@ -35,6 +40,12 @@ func _initialize() -> void:
 		return
 	if not _expect(registry.get_asset_path("runtime_registry_test", "metadata/remote.gd") == "", "Script files must never be exposed to runtime consumers."):
 		return
+	if not _expect(registry.get_asset_path("runtime_registry_test", "metadata/malformed.glb") != "", "Approved GLB files should be indexed for model consumers."):
+		return
+	if not _expect(registry.load_glb_scene("runtime_registry_test", "metadata/malformed.glb") == null, "Malformed GLB data must fail closed without producing a scene."):
+		return
+	if not _expect(registry.load_glb_scene("runtime_registry_test", "../outside.glb") == null, "GLB loading must reject traversal paths."):
+		return
 	var data := registry.read_json_object("runtime_registry_test", "metadata/pack.json")
 	if not _expect(str(data.get("pack_id", "")) == "runtime_registry_test", "JSON metadata should be readable as data."):
 		return
@@ -43,11 +54,12 @@ func _initialize() -> void:
 	if not _expect(registry.get_asset_path("missing_pack", "metadata/pack.json") == "", "Unknown packs must not resolve assets."):
 		return
 	var listed := registry.list_asset_paths("runtime_registry_test")
-	if not _expect(listed.size() == 1 and not listed.has("__gae_pack.json") and listed.has("metadata/pack.json"), "Only consumer-facing data assets should be indexed; internal pack metadata must stay private."):
+	if not _expect(listed.size() == 2 and not listed.has("__gae_pack.json") and listed.has("metadata/pack.json") and listed.has("metadata/malformed.glb"), "Only consumer-facing data assets should be indexed; internal pack metadata must stay private."):
 		return
 	DirAccess.remove_absolute(pack_root.path_join("__gae_pack.json"))
 	DirAccess.remove_absolute(pack_root.path_join("metadata/pack.json"))
 	DirAccess.remove_absolute(pack_root.path_join("metadata/remote.gd"))
+	DirAccess.remove_absolute(pack_root.path_join("metadata/malformed.glb"))
 	DirAccess.remove_absolute(pack_root.path_join("metadata"))
 	DirAccess.remove_absolute(pack_root)
 	print("PASS: activated data-only content runtime registry.")
