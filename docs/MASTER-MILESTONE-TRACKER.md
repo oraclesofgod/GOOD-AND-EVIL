@@ -343,3 +343,13 @@ Proposed default: **4 real-world hours per 24-hour in-game day** (6× world-cloc
 - Added automated contract tests for valid/invalid species data and independent male/female foundation metadata; inserted the test into clean Godot validation.
 - These are contract foundations only. The referenced example scene paths are test metadata, not created or approved production assets. Actual authored male/female meshes, skeletons, deformation, clothing fit, animation and visual acceptance remain open.
 - Validation is pending the workflow triggered by these commits. Do not mark this batch accepted until its CI run passes.
+
+
+## GOD Mode — reusable NPC needs and goal engine — 2026-12-22
+
+- Added a reusable, versioned NPC behaviour profile with bounded need definitions and semantic goal/action definitions. Validation enforces unique IDs, defined need references, valid thresholds/weights and finite time-based decay values.
+- Added deterministic need-state initialization and progression using elapsed **game hours**, not frame counts. Invalid/negative elapsed time is rejected; needs are clamped to [0,1].
+- Added utility-based goal selection with context-tag gates and deterministic tie-breaking. The engine returns semantic action IDs; it does not directly move actors, navigate, animate, or fabricate behaviour assets.
+- Added automated tests for profile validation, time-based need decay, invalid time rejection, context gating, goal ranking and invalid references; inserted into clean validation.
+- Integration remains pending: connect selected actions to NPC navigation, interaction, animation, schedules, relationships and persistence. No NPC is yet claimed to autonomously live a complete daily life from this contract alone.
+- Validation is pending the workflow triggered by these commits.
