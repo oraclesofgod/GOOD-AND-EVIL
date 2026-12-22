@@ -54,7 +54,8 @@ func _ready() -> void:
 		_set_state(State.FAILED, "Previous content activation needs recovery review: %s" % "; ".join(recovery_errors))
 		push_error("Content activation recovery failed; existing files were preserved.")
 		return
-	if ContentRuntime.refresh().size() > 0:
+	var runtime_registry := get_node_or_null("/root/ContentRuntime")
+	if runtime_registry != null and runtime_registry.refresh().size() > 0:
 		push_warning("One or more activated content files were excluded from the runtime registry.")
 	_request.timeout = request_timeout_seconds
 	_request.max_redirects = DOWNLOAD_REDIRECT_LIMIT
@@ -225,7 +226,11 @@ func install_verified_pack(pack_id: String) -> Error:
 	_verified_downloads.erase(pack_id)
 	_set_state(State.READY, "Content pack installed and activated; previous content remains in its backup.")
 	pack_installed.emit(pack_id, active_path)
-	var registry_errors := ContentRuntime.refresh()
+	var runtime_registry := get_node_or_null("/root/ContentRuntime")
+	if runtime_registry == null:
+		_set_state(State.FAILED, "Content was activated, but the runtime registry service is unavailable.")
+		return ERR_UNCONFIGURED
+	var registry_errors: PackedStringArray = runtime_registry.refresh()
 	if not registry_errors.is_empty():
 		_set_state(State.FAILED, "Pack activated, but runtime indexing reported rejected files: %s" % "; ".join(registry_errors))
 		return ERR_INVALID_DATA
