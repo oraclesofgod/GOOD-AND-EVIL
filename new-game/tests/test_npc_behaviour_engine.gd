@@ -8,14 +8,16 @@ const EngineScript = preload("res://scripts/behaviour/npc_behaviour_engine.gd")
 func _initialize() -> void:
 	var profile = ProfileScript.new()
 	profile.profile_id = &"resident_daily_life"
-	profile.need_definitions = [
+	var needs: Array[Dictionary] = [
 		{"id": "hunger", "initial_value": 1.0, "decay_per_game_hour": 0.12},
 		{"id": "rest", "initial_value": 1.0, "decay_per_game_hour": 0.05}
 	]
-	profile.goal_definitions = [
+	var goals: Array[Dictionary] = [
 		{"id": "eat", "need_id": "hunger", "action_id": "seek_food", "threshold": 0.35, "weight": 1.0, "required_context_tags": ["food_available"]},
 		{"id": "rest", "need_id": "rest", "action_id": "seek_rest", "threshold": 0.25, "weight": 1.2, "required_context_tags": []}
 	]
+	profile.need_definitions = needs
+	profile.goal_definitions = goals
 	if not _expect(profile.is_valid(), "A well-formed reusable NPC behaviour profile must validate."):
 		quit(1)
 		return
