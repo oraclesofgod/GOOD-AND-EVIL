@@ -52,8 +52,11 @@ NPC is a behavioural role, not a separate species or duplicate character foundat
 Owns authoritative world time:
 - accelerated/in-game clock and calendar;
 - day/night, sunrise/sunset and seasonal progression;
-- controlled offline progression with bounded catch-up;
+- configurable simulation rate, with the proposed default of 4 real-world hours per 24-hour game day (one game hour per 10 real minutes), pending playtest acceptance;
+- controlled offline progression with bounded catch-up and explicit pause/foreground policies;
 - deterministic time queries and scheduled time boundaries.
+
+The proposed rate is a tuning default, not a hard-coded assumption. Store it in versioned world configuration and expose deterministic test controls. Story sequences may request scoped time-scale overrides, but must restore the world rate safely.
 
 ### 2.6 Event Engine
 Owns event lifecycle and coordination:
@@ -88,9 +91,11 @@ Owns world regions, spawn points, placement constraints, density budgets, region
 
 ### Time, weather and human response
 1. Time Engine advances the world clock and publishes a time-boundary event.
-2. Environment Engine updates sky, lighting and environmental state.
-3. Event Engine publishes a rain/storm event with intensity, location and duration.
+2. Environment Engine updates sky, lighting and environmental state from the authoritative clock and its weather simulation.
+3. Event Engine coordinates a rain/storm occurrence with intensity, location, duration and lifecycle.
 4. Behaviour Engine evaluates each relevant entity's capabilities, current activity, shelter access and available equipment.
+5. Character/Animation and Species presentation systems enact appropriate responses (for example, opening an umbrella, seeking shelter or changing gait).
+6. Audio and world presentation respond to rain, thunder, lightning and surface conditions.
 5. Character presentation activates an umbrella only for a compatible equipped character; other entities may seek shelter or continue according to their profile and context.
 6. Movement/activity systems apply appropriate pace and route changes.
 7. Thunder and lightning are coordinated from storm conditions; they are not guaranteed for every rain event.
