@@ -360,5 +360,14 @@ Proposed default: **4 real-world hours per 24-hour in-game day** (6× world-cloc
 - Added validated NPC life-state persistence and profile-matched restoration. Saves include normalised needs, profile ID, semantic goal ID and saved world-time reference; invalid state is rejected. Restoration reevaluates the goal instead of trusting a stale saved action.
 - Added a live animal Species runtime component that validates species/entity contracts and registers the animal through the same Entity Registry. It exposes species capabilities, needs and locomotion modes to dependent systems.
 - Added isolated NPC save/restore and animal registration regression tests to clean validation.
-- Remaining: full offline elapsed-time reconciliation, shared population save orchestration, schedules/relationships/perception, navigation/action execution, animation/audio/feeding, reproduction lifecycle, and actual animal/character art. No production release or asset acceptance is implied.
+- Added an Environment Engine for weather state, day-phase response, lighting/visibility/wetness presentation data; Time Engine remains the sole clock owner.
+- Added a World Event Engine with bounded scheduling, duplicate-ID rejection, deterministic due-time ordering and a weather-change event integration path.
+- Remaining: full offline elapsed-time reconciliation, shared population save orchestration, schedules/relationships/perception, navigation/action execution, animation/audio/feeding, reproduction lifecycle, renderer/audio consumers for environment state, and actual animal/character art. No production release or asset acceptance is implied.
 - Validation note: an earlier run exposed two test-fixture issues (typed GDScript arrays and an over-strict context-gating assertion). Both were corrected; the latest full validation is pending.
+
+
+### Time–Event–Environment runtime integration (2026-12-23)
+- Added Environment autoload; it consumes Time Engine phase transitions and owns weather/intensity plus presentation-facing lighting, visibility and wetness values.
+- Added WorldEvents autoload; it owns bounded scheduled-event lifecycle and applies validated weather-change events through Environment without taking clock ownership.
+- Added an integration regression covering past/invalid event rejection, scheduled rain, wetness response, event ID reuse rejection, clearing weather and day-phase transition.
+- Validation run 51194379370 is pending. This is engine-state integration, not yet full visual lighting, particle/rain audio, NPC shelter/umbrella behaviour, season simulation or persisted event queue.
