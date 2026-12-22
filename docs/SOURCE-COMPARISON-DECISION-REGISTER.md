@@ -132,3 +132,14 @@ Artifact: `good-and-evil-mpfb-dual-character-accessory-candidates`, ID `17537176
 4. Add a deterministic rig/deformation evaluation using the actual clean-project skeleton/animation set; do not infer rig suitability from successful import alone.
 5. Generate additional outfit variants only after the base body/accessory pipeline is clean.
 6. Keep all generated GLBs and renders in evaluation artifacts until the decision register changes to approved.
+
+
+## Accessory isolation evaluation #98 — 2026-12-22
+
+Workflow #98 (run ID `51036933882`) completed successfully and generated/import-tested all 12 GLB candidates: six attachment profiles for each of the male and female foundations. Profiles are clothing-only, hair-only, eyes-only, eyebrows-only, eyelashes-only and all-accessories. Artifact `good-and-evil-mpfb-dual-character-accessory-candidates`, ID `17538251029`, 114,872,019 bytes, SHA-256 `786d6e7d27bfd14cb4aad11c72f4d2fa5bcd61f0b20af1a259a7b1d4a4f2b715`, expires 2027-01-05.
+
+**Important validation gap found during artifact inspection:** although all 12 GLBs were generated and import-tested, the workflow's diagnostic-render loop still covered only clothing-only and all-accessories. The artifact therefore contains 16 renders, not the 48 renders needed to visually isolate each of the six profiles for both foundations. No conclusion about the isolated hair, eye, eyebrow or eyelash profiles can be made from this artifact. The automated import pass is valid; the intended visual-isolation objective is not yet complete.
+
+**Corrective action:** the workflow render loop was expanded in commit `d50d37dc05cae7d0f048d2c77f2b2ea944df1ece` to render all six profiles for both foundations, with full, portrait, face and rig views (48 diagnostic images expected). The rerun must complete and its output must be visually inspected before assigning accessory-specific causes or changing asset transforms.
+
+The clean rebuild #608 (run ID `51037094831`) passed all 23 validation stages, including content integrity/runtime registry, deterministic content-pack building, configured main-scene startup, district junction/pedestrian geometry and district architecture candidate geometry. Its actual Godot district diagnostic is still a low-detail blockout: four simple building masses, road junctions and pedestrian crossings. It demonstrates geometric layout and intersection tests, **not** the intended finished street-level city quality. Detailed architecture, streetscape dressing, varied houses, lighting, signs, traffic and environmental art remain open.
