@@ -32,6 +32,11 @@ func refresh_layout() -> PackedStringArray:
 	if not errors.is_empty():
 		_last_error = "; ".join(errors)
 		return errors
+	var catalog_service := get_tree().root.get_node_or_null("ContentCatalogs") as ContentCatalogService
+	if catalog_service == null or catalog_service.get_district_template(StringName(str(layout.get("template_id", "")))).is_empty():
+		errors.append("District layout references a template that is not available in the validated catalog.")
+		_last_error = "; ".join(errors)
+		return errors
 	var result := DistrictContentAssembler.assemble(self, registry, content_pack_id, placements)
 	errors = result.get("errors", PackedStringArray())
 	if not errors.is_empty():
