@@ -4,8 +4,11 @@ const Registry = preload("res://scripts/updates/content_runtime_registry.gd")
 const Catalogs = preload("res://scripts/updates/content_catalog_service.gd")
 
 func _initialize() -> void:
-	var root := ProjectSettings.globalize_path("user://content")
-	var pack_root := root.path_join("catalog_service_test")
+	call_deferred("_run")
+
+func _run() -> void:
+	var content_root := ProjectSettings.globalize_path("user://content")
+	var pack_root := content_root.path_join("catalog_service_test")
 	var catalog_root := pack_root.path_join("catalogs")
 	if not _expect(DirAccess.make_dir_recursive_absolute(catalog_root) == OK, "Fixture directory must be created."):
 		return
