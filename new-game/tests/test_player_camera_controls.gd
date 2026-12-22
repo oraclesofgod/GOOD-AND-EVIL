@@ -88,6 +88,9 @@ func _run() -> void:
 		return
 
 	Input.action_press("jump")
+	# SceneTree.physics_frame is emitted before node _physics_process; wait for
+	# the following signal so the controller has consumed the press edge.
+	await physics_frame
 	await physics_frame
 	var jump_started := player.velocity.y > 0.0
 	Input.action_release("jump")
