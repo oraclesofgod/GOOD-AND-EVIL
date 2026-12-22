@@ -1,6 +1,7 @@
 extends SceneTree
 
 const Registry = preload("res://scripts/updates/content_runtime_registry.gd")
+const ModelSpawner = preload("res://scripts/updates/content_model_spawner.gd")
 
 func _initialize() -> void:
 	var root := ProjectSettings.globalize_path("user://content")
@@ -56,6 +57,25 @@ func _initialize() -> void:
 	if not _expect(valid_scene is Node3D, "A valid self-contained GLB should produce a Node3D scene."):
 		return
 	valid_scene.free()
+	var scene_root := get_root()
+	var model_parent := Node3D.new()
+	model_parent.name = "RuntimeContentModels"
+	scene_root.add_child(model_parent)
+	var placement := Transform3D(Basis.IDENTITY, Vector3(3.0, 0.0, -2.0))
+	var spawn_result: Dictionary = ModelSpawner.spawn_model(
+		registry,
+		model_parent,
+		"runtime_registry_test",
+		"metadata/valid.glb",
+		&"DownloadedDistrictProp",
+		placement
+	)
+	var spawned_model: Node3D = spawn_result.get("node") as Node3D
+	if not _expect(spawned_model != null and str(spawn_result.get("error", "missing")) == "", "A validated installed GLB should instantiate beneath the requested runtime parent."):
+		return
+	if not _expect(spawned_model.get_parent() == model_parent and spawned_model.name == "DownloadedDistrictProp" and spawned_model.transform == placement, "Runtime model instantiation must preserve parent, stable instance name and placement transform."):
+		return
+	model_parent.queue_free()
 	var data := registry.read_json_object("runtime_registry_test", "metadata/pack.json")
 	if not _expect(str(data.get("pack_id", "")) == "runtime_registry_test", "JSON metadata should be readable as data."):
 		return
