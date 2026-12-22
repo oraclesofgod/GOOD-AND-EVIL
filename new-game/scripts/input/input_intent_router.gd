@@ -28,6 +28,11 @@ static func combine_move_vectors(hardware: Vector2, touch: Vector2) -> Vector2:
 static func is_action_active(hardware_pressed: bool, touch_pressed: bool) -> bool:
 	return hardware_pressed or touch_pressed
 
+func clear_touch_state() -> void:
+	_touch_move = Vector2.ZERO
+	_touch_actions.clear()
+	_touch_pressed_edges.clear()
+
 func get_move_vector() -> Vector2:
 	var hardware := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	return combine_move_vectors(hardware, _touch_move)
