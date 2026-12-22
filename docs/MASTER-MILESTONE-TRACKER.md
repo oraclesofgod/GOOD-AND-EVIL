@@ -353,3 +353,9 @@ Proposed default: **4 real-world hours per 24-hour in-game day** (6× world-cloc
 - Added automated tests for profile validation, time-based need decay, invalid time rejection, context gating, goal ranking and invalid references; inserted into clean validation.
 - Integration remains pending: connect selected actions to NPC navigation, interaction, animation, schedules, relationships and persistence. No NPC is yet claimed to autonomously live a complete daily life from this contract alone.
 - Validation is pending the workflow triggered by these commits.
+
+
+### Live NPC life runtime integration (2026-12-23)
+- Added a reusable NPC life component to the shared dialogue actor scene. Configured actors register through the Entity Registry, initialise needs from a reusable behaviour profile, consume authoritative Time Engine deltas, select context-valid semantic goals, and unregister on exit.
+- Added an isolated runtime regression test and clean-validation workflow step.
+- This integration selects goals only; navigation, animation, action execution, persistent NPC state, offline population reconciliation and animal species runtime integration remain separate pending work. No production release or asset acceptance is implied.
