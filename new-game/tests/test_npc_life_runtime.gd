@@ -49,6 +49,18 @@ func _run() -> void:
 	if not _expect(life.active_goal.get("action_id") == "seek_food", "A newly eligible need must select its context-valid semantic goal."):
 		_finish(actor)
 		return
+	if not _expect(life.call("apply_action_effects", {"hunger": 0.7}), "A completed semantic action must apply bounded effects to the live NPC's needs."):
+		_finish(actor)
+		return
+	if not _expect(is_equal_approx(float(life.need_state.get("hunger", -1.0)), 0.98) and life.active_goal.is_empty(), "Restoring hunger must make the previous food goal ineligible."):
+		_finish(actor)
+		return
+	if not _expect(life.call("apply_action_effects", {"hunger": -0.7}), "A validated negative need effect must also be supported."):
+		_finish(actor)
+		return
+	if not _expect(life.active_goal.get("action_id") == "seek_food", "Need effects must immediately reevaluate and reactivate eligible goals."):
+		_finish(actor)
+		return
 	if not _expect(life.call("save_life_state"), "The live NPC must be able to persist its profile-bound life state."):
 		_finish(actor)
 		return
