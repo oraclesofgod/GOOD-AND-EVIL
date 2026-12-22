@@ -67,6 +67,9 @@ jobs:
       - name: Run species and independent character foundation contract tests
         run: timeout -k 5s 45s godot --headless --path new-game --script res://tests/test_species_and_character_foundations.gd
 
+      - name: Run live animal species registration tests
+        run: timeout -k 5s 45s godot --headless --path new-game --script res://tests/test_species_life_runtime.gd
+
       - name: Run application updater manifest contract tests
         run: timeout -k 5s 90s godot --headless --path new-game --script res://tests/test_app_update_contract.gd
 
