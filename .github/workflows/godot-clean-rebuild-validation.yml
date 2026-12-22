@@ -81,6 +81,9 @@ jobs:
       - name: Run activated content runtime registry regression tests
         run: godot --headless --path new-game --script res://tests/test_content_runtime_registry.gd
 
+      - name: Run schema-validated runtime content catalog tests
+        run: godot --headless --path new-game --script res://tests/test_content_catalog_service.gd
+
       - name: Test deterministic streaming content-pack builder
         run: python -m unittest discover -s new-game/tools/tests -p 'test_*.py' -v
 
