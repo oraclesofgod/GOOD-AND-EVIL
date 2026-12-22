@@ -90,6 +90,10 @@ def validate_district(source: Path, layout_relative: str) -> dict[str, object]:
     layout_path = source / layout_relative
     if layout_path.is_symlink() or not layout_path.is_file():
         raise DistrictValidationError(f"district layout file is missing or is a symlink: {layout_relative}")
+    try:
+        layout_path.resolve(strict=True).relative_to(source)
+    except (ValueError, FileNotFoundError) as error:
+        raise DistrictValidationError("district layout escapes source directory") from error
     if layout_path.stat().st_size > MAX_LAYOUT_BYTES:
         raise DistrictValidationError("district layout exceeds the 4 MiB limit")
     try:
