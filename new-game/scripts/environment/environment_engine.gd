@@ -46,10 +46,10 @@ func set_day_phase(next_phase: StringName) -> bool:
 	return true
 
 func get_presentation_state() -> Dictionary:
-	var phase_light := {
+	var phase_light: float = float({
 		&"night": 0.12, &"dawn": 0.42, &"morning": 0.78,
 		&"midday": 1.0, &"afternoon": 0.88, &"dusk": 0.48, &"evening": 0.24
-	}.get(day_phase, 0.7)
+	}.get(day_phase, 0.7))
 	var weather_light := 1.0
 	var visibility := 1.0
 	var wetness := 0.0
