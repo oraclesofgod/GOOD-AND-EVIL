@@ -1,7 +1,8 @@
-[gd_scene load_steps=15 format=3]
+[gd_scene load_steps=16 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/district_road_network.gd" id="1_roads"]
 [ext_resource type="Script" path="res://scripts/world/district_architecture_candidate.gd" id="2_architecture"]
+[ext_resource type="Script" path="res://scripts/world/district_content_layout_consumer.gd" id="3_content"]
 
 [sub_resource type="StandardMaterial3D" id="Mat_ground"]
 albedo_color = Color(0.31, 0.33, 0.31, 1)
@@ -58,3 +59,8 @@ material_override = SubResource("Mat_ground")
 [node name="Buildings" type="Node3D" parent="."]
 script = ExtResource("2_architecture")
 
+
+[node name="DownloadedDistrictContent" type="Node3D" parent="."]
+script = ExtResource("3_content")
+content_pack_id = "district_market_v1"
+layout_asset_path = "districts/market/layout.json"
