@@ -168,3 +168,14 @@ Every substantial work update must name the milestone ID, what changed, what evi
 - Clean rebuild validation run `51169546564` checked out this exact commit. Clean import, updater manifest tests, appearance/assembly regression, atomic save/resume regression, and the new event-driven gameplay integration test have all reported **success**. The integration test specifically passed failed-save retry, successful persistence, checkpoint verification, event count and restart restoration.
 - At the time of this record, the same workflow is continuing through touch/hardware input and the remaining template, NPC, content, startup and district checks. The overall clean rebuild is **still in progress**; do not report the entire run as passed until its final conclusion is successful.
 - Current code commit: `55fa562e6427c088c07e7697a2619cc93e4cc537`. Production branch remains untouched; PR #26 remains draft and unmerged. No APK install or production release is authorised or claimed.
+
+
+## Completed clean rebuild — 2026-12-22 (gameplay foundation)
+
+- Clean Godot 4.4.1 validation run `51169546564` completed with **success** against code commit `55fa562e6427c088c07e7697a2619cc93e4cc537`.
+- All configured stages passed: clean import; updater manifest; appearance/assembly; atomic save/resume; event-driven interaction and mission persistence; touch/hardware input; reusable character/district template factories; NPC modular assembly preflight/runtime; publisher signature/manifest security; platform/content manifest; content archive safety; activated runtime registry; live district activation and atomic replacement; catalog; deterministic content-pack builder; main-scene startup; district junction/pedestrian geometry; district architecture candidate geometry; diagnostic render and artifact upload.
+- New gameplay integration test passed on the exact code commit. The test verifies a corrupt-save failure does not complete the mission, the target can be retried, a successful save commits the checkpoint before completion, the expected event sequence is emitted, and mission/target state restores after restart.
+- District diagnostic artifact: `good-and-evil-district-diagnostic`, artifact ID `17595061080`, 144,121 bytes, SHA-256 `afe6f741db642795237dacde06dfb7cb2099666ed731a41bfadfddac50ed1df3`, expires 2027-01-05. This is geometry/scene evidence only; the district remains an unapproved blockout/candidate, not final realistic art.
+- Clean rebuild run: https://github.com/oraclesofgod/GOOD-AND-EVIL/actions/runs/51169546564
+- Android development export run `51169546558` is separate and still running at this checkpoint. No APK export/signature/artifact success is claimed yet.
+- Production remains untouched; PR #26 remains draft/unmerged. CI success does not establish real-device controls, visuals, production signing, installer update or final acceptance.
