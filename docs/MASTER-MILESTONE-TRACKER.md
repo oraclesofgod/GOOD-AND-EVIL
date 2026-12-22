@@ -135,3 +135,8 @@ Every substantial work update must name the milestone ID, what changed, what evi
 - Android development build #219 (run ID `51038768726`) is the next queued/newer revision and was still running at this checkpoint; it has not been counted as passed.
 - Clean rebuild #611 (run ID `51038768778`), clean project validation #489 (run ID `51038768729`) and legacy hero compatibility audit #184 (run ID `51038768767`) all **passed** on the latest recorded revision. Legacy audit success is import compatibility only, not visual or production approval.
 - No production merge, production signing, production release, or physical-device acceptance has occurred.
+
+
+## Verified correction — Android development build #219 (2026-12-22)
+
+- Follow-up inspection confirms Android development build #219 (run ID `51038768726`) has now **completed successfully**; the earlier checkpoint that described it as running is superseded. The workflow log confirms APK export, ZIP integrity, APK Signature Scheme v2 verification, application ID and version-code checks, and artifact upload all passed. Package `com.elohims.goodandevil.dev`, version code 219, temporary development signing, certificate SHA-256 `e8be52e9e1177dcda05b8a9a87dde02fd1dacb4caa62120dcc500b559f565727`, source commit `3d7d236f5f5970e0bcac9b95d08a52935e2fdbcb`. Artifact `GOOD-AND-EVIL-Android-Development-219`, ID `17538447781`, 27,252,000 bytes, compressed digest SHA-256 `dec2fef4ee6429ed8763c956596975c503078c735ba95826f64ab69963ba5203`. Downloaded APK is 78,945,064 bytes; SHA-256 `9c4e76f8bd31b5c22a399d47aadc8837ff31c99cfe4d2b9253985a8bc0b238e4`. This is still a development APK, not production signed; no physical-device installation/update acceptance is implied.
