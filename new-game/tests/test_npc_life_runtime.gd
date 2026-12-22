@@ -47,12 +47,31 @@ func _run() -> void:
 	if not _expect(life.active_goal.get("action_id") == "seek_food", "A newly eligible need must select its context-valid semantic goal."):
 		_finish(actor)
 		return
+	if not _expect(life.call("save_life_state"), "The live NPC must be able to persist its profile-bound life state."):
+		_finish(actor)
+		return
 	root.remove_child(actor)
 	await process_frame
 	if not _expect(registry.call("get_entity", &"runtime_npc_test") == null, "Removing an NPC actor must unregister its identity."):
 		_finish(actor)
 		return
-	print("PASS: live NPC entity registration, authoritative time-based needs, context goal selection and lifecycle cleanup.")
+	var restored_actor = ActorScene.instantiate()
+	var restored_life = restored_actor.get_node("LifeRuntime")
+	restored_life.identity = identity
+	restored_life.definition = definition
+	restored_life.behaviour_profile = profile
+	restored_life.context_tags = PackedStringArray(["food_available"])
+	root.add_child(restored_actor)
+	await process_frame
+	if not _expect(is_equal_approx(float(restored_life.need_state.get("hunger", -1.0)), 0.28), "A returning NPC must restore its saved need state for the same behaviour profile."):
+		_finish(restored_actor)
+		return
+	if not _expect(restored_life.active_goal.get("action_id") == "seek_food", "Restored needs must be reevaluated into a valid current goal."):
+		_finish(restored_actor)
+		return
+	root.remove_child(restored_actor)
+	await process_frame
+	print("PASS: live NPC registration, authoritative time-based needs, goal selection, save/restore and lifecycle cleanup.")
 	_finish(actor, 0)
 
 func _finish(actor: Node, exit_code: int = 1) -> void:
