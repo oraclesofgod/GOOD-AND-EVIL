@@ -38,8 +38,13 @@ func _run() -> void:
 	definition.capability_ids = PackedStringArray(["walk", "speak"])
 	var profile = ProfileScript.new()
 	profile.profile_id = &"navigation_path_profile"
-	profile.need_definitions = [{"id": "hunger", "initial_value": 0.2, "decay_per_game_hour": 0.0}]
-	profile.goal_definitions = [{"id": "eat", "need_id": "hunger", "action_id": "seek_food", "threshold": 0.5, "weight": 1.0, "required_context_tags": []}]
+	var needs: Array[Dictionary] = [{"id": "hunger", "initial_value": 0.2, "decay_per_game_hour": 0.0}]
+	var goals: Array[Dictionary] = [{"id": "eat", "need_id": "hunger", "action_id": "seek_food", "threshold": 0.5, "weight": 1.0, "required_context_tags": []}]
+	profile.need_definitions = needs
+	profile.goal_definitions = goals
+	if not _expect(profile.is_valid(), "Navigation test NPC profile must validate before scene startup."):
+		await _finish(actor, target, region)
+		return
 	life.identity = identity
 	life.definition = definition
 	life.behaviour_profile = profile
