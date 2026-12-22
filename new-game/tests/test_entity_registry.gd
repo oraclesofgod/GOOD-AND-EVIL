@@ -51,8 +51,23 @@ func _initialize() -> void:
 	if not _expect(unregistered.size() == 1, "Unregister signal must emit once."):
 		_finish(registry, actor)
 		return
-	print("PASS: entity identity validation, definition matching, duplicate rejection and registry lifecycle.")
+	var replacement_identity = IdentityScript.new()
+	replacement_identity.entity_id = &"npc_test_001"
+	replacement_identity.entity_kind = &"human"
+	replacement_identity.definition_id = &"human_civilian"
+	var replacement_actor := Node3D.new()
+	root.add_child(replacement_actor)
+	if not _expect(registry.register_entity(replacement_identity, definition, replacement_actor), "A replacement actor must be able to reuse an explicitly unregistered identity."):
+		_finish(registry, actor)
+		return
+	root.remove_child(actor)
+	if not _expect(registry.get_entity(&"npc_test_001") == replacement_actor, "A delayed tree-exit from the old actor must not unregister its replacement."):
+		_finish(registry, actor)
+		replacement_actor.queue_free()
+		return
+	print("PASS: entity identity validation, definition matching, duplicate rejection and replacement-safe registry lifecycle.")
 	_finish(registry, actor, 0)
+	replacement_actor.queue_free()
 
 func _finish(registry: Node, actor: Node, exit_code: int = 1) -> void:
 	if is_instance_valid(actor):
