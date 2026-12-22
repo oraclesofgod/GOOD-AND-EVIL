@@ -74,6 +74,6 @@ The 4-hour day is a proposed default until playtesting confirms that the pacing 
 
 
 ## Runtime integration addendum (2026-12-23)
-- Environment listens to `TimeEngine.phase_changed`; it does not compute or own time.
+- EnvironmentState listens to `TimeEngine.phase_changed`; it does not compute or own time.
 - WorldEvents schedules against `TimeEngine.world_time_seconds` and processes due events from `time_advanced`.
-- Validated weather-change events update Environment weather state and presentation-facing lighting/visibility/wetness values. Rendering/audio/NPC consumers remain to be wired.
+- Validated weather-change events update EnvironmentState weather state and presentation-facing lighting/visibility/wetness values. Rendering/audio/NPC consumers remain to be wired.
