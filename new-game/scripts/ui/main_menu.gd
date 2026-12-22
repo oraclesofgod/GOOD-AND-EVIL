@@ -246,16 +246,22 @@ func _handle_update_action() -> void:
 	if updater == null:
 		status_label.text = "UPDATE SERVICE UNAVAILABLE  •  GAMEPLAY LOCKED"
 		return
+	var previous_state := updater.state
+	var previous_status := status_label.text
 	var error: Error = OK
 	match updater.state:
 		AppUpdateCoordinator.State.AVAILABLE:
 			error = updater.download_update()
 		AppUpdateCoordinator.State.READY_TO_INSTALL:
 			error = updater.request_install()
+		AppUpdateCoordinator.State.INSTALLER_OPENED:
+			error = updater.check_for_app_update()
 		_:
 			error = updater.check_for_app_update()
-	if error != OK:
-		status_label.text = "UPDATE: " + str(updater.state)
+	# State-change messages carry actionable native errors (for example, the
+	# Android install-permission screen). Never overwrite those with enum text.
+	if error != OK and updater.state == previous_state and status_label.text == previous_status:
+		status_label.text = "UPDATE ACTION UNAVAILABLE  •  CHECK STATUS AND RETRY"
 
 func _on_update_state_changed(update_state: int, message: String) -> void:
 	status_label.text = message
@@ -271,7 +277,7 @@ func _on_update_state_changed(update_state: int, message: String) -> void:
 		AppUpdateCoordinator.State.DOWNLOADING:
 			update_button.text = "DOWNLOADING UPDATE…"
 		AppUpdateCoordinator.State.INSTALLER_OPENED:
-			update_button.text = "INSTALLER OPENED"
+			update_button.text = "CHECK INSTALL STATUS"
 		AppUpdateCoordinator.State.FAILED:
 			update_button.text = "RETRY UPDATE CHECK"
 		_:
@@ -330,19 +336,16 @@ func _set_gameplay_controls_locked(locked: bool) -> void:
 static func should_block_gameplay(is_production_build: bool, update_state: int, release: Dictionary) -> bool:
 	if not is_production_build:
 		return false
-	if update_state == AppUpdateCoordinator.State.UP_TO_DATE:
-		return false
 	match update_state:
-		AppUpdateCoordinator.State.IDLE, AppUpdateCoordinator.State.CHECKING, AppUpdateCoordinator.State.DOWNLOADING, AppUpdateCoordinator.State.VERIFYING, AppUpdateCoordinator.State.READY_TO_INSTALL, AppUpdateCoordinator.State.INSTALLER_OPENED:
+		AppUpdateCoordinator.State.IDLE, AppUpdateCoordinator.State.CHECKING:
+			# No signed release decision has been verified yet.
 			return true
-		AppUpdateCoordinator.State.AVAILABLE:
-			return bool(release.get("mandatory", false))
-		AppUpdateCoordinator.State.FAILED:
-			# A failed download may allow play only when a signed release manifest
-			# was already verified and explicitly marked optional.
-			return release.is_empty() or bool(release.get("mandatory", false))
 		AppUpdateCoordinator.State.UP_TO_DATE:
 			return false
+		AppUpdateCoordinator.State.AVAILABLE, AppUpdateCoordinator.State.DOWNLOADING, AppUpdateCoordinator.State.VERIFYING, AppUpdateCoordinator.State.READY_TO_INSTALL, AppUpdateCoordinator.State.INSTALLER_OPENED, AppUpdateCoordinator.State.FAILED:
+			# Once a signed manifest is verified, only mandatory updates block
+			# gameplay. Optional updates remain optional through download/install.
+			return release.is_empty() or bool(release.get("mandatory", false))
 		_:
 			return true
 
