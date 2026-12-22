@@ -22,7 +22,7 @@ func refresh() -> PackedStringArray:
 	_district_templates.clear()
 	_character_templates.clear()
 	_source_packs.clear()
-	var registry := get_node_or_null("/root/ContentRuntime") as ContentRuntimeRegistry
+	var registry := get_tree().root.get_node_or_null("ContentRuntime") as ContentRuntimeRegistry
 	if registry == null:
 		errors.append("Content runtime registry is unavailable; remote catalogs were not loaded.")
 		return errors
