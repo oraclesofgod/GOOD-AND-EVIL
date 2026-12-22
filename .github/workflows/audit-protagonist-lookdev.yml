@@ -8,6 +8,13 @@ on:
       - ".github/workflows/audit-protagonist-lookdev.yml"
       - "game/character-source/**"
       - "game/tools/render_hero_review.py"
+  pull_request:
+    branches:
+      - "production/godot-clean-rebuild"
+    paths:
+      - ".github/workflows/audit-protagonist-lookdev.yml"
+      - "game/character-source/**"
+      - "game/tools/render_hero_review.py"
   workflow_dispatch:
 
 permissions:
