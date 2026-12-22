@@ -36,11 +36,13 @@ func _run() -> void:
 		return
 	if not _expect(not MainMenu.should_block_gameplay(true, AppUpdater.State.FAILED, valid_release), "A failed optional download must not block gameplay after the signed manifest was verified."):
 		return
+	if not _expect(MainMenu.should_block_gameplay(true, AppUpdater.State.FAILED, {}), "A failed manifest check without a verified release must keep production gameplay locked."):
+		return
 	var mandatory_for_gate := valid_release.duplicate(true)
 	mandatory_for_gate["mandatory"] = true
 	if not _expect(MainMenu.should_block_gameplay(true, AppUpdater.State.FAILED, mandatory_for_gate), "A failed mandatory download must continue blocking gameplay."):
 		return
-	if not _expect(not MainMenu.should_block_gameplay(true, AppUpdater.State.IDLE, {}), "A verified up-to-date production build may enter gameplay."):
+	if not _expect(MainMenu.should_block_gameplay(true, AppUpdater.State.IDLE, {}), "An idle production updater must not unlock gameplay before a release check has verified the app is current."):
 		return
 	if not _expect(not MainMenu.should_block_gameplay(true, AppUpdater.State.AVAILABLE, valid_release), "An optional update must not block production gameplay."):
 		return
