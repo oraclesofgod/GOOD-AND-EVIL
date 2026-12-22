@@ -36,6 +36,8 @@ concurrency:
 jobs:
   production-release:
     name: Build, inspect, sign and publish production APK
+    # workflow_dispatch can target any branch; production signing must never run from an audit/dev ref.
+    if: github.ref == 'refs/heads/production/godot-clean-rebuild'
     runs-on: ubuntu-24.04
     timeout-minutes: 50
     steps:
