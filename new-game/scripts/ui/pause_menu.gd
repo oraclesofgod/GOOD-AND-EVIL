@@ -1,8 +1,9 @@
 extends CanvasLayer
 class_name PauseMenu
 
-## Lightweight pause layer. It remains interactive while the gameplay tree is paused.
+## Lightweight pause layer. Its Control overlay remains interactive while gameplay is paused.
 
+var _overlay: Control
 var _panel: PanelContainer
 var _input_intent: Node
 
@@ -10,11 +11,12 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_input_intent = get_node_or_null("/root/InputIntent")
 	_build_ui()
-	visible = false
+	_overlay.visible = false
 
 func _process(_delta: float) -> void:
-	if _input_intent != null and _input_intent.call("consume_action_just_pressed", "pause"):
-		toggle_pause()
+	if _input_intent != null and _input_intent.has_method("consume_action_just_pressed"):
+		if _input_intent.call("consume_action_just_pressed", "pause"):
+			toggle_pause()
 
 func toggle_pause() -> void:
 	if get_tree().paused:
@@ -24,19 +26,31 @@ func toggle_pause() -> void:
 
 func pause() -> void:
 	get_tree().paused = true
-	visible = true
+	_overlay.visible = true
 
 func resume() -> void:
-	visible = false
+	_overlay.visible = false
 	get_tree().paused = false
 
 func _build_ui() -> void:
+	_overlay = Control.new()
+	_overlay.name = "PauseOverlay"
+	_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(_overlay)
+
+	var backdrop := ColorRect.new()
+	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	backdrop.color = Color(0.015, 0.025, 0.04, 0.78)
+	backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
+	_overlay.add_child(backdrop)
+
 	_panel = PanelContainer.new()
 	_panel.set_anchors_preset(Control.PRESET_CENTER)
 	_panel.position = Vector2(-170, -130)
 	_panel.size = Vector2(340, 260)
 	_panel.add_theme_stylebox_override("panel", _panel_style())
-	add_child(_panel)
+	_overlay.add_child(_panel)
 
 	var stack := VBoxContainer.new()
 	stack.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -70,7 +84,7 @@ func _build_ui() -> void:
 
 func _return_to_menu() -> void:
 	get_tree().paused = false
-	visible = false
+	_overlay.visible = false
 	var error := get_tree().change_scene_to_file("res://scenes/startup/startup_router.tscn")
 	if error != OK:
 		push_error("Unable to return to the main menu (error %d)." % error)
