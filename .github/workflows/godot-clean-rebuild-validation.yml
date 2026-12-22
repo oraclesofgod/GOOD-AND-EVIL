@@ -52,6 +52,9 @@ jobs:
       - name: Import clean production project
         run: godot --headless --editor --path new-game --quit
 
+      - name: Run integrated time, event and environment tests
+        run: timeout -k 5s 60s godot --headless --path new-game --script res://tests/test_time_event_environment.gd
+
       - name: Run authoritative world time engine contract tests
         run: timeout -k 5s 45s godot --headless --path new-game --script res://tests/test_time_engine.gd
 
