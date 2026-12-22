@@ -46,7 +46,7 @@ The 25 reported clips include locomotion, turning, crouch, fall, cheer, wave, an
 - It does not demonstrate skin/material quality, facial quality, deformation under animation, foot contact, or gameplay-distance readability.
 - It does not establish distinct male and female body meshes, sex-specific proportions, body morph targets, muscle/body progression, or reliable clothing fit.
 - The report does not list blend shapes/morph targets or prove that the skeleton is compatible with the clean project’s modular body/head/hair/outfit assembly contracts.
-- The workflow does not establish creator ownership, redistribution permission, or a licence suitable for shipping the model in the game.
+- The legacy asset manifest points to a dedicated hero licence record. That record identifies the pinned Ara 3D Gen source commit and states that its MakeHuman-derived graphical assets are CC0 1.0; the pinned generator source code is MIT, and the project-authored hoodie/cross additions are maintained in this repository. The pinned upstream asset notice explicitly permits commercial and non-commercial use without attribution. This is documented provenance, not a substitute for retaining the licence notice and checking any additional material introduced by later modifications.
 
 ## 3. Decisions
 
@@ -54,7 +54,7 @@ The 25 reported clips include locomotion, turning, crouch, fall, cheer, wave, an
 |---|---|---|---|
 | SRC-01 | Clean Godot project is the active implementation base. | **Accepted** | It contains the current native app and validated foundations. Legacy source remains preserved for comparison and selective extraction. |
 | SRC-02 | Do not wholesale merge the legacy gameplay project. | **Accepted** | It risks reintroducing old scene/input/save assumptions and conflicts with the clean-source reset. Port individual behaviour only after code review and regression coverage. |
-| HERO-01 | Keep desktop and mobile legacy hero GLBs in evaluation status; do not integrate as production player assets yet. | **Held — not approved** | Import passes, but visual, licence, rig-deformation, modular compatibility and gender/body variation gates are unproven. |
+| HERO-01 | Keep desktop and mobile legacy hero GLBs in evaluation status; do not integrate as production player assets yet. | **Held — not approved** | Import and base-asset provenance are documented. Visual, rig-deformation, modular compatibility and gender/body variation gates remain unproven. |
 | HERO-02 | Require genuinely distinct male and female body foundations, not a duplicated mesh with a label change. | **Required** | Each body must be reviewed in neutral pose and animation, with correct proportions, deformation, clothing fit and supported appearance controls. |
 | HERO-03 | Require an authored modular character set before approving the runtime assembly path. | **Required** | Verify body, head/face, hair and outfit compatibility, skeleton mapping, materials, animation retargeting and mobile texture budgets using actual assets. |
 | WORLD-01 | Retain clean district runtime architecture, but do not approve the current diagnostic blockout as final environment art. | **Accepted** | CI proves geometry/startup and runtime contracts, not finished visual quality. |
@@ -62,7 +62,7 @@ The 25 reported clips include locomotion, turning, crouch, fall, cheer, wave, an
 
 ## 4. Required evidence before hero integration
 
-1. Establish exact creator/source and shipping licence for both GLBs; record attribution and redistribution requirements.
+1. Preserve the existing provenance chain and CC0 1.0 asset notice with any distribution; confirm no later-added third-party material changes the rights position.
 2. Produce full-body, portrait, face and rig review captures in the clean Godot renderer.
 3. Inspect skin, eyes, hair, clothing, materials, topology and deformation through idle, walk, run, turn, jump and wave.
 4. Verify whether the source contains useful morph targets and whether the body can support the intended appearance system.
@@ -91,3 +91,7 @@ The 25 reported clips include locomotion, turning, crouch, fall, cheer, wave, an
 ### Additional binary inspection — 2026-12-22
 
 The downloaded audit binaries were inspected directly, beyond the Godot import report. Both GLBs contain 15 material primitives, 12 embedded image textures, one 69-joint skin, and no morph targets. The desktop version has roughly 64.6k vertex records and the mobile version roughly 11.2k. This is useful evidence for a mobile/desktop geometry budget, but **does not establish** two body types, face/body customization, or rig deformation quality. The candidate remains held from production integration pending licence and visual review.
+
+### Provenance record checked — 2026-12-22
+
+The earlier source branch contains `game/assets/asset_manifest.json` and `game/assets/hero/LICENSE.md`. The licence record pins Ara 3D Gen commit `3d78dcad462feeeb64db7fe667a7c34105a10a45`, identifies the MakeHuman core graphical assets as CC0 1.0 Universal, identifies the generator source code as MIT, and records the project-authored hoodie/cross patch. The pinned upstream `scripts/ASSETS_LICENSE.txt` confirms the MakeHuman-derived base mesh, morph targets, skeleton, skins, eyes, eyebrows, eyelashes, hair, clothes and proxy meshes were released under CC0 1.0 and may be used commercially without attribution. Provenance is therefore documented for this candidate family; visual and technical acceptance are still outstanding.
