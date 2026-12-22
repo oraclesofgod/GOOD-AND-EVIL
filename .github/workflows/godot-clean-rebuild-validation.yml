@@ -60,6 +60,9 @@ jobs:
       - name: Run atomic local save and resume regression tests
         run: timeout -k 5s 90s godot --headless --path new-game --script res://tests/test_local_save_service.gd
 
+      - name: Run touch and hardware input intent regression tests
+        run: timeout -k 5s 90s godot --headless --path new-game --script res://tests/test_input_intent_router.gd
+
       - name: Run reusable character and district template factory tests
         run: timeout -k 5s 90s godot --headless --path new-game --script res://tests/test_production_template_factories.gd
 
