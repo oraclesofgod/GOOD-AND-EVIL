@@ -1,5 +1,7 @@
 extends SceneTree
 
+## Regression contract for reusable NPC needs and deterministic goal selection.
+
 const ProfileScript = preload("res://scripts/behaviour/npc_behaviour_profile.gd")
 const EngineScript = preload("res://scripts/behaviour/npc_behaviour_engine.gd")
 
