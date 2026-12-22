@@ -203,3 +203,21 @@ The branch graph confirms that `upgrade/mobile-first-control-foundation` is 14 c
 No feature is to be called complete by collapsing these gates into one.
 
 **Decision:** this expanded inventory is now the controlling scope for the historical recovery audit. It does not authorise wholesale integration or production merge. The next implementation batch must be selected from exact source files only after the remaining current-runtime and dependency comparisons are complete.
+
+
+## 9. Interconnected engine architecture — 2026-12-22
+
+The product owner clarified that the target is a systemic world built from reusable, interconnected engines—not mass production of individually scripted NPCs, animals or weather reactions.
+
+The authoritative architecture and engine boundaries are specified in `new-game/docs/INTERCONNECTED_WORLD_ENGINE_ARCHITECTURE.md`. Core decisions:
+- Entity Engine is the common foundation for living entities, including humans and animals.
+- Character Engine specialises Entity for human identity, independently authored male/female foundations, appearance, rigging and animation.
+- NPC/Behaviour supplies routines, decisions and reactions; an NPC is a behavioural role on an entity, not a separate duplicated human model system.
+- Time, Event and Environment engines coordinate clock boundaries, weather states, world occurrences, lighting and context-aware reactions.
+- Population/Reproduction manages households, lifecycle, birth, inheritance and generations under explicit simulation limits.
+- World/Spawn resolves regions, placements, templates and population budgets.
+- Engines own separate state and communicate through typed, versioned contracts; no giant monolithic manager or circular dependencies.
+
+**Character pipeline correction:** `.github/workflows/audit-protagonist-lookdev.yml` currently evaluates one Ara-generated protagonist and applies a specific hoodie/cross garment patch. This is not the required dual-foundation Character Engine and is not approved as its source of truth. Keep its output isolated; do not promote it. The legacy Rebel model is explicitly not a new character foundation.
+
+**Integration rule:** inventory existing clock, event, NPC, entity, character, weather and population code before implementation. Reuse only after file-level dependency review and contract tests. Engine architecture is now a decision; implementation and acceptance remain open.
