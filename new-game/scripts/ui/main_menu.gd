@@ -339,6 +339,8 @@ static func should_block_gameplay(is_production_build: bool, update_state: int, 
 			# A failed download may allow play only when a signed release manifest
 			# was already verified and explicitly marked optional.
 			return release.is_empty() or bool(release.get("mandatory", false))
+		AppUpdateCoordinator.State.UP_TO_DATE:
+			return false
 		_:
 			return true
 
