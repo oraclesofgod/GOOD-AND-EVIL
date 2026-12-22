@@ -330,6 +330,8 @@ func _set_gameplay_controls_locked(locked: bool) -> void:
 static func should_block_gameplay(is_production_build: bool, update_state: int, release: Dictionary) -> bool:
 	if not is_production_build:
 		return false
+	if update_state == AppUpdateCoordinator.State.UP_TO_DATE:
+		return false
 	match update_state:
 		AppUpdateCoordinator.State.IDLE, AppUpdateCoordinator.State.CHECKING, AppUpdateCoordinator.State.DOWNLOADING, AppUpdateCoordinator.State.VERIFYING, AppUpdateCoordinator.State.READY_TO_INSTALL, AppUpdateCoordinator.State.INSTALLER_OPENED:
 			return true
