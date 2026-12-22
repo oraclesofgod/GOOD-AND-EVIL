@@ -54,6 +54,23 @@ func save_life_state() -> bool:
 	}
 	return bool(save_service.call("save_npc_state", str(identity.entity_id), state))
 
+func apply_action_effects(effects: Dictionary) -> bool:
+	if not _registered or effects.is_empty():
+		return false
+	var next_state := need_state.duplicate(true)
+	for need_id in effects:
+		if not next_state.has(str(need_id)):
+			return false
+		var amount: Variant = effects[need_id]
+		if (typeof(amount) != TYPE_FLOAT and typeof(amount) != TYPE_INT) or not is_finite(float(amount)) or absf(float(amount)) > 1.0:
+			return false
+	for need_id in effects:
+		next_state[str(need_id)] = clampf(float(next_state[str(need_id)]) + float(effects[need_id]), 0.0, 1.0)
+	need_state = next_state
+	need_state_changed.emit(identity.entity_id, need_state.duplicate(true))
+	_refresh_goal()
+	return true
+
 func _restore_saved_state() -> void:
 	var save_service := get_node_or_null("/root/SaveService")
 	if save_service == null:
