@@ -27,6 +27,8 @@ func _initialize() -> void:
 		return
 	malformed_model.store_string("not a valid glTF binary")
 	malformed_model.close()
+	if not _expect(_write_external_uri_glb(pack_root.path_join("metadata/external_uri.glb")), "External-URI GLB fixture must be writable."):
+		return
 	var registry := Registry.new()
 	root = "user://content"
 	var errors: PackedStringArray = registry.refresh()
@@ -46,6 +48,8 @@ func _initialize() -> void:
 		return
 	if not _expect(registry.load_glb_scene("runtime_registry_test", "../outside.glb") == null, "GLB loading must reject traversal paths."):
 		return
+	if not _expect(registry.load_glb_scene("runtime_registry_test", "metadata/external_uri.glb") == null, "GLB files with external resource URIs must be rejected before parsing."):
+		return
 	var data := registry.read_json_object("runtime_registry_test", "metadata/pack.json")
 	if not _expect(str(data.get("pack_id", "")) == "runtime_registry_test", "JSON metadata should be readable as data."):
 		return
@@ -54,12 +58,13 @@ func _initialize() -> void:
 	if not _expect(registry.get_asset_path("missing_pack", "metadata/pack.json") == "", "Unknown packs must not resolve assets."):
 		return
 	var listed := registry.list_asset_paths("runtime_registry_test")
-	if not _expect(listed.size() == 2 and not listed.has("__gae_pack.json") and listed.has("metadata/pack.json") and listed.has("metadata/malformed.glb"), "Only consumer-facing data assets should be indexed; internal pack metadata must stay private."):
+	if not _expect(listed.size() == 3 and not listed.has("__gae_pack.json") and listed.has("metadata/pack.json") and listed.has("metadata/malformed.glb") and listed.has("metadata/external_uri.glb"), "Only consumer-facing data assets should be indexed; internal pack metadata must stay private."):
 		return
 	DirAccess.remove_absolute(pack_root.path_join("__gae_pack.json"))
 	DirAccess.remove_absolute(pack_root.path_join("metadata/pack.json"))
 	DirAccess.remove_absolute(pack_root.path_join("metadata/remote.gd"))
 	DirAccess.remove_absolute(pack_root.path_join("metadata/malformed.glb"))
+	DirAccess.remove_absolute(pack_root.path_join("metadata/external_uri.glb"))
 	DirAccess.remove_absolute(pack_root.path_join("metadata"))
 	DirAccess.remove_absolute(pack_root)
 	print("PASS: activated data-only content runtime registry.")
@@ -71,3 +76,27 @@ func _expect(condition: bool, message: String) -> bool:
 	push_error("TEST FAILURE: " + message)
 	quit(1)
 	return false
+
+func _write_external_uri_glb(path: String) -> bool:
+	var json_bytes := JSON.stringify({
+		"asset": {"version": "2.0"},
+		"images": [{"uri": "../outside.png"}],
+		"scenes": [{"nodes": []}],
+		"scene": 0
+	}).to_utf8_buffer()
+	while json_bytes.size() % 4 != 0:
+		json_bytes.append(0x20)
+	var bytes := PackedByteArray()
+	bytes.resize(20)
+	bytes.encode_u32(0, 0x46546C67)
+	bytes.encode_u32(4, 2)
+	bytes.encode_u32(8, 20 + json_bytes.size())
+	bytes.encode_u32(12, json_bytes.size())
+	bytes.encode_u32(16, 0x4E4F534A)
+	bytes.append_array(json_bytes)
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	if file == null:
+		return false
+	file.store_buffer(bytes)
+	file.close()
+	return true
