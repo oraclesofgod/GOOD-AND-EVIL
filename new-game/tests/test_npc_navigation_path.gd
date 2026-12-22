@@ -1,0 +1,77 @@
+extends SceneTree
+const ActorScene = preload("res://scenes/npc/npc_dialogue_actor.tscn")
+const IdentityScript = preload("res://scripts/entity/entity_identity.gd")
+const DefinitionScript = preload("res://scripts/entity/entity_definition.gd")
+const ProfileScript = preload("res://scripts/behaviour/npc_behaviour_profile.gd")
+const ActionTargetScript = preload("res://scripts/behaviour/npc_action_target.gd")
+func _initialize() -> void:
+	call_deferred("_run")
+func _run() -> void:
+	var region := NavigationRegion3D.new()
+	var navigation_mesh := NavigationMesh.new()
+	navigation_mesh.vertices = PackedVector3Array([
+		Vector3(-5.0, 0.0, -5.0), Vector3(5.0, 0.0, -5.0),
+		Vector3(5.0, 0.0, 5.0), Vector3(-5.0, 0.0, 5.0)
+	])
+	navigation_mesh.add_polygon(PackedInt32Array([0, 1, 2, 3]))
+	region.navigation_mesh = navigation_mesh
+	root.add_child(region)
+	var target = ActionTargetScript.new()
+	target.name = "DistantFoodTarget"
+	target.position = Vector3(0.0, 0.0, -3.0)
+	target.action_id = &"seek_food"
+	target.need_effects = {"hunger": 0.7}
+	root.add_child(target)
+	var actor = ActorScene.instantiate()
+	var life = actor.get_node("LifeRuntime")
+	var executor = actor.get_node("GoalExecutor")
+	var completed := [false]
+	executor.action_completed.connect(func(_npc_id, _goal_id, _action_id): completed[0] = true)
+	var identity = IdentityScript.new()
+	identity.entity_id = &"navigation_path_test"
+	identity.entity_kind = &"human"
+	identity.definition_id = &"human_resident"
+	var definition = DefinitionScript.new()
+	definition.definition_id = &"human_resident"
+	definition.entity_kind = &"human"
+	definition.species_id = &"human"
+	definition.capability_ids = PackedStringArray(["walk", "speak"])
+	var profile = ProfileScript.new()
+	profile.profile_id = &"navigation_path_profile"
+	profile.need_definitions = [{"id": "hunger", "initial_value": 0.2, "decay_per_game_hour": 0.0}]
+	profile.goal_definitions = [{"id": "eat", "need_id": "hunger", "action_id": "seek_food", "threshold": 0.5, "weight": 1.0, "required_context_tags": []}]
+	life.identity = identity
+	life.definition = definition
+	life.behaviour_profile = profile
+	root.add_child(actor)
+	for _frame in range(8):
+		await physics_frame
+	for _frame in range(240):
+		if completed[0]:
+			break
+		await physics_frame
+	if not _expect(completed[0], "An NPC must navigate across a valid NavigationRegion3D to reach a compatible action target."):
+		_finish(actor, target, region)
+		return
+	if not _expect(actor.global_position.distance_to(target.global_position) <= 0.8, "NPC must physically approach the target before dispatching the action."):
+		_finish(actor, target, region)
+		return
+	if not _expect(is_equal_approx(float(life.need_state.get("hunger", -1.0)), 0.9), "Navigation arrival must dispatch the action and apply its need effect."):
+		_finish(actor, target, region)
+		return
+	print("PASS: NavigationAgent3D path following, physical NPC movement, target arrival and action dispatch.")
+	_finish(actor, target, region, 0)
+func _finish(actor: Node, target: Node, region: Node, exit_code: int = 1) -> void:
+	if is_instance_valid(actor):
+		actor.queue_free()
+	if is_instance_valid(target):
+		target.queue_free()
+	if is_instance_valid(region):
+		region.queue_free()
+	await process_frame
+	quit(exit_code)
+func _expect(condition: bool, message: String) -> bool:
+	if condition:
+		return true
+	push_error("NPC NAVIGATION PATH TEST FAILURE: " + message)
+	return false
