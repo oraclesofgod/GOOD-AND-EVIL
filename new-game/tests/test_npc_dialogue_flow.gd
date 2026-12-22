@@ -1,6 +1,6 @@
 extends SceneTree
 
-const NPCActor = preload("res://scripts/dialogue/npc_dialogue_actor.gd")
+const NPCActorScene = preload("res://scenes/npc/npc_dialogue_actor.tscn")
 const HUDScene = preload("res://scenes/ui/vertical_slice_hud.tscn")
 
 func _initialize() -> void:
@@ -23,12 +23,21 @@ func _run() -> void:
 	var hud := HUDScene.instantiate()
 	world.add_child(hud)
 	await process_frame
-	var actor := NPCActor.new()
+	var actor := NPCActorScene.instantiate()
 	actor.npc_id = "resident_001"
 	actor.dialogue_id = "street_greeting"
 	actor.dialogue_definition = _valid_dialogue()
 	world.add_child(actor)
 	await process_frame
+	if not _expect(actor is CharacterBody3D and actor.get_node_or_null("CollisionShape3D") is CollisionShape3D, "The reusable NPC scene must expose a physical interaction body."):
+		_finish(world, director)
+		return
+	if not _expect(actor.get_node_or_null("NavigationAgent3D") is NavigationAgent3D, "The reusable NPC scene must include its navigation integration point."):
+		_finish(world, director)
+		return
+	if not _expect(actor.find_children("*", "MeshInstance3D", true, false).is_empty(), "The reusable actor base must not ship a fake visual placeholder."):
+		_finish(world, director)
+		return
 	if not _expect(actor.interact(player), "A valid player interaction must start the NPC dialogue."):
 		_finish(world, director)
 		return
@@ -76,7 +85,7 @@ func _run() -> void:
 	if not _expect(int(event_bus.call("current_sequence")) - sequence_before == 6, "Dialogue start, line, choice, branch, choice and completion events must publish exactly once."):
 		_finish(world, director)
 		return
-	var invalid_actor := NPCActor.new()
+	var invalid_actor := NPCActorScene.instantiate()
 	invalid_actor.npc_id = "resident_invalid"
 	invalid_actor.dialogue_id = "broken_dialogue"
 	invalid_actor.dialogue_definition = {
