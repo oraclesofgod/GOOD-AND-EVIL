@@ -127,13 +127,18 @@ func request_install() -> Error:
 	if bridge == null:
 		return _fail("Android installer bridge is unavailable.")
 	if not bool(bridge.call("can_install_packages")):
-		_set_state(State.READY_TO_INSTALL, "Allow installation for GOOD & EVIL in Android settings, then return here.")
-		bridge.call("open_install_permission_settings")
+		var settings_opened := bool(bridge.call("open_install_permission_settings"))
+		var settings_error := str(bridge.call("get_last_error")) if bridge.has_method("get_last_error") else ""
+		var message := "Allow installation for GOOD & EVIL in Android settings, then return here."
+		if not settings_opened:
+			message = "Could not open Android install permission settings: %s" % settings_error
+		_set_state(State.READY_TO_INSTALL, message)
 		return ERR_UNAUTHORIZED
 	var apk_path := ProjectSettings.globalize_path(DOWNLOAD_PATH)
 	var launched := bool(bridge.call("install_apk", apk_path))
 	if not launched:
-		return _fail("Android did not open the package installer. Your current app remains installed.")
+		var install_error := str(bridge.call("get_last_error")) if bridge.has_method("get_last_error") else ""
+		return _fail("Android did not open the package installer: %s. Your current app remains installed." % install_error)
 	_set_state(State.INSTALLER_OPENED, "Android package installer opened. Complete its confirmation to install the update.")
 	installation_requested.emit(int(release["version_code"]))
 	return OK
