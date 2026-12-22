@@ -179,3 +179,17 @@ Every substantial work update must name the milestone ID, what changed, what evi
 - Clean rebuild run: https://github.com/oraclesofgod/GOOD-AND-EVIL/actions/runs/51169546564
 - Android development export run `51169546558` is separate and still running at this checkpoint. No APK export/signature/artifact success is claimed yet.
 - Production remains untouched; PR #26 remains draft/unmerged. CI success does not establish real-device controls, visuals, production signing, installer update or final acceptance.
+
+
+## Android development export evidence — 2026-12-22
+
+- Android development run `51169546558` completed successfully on code commit `55fa562e6427c088c07e7697a2619cc93e4cc537`.
+- Uploaded artifact: `GOOD-AND-EVIL-Android-Development-274`, artifact ID `17594995804`, 27,260,024 bytes compressed, expiry 2027-01-21. The downloaded archive's SHA-256 matches GitHub's artifact digest: `4a44afe6e206a45658b721d36480666f35363b9f91f8b72eed3ccb2a52eb07c5`.
+- Archive contains APK (78,956,921 bytes), export log, package/version metadata and build metadata. Package ID `com.elohims.goodandevil.dev`; version code `274`. Workflow passed APK ZIP integrity and `apksigner verify --verbose --print-certs` and enforced the package ID/version.
+- **Important limitation:** build metadata says `Signing mode: temporary`. This build is signed, but the signing identity is ephemeral and is not suitable for reliable in-place updates of later development APKs. Do not present it as a production APK or as proof of the in-app update/install flow. Stable production signing secrets have not been exercised by this development workflow.
+- Artifact is an Android development build, package suffix `.dev`; it is not a production upgrade for package `com.elohims.goodandevil`.
+- APK export log also reported `ERROR: No project icon specified`. Inspection found the existing GOOD & EVIL brand SVG under the legacy `game/assets/branding` tree but it was not wired into `new-game`; exported APK therefore lacked the intended configured app icon.
+- Corrective commit `b810d139e9d7fd5252ff6976221d33ced4e4680c` copies the existing approved brand SVG into `new-game/assets/branding`, sets `application/config/icon` in `project.godot`, and adds a CI guard requiring the configured icon file. Fresh clean rebuild and Android export runs are now executing against this correction:
+  - Clean validation: https://github.com/oraclesofgod/GOOD-AND-EVIL/actions/runs/51171967715
+  - Android development export: https://github.com/oraclesofgod/GOOD-AND-EVIL/actions/runs/51171967934
+- Do not use the earlier artifact as the user-facing install candidate; await branded rebuild, then separately resolve stable signing before any repeatable updater acceptance.
