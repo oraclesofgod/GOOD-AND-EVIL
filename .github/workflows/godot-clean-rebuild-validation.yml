@@ -57,6 +57,9 @@ jobs:
       - name: Run living-entity identity and registry contract tests
         run: timeout -k 5s 45s godot --headless --path new-game --script res://tests/test_entity_registry.gd
 
+      - name: Run species and independent character foundation contract tests
+        run: timeout -k 5s 45s godot --headless --path new-game --script res://tests/test_species_and_character_foundations.gd
+
       - name: Run application updater manifest contract tests
         run: timeout -k 5s 90s godot --headless --path new-game --script res://tests/test_app_update_contract.gd
 
