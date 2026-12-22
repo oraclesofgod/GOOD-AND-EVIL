@@ -48,6 +48,11 @@ func _run() -> void:
 		return
 	if not _expect(not MainMenu.should_block_gameplay(true, AppUpdater.State.AVAILABLE, valid_release), "An optional update must not block production gameplay."):
 		return
+	for optional_state in [AppUpdater.State.DOWNLOADING, AppUpdater.State.VERIFYING, AppUpdater.State.READY_TO_INSTALL, AppUpdater.State.INSTALLER_OPENED]:
+		if not _expect(not MainMenu.should_block_gameplay(true, optional_state, valid_release), "Optional updates must remain non-blocking while downloading, verifying, ready to install, or after installer handoff."):
+			return
+		if not _expect(MainMenu.should_block_gameplay(true, optional_state, mandatory_for_gate), "Mandatory updates must remain blocking throughout download, verification and installation."):
+			return
 	if not _expect(MainMenu.should_block_gameplay(true, AppUpdater.State.AVAILABLE, mandatory_for_gate), "A mandatory production update must block gameplay."):
 		return
 	if not _expect(not AppUpdater.is_update_mandatory(valid_release, 12), "A supported installation should not be forced to update when the publisher marks the release optional."):
