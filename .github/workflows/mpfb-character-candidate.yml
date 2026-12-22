@@ -98,7 +98,7 @@ jobs:
           mkdir -p .build/candidate
           BLENDER="$PWD/.build/blender/blender-4.2.23-linux-x64/blender"
           for FOUNDATION in male female; do
-            for PROFILE in clothing-only all-accessories; do
+            for PROFILE in clothing-only hair-only eyes-only eyebrows-only eyelashes-only all-accessories; do
               OUT=".build/candidate/$FOUNDATION/$PROFILE"
               mkdir -p "$OUT"
               "$BLENDER" --background \
@@ -132,7 +132,14 @@ jobs:
               raise SystemExit(f"{foundation}/{profile} candidate geometry is unexpectedly small")
           if report.get("export", {}).get("file") != glb.name:
               raise SystemExit(f"{foundation}/{profile} provenance file mismatch")
-          expected = {"clothing-only": ["clothing"], "all-accessories": ["eyes", "eyebrows", "eyelashes", "hair", "clothing"]}[profile]
+          expected = {
+              "clothing-only": ["clothing"],
+              "hair-only": ["hair"],
+              "eyes-only": ["eyes"],
+              "eyebrows-only": ["eyebrows"],
+              "eyelashes-only": ["eyelashes"],
+              "all-accessories": ["eyes", "eyebrows", "eyelashes", "hair", "clothing"],
+          }[profile]
           if report.get("attached_asset_keys") != expected:
               raise SystemExit(f"{foundation}/{profile} attached assets mismatch")
           print(f"Verified {foundation}/{profile}: {glb.stat().st_size} bytes")
