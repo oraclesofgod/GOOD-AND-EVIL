@@ -1,9 +1,8 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scripts/player/player_controller.gd" id="1_player"]
 [ext_resource type="Script" path="res://scripts/camera/third_person_camera.gd" id="2_camera"]
 [ext_resource type="Script" path="res://scripts/input/mobile_touch_controls.gd" id="4_touch_surface"]
-[ext_resource type="Script" path="res://scripts/ui/pause_menu.gd" id="5_pause_menu"]
 
 [sub_resource type="CapsuleShape3D" id="Capsule_player"]
 radius = 0.38
@@ -57,6 +56,3 @@ script = ExtResource("4_touch_surface")
 target_position = Vector3(0, 0, -3.2)
 collide_with_areas = false
 collide_with_bodies = true
-
-[node name="PauseMenu" type="CanvasLayer" parent="."]
-script = ExtResource("5_pause_menu")
