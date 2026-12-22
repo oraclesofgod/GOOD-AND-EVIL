@@ -28,7 +28,7 @@ func _ready() -> void:
 	character_button.custom_minimum_size = Vector2(150, 38)
 	$Margin/VBox.add_child(character_button)
 	character_button.pressed.connect(_open_character_editor)
-	prompt_label.text = "WASD / Arrows: Move    Shift: Sprint    Space: Jump    E: Interact    Right mouse: Look    Esc: Pause"
+	prompt_label.text = _default_control_hint()
 	var player := get_parent().get_node_or_null("Player")
 	if player and player.has_signal("interaction_prompt_changed"):
 		player.interaction_prompt_changed.connect(_on_interaction_prompt_changed)
@@ -156,11 +156,16 @@ func _exit_game() -> void:
 	get_tree().paused = false
 	get_tree().quit()
 
+func _default_control_hint() -> String:
+	if OS.has_feature("mobile"):
+		return "LEFT SIDE: MOVE    RIGHT SIDE: LOOK    PINCH: ZOOM    TAP: ACTIONS"
+	return "WASD / Arrows: Move    Shift: Sprint    Space: Jump    E: Interact    Right mouse: Look    Esc: Pause"
+
 func _on_interaction_prompt_changed(prompt: String) -> void:
 	if OS.has_feature("mobile"):
-		prompt_label.text = "TAP INTERACT" if not prompt.is_empty() else ""
+		prompt_label.text = "TAP INTERACT" if not prompt.is_empty() else _default_control_hint()
 	else:
-		prompt_label.text = "E  •  " + prompt if not prompt.is_empty() else "WASD / Arrows: Move    Shift: Sprint    Space: Jump    E: Interact    Right mouse: Look    Esc: Pause"
+		prompt_label.text = "E  •  " + prompt if not prompt.is_empty() else _default_control_hint()
 
 func _on_objective_changed(objective_text: String, _is_complete: bool) -> void:
 	mission_label.text = objective_text
