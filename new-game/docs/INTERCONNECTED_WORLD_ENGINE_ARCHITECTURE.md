@@ -156,3 +156,10 @@ Each phase requires unit/contract tests, integration tests, profiling and Godot 
 - `WorldEvents` autoload schedules bounded world events against the authoritative Time Engine and applies validated `weather.change` events through Environment.
 - Event lifecycle is deterministic by scheduled world-time then stable event ID; duplicate IDs, past times, invalid weather and invalid intensity are rejected.
 - This implementation does not yet render weather, alter actual scene lights, play weather audio, drive NPC shelter/umbrella actions, persist the event queue or simulate seasons.
+
+
+## NPC execution and environment context implementation addendum (2026-12-23)
+- `NPCGoalExecutor` consumes semantic goals from `NPCLifeRuntime`, resolves the nearest compatible `NPCActionTarget`, assigns its world position to the actor's `NavigationAgent3D`, and follows a valid navigation path using the NPC `CharacterBody3D`.
+- At arrival, the target receives the semantic action request and returns bounded need effects; the life runtime validates and applies them before reevaluating the NPC's goals.
+- `NPCEnvironmentReactionRuntime` maps `EnvironmentState` weather/day-phase data into context tags. Profiles can express required-all and any-of context gates, enabling a shelter goal when either rain or storm is present.
+- This is a reusable execution path, not proof of completed daily routines. A baked navigation region, authored world targets, animation blending, shelter/umbrella interactions, and rendered weather effects remain required for full in-world acceptance.
