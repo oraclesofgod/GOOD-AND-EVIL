@@ -334,3 +334,12 @@ Proposed default: **4 real-world hours per 24-hour in-game day** (6× world-cloc
 - Added `test_entity_registry.gd` and inserted it into clean validation. Its result is pending the next CI run; do not mark the Entity foundation accepted until that run passes.
 - The entity registry is not yet an autoload and is not yet wired into Character, NPC, Species, Population, save/load or world spawning. Those connections remain subsequent acceptance work.
 - Production branch remains untouched; PR #26 remains the staging review path.
+
+
+## GOD Mode — species and character foundation contracts — 2026-12-22
+
+- Added a versioned SpeciesDefinition contract for animal-specific identity, capabilities, needs, locomotion, reproduction mode, lifespan and visual/audio definition references. It remains data-only and does not pretend to supply meshes, rigs or behaviours.
+- Added CharacterFoundationDefinition metadata requiring distinct male/female foundation IDs and distinct authored base-scene paths, while allowing shared higher-level rig-family infrastructure. This enforces the design rule that the female body is not a renamed or rescaled male base.
+- Added automated contract tests for valid/invalid species data and independent male/female foundation metadata; inserted the test into clean Godot validation.
+- These are contract foundations only. The referenced example scene paths are test metadata, not created or approved production assets. Actual authored male/female meshes, skeletons, deformation, clothing fit, animation and visual acceptance remain open.
+- Validation is pending the workflow triggered by these commits. Do not mark this batch accepted until its CI run passes.
