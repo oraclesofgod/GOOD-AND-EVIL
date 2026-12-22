@@ -221,3 +221,12 @@ The authoritative architecture and engine boundaries are specified in `new-game/
 **Character pipeline correction:** `.github/workflows/audit-protagonist-lookdev.yml` currently evaluates one Ara-generated protagonist and applies a specific hoodie/cross garment patch. This is not the required dual-foundation Character Engine and is not approved as its source of truth. Keep its output isolated; do not promote it. The legacy Rebel model is explicitly not a new character foundation.
 
 **Integration rule:** inventory existing clock, event, NPC, entity, character, weather and population code before implementation. Reuse only after file-level dependency review and contract tests. Engine architecture is now a decision; implementation and acceptance remain open.
+
+
+## 9. Interconnected engine and time-scale decisions — 2026-12-22
+
+- The living-world architecture is Entity-first: humans, NPCs and animals share the Entity lifecycle foundation; Character specialises humans; species definitions specialise animals; Behaviour provides context-aware decision-making; Population/Reproduction manages bounded families and generations.
+- Time Engine is the sole authority for the world clock/calendar and time-scale. World Orchestrator coordinates the simulation but does not own clock rules. Environment owns weather/lighting state. Event Engine coordinates occurrences and consequences. These responsibilities supersede any older table row that assigned the clock directly to World Engine.
+- Proposed time-scale baseline: 4 real-world hours = 24 in-game hours (6×; one in-game hour per 10 real minutes). Five hours per game day remains a possible tuning alternative; the 4-hour setting is not final until gameplay pacing tests.
+- Active time, pause/background behaviour and bounded offline catch-up must be explicit policies. Distant populations are aggregated rather than frame-simulated while the player is away.
+- The time specification and test gates are documented in `TIME_ENGINE_SPECIFICATION.md`; implementation remains pending.
