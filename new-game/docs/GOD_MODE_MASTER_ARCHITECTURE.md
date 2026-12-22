@@ -32,7 +32,8 @@ Never promote unlicensed or unreviewed assets, placeholder character meshes, blo
 | Engine / system | Owns | Does not own |
 |---|---|---|
 | Core Runtime | Lifecycle, service registration, configuration, capability detection, event bus | Gameplay rules |
-| World Engine | World clock, calendar, controlled offline time, world state, region transitions | NPC decision logic |
+| World Orchestrator | World lifecycle, service coordination, simulation scheduling, region activation and cross-engine orchestration | Domain-specific clock, weather, NPC or gameplay rules |
+| Time Engine | Authoritative world clock, calendar, day/night and seasonal progression, bounded offline catch-up | Weather state, event consequences or presentation |
 | Location Engine | Region, biome, district graph, street/landscape composition, landmarks | Individual building internals |
 | Architecture & Building Engine | Building archetypes, modular assembly, entrances, floors, access states | Player progression rules |
 | Interior Engine | Floor plans, room graphs, room templates, furniture anchors, interior streaming and state | Exterior district layout |
@@ -45,6 +46,8 @@ Never promote unlicensed or unreviewed assets, placeholder character meshes, blo
 | Interaction Engine | Targeting, prompts, interaction contracts, context actions | Mission progression |
 | Gameplay Engine | Missions, objectives, inventory, skills, economy, property progression and rewards | Save file mechanics |
 | Narrative Engine | Dialogue, story flags, branching encounters, cutscene orchestration | NPC locomotion |
+| Environment Engine | Weather states, lighting/sky response, storms, visibility, wetness and environmental state | Authoritative world clock or NPC decisions |
+| Event Engine | Typed event lifecycle, scheduling, triggers, ordering, consequences and history | Owning clock, weather, character AI or gameplay state |
 | Audio Engine | Emitters, ambience, surface footsteps, room acoustics, mix states and spatial audio | World-time authority |
 | Presentation Engine | Camera, HUD presentation, effects, accessibility presentation and visual settings | Domain state ownership |
 | Persistence Engine | Versioned saves, migrations, atomic writes, recovery and profile slots | Deciding gameplay outcomes |
