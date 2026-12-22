@@ -54,7 +54,7 @@ This is the immediate delivery target. It is narrower than the full game, but mu
 
 ## Current verified checkpoint — 2026-12-22
 
-Working branch: `audit/clean-production-source-register` (no production merge authorised). Latest staging revision: `4da2dc6f892bed6405f1ddbfa5f1085937cb8934` (Gradle mirror hardening; tracker update follows).
+Working branch: `audit/clean-production-source-register` (no production merge authorised). Latest staging revision: `82ecba7eeb64c057915c30397f562100bb60659e` (installer handoff acknowledgement hardening; CI verification pending).
 
 - Clean Godot rebuild validation: **passed**, run #564 (run ID `51026939244`).
 - The run passed all 22 substantive steps, including clean project import, updater and character regression suites, content-pack integrity, activated content runtime registry, live district content activation and atomic replacement, runtime catalog validation, deterministic Python pack-builder tests, main-scene startup, district road/pedestrian geometry, architecture candidate geometry, and diagnostic capture/upload.
@@ -63,7 +63,7 @@ Working branch: `audit/clean-production-source-register` (no production merge au
 - Android development build #171 (run ID `51026939190`) **failed** during the generated Godot Gradle export because Maven Central returned repeated HTTP 429 responses. Native updater AAR compilation had completed; APK export did not complete.
 - Added a Gradle init-script mirror for Maven Central to both development and production Android workflows in commits `85a3ad8c` and `4da2dc6f`, so the generated Godot export Gradle build receives the same mirror protection as the native updater module. Android development build #174 (run ID `51028861589`) is running; fix is not yet verified.
 - Visual review of the actual district diagnostic confirms rendering and geometry only. The scene is still a low-detail blockout/candidate with sparse buildings, excessive empty ground and insufficient street dressing; it does not meet the approved realistic street-level target. Character creator preview remains a 2D diagnostic silhouette, with no accepted production 3D player/NPC assets or rigs.
-- Updater audit follow-up: Kotlin `install_apk()` schedules `startActivity()` on Android's UI thread but returns `true` before that asynchronous launch is confirmed. GDScript immediately labels the state `INSTALLER_OPENED`; asynchronous launch failure is stored in the native plugin but is not currently surfaced to GDScript. This must be corrected or explicitly verified before updater acceptance.
+- Updater audit follow-up: corrected in commit `82ecba7e` by waiting for the Android UI-thread launch attempt (bounded 10-second wait), returning success only after `startActivity()` returns without throwing, and returning a failure on exception/timeout. The timeout path cancels a still-queued launch. Android build #179 (run ID `51030121862`) is queued and push build #178 (run ID `51030111818`) is in progress; Kotlin compilation and APK export are not yet verified. Real-device installer behavior still requires acceptance testing.
 - No approved production district art pack has been published. The successful diagnostic is a CI validation artifact, not final environment art.
 - No production merge, production signing, or production release has occurred. A development artifact must not be treated as the permanent APK.
 
