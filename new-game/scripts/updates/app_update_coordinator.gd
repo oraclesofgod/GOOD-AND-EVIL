@@ -61,6 +61,7 @@ func is_configured() -> bool:
 func check_for_app_update() -> Error:
 	if state in [State.CHECKING, State.DOWNLOADING, State.VERIFYING]:
 		return ERR_BUSY
+	release.clear()
 	if OS.get_name() != "Android":
 		_set_state(State.FAILED, "Native in-app APK updates are currently Android-only. Desktop releases use the signed desktop distribution channel.")
 		return ERR_UNAVAILABLE
@@ -80,7 +81,6 @@ func check_for_app_update() -> Error:
 	_installed_version_code = int(bridge.call("get_version_code"))
 	if _installed_version_code <= 0:
 		return _fail("Installed application version code could not be verified.")
-	release.clear()
 	_set_state(State.CHECKING, "Checking the signed application release manifest.")
 	var error := _http.request(manifest_url, PackedStringArray(["Accept: application/json"]), HTTPClient.METHOD_GET)
 	if error != OK:
