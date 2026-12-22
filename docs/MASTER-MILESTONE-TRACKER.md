@@ -54,13 +54,16 @@ This is the immediate delivery target. It is narrower than the full game, but mu
 
 ## Current verified checkpoint — 2026-12-22
 
-Working branch: `audit/clean-production-source-register` (no production merge authorised). Latest staging revision: `72e46b4bba8c07585d6c9e4a8ab1944936ba5974`.
+Working branch: `audit/clean-production-source-register` (no production merge authorised). Latest staging revision: `4da2dc6f892bed6405f1ddbfa5f1085937cb8934` (Gradle mirror hardening; tracker update follows).
 
 - Clean Godot rebuild validation: **passed**, run #564 (run ID `51026939244`).
 - The run passed all 22 substantive steps, including clean project import, updater and character regression suites, content-pack integrity, activated content runtime registry, live district content activation and atomic replacement, runtime catalog validation, deterministic Python pack-builder tests, main-scene startup, district road/pedestrian geometry, architecture candidate geometry, and diagnostic capture/upload.
 - District diagnostic artifact: `good-and-evil-district-diagnostic`, artifact ID `17532627979`, SHA-256 `01435933df74ec207ed56d43a9287fbd16b61299c59ce4db04d0ac20dd16a9ef`; expires 2027-01-05.
 - The failure in run #562 was traced to three inferred Variant declarations in `district_content_layout_consumer.gd` being treated as errors. Commit `72e46b4` explicitly typed the three parser results as Variant. The subsequent full clean rebuild #564 passed.
-- Android development build #171 (run ID `51026939190`) was still building the native Android updater bridge when this checkpoint was written. APK export, signing mode, artifact and result are **not yet verified**.
+- Android development build #171 (run ID `51026939190`) **failed** during the generated Godot Gradle export because Maven Central returned repeated HTTP 429 responses. Native updater AAR compilation had completed; APK export did not complete.
+- Added a Gradle init-script mirror for Maven Central to both development and production Android workflows in commits `85a3ad8c` and `4da2dc6f`, so the generated Godot export Gradle build receives the same mirror protection as the native updater module. Android development build #174 (run ID `51028861589`) is running; fix is not yet verified.
+- Visual review of the actual district diagnostic confirms rendering and geometry only. The scene is still a low-detail blockout/candidate with sparse buildings, excessive empty ground and insufficient street dressing; it does not meet the approved realistic street-level target. Character creator preview remains a 2D diagnostic silhouette, with no accepted production 3D player/NPC assets or rigs.
+- Updater audit follow-up: Kotlin `install_apk()` schedules `startActivity()` on Android's UI thread but returns `true` before that asynchronous launch is confirmed. GDScript immediately labels the state `INSTALLER_OPENED`; asynchronous launch failure is stored in the native plugin but is not currently surfaced to GDScript. This must be corrected or explicitly verified before updater acceptance.
 - No approved production district art pack has been published. The successful diagnostic is a CI validation artifact, not final environment art.
 - No production merge, production signing, or production release has occurred. A development artifact must not be treated as the permanent APK.
 
