@@ -34,8 +34,41 @@ func _ready() -> void:
 		return
 	_registered = true
 	need_state = BehaviourEngine.create_initial_need_state(behaviour_profile)
+	_restore_saved_state()
 	clock.connect("time_advanced", Callable(self, "_on_time_advanced"))
 	_refresh_goal()
+
+func save_life_state() -> bool:
+	if not _registered:
+		return false
+	var save_service := get_node_or_null("/root/SaveService")
+	var clock := get_node_or_null("/root/TimeEngine")
+	if save_service == null or clock == null:
+		return false
+	var state := {
+		"schema_version": 1,
+		"profile_id": str(behaviour_profile.profile_id),
+		"needs": need_state.duplicate(true),
+		"active_goal_id": str(active_goal.get("id", "")),
+		"saved_world_time_seconds": float(clock.get("world_time_seconds"))
+	}
+	return bool(save_service.call("save_npc_state", str(identity.entity_id), state))
+
+func _restore_saved_state() -> void:
+	var save_service := get_node_or_null("/root/SaveService")
+	if save_service == null:
+		return
+	var saved: Dictionary = save_service.call("load_npc_state", str(identity.entity_id))
+	if saved.is_empty() or str(saved.get("profile_id", "")) != str(behaviour_profile.profile_id):
+		return
+	var restored := BehaviourEngine.advance_need_state(behaviour_profile, saved.get("needs", {}), 0.0)
+	if restored.is_empty():
+		return
+	need_state = restored
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST:
+		save_life_state()
 
 func _exit_tree() -> void:
 	var clock := get_node_or_null("/root/TimeEngine")
