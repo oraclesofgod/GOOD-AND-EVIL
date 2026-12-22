@@ -213,3 +213,11 @@ Every substantial work update must name the milestone ID, what changed, what evi
 - The same test's camera-follow assertion relied on wall-clock frame deltas in an unthrottled headless test loop, making the smoothing assertion nondeterministic.
 - Corrective commit `d5513df58ae0c012b2cd4071d86e5ab3d0e73a71` changes touch routing to resolve `/root/InputIntent` explicitly, adds a guard for the camera touch signals, and advances the camera follow calculation with a fixed test delta. It also asserts that the mobile control node exposes both look and zoom signals.
 - These fixes are awaiting a fresh CI result. The first failed run is retained as evidence; do not report the control milestone as passed until the new run succeeds.
+
+
+### Second controls CI attempt — runtime checks reached jump
+
+- Corrected run `51172766405` compiled the touch-controls script successfully, passed its new look/zoom signal assertion, passed camera orbit independence and follow, passed forward movement and sprint, and passed the grounded-state precondition.
+- It then failed only because the test read the jump velocity immediately after `SceneTree.physics_frame`, which is emitted before the player's `_physics_process` consumes the input edge. The runtime controller had not yet processed that tick when the assertion ran.
+- Commit `7e367b0684517305f6bb003d6c331aa57db770cc` waits through the next physics-frame signal before reading the jump result. This is a test synchronization correction, not a weakening of the jump behavior check.
+- Fresh CI is running against the corrected test; movement/camera/control acceptance remains pending until it passes.
