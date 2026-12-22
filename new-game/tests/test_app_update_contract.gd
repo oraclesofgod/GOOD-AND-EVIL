@@ -44,6 +44,7 @@ func _run() -> void:
 		return
 	if not _expect(MainMenu.should_block_gameplay(true, AppUpdater.State.IDLE, {}), "An idle production updater must not unlock gameplay before a release check has verified the app is current."):
 		return
+	print("UPDATE GATE STATE VALUE: ", AppUpdater.State.UP_TO_DATE, " / MAIN MENU VALUE: ", AppUpdateCoordinator.State.UP_TO_DATE)
 	if not _expect(not MainMenu.should_block_gameplay(true, AppUpdater.State.UP_TO_DATE, valid_release), "A signed manifest confirming the installed version is current must unlock production gameplay."):
 		return
 	if not _expect(not MainMenu.should_block_gameplay(true, AppUpdater.State.AVAILABLE, valid_release), "An optional update must not block production gameplay."):
