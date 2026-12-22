@@ -129,8 +129,25 @@ func load_glb_scene(pack_id: String, relative_path: String) -> Node3D:
 	if file == null:
 		return null
 	var file_size := file.get_length()
-	file.close()
 	if file_size < 20 or file_size > 128 * 1024 * 1024:
+		file.close()
+		return null
+	# Validate the GLB container and reject external URI references before parsing.
+	var magic := file.get_32()
+	var version := file.get_32()
+	var declared_length := file.get_32()
+	var json_length := file.get_32()
+	var json_chunk_type := file.get_32()
+	if magic != 0x46546C67 or version != 2 or declared_length != file_size:
+		file.close()
+		return null
+	if json_chunk_type != 0x4E4F534A or json_length < 2 or json_length > file_size - 20:
+		file.close()
+		return null
+	var json_bytes := file.get_buffer(json_length)
+	file.close()
+	var gltf_json: Variant = JSON.parse_string(json_bytes.get_string_from_utf8())
+	if not gltf_json is Dictionary or _contains_external_gltf_uri(gltf_json):
 		return null
 	var document := GLTFDocument.new()
 	var state := GLTFState.new()
@@ -194,3 +211,18 @@ static func _is_safe_relative_path(value: String) -> bool:
 		if regex.search(segment) == null:
 			return false
 	return true
+
+static func _contains_external_gltf_uri(value: Variant) -> bool:
+	if value is Dictionary:
+		for key in value:
+			if str(key) == "uri" and value[key] is String:
+				var uri := str(value[key])
+				if not uri.begins_with("data:"):
+					return true
+			if _contains_external_gltf_uri(value[key]):
+				return true
+	elif value is Array:
+		for item in value:
+			if _contains_external_gltf_uri(item):
+				return true
+	return false
