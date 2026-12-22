@@ -11,9 +11,8 @@ func _initialize() -> void:
 
 func _run() -> void:
 	var actor := CharacterBody3D.new()
-	var source := Node.new()
+	var source := LocomotionSource.new()
 	source.name = "GoalExecutor"
-	source.set_script(LocomotionSource)
 	actor.add_child(source)
 	var visual_root := Node3D.new()
 	visual_root.name = "VisualRoot"
