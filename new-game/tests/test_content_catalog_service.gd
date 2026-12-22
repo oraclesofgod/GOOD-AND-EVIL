@@ -72,11 +72,13 @@ func _run() -> void:
 	}))
 	character.close()
 
-	var registry := Registry.new()
-	registry.name = "ContentRuntime"
-	get_root().add_child(registry)
+	# Use the project's real ContentRuntime autoload instead of creating a duplicate.
+	var registry := get_root().get_node_or_null("ContentRuntime") as ContentRuntimeRegistry
+	if not _expect(registry != null, "ContentRuntime autoload must be available in the test project."):
+		return
+	registry.refresh()
 	var catalogs := Catalogs.new()
-	catalogs.name = "ContentCatalogs"
+	catalogs.name = "ContentCatalogServiceTest"
 	get_root().add_child(catalogs)
 	var errors: PackedStringArray = catalogs.refresh()
 	if not _expect(catalogs.get_district_template(&"coastal_extension").get("label") == "Coastal Extension", "Valid remote district templates should be available."):
@@ -98,8 +100,7 @@ func _run() -> void:
 	DirAccess.remove_absolute(catalog_root.path_join("character_templates.json"))
 	DirAccess.remove_absolute(catalog_root)
 	DirAccess.remove_absolute(pack_root)
-	catalogs.free()
-	registry.free()
+	catalogs.queue_free()
 	print("PASS: schema-validated runtime content catalogs.")
 	quit(0)
 
