@@ -322,3 +322,15 @@ Status remains **Not started** for the integrated engine system. The existing cl
 ## Time Engine decision — 2026-12-22
 
 Proposed default: **4 real-world hours per 24-hour in-game day** (6× world-clock rate; one game hour per 10 real minutes). This is a configurable starting point pending playtest acceptance, not a hard-coded final. Time Engine owns the authoritative clock; World Orchestrator coordinates simulation; Environment owns weather/lighting state; Event Engine coordinates occurrences and consequences. Offline progression must be bounded, deterministic and safe against clock anomalies and unbounded population growth. See `new-game/docs/TIME_ENGINE_SPECIFICATION.md`.
+
+
+## GOD Mode engine foundation batch — 2026-12-22
+
+- Time Engine naming collision fixed by removing the redundant global class name; the autoload remains the authoritative runtime singleton.
+- Offline catch-up is now capped by both the four-hour wall-time ceiling and the real-time equivalent of one in-game day at the active clock rate.
+- The Time Engine contract test now checks the baseline 6× rate, exact day rollover, invalid inputs, disabled offline progression, and the one-day ceiling at the maximum supported 24× rate.
+- Clean Godot validation run `51189459287` completed successfully on the corrected Time Engine commit. This confirms the clean import and configured test suite at that revision.
+- Added shared living-entity contracts: versioned `EntityIdentity`, reusable `EntityDefinition`, and weak-reference `EntityRegistry` with duplicate protection, definition matching, explicit unregister, and tree-exit cleanup.
+- Added `test_entity_registry.gd` and inserted it into clean validation. Its result is pending the next CI run; do not mark the Entity foundation accepted until that run passes.
+- The entity registry is not yet an autoload and is not yet wired into Character, NPC, Species, Population, save/load or world spawning. Those connections remain subsequent acceptance work.
+- Production branch remains untouched; PR #26 remains the staging review path.
