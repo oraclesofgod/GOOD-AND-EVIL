@@ -24,7 +24,7 @@ func _ready() -> void:
 		push_warning("NPC life runtime rejected invalid identity, definition or behaviour profile.")
 		return
 	var actor := get_parent()
-	var registry := get_node_or_null("/root/EntityRegistry")
+	var registry := get_node_or_null("/root/EntityRegistryService")
 	var clock := get_node_or_null("/root/TimeEngine")
 	if actor == null or registry == null or clock == null:
 		push_warning("NPC life runtime requires an actor, EntityRegistry and TimeEngine.")
