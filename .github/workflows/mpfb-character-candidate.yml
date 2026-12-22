@@ -162,7 +162,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y xvfb libgl1-mesa-dri
           for FOUNDATION in male female; do
-            for PROFILE in clothing-only all-accessories; do
+            for PROFILE in clothing-only hair-only eyes-only eyebrows-only eyelashes-only all-accessories; do
               SUFFIX=""
               if [ "$PROFILE" != "clothing-only" ]; then SUFFIX="_${PROFILE//-/_}"; fi
               SOURCE_GLB=".build/candidate/$FOUNDATION/$PROFILE/good_and_evil_${FOUNDATION}${SUFFIX}_evaluation.glb"
