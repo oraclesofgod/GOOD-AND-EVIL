@@ -97,6 +97,20 @@ func _run() -> void:
 	excessive_expiry["expires_at"] = "2027-01-10T00:00:00Z"
 	if not _expect(not updater._validate_release(excessive_expiry).is_empty(), "Manifest validity beyond seven days must be rejected."):
 		return
+	var expired_manifest := valid_release.duplicate(true)
+	expired_manifest["published_at"] = "2020-01-01T00:00:00Z"
+	expired_manifest["expires_at"] = "2020-01-02T00:00:00Z"
+	if not _expect(not updater._validate_release(expired_manifest).is_empty(), "Expired signed manifest must be rejected."):
+		return
+	var invalid_expiry_type := valid_release.duplicate(true)
+	invalid_expiry_type["expires_at"] = 123456789
+	if not _expect(not updater._validate_release(invalid_expiry_type).is_empty(), "Non-string expiry timestamp must be rejected."):
+		return
+	var future_publication := valid_release.duplicate(true)
+	future_publication["published_at"] = "2035-01-01T00:00:00Z"
+	future_publication["expires_at"] = "2035-01-02T00:00:00Z"
+	if not _expect(not updater._validate_release(future_publication).is_empty(), "Future-dated signed manifest must be rejected."):
+		return
 	var empty_notes := valid_release.duplicate(true)
 	empty_notes["release_notes"] = ""
 	if not _expect(not updater._validate_release(empty_notes).is_empty(), "Empty release notes must be rejected."):
