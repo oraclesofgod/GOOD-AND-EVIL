@@ -81,6 +81,9 @@ jobs:
       - name: Run activated content runtime registry regression tests
         run: godot --headless --path new-game --script res://tests/test_content_runtime_registry.gd
 
+      - name: Run live district content activation and atomic replacement tests
+        run: godot --headless --path new-game --script res://tests/test_district_content_layout_runtime.gd
+
       - name: Run schema-validated runtime content catalog tests
         run: godot --headless --path new-game --script res://tests/test_content_catalog_service.gd
 
