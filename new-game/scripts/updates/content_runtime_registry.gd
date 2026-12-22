@@ -117,6 +117,32 @@ func load_texture(pack_id: String, relative_path: String) -> Texture2D:
 		return null
 	return ImageTexture.create_from_image(image)
 
+func load_glb_scene(pack_id: String, relative_path: String) -> Node3D:
+	## Loads only a GLB already indexed from an activated data-only pack.
+	## GLB is parsed as a model asset; no scripts or project resources are executed.
+	if relative_path.get_extension().to_lower() != "glb":
+		return null
+	var path := get_asset_path(pack_id, relative_path)
+	if path.is_empty() or not FileAccess.file_exists(path):
+		return null
+	var file := FileAccess.open(path, FileAccess.READ)
+	if file == null:
+		return null
+	var file_size := file.get_length()
+	file.close()
+	if file_size < 20 or file_size > 128 * 1024 * 1024:
+		return null
+	var document := GLTFDocument.new()
+	var state := GLTFState.new()
+	if document.append_from_file(path, state) != OK:
+		return null
+	var generated := document.generate_scene(state)
+	if generated == null or not generated is Node3D:
+		if generated != null:
+			generated.free()
+		return null
+	return generated as Node3D
+
 func _scan_directory(pack_root: String, current: String, output: Dictionary, errors: PackedStringArray) -> void:
 	var directory := DirAccess.open(current)
 	if directory == null:
