@@ -3,6 +3,7 @@ extends SceneTree
 const Registry = preload("res://scripts/updates/content_runtime_registry.gd")
 const ModelSpawner = preload("res://scripts/updates/content_model_spawner.gd")
 const DistrictAssembler = preload("res://scripts/world/district_content_assembler.gd")
+const DistrictLayoutConsumer = preload("res://scripts/world/district_content_layout_consumer.gd")
 
 func _initialize() -> void:
 	var root := ProjectSettings.globalize_path("user://content")
@@ -80,11 +81,27 @@ func _initialize() -> void:
 	var district_root := Node3D.new()
 	district_root.name = "DistrictContentFixture"
 	scene_root.add_child(district_root)
-	var district_placements := [
-		{"instance_id": "market_shop_a", "asset_path": "metadata/valid.glb", "position": Vector3(-4.0, 0.0, 2.0), "rotation": Vector3.ZERO, "scale": Vector3.ONE},
-		{"instance_id": "market_shop_b", "asset_path": "metadata/valid.glb", "position": Vector3(4.0, 0.0, 2.0), "rotation": Vector3(0.0, PI, 0.0), "scale": Vector3.ONE}
-	]
-	var district_result: Dictionary = DistrictAssembler.assemble(district_root, registry, "runtime_registry_test", district_placements)
+	var layout_document := {
+		"schema_version": 1,
+		"template_id": "market_district",
+		"placements": [
+			{"instance_id": "market_shop_a", "asset_path": "metadata/valid.glb", "position": [-4.0, 0.0, 2.0], "rotation": [0.0, 0.0, 0.0], "scale": [1.0, 1.0, 1.0]},
+			{"instance_id": "market_shop_b", "asset_path": "metadata/valid.glb", "position": [4.0, 0.0, 2.0], "rotation": [0.0, PI, 0.0], "scale": [1.0, 1.0, 1.0]}
+		]
+	}
+	var parsed_layout: Dictionary = DistrictLayoutConsumer.parse_layout(layout_document)
+	var layout_errors: PackedStringArray = parsed_layout.get("errors", PackedStringArray())
+	if not _expect(layout_errors.is_empty() and parsed_layout.get("placements", []).size() == 2, "Signed district layout JSON should parse into two validated placements."):
+		return
+	var unsafe_layout: Dictionary = DistrictLayoutConsumer.parse_layout({
+		"schema_version": 1,
+		"template_id": "market_district",
+		"placements": [{"instance_id": "unsafe", "asset_path": "../outside.glb", "position": [0.0, 0.0, 0.0], "rotation": [0.0, 0.0, 0.0], "scale": [1.0, 1.0, 1.0]}]
+	})
+	var unsafe_errors: PackedStringArray = unsafe_layout.get("errors", PackedStringArray())
+	if not _expect(not unsafe_errors.is_empty() and unsafe_layout.get("placements", []).is_empty(), "District layout parser must reject path traversal before model resolution."):
+		return
+	var district_result: Dictionary = DistrictAssembler.assemble(district_root, registry, "runtime_registry_test", parsed_layout.get("placements", []))
 	var district_nodes: Array = district_result.get("nodes", [])
 	var district_errors: PackedStringArray = district_result.get("errors", PackedStringArray())
 	if not _expect(district_nodes.size() == 2 and district_root.get_child_count() == 2 and district_errors.is_empty(), "District assembler should create all valid model placements."):
