@@ -132,7 +132,7 @@ func _scan_directory(pack_root: String, current: String, output: Dictionary, err
 			else:
 				var extension := entry.get_extension().to_lower()
 				var relative_path := absolute_path.trim_prefix(pack_root + "/")
-				if _is_safe_relative_path(relative_path) and extension in ALLOWED_RUNTIME_EXTENSIONS:
+				if relative_path != "__gae_pack.json" and _is_safe_relative_path(relative_path) and extension in ALLOWED_RUNTIME_EXTENSIONS:
 					output[relative_path] = absolute_path
 		entry = directory.get_next()
 	directory.list_dir_end()
