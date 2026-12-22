@@ -60,6 +60,17 @@ static func choose_goal(
 				break
 		if not context_matches:
 			continue
+		var any_tags: Variant = goal.get("any_context_tags", [])
+		if not any_tags is Array:
+			continue
+		if not any_tags.is_empty():
+			var any_match := false
+			for tag in any_tags:
+				if context_tags.has(String(tag)):
+					any_match = true
+					break
+			if not any_match:
+				continue
 		var urgency := 1.0 - need_value
 		var score := urgency * float(goal.get("weight", 1.0))
 		if score > best_score or (is_equal_approx(score, best_score) and str(goal.get("id", "")) < str(best_goal.get("id", "~"))):
