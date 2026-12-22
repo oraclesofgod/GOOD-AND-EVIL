@@ -6,7 +6,11 @@ func _initialize() -> void:
 func _run() -> void:
 	var clock = root.get_node("TimeEngine")
 	var environment = root.get_node("Environment")
-	var events = root.get_node("WorldEvents")
+	var events = root.get_node_or_null("WorldEvents")
+	if clock == null or environment == null or events == null:
+		push_error("TIME/EVENT/ENVIRONMENT TEST FAILURE: required autoload services are unavailable.")
+		quit(1)
+		return
 	clock.world_time_seconds = 6.0 * 3600.0
 	clock._ready()
 	environment.call("set_day_phase", clock.call("get_day_phase"))
