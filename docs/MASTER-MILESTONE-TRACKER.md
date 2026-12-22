@@ -357,5 +357,8 @@ Proposed default: **4 real-world hours per 24-hour in-game day** (6× world-cloc
 
 ### Live NPC life runtime integration (2026-12-23)
 - Added a reusable NPC life component to the shared dialogue actor scene. Configured actors register through the Entity Registry, initialise needs from a reusable behaviour profile, consume authoritative Time Engine deltas, select context-valid semantic goals, and unregister on exit.
-- Added an isolated runtime regression test and clean-validation workflow step.
-- This integration selects goals only; navigation, animation, action execution, persistent NPC state, offline population reconciliation and animal species runtime integration remain separate pending work. No production release or asset acceptance is implied.
+- Added validated NPC life-state persistence and profile-matched restoration. Saves include normalised needs, profile ID, semantic goal ID and saved world-time reference; invalid state is rejected. Restoration reevaluates the goal instead of trusting a stale saved action.
+- Added a live animal Species runtime component that validates species/entity contracts and registers the animal through the same Entity Registry. It exposes species capabilities, needs and locomotion modes to dependent systems.
+- Added isolated NPC save/restore and animal registration regression tests to clean validation.
+- Remaining: full offline elapsed-time reconciliation, shared population save orchestration, schedules/relationships/perception, navigation/action execution, animation/audio/feeding, reproduction lifecycle, and actual animal/character art. No production release or asset acceptance is implied.
+- Validation note: an earlier run exposed two test-fixture issues (typed GDScript arrays and an over-strict context-gating assertion). Both were corrected; the latest full validation is pending.
