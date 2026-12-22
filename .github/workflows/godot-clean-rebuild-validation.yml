@@ -67,7 +67,7 @@ jobs:
       - name: Run species and independent character foundation contract tests
         run: timeout -k 5s 45s godot --headless --path new-game --script res://tests/test_species_and_character_foundations.gd
 
-      # Animal registration is a contract check; it does not imply animal AI or art is complete.
+      # Animal registration is a contract check; it does not imply animal AI or art is complete. Re-run clean validation against the current staging tree.
       - name: Run live animal species registration tests
         run: timeout -k 5s 45s godot --headless --path new-game --script res://tests/test_species_life_runtime.gd
 
