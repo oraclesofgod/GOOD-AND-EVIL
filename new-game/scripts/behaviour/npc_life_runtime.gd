@@ -34,13 +34,13 @@ func _ready() -> void:
 		return
 	_registered = true
 	need_state = BehaviourEngine.create_initial_need_state(behaviour_profile)
-	clock.time_advanced.connect(_on_time_advanced)
+	clock.connect("time_advanced", Callable(self, "_on_time_advanced"))
 	_refresh_goal()
 
 func _exit_tree() -> void:
 	var clock := get_node_or_null("/root/TimeEngine")
-	if clock != null and clock.time_advanced.is_connected(_on_time_advanced):
-		clock.time_advanced.disconnect(_on_time_advanced)
+	if clock != null and clock.is_connected("time_advanced", Callable(self, "_on_time_advanced")):
+		clock.disconnect("time_advanced", Callable(self, "_on_time_advanced"))
 	if _registered:
 		var registry := get_node_or_null("/root/EntityRegistry")
 		if registry != null:
