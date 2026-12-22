@@ -32,8 +32,9 @@ func _run() -> void:
 	life.definition = definition
 	life.behaviour_profile = profile
 	root.add_child(actor)
-	await process_frame
-	await process_frame
+	call_deferred("_verify_result", actor, target, life, executor)
+
+func _verify_result(actor: Node, target: Node, life: Node, executor: Node) -> void:
 	if not is_equal_approx(float(life.need_state.get("hunger", -1.0)), 0.9):
 		push_error("NPC GOAL EXECUTOR TEST FAILURE: nearby action target did not apply its bounded need effect.")
 		quit(1)
