@@ -20,14 +20,15 @@ func _ready() -> void:
 	_build_interface()
 	_load_settings()
 	_refresh_continue_state()
-	if _updates() != null:
-		if _production_update_gate_active:
-			_set_gameplay_controls_locked(true)
-			status_label.text = "CHECKING FOR REQUIRED UPDATES…"
-		_updates().state_changed.connect(_on_update_state_changed)
-		_updates().update_available.connect(_on_update_available)
-		_updates().download_progress.connect(_on_update_progress)
-		call_deferred("_check_for_updates_on_launch")
+	if _production_update_gate_active:
+		_set_gameplay_controls_locked(true)
+		status_label.text = "CHECKING FOR REQUIRED UPDATES…"
+	var updater := _updates()
+	if updater != null:
+		updater.state_changed.connect(_on_update_state_changed)
+		updater.update_available.connect(_on_update_available)
+		updater.download_progress.connect(_on_update_progress)
+	call_deferred("_check_for_updates_on_launch")
 
 func _build_interface() -> void:
 	var background := ColorRect.new()
@@ -193,22 +194,22 @@ func _button_style(fill: Color) -> StyleBoxFlat:
 	return style
 
 func _refresh_continue_state() -> void:
-	var profile: Dictionary = SaveService.load_character_appearance()
-	continue_button.disabled = profile.is_empty()
-	continue_button.text = "CONTINUE JOURNEY" if not profile.is_empty() else "CONTINUE  •  CREATE A CHARACTER FIRST"
+	var has_profile := _has_saved_character()
+	continue_button.disabled = not has_profile
+	continue_button.text = "CONTINUE JOURNEY" if has_profile else "CONTINUE  •  CREATE A CHARACTER FIRST"
 
 func _continue_journey() -> void:
-	if _production_update_gate_active and should_block_gameplay(true, _updates().state, _updates().release):
+	if _gameplay_is_blocked():
 		return
 	_change_scene(WORLD_SCENE)
 
 func _start_new_journey() -> void:
-	if _production_update_gate_active and should_block_gameplay(true, _updates().state, _updates().release):
+	if _gameplay_is_blocked():
 		return
 	_change_scene(CREATOR_SCENE)
 
 func _open_character_creator() -> void:
-	if _production_update_gate_active and should_block_gameplay(true, _updates().state, _updates().release):
+	if _gameplay_is_blocked():
 		return
 	_change_scene(CREATOR_SCENE)
 
@@ -228,28 +229,40 @@ func _check_for_updates_on_launch() -> void:
 		if _production_update_gate_active:
 			status_label.text = "UPDATE SERVICE UNAVAILABLE  •  GAMEPLAY LOCKED"
 		return
-	if _updates().is_configured():
-		_updates().check_for_app_update()
+	var updater := _updates()
+	if updater == null:
+		if _production_update_gate_active:
+			status_label.text = "UPDATE SERVICE UNAVAILABLE  •  GAMEPLAY LOCKED"
+			update_button.text = "RETRY UPDATE CHECK"
+		return
+	if updater.is_configured():
+		updater.check_for_app_update()
 	elif _production_update_gate_active:
 		status_label.text = "UPDATE SERVICE NOT CONFIGURED  •  GAMEPLAY LOCKED"
 		update_button.text = "RETRY UPDATE CHECK"
 
 func _handle_update_action() -> void:
+	var updater := _updates()
+	if updater == null:
+		status_label.text = "UPDATE SERVICE UNAVAILABLE  •  GAMEPLAY LOCKED"
+		return
 	var error: Error = OK
-	match _updates().state:
+	match updater.state:
 		AppUpdateCoordinator.State.AVAILABLE:
-			error = _updates().download_update()
+			error = updater.download_update()
 		AppUpdateCoordinator.State.READY_TO_INSTALL:
-			error = _updates().request_install()
+			error = updater.request_install()
 		_:
-			error = _updates().check_for_app_update()
+			error = updater.check_for_app_update()
 	if error != OK:
-		status_label.text = "UPDATE: " + str(_updates().state)
+		status_label.text = "UPDATE: " + str(updater.state)
 
 func _on_update_state_changed(update_state: int, message: String) -> void:
 	status_label.text = message
 	if _production_update_gate_active:
-		_set_gameplay_controls_locked(should_block_gameplay(true, update_state, _updates().release))
+		var updater := _updates()
+		var verified_release: Dictionary = updater.release if updater != null else {}
+		_set_gameplay_controls_locked(should_block_gameplay(true, update_state, verified_release))
 	match update_state:
 		AppUpdateCoordinator.State.AVAILABLE:
 			update_button.text = "DOWNLOAD UPDATE"
@@ -267,7 +280,7 @@ func _on_update_state_changed(update_state: int, message: String) -> void:
 func _on_update_available(release: Dictionary) -> void:
 	var mandatory := bool(release.get("mandatory", false))
 	_set_gameplay_controls_locked(_production_update_gate_active and mandatory)
-	continue_button.disabled = mandatory or SaveService.load_character_appearance().is_empty()
+	continue_button.disabled = mandatory or not _has_saved_character()
 	if mandatory:
 		status_label.text = "REQUIRED UPDATE AVAILABLE  •  " + str(release.get("app_version", "")) + "\n" + str(release.get("release_notes", ""))
 	else:
@@ -308,7 +321,7 @@ func _exit_game() -> void:
 
 func _set_gameplay_controls_locked(locked: bool) -> void:
 	if continue_button != null:
-		continue_button.disabled = locked or SaveService.load_character_appearance().is_empty()
+		continue_button.disabled = locked or not _has_saved_character()
 	if new_journey_button != null:
 		new_journey_button.disabled = locked
 	if creator_button != null:
@@ -318,13 +331,31 @@ static func should_block_gameplay(is_production_build: bool, update_state: int, 
 	if not is_production_build:
 		return false
 	match update_state:
-		AppUpdateCoordinator.State.CHECKING, AppUpdateCoordinator.State.DOWNLOADING, AppUpdateCoordinator.State.VERIFYING, AppUpdateCoordinator.State.FAILED, AppUpdateCoordinator.State.READY_TO_INSTALL, AppUpdateCoordinator.State.INSTALLER_OPENED:
+		AppUpdateCoordinator.State.IDLE, AppUpdateCoordinator.State.CHECKING, AppUpdateCoordinator.State.DOWNLOADING, AppUpdateCoordinator.State.VERIFYING, AppUpdateCoordinator.State.READY_TO_INSTALL, AppUpdateCoordinator.State.INSTALLER_OPENED:
 			return true
 		AppUpdateCoordinator.State.AVAILABLE:
 			return bool(release.get("mandatory", false))
+		AppUpdateCoordinator.State.FAILED:
+			# A failed download may allow play only when a signed release manifest
+			# was already verified and explicitly marked optional.
+			return release.is_empty() or bool(release.get("mandatory", false))
 		_:
-			return false
+			return true
 
+func _gameplay_is_blocked() -> bool:
+	if not _production_update_gate_active:
+		return false
+	var updater := _updates()
+	if updater == null:
+		return true
+	return should_block_gameplay(true, updater.state, updater.release)
+
+func _has_saved_character() -> bool:
+	var save_service := get_node_or_null("/root/SaveService")
+	if save_service == null or not save_service.has_method("load_character_appearance"):
+		return false
+	var profile: Variant = save_service.call("load_character_appearance")
+	return profile is Dictionary and not profile.is_empty()
 
 func _updates() -> AppUpdateCoordinator:
 	return get_node_or_null("/root/AppUpdates") as AppUpdateCoordinator
