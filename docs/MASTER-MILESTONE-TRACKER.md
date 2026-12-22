@@ -32,7 +32,7 @@ This is the immediate delivery target. It is narrower than the full game, but mu
 | A6 | Save, reopen and resume | Partially verified | Save/resume automated coverage exists. Full end-to-end device acceptance remains. |
 | A7 | In-app app updater | Partially verified | Signed-manifest validation, package/version/signer checks, download/hash checks and Android installer handoff are implemented. Production credentials, release publication, install-over-existing-production testing and device acceptance remain. |
 | A8 | Content updater and runtime delivery | Partially verified | Signed data-only pack installer, activation/recovery, runtime registry, catalog service and guarded GLB loader exist. Latest clean rebuild passed. End-to-end downloaded model-to-visible-game integration and content publishing remain. |
-| A9 | First complete Android APK | Blocked by release gates | Development APK exports have passed on earlier staging revisions. Current revision's export is running. A development-signed APK is not the production APK. Production signing, publication and real-device acceptance remain. |
+| A9 | First complete Android APK | Blocked by release gates | Development APK export and artifact integrity/signature verification passed on staging revision `a4b58b3d`. Artifact #126 is available; it is development-signed, not production. Production signing, publication and real-device acceptance remain. |
 
 ## Delivery target B — Full GOOD AND EVIL game
 
@@ -54,15 +54,18 @@ This is the immediate delivery target. It is narrower than the full game, but mu
 
 ## Current verified checkpoint — 2026-12-22
 
-Working revision: `ee55f7908c17b6e1f274718bda321b71ddd5610a`.
+Working branch: `audit/clean-production-source-register` (no production merge authorised).
 
-- Clean Godot rebuild validation: **passed**, run #510.
-- Legacy hero GLB compatibility audit: **passed**, PR run #119.
-- Clean Godot project validation: **passed**, PR run #424.
-- Independent PR clean rebuild validation: **passed**, run #511.
-- Android development build push run #119: **in progress** at last check; native updater bridge was building.
-- Android PR development build #120: **pending** at last check.
-- No production merge or production release has occurred.
+Latest verified revision: `a4b58b3d367e03a55102607e6ffdbb1f2cb610e2`.
+- Clean Godot rebuild validation: **passed**, run #517.
+- Android development build: **passed**, run #126; native updater bridge, Godot import/validation, Android export, APK integrity/signature verification and artifact upload completed.
+- Development artifact: `GOOD-AND-EVIL-Android-Development-126`, 27,228,595 bytes; SHA-256 `298247b622d2a546a593b8016825e1933e61ccde3acc66178b1a6f4b602620d1`; expires 2027-01-21.
+- Previous GLB fixture correction revision `956e2348`: clean rebuild #515 and Android build #124 both passed.
+- Maven Central mirror added in `a4b58b3d` after transient HTTP 429 failures; subsequent clean rebuild and Android export passed.
+- Runtime registry test confirms malformed and external-URI GLBs are rejected and a self-contained GLB loads successfully.
+- Catalog service test passed; content-pack builder/signature Python suite passed 8 tests; district road-network and architecture-candidate tests passed.
+- Existing diagnostic output still logs two out-of-tree Node path errors in the platform test and a resource-in-use warning after runtime registry tests; these did not fail CI and remain cleanup items.
+- No production merge, production signing, or production release has occurred. The development artifact must not be treated as the permanent APK.
 
 ## Active work order
 
