@@ -160,3 +160,11 @@ Every substantial work update must name the milestone ID, what changed, what evi
 - The target retry ordering was corrected after reviewing synchronous signal semantics: activation is set before publishing, so the mission handler can reliably release it when persistence fails.
 - **Verification status: implementation committed; automated execution is not yet evidenced.** The GitHub connection available in this session can read and commit repository files but does not expose a GitHub Actions workflow-dispatch action. No run has appeared for the latest commit, and this record does not claim the new integration test passed. The next required gate is a clean rebuild run against `c501b1e809a8bf12fd93752dd7650a1537424abd`; fix any parse/runtime failures before expanding the chain.
 - Production branch remains untouched. No merge, production release, or device acceptance is authorised or claimed.
+
+
+## Verified implementation update — 2026-12-22 (gameplay integration CI)
+
+- Follow-up commit `55fa562e6427c088c07e7697a2619cc93e4cc537` fixes two test-harness defects before accepting the integration result: reuse the project's existing `DomainEvents` and `SaveService` autoloads instead of adding duplicate nodes, and measure the event sequence relative to its initial value while accounting for the failed interaction event.
+- Clean rebuild validation run `51169546564` checked out this exact commit. Clean import, updater manifest tests, appearance/assembly regression, atomic save/resume regression, and the new event-driven gameplay integration test have all reported **success**. The integration test specifically passed failed-save retry, successful persistence, checkpoint verification, event count and restart restoration.
+- At the time of this record, the same workflow is continuing through touch/hardware input and the remaining template, NPC, content, startup and district checks. The overall clean rebuild is **still in progress**; do not report the entire run as passed until its final conclusion is successful.
+- Current code commit: `55fa562e6427c088c07e7697a2619cc93e4cc537`. Production branch remains untouched; PR #26 remains draft and unmerged. No APK install or production release is authorised or claimed.
