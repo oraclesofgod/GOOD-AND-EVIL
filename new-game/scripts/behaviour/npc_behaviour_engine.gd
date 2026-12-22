@@ -21,12 +21,12 @@ static func advance_need_state(
 		return {}
 	if not is_finite(elapsed_game_hours) or elapsed_game_hours < 0.0:
 		return {}
+	if not _has_valid_state_values(profile, current_state):
+		return {}
 	var next_state := {}
 	for need in profile.need_definitions:
 		var need_id := str(need.get("id", ""))
 		var current := float(current_state.get(need_id, need.get("initial_value", 1.0)))
-		if not is_finite(current):
-			return {}
 		var decay := float(need.get("decay_per_game_hour", 0.0))
 		next_state[need_id] = clampf(current - decay * elapsed_game_hours, 0.0, 1.0)
 	return next_state
@@ -38,6 +38,8 @@ static func choose_goal(
 ) -> Dictionary:
 	if profile == null or not profile.is_valid():
 		return {}
+	if not _has_valid_state_values(profile, need_state):
+		return {}
 	var best_goal: Dictionary = {}
 	var best_score := -1.0
 	for goal in profile.goal_definitions:
@@ -45,8 +47,6 @@ static func choose_goal(
 		if not need_state.has(need_id):
 			continue
 		var need_value := float(need_state[need_id])
-		if not is_finite(need_value):
-			continue
 		var threshold := float(goal.get("threshold", 0.0))
 		if need_value > threshold:
 			continue
@@ -69,3 +69,15 @@ static func choose_goal(
 		return {}
 	best_goal["utility_score"] = best_score
 	return best_goal
+
+static func _has_valid_state_values(profile: NPCBehaviourProfile, state: Dictionary) -> bool:
+	var known_ids := {}
+	for need in profile.need_definitions:
+		known_ids[str(need.get("id", ""))] = true
+	for key in state:
+		if not known_ids.has(str(key)):
+			return false
+		var value := float(state[key])
+		if not is_finite(value) or value < 0.0 or value > 1.0:
+			return false
+	return true
