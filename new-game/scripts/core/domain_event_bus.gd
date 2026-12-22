@@ -8,6 +8,10 @@ const ENVELOPE_SCHEMA_VERSION := 1
 const EVENT_INTERACTION_TARGET_ACTIVATED := "interaction.target_activated"
 const EVENT_MISSION_OBJECTIVE_COMPLETED := "mission.objective_completed"
 const EVENT_SAVE_PROGRESS_COMMITTED := "save.progress_committed"
+const EVENT_NPC_DIALOGUE_STARTED := "npc.dialogue_started"
+const EVENT_NPC_DIALOGUE_LINE_PRESENTED := "npc.dialogue_line_presented"
+const EVENT_NPC_DIALOGUE_CHOICE_SELECTED := "npc.dialogue_choice_selected"
+const EVENT_NPC_DIALOGUE_COMPLETED := "npc.dialogue_completed"
 
 const _EVENT_SCHEMAS := {
 	EVENT_INTERACTION_TARGET_ACTIVATED: {
@@ -18,6 +22,18 @@ const _EVENT_SCHEMAS := {
 	},
 	EVENT_SAVE_PROGRESS_COMMITTED: {
 		"required": {"record_id": TYPE_STRING}
+	},
+	EVENT_NPC_DIALOGUE_STARTED: {
+		"required": {"npc_id": TYPE_STRING, "dialogue_id": TYPE_STRING, "actor_kind": TYPE_STRING}
+	},
+	EVENT_NPC_DIALOGUE_LINE_PRESENTED: {
+		"required": {"npc_id": TYPE_STRING, "dialogue_id": TYPE_STRING, "line_id": TYPE_STRING}
+	},
+	EVENT_NPC_DIALOGUE_CHOICE_SELECTED: {
+		"required": {"npc_id": TYPE_STRING, "dialogue_id": TYPE_STRING, "line_id": TYPE_STRING, "choice_id": TYPE_STRING}
+	},
+	EVENT_NPC_DIALOGUE_COMPLETED: {
+		"required": {"npc_id": TYPE_STRING, "dialogue_id": TYPE_STRING, "outcome_id": TYPE_STRING}
 	}
 }
 

@@ -3,7 +3,7 @@ config_version=5
 [application]
 config/icon="res://assets/branding/good_and_evil_icon.svg"
 config/name="GOOD & EVIL"
-config/description="A Christian narrative open-world experience."
+config/description="A grounded open-world life and story experience."
 config/version="0.1.0"
 run/main_scene="res://scenes/startup/startup_router.tscn"
 config/features=PackedStringArray("4.4")
@@ -24,6 +24,7 @@ AppUpdates="*res://scripts/updates/app_update_coordinator.gd"
 Session="*res://scripts/core/game_session.gd"
 SaveService="*res://scripts/save/local_save_service.gd"
 InputIntent="*res://scripts/input/input_intent_router.gd"
+DialogueDirector="*res://scripts/dialogue/npc_dialogue_director.gd"
 
 [editor_plugins]
 

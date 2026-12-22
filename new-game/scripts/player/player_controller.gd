@@ -44,6 +44,7 @@ static func calculate_run_jump_planar_velocity(
 	return (planar_velocity + direction * maxf(0.0, forward_impulse)).limit_length(maxf(0.0, maximum_speed))
 
 func _ready() -> void:
+	add_to_group("player")
 	GameInput.ensure_actions()
 	var touch_controls := get_node_or_null("MobileControls/TouchSurface")
 	if touch_controls:

@@ -14,7 +14,7 @@ func interact(actor: Node) -> void:
 	if event_bus == null or not event_bus.has_method("publish"):
 		push_warning("Interaction rejected: domain event service is unavailable.")
 		return
-	var actor_kind := "player" if actor is CharacterBody3D else actor.get_class().to_snake_case()
+	var actor_kind := "player" if actor.is_in_group("player") else actor.get_class().to_snake_case()
 	has_activated = true
 	var accepted: bool = event_bus.call("publish", "interaction.target_activated", {
 		"target_id": target_id,

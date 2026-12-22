@@ -34,6 +34,7 @@ func _run() -> void:
 	root.add_child(world)
 	var player := CharacterBody3D.new()
 	player.name = "Player"
+	player.add_to_group("player")
 	player.position = Vector3(4.0, 0.0, -7.0)
 	world.add_child(player)
 	var target = InteractionTarget.new()
