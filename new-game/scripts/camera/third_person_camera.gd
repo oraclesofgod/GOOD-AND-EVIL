@@ -10,6 +10,7 @@ class_name ThirdPersonCamera
 @export var minimum_zoom_distance := 2.5
 @export var maximum_zoom_distance := 6.2
 @export var pinch_zoom_sensitivity := 0.012
+@export var follow_offset := Vector3(0.0, 1.55, 0.0)
 
 @onready var pitch_pivot: Node3D = $PitchPivot
 @onready var spring_arm: SpringArm3D = $PitchPivot/SpringArm3D
@@ -19,9 +20,15 @@ var target_pitch := 0.0
 
 func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	target_yaw = rotation.y
+	var initial_global_transform := global_transform
+	top_level = true
+	global_transform = initial_global_transform
+	target_yaw = global_rotation.y
 	target_pitch = clamp_pitch(0.0, deg_to_rad(default_pitch_degrees), minimum_pitch_degrees, maximum_pitch_degrees)
 	pitch_pivot.rotation.x = target_pitch
+	var follow_target := get_parent() as Node3D
+	if follow_target != null:
+		global_position = follow_target.global_position + follow_offset
 	spring_arm.add_excluded_object(get_parent().get_rid())
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -59,5 +66,9 @@ func _process(delta: float) -> void:
 	target_pitch -= stick_look.y * gamepad_look_speed * delta
 	target_pitch = clampf(target_pitch, deg_to_rad(minimum_pitch_degrees), deg_to_rad(maximum_pitch_degrees))
 	var blend := 1.0 - exp(-maxf(0.01, follow_smoothing) * delta)
+	var follow_target := get_parent() as Node3D
+	if follow_target != null and is_instance_valid(follow_target):
+		var desired_position := follow_target.global_position + follow_offset
+		global_position = global_position.lerp(desired_position, blend)
 	rotation.y = lerp_angle(rotation.y, target_yaw, blend)
 	pitch_pivot.rotation.x = lerpf(pitch_pivot.rotation.x, target_pitch, blend)

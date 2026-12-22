@@ -111,6 +111,7 @@ func _physics_process(delta: float) -> void:
 
 	if direction.length_squared() > 0.001:
 		var target_yaw := atan2(-direction.x, -direction.z)
-		rotation.y = lerp_angle(rotation.y, target_yaw, rotation_speed * delta)
+		var rotation_blend := 1.0 - exp(-maxf(0.01, rotation_speed) * delta)
+		rotation.y = lerp_angle(rotation.y, target_yaw, rotation_blend)
 
 	move_and_slide()

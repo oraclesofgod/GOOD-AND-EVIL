@@ -66,6 +66,9 @@ jobs:
       - name: Run touch and hardware input intent regression tests
         run: timeout -k 5s 90s godot --headless --path new-game --script res://tests/test_input_intent_router.gd
 
+      - name: Run integrated player, camera and control regression tests
+        run: timeout -k 5s 90s godot --headless --path new-game --script res://tests/test_player_camera_controls.gd
+
       - name: Run reusable character and district template factory tests
         run: timeout -k 5s 90s godot --headless --path new-game --script res://tests/test_production_template_factories.gd
 

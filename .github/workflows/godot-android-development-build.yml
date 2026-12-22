@@ -163,6 +163,9 @@ jobs:
       - name: Validate touch and hardware input intent
         run: timeout -k 5s 90s "$GODOT_BIN" --headless --path new-game --script res://tests/test_input_intent_router.gd
 
+      - name: Validate integrated player, camera and control behavior
+        run: timeout -k 5s 90s "$GODOT_BIN" --headless --path new-game --script res://tests/test_player_camera_controls.gd
+
       - name: Validate update build configuration
         run: timeout -k 5s 90s "$GODOT_BIN" --headless --path new-game --script res://tests/test_update_build_config.gd
 
