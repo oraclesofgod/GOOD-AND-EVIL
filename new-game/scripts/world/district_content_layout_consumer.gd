@@ -96,9 +96,9 @@ static func parse_layout(layout: Dictionary) -> Dictionary:
 		if asset_path.is_empty() or asset_path.get_extension().to_lower() != "glb" or asset_path.begins_with("/") or asset_path.contains("..") or asset_path.contains("\\"):
 			errors.append("Placement %s requires a safe relative GLB asset_path." % instance_id)
 			continue
-		var position := _vector3_from_json(raw.get("position", [0.0, 0.0, 0.0]))
-		var rotation := _vector3_from_json(raw.get("rotation", [0.0, 0.0, 0.0]))
-		var scale := _vector3_from_json(raw.get("scale", [1.0, 1.0, 1.0]))
+		var position: Variant = _vector3_from_json(raw.get("position", [0.0, 0.0, 0.0]))
+		var rotation: Variant = _vector3_from_json(raw.get("rotation", [0.0, 0.0, 0.0]))
+		var scale: Variant = _vector3_from_json(raw.get("scale", [1.0, 1.0, 1.0]))
 		if position == null or rotation == null or scale == null:
 			errors.append("Placement %s has malformed position, rotation or scale." % instance_id)
 			continue
