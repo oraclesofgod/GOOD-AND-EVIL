@@ -21,7 +21,7 @@ func _initialize() -> void:
 	if not _expect(clock.get_hour() == 1 and clock.get_minute() == 0, "10 real minutes must equal one game hour."):
 		_finish(clock)
 		return
-	if not _expect(clock.advance_real_seconds(3.0 * 3600.0), "Remaining 3 real hours must advance."):
+	if not _expect(clock.advance_real_seconds(3.0 * 3600.0 + 50.0 * 60.0), "Remaining 3 real hours must advance."):
 		_finish(clock)
 		return
 	if not _expect(clock.get_day_index() == 1 and clock.get_hour() == 0, "Four real hours must equal exactly one 24-hour game day."):
