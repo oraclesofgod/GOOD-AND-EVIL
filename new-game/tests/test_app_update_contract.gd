@@ -1,6 +1,7 @@
 extends SceneTree
 
 const AppUpdater = preload("res://scripts/updates/app_update_coordinator.gd")
+const MainMenu = preload("res://scripts/ui/main_menu.gd")
 
 func _initialize() -> void:
 	call_deferred("_run")
@@ -8,12 +9,12 @@ func _initialize() -> void:
 func _run() -> void:
 	var updater := AppUpdater.new()
 	updater.expected_channel = "stable"
-	updater.expected_package_id = "com.elohims.goodandevil.dev"
+	updater.expected_package_id = "com.elohims.goodandevil"
 	updater._installed_version_code = 12
 	var valid_release := {
 		"schema_version": 1,
 		"channel": "stable",
-		"package_id": "com.elohims.goodandevil.dev",
+		"package_id": "com.elohims.goodandevil",
 		"app_version": "0.2.0",
 		"version_code": 13,
 		"minimum_supported_version_code": 10,
@@ -26,6 +27,20 @@ func _run() -> void:
 		"mandatory": false
 	}
 	if not _expect(updater._validate_release(valid_release).is_empty(), "Valid signed-release payload should pass schema validation."):
+		return
+	if not _expect(not MainMenu.should_block_gameplay(false, AppUpdater.State.CHECKING, {}), "Development builds must not be blocked by the production update gate."):
+		return
+	if not _expect(MainMenu.should_block_gameplay(true, AppUpdater.State.CHECKING, {}), "Production gameplay must be blocked immediately while the release check is pending."):
+		return
+	if not _expect(MainMenu.should_block_gameplay(true, AppUpdater.State.FAILED, {}), "Production gameplay must remain blocked when update status cannot be verified."):
+		return
+	if not _expect(not MainMenu.should_block_gameplay(true, AppUpdater.State.IDLE, {}), "A verified up-to-date production build may enter gameplay."):
+		return
+	if not _expect(not MainMenu.should_block_gameplay(true, AppUpdater.State.AVAILABLE, valid_release), "An optional update must not block production gameplay."):
+		return
+	var mandatory_for_gate := valid_release.duplicate(true)
+	mandatory_for_gate["mandatory"] = true
+	if not _expect(MainMenu.should_block_gameplay(true, AppUpdater.State.AVAILABLE, mandatory_for_gate), "A mandatory production update must block gameplay."):
 		return
 	if not _expect(not AppUpdater.is_update_mandatory(valid_release, 12), "A supported installation should not be forced to update when the publisher marks the release optional."):
 		return
