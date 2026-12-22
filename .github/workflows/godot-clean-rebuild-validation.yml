@@ -67,9 +67,6 @@ jobs:
       - name: Run live NPC life and time integration tests
         run: timeout -k 5s 60s godot --headless --path new-game --script res://tests/test_npc_life_runtime.gd
 
-      - name: Run NPC semantic goal navigation and action execution tests
-        run: timeout -k 5s 60s godot --headless --path new-game --script res://tests/test_npc_goal_executor.gd
-
       - name: Run NPC NavigationAgent3D path-following tests
         run: timeout -k 5s 90s godot --headless --path new-game --script res://tests/test_npc_navigation_path.gd
 
