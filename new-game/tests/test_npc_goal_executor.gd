@@ -34,26 +34,17 @@ func _run() -> void:
 	root.add_child(actor)
 	await process_frame
 	await process_frame
-	if not _expect(is_equal_approx(float(life.need_state.get("hunger", -1.0)), 0.9), "A nearby semantic action target must apply its validated need effect."):
-		await _finish(actor, target)
+	if not is_equal_approx(float(life.need_state.get("hunger", -1.0)), 0.9):
+		push_error("NPC GOAL EXECUTOR TEST FAILURE: nearby action target did not apply its bounded need effect.")
+		quit(1)
 		return
-	if not _expect(executor.get("_goal").is_empty(), "A completed goal must leave the executor idle until a new eligible goal appears."):
-		await _finish(actor, target)
+	if not executor.get("_goal").is_empty():
+		push_error("NPC GOAL EXECUTOR TEST FAILURE: completed goal did not leave the executor idle.")
+		quit(1)
 		return
-	if not _expect(not target.is_queued_for_deletion(), "Action target must remain available unless its own world rules consume it."):
-		await _finish(actor, target)
+	if target.is_queued_for_deletion():
+		push_error("NPC GOAL EXECUTOR TEST FAILURE: reusable action target was unexpectedly consumed.")
+		quit(1)
 		return
 	print("PASS: semantic goal resolution, nearby action dispatch, bounded need effects and executor completion.")
-	await _finish(actor, target, 0)
-func _finish(actor: Node, target: Node, exit_code: int = 1) -> void:
-	if is_instance_valid(actor):
-		actor.queue_free()
-	if is_instance_valid(target):
-		target.queue_free()
-	await process_frame
-	quit(exit_code)
-func _expect(condition: bool, message: String) -> bool:
-	if condition:
-		return true
-	push_error("NPC GOAL EXECUTOR TEST FAILURE: " + message)
-	return false
+	quit(0)
