@@ -10,7 +10,7 @@ signal download_progress(bytes_downloaded: int, bytes_total: int)
 signal installation_requested(version_code: int)
 signal update_error(message: String)
 
-enum State { IDLE, CHECKING, AVAILABLE, DOWNLOADING, VERIFYING, READY_TO_INSTALL, INSTALLER_OPENED, FAILED }
+enum State { IDLE, CHECKING, AVAILABLE, DOWNLOADING, VERIFYING, READY_TO_INSTALL, INSTALLER_OPENED, FAILED, UP_TO_DATE }
 
 const NATIVE_PLUGIN_NAME := "GoodAndEvilAndroidUpdater"
 const MANIFEST_SCHEMA_VERSION := 1
@@ -193,7 +193,7 @@ func _handle_manifest(result: int, response_code: int, body: PackedByteArray) ->
 	# mandatory-update path even if the publisher flag was accidentally false.
 	release["mandatory"] = is_update_mandatory(release, _installed_version_code)
 	if int(release["version_code"]) <= _installed_version_code:
-		_set_state(State.IDLE, "GOOD & EVIL is already up to date.")
+		_set_state(State.UP_TO_DATE, "GOOD & EVIL is already up to date.")
 		return
 	_set_state(State.AVAILABLE, "GOOD & EVIL %s is available (%s bytes)." % [str(release["app_version"]), str(release["apk_size_bytes"])])
 	update_available.emit(release)
