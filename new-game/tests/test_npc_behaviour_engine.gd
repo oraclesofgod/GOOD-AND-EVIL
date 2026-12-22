@@ -30,6 +30,15 @@ func _initialize() -> void:
 	if not _expect(EngineScript.advance_need_state(profile, state, -1.0).is_empty(), "Negative elapsed time must be rejected."):
 		quit(1)
 		return
+	if not _expect(EngineScript.advance_need_state(profile, {"hunger": -0.1}, 1.0).is_empty(), "Out-of-range saved need values must be rejected."):
+		quit(1)
+		return
+	if not _expect(EngineScript.choose_goal(profile, {"hunger": 1.2, "rest": 0.2}).is_empty(), "Goal selection must reject need values outside the normalized range."):
+		quit(1)
+		return
+	if not _expect(EngineScript.choose_goal(profile, {"hunger": 0.2, "rest": 0.2, "unknown": 0.1}).is_empty(), "Unknown saved need IDs must be rejected."):
+		quit(1)
+		return
 	var no_goal := EngineScript.choose_goal(profile, {"hunger": 0.2, "rest": 0.2})
 	if not _expect(no_goal.is_empty(), "Context-gated goals must not run without their required context."):
 		quit(1)
