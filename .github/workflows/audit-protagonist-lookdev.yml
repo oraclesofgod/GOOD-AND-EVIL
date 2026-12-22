@@ -21,7 +21,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: gae-protagonist-lookdev-${{ github.ref }}
+  group: gae-protagonist-lookdev-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: true
 
 jobs:
