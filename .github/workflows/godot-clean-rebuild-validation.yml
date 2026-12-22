@@ -61,6 +61,9 @@ jobs:
       - name: Run reusable NPC needs and goal engine tests
         run: timeout -k 5s 45s godot --headless --path new-game --script res://tests/test_npc_behaviour_engine.gd
 
+      - name: Run live NPC life and time integration tests
+        run: timeout -k 5s 60s godot --headless --path new-game --script res://tests/test_npc_life_runtime.gd
+
       - name: Run species and independent character foundation contract tests
         run: timeout -k 5s 45s godot --headless --path new-game --script res://tests/test_species_and_character_foundations.gd
 
