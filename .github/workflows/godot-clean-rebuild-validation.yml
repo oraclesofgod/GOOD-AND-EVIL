@@ -60,6 +60,9 @@ jobs:
       - name: Run atomic local save and resume regression tests
         run: timeout -k 5s 90s godot --headless --path new-game --script res://tests/test_local_save_service.gd
 
+      - name: Run event-driven interaction and mission persistence integration tests
+        run: timeout -k 5s 90s godot --headless --path new-game --script res://tests/test_gameplay_integration.gd
+
       - name: Run touch and hardware input intent regression tests
         run: timeout -k 5s 90s godot --headless --path new-game --script res://tests/test_input_intent_router.gd
 
