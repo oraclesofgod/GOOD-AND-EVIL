@@ -1,0 +1,68 @@
+extends SceneTree
+
+const ActorScene = preload("res://scenes/npc/npc_dialogue_actor.tscn")
+const IdentityScript = preload("res://scripts/entity/entity_identity.gd")
+const DefinitionScript = preload("res://scripts/entity/entity_definition.gd")
+const ProfileScript = preload("res://scripts/behaviour/npc_behaviour_profile.gd")
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+func _run() -> void:
+	var actor = ActorScene.instantiate()
+	var life = actor.get_node("LifeRuntime")
+	var identity = IdentityScript.new()
+	identity.entity_id = &"runtime_npc_test"
+	identity.entity_kind = &"human"
+	identity.definition_id = &"human_resident"
+	var definition = DefinitionScript.new()
+	definition.definition_id = &"human_resident"
+	definition.entity_kind = &"human"
+	definition.species_id = &"human"
+	definition.capability_ids = PackedStringArray(["walk", "speak"])
+	var profile = ProfileScript.new()
+	profile.profile_id = &"runtime_resident"
+	profile.need_definitions = [{"id": "hunger", "initial_value": 1.0, "decay_per_game_hour": 0.12}]
+	profile.goal_definitions = [{"id": "eat", "need_id": "hunger", "action_id": "seek_food", "threshold": 0.35, "weight": 1.0, "required_context_tags": ["food_available"]}]
+	life.identity = identity
+	life.definition = definition
+	life.behaviour_profile = profile
+	life.context_tags = PackedStringArray(["food_available"])
+	var registry = root.get_node("EntityRegistry")
+	var clock = root.get_node("TimeEngine")
+	clock.world_time_seconds = 7.0 * 3600.0
+	clock._ready()
+	root.add_child(actor)
+	await process_frame
+	if not _expect(registry.call("get_entity", &"runtime_npc_test") == actor, "A configured live NPC must register with the shared entity registry."):
+		_finish(actor)
+		return
+	if not _expect(is_equal_approx(float(life.need_state.get("hunger", -1.0)), 1.0), "NPC needs must initialise from the reusable profile."):
+		_finish(actor)
+		return
+	clock.call("advance_real_seconds", 3600.0)
+	if not _expect(is_equal_approx(float(life.need_state.get("hunger", -1.0)), 0.28), "NPC needs must progress from authoritative game time, not frame count."):
+		_finish(actor)
+		return
+	if not _expect(life.active_goal.get("action_id") == "seek_food", "A newly eligible need must select its context-valid semantic goal."):
+		_finish(actor)
+		return
+	root.remove_child(actor)
+	await process_frame
+	if not _expect(registry.call("get_entity", &"runtime_npc_test") == null, "Removing an NPC actor must unregister its identity."):
+		_finish(actor)
+		return
+	print("PASS: live NPC entity registration, authoritative time-based needs, context goal selection and lifecycle cleanup.")
+	_finish(actor, 0)
+
+func _finish(actor: Node, exit_code: int = 1) -> void:
+	if is_instance_valid(actor):
+		actor.queue_free()
+	await process_frame
+	quit(exit_code)
+
+func _expect(condition: bool, message: String) -> bool:
+	if condition:
+		return true
+	push_error("NPC LIFE RUNTIME TEST FAILURE: " + message)
+	return false
