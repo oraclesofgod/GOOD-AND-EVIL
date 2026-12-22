@@ -1,4 +1,5 @@
 name: Godot clean rebuild validation
+# Contract suite includes world time, entity life, species, character foundations and NPC behaviour.
 
 on:
   push:
