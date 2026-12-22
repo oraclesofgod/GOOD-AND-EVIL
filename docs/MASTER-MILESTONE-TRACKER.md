@@ -31,7 +31,7 @@ This is the immediate delivery target. It is narrower than the full game, but mu
 | A5 | NPC interaction and first mission | In progress | NPC profile/preset and mission foundations exist. Real NPC models, behaviours, interaction loop and complete mission acceptance remain. |
 | A6 | Save, reopen and resume | Partially verified | Save/resume automated coverage exists. Full end-to-end device acceptance remains. |
 | A7 | In-app app updater | Partially verified | Signed-manifest validation, package/version/signer checks, download/hash checks and Android installer handoff are implemented. Production credentials, release publication, install-over-existing-production testing and device acceptance remain. |
-| A8 | Content updater and runtime delivery | Partially verified | Signed data-only pack installer, activation/recovery, runtime registry, catalog service and guarded GLB loader exist. Latest clean rebuild passed. End-to-end downloaded model-to-visible-game integration and content publishing remain. |
+| A8 | Content updater and runtime delivery | Partially verified | Signed data-only pack installer, activation/recovery, runtime registry, catalog service, guarded GLB loader, district assembler and live district layout consumer are implemented. Clean rebuild #564 passed the runtime registry, live district activation/atomic replacement, catalog, Python pack-builder, startup and district geometry tests. End-to-end publishing/installation of approved production art and on-device visibility remain. |
 | A9 | First complete Android APK | Blocked by release gates | Development APK export and artifact integrity/signature verification passed on staging revision `a4b58b3d`. Artifact #126 is available; it is development-signed, not production. Production signing, publication and real-device acceptance remain. |
 
 ## Delivery target B — Full GOOD AND EVIL game
@@ -41,7 +41,7 @@ This is the immediate delivery target. It is narrower than the full game, but mu
 | B0 | Engineering foundation and architecture | In progress | Core services, registries, save/input systems and CI exist. Architecture integration and full acceptance remain. |
 | B1 | Production character foundations | Not started | Distinct authored male and female 3D foundations, facial/body morphs, rigs, materials and animation validation are required. |
 | B2 | NPC ecosystem | In progress | Role/age/behaviour presets exist as data. Production assets, visual variation, animation and AI behaviour remain. |
-| B3 | World and district ecosystem | In progress | District templates and road/layout foundations exist. Runtime template consumers, approved detailed environment assets, terrain, landmarks and multiple districts remain. |
+| B3 | World and district ecosystem | In progress | District templates, road/layout foundations, guarded GLB spawning, transactional multi-model assembly and live layout-consumer integration are implemented and CI-verified in clean rebuild #564. Approved detailed environment assets, terrain, landmarks, multiple districts and visual acceptance remain. |
 | B4 | Interiors and enterable locations | Not started | Reusable interior templates, transitions, interactions and performance validation required. |
 | B5 | Vehicles and transport | Not started | Vehicle assets, physics, driving/riding interactions and controls required. |
 | B6 | Missions, activities and progression | In progress | Mission foundation exists. A complete story/activity framework, consequences, progression and content remain. |
@@ -54,23 +54,15 @@ This is the immediate delivery target. It is narrower than the full game, but mu
 
 ## Current verified checkpoint — 2026-12-22
 
-Working branch: `audit/clean-production-source-register` (no production merge authorised). Current follow-on implementation: `da4e18c889dd64e041f65d79c488183c879f1f7a` (district layout consumer and atomic replacement CI pending).
+Working branch: `audit/clean-production-source-register` (no production merge authorised). Latest staging revision: `72e46b4bba8c07585d6c9e4a8ab1944936ba5974`.
 
-Latest verified revision: `a4b58b3d367e03a55102607e6ffdbb1f2cb610e2`.
-- Clean Godot rebuild validation: **passed**, run #517.
-- Android development build: **passed**, run #126; native updater bridge, Godot import/validation, Android export, APK integrity/signature verification and artifact upload completed.
-- Development artifact: `GOOD-AND-EVIL-Android-Development-126`, 27,228,595 bytes; SHA-256 `298247b622d2a546a593b8016825e1933e61ccde3acc66178b1a6f4b602620d1`; expires 2027-01-21.
-- Previous GLB fixture correction revision `956e2348`: clean rebuild #515 and Android build #124 both passed.
-- Maven Central mirror added in `a4b58b3d` after transient HTTP 429 failures; subsequent clean rebuild and Android export passed.
-- Runtime registry test confirms malformed and external-URI GLBs are rejected and a self-contained GLB loads successfully (verified at `a4b58b3d`).
-- Added `ContentModelSpawner` as a reusable bridge from an activated pack's indexed GLB to a positioned Node3D in a live scene. Clean rebuild #522 passed; its test verifies parent, instance name and transform.
-- Added `DistrictContentAssembler` for validated multi-model district placements with all-or-nothing rollback if any required GLB is unavailable. Clean rebuild #529 and Android development build #138 passed on `ddb45b53`.
-- Added `DistrictContentLayoutConsumer` to the actual district scene. It reads a signed-pack JSON layout, resolves its template through `ContentCatalogs`, validates safe relative GLB paths and finite transforms, then stages the entire replacement district before swapping it in. The content updater now notifies matching live district consumers immediately after pack activation.
-- Documented the schema at `new-game/docs/district-content-layout.md`. The vertical slice expects pack `district_market_v1` and `districts/market/layout.json`; no such production pack has yet been published.
-- Latest integration commit `da4e18c8` is under clean rebuild and Android validation (clean rebuild #548; Android dev #157).
-- Catalog service test passed; content-pack builder/signature Python suite passed 8 tests; district road-network and architecture-candidate tests passed.
-- Existing diagnostic output still logs two out-of-tree Node path errors in the platform test and a resource-in-use warning after runtime registry tests; these did not fail CI and remain cleanup items.
-- No production merge, production signing, or production release has occurred. The development artifact must not be treated as the permanent APK.
+- Clean Godot rebuild validation: **passed**, run #564 (run ID `51026939244`).
+- The run passed all 22 substantive steps, including clean project import, updater and character regression suites, content-pack integrity, activated content runtime registry, live district content activation and atomic replacement, runtime catalog validation, deterministic Python pack-builder tests, main-scene startup, district road/pedestrian geometry, architecture candidate geometry, and diagnostic capture/upload.
+- District diagnostic artifact: `good-and-evil-district-diagnostic`, artifact ID `17532627979`, SHA-256 `01435933df74ec207ed56d43a9287fbd16b61299c59ce4db04d0ac20dd16a9ef`; expires 2027-01-05.
+- The failure in run #562 was traced to three inferred Variant declarations in `district_content_layout_consumer.gd` being treated as errors. Commit `72e46b4` explicitly typed the three parser results as Variant. The subsequent full clean rebuild #564 passed.
+- Android development build #171 (run ID `51026939190`) was still building the native Android updater bridge when this checkpoint was written. APK export, signing mode, artifact and result are **not yet verified**.
+- No approved production district art pack has been published. The successful diagnostic is a CI validation artifact, not final environment art.
+- No production merge, production signing, or production release has occurred. A development artifact must not be treated as the permanent APK.
 
 ## Active work order
 
