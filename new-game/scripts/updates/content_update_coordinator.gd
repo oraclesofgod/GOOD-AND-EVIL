@@ -213,6 +213,10 @@ func install_verified_pack(pack_id: String) -> Error:
 	if not extraction_errors.is_empty():
 		_set_state(State.FAILED, "Content extraction failed: %s" % "; ".join(extraction_errors))
 		return ERR_INVALID_DATA
+	var metadata_error := ContentPackInstaller.write_pack_metadata(staging_path, pack_id, version, str(selected["sha256"]))
+	if metadata_error != OK:
+		_set_state(State.FAILED, "Unable to write authenticated installed-pack metadata; previous content remains active.")
+		return metadata_error
 	var activation_errors := ContentPackInstaller.activate_staged_pack(staging_path, active_path, backup_path)
 	if not activation_errors.is_empty():
 		_set_state(State.FAILED, "Content activation failed: %s" % "; ".join(activation_errors))
