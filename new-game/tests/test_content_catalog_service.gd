@@ -74,7 +74,6 @@ func _run() -> void:
 
 	var registry := Registry.new()
 	registry.name = "ContentRuntime"
-	root = "user://content"
 	get_root().add_child(registry)
 	var catalogs := Catalogs.new()
 	catalogs.name = "ContentCatalogs"
