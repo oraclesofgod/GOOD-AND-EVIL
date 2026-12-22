@@ -34,11 +34,11 @@ The workflow checked out the exact earlier source branch `work/milestone-01-game
 | SHA-256 | `9fefd17394db1be28900009d29600d6f9e2f536a65170535615cad8bc1fa5648` | `7c6e05bc11bcdea13fa738ade16504afd3e4ea27a4d81be45e63f186bbe83b6c` |
 | Godot import | Loaded; no warnings | Loaded; no warnings |
 | Mesh instances | 1 | 1 |
-| Skeleton | 1 Skeleton3D; 69 bones | 1 Skeleton3D; 69 bones |
+| Skeleton | 1 Skeleton3D; 69 bones/joints | 1 Skeleton3D; 69 bones/joints |
 | Animation clips | 25 | 25 |
 | Required idle/walk/run/jump/wave checks | All true | All true |
 
-The 25 reported clips include locomotion, turning, crouch, fall, cheer, wave, and vehicle/watercraft-related poses. This establishes import and basic animation-name availability only.
+The 25 reported clips include locomotion, turning, crouch, fall, cheer, wave, and vehicle/watercraft-related poses. Independent GLB container inspection also found one glTF mesh with 15 material primitives, 12 embedded images/textures, one 69-joint skin, and **zero morph targets** in each variant. Desktop geometry has about 64,630 vertex records; mobile has about 11,201. The desktop/mobile files therefore appear to be the same authored character family at different geometry budgets, not separate male/female bodies. This establishes import and basic animation-name availability only.
 
 ### Limits of the evidence
 
@@ -87,3 +87,7 @@ The 25 reported clips include locomotion, turning, crouch, fall, cheer, wave, an
 3. Verify source rights and the modular rig/body requirements; reject any candidate that cannot satisfy them.
 4. Audit district asset provenance and compare complete legacy/current asset inventories before selecting a production art pack.
 5. Only after these decisions, integrate approved assets into the clean project and run the full clean rebuild plus Android export.
+
+### Additional binary inspection — 2026-12-22
+
+The downloaded audit binaries were inspected directly, beyond the Godot import report. Both GLBs contain 15 material primitives, 12 embedded image textures, one 69-joint skin, and no morph targets. The desktop version has roughly 64.6k vertex records and the mobile version roughly 11.2k. This is useful evidence for a mobile/desktop geometry budget, but **does not establish** two body types, face/body customization, or rig deformation quality. The candidate remains held from production integration pending licence and visual review.
