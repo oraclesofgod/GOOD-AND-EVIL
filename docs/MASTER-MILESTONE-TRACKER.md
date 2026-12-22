@@ -54,7 +54,7 @@ This is the immediate delivery target. It is narrower than the full game, but mu
 
 ## Current verified checkpoint — 2026-12-22
 
-Working branch: `audit/clean-production-source-register` (no production merge authorised). Current follow-on implementation: `ddb45b531a9be0b9a26941a44be7a958449e7a36` (district assembly CI pending).
+Working branch: `audit/clean-production-source-register` (no production merge authorised). Current follow-on implementation: `da4e18c889dd64e041f65d79c488183c879f1f7a` (district layout consumer and atomic replacement CI pending).
 
 Latest verified revision: `a4b58b3d367e03a55102607e6ffdbb1f2cb610e2`.
 - Clean Godot rebuild validation: **passed**, run #517.
@@ -64,7 +64,10 @@ Latest verified revision: `a4b58b3d367e03a55102607e6ffdbb1f2cb610e2`.
 - Maven Central mirror added in `a4b58b3d` after transient HTTP 429 failures; subsequent clean rebuild and Android export passed.
 - Runtime registry test confirms malformed and external-URI GLBs are rejected and a self-contained GLB loads successfully (verified at `a4b58b3d`).
 - Added `ContentModelSpawner` as a reusable bridge from an activated pack's indexed GLB to a positioned Node3D in a live scene. Clean rebuild #522 passed; its test verifies parent, instance name and transform.
-- Added `DistrictContentAssembler` for validated multi-model district placements with all-or-nothing rollback if any required GLB is unavailable. Its regression tests are running on revision `ddb45b53` (clean rebuild #529; Android development build #138).
+- Added `DistrictContentAssembler` for validated multi-model district placements with all-or-nothing rollback if any required GLB is unavailable. Clean rebuild #529 and Android development build #138 passed on `ddb45b53`.
+- Added `DistrictContentLayoutConsumer` to the actual district scene. It reads a signed-pack JSON layout, resolves its template through `ContentCatalogs`, validates safe relative GLB paths and finite transforms, then stages the entire replacement district before swapping it in. The content updater now notifies matching live district consumers immediately after pack activation.
+- Documented the schema at `new-game/docs/district-content-layout.md`. The vertical slice expects pack `district_market_v1` and `districts/market/layout.json`; no such production pack has yet been published.
+- Latest integration commit `da4e18c8` is under clean rebuild and Android validation (clean rebuild #548; Android dev #157).
 - Catalog service test passed; content-pack builder/signature Python suite passed 8 tests; district road-network and architecture-candidate tests passed.
 - Existing diagnostic output still logs two out-of-tree Node path errors in the platform test and a resource-in-use warning after runtime registry tests; these did not fail CI and remain cleanup items.
 - No production merge, production signing, or production release has occurred. The development artifact must not be treated as the permanent APK.
@@ -73,7 +76,7 @@ Latest verified revision: `a4b58b3d367e03a55102607e6ffdbb1f2cb610e2`.
 
 1. Finish and verify the current Android development export.
 2. Inspect the exact runtime model and catalog contracts before wiring downloaded GLBs into gameplay. Do not assume a full character GLB is interchangeable with modular body/head/hair/outfit assets.
-3. Verify district assembly in CI, then connect it to a real district layout consumer and define approved model mappings; character modular assembly still needs actual production body/head/hair/outfit assets and rigged scenes.
+3. Complete CI verification of the district layout consumer and atomic replacement, then prepare the first signed district content pack with approved building/environment GLBs and its JSON layout; character modular assembly still needs actual production body/head/hair/outfit assets and rigged scenes.
 4. Connect district and character catalog consumers to those mappings and verify the full install → activate → resolve → instantiate path.
 5. Replace diagnostic/blockout visuals only with reviewed, licensed assets that meet the production visual brief.
 6. Close production updater credentials and release gates separately; never install a temporary development-signed APK as the permanent app.
