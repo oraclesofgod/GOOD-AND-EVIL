@@ -71,13 +71,13 @@ func _handle_app_update_action() -> void:
 func _on_app_update_state_changed(update_state: int, message: String) -> void:
 	status_label.text = "GOOD & EVIL  •  " + message
 	match update_state:
-		AppUpdates.State.AVAILABLE:
+		AppUpdateCoordinatorScript.State.AVAILABLE:
 			app_update_button.text = "DOWNLOAD UPDATE"
-		AppUpdates.State.READY_TO_INSTALL:
+		AppUpdateCoordinatorScript.State.READY_TO_INSTALL:
 			app_update_button.text = "INSTALL UPDATE"
-		AppUpdates.State.DOWNLOADING:
+		AppUpdateCoordinatorScript.State.DOWNLOADING:
 			app_update_button.text = "DOWNLOADING…"
-		AppUpdates.State.INSTALLER_OPENED:
+		AppUpdateCoordinatorScript.State.INSTALLER_OPENED:
 			app_update_button.text = "INSTALLER OPENED"
 		_:
 			app_update_button.text = "CHECK FOR APP UPDATES"
@@ -137,6 +137,7 @@ func _on_dialogue_started(npc_id: String, _dialogue_id: String) -> void:
 func _on_dialogue_line_presented(_npc_id: String, _dialogue_id: String, line: Dictionary) -> void:
 	dialogue_text_label.text = str(line.get("text", ""))
 	for child in dialogue_choices_container.get_children():
+		dialogue_choices_container.remove_child(child)
 		child.queue_free()
 	for choice_value in line.get("choices", []):
 		if not choice_value is Dictionary:

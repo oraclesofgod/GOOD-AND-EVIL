@@ -11,7 +11,7 @@ func _run() -> void:
 	var director := root.get_node("DialogueDirector")
 	if director.call("is_dialogue_active"):
 		director.call("close_dialogue")
-	get_tree().paused = false
+	paused = false
 	var sequence_before := int(event_bus.call("current_sequence"))
 	var world := Node3D.new()
 	world.name = "DialogueTestWorld"
@@ -35,7 +35,7 @@ func _run() -> void:
 	if not _expect(bool(director.call("is_dialogue_active")), "Dialogue director must own the active conversation."):
 		_finish(world, director)
 		return
-	if not _expect(get_tree().paused, "The dialogue UI must pause world simulation while choices are active."):
+	if not _expect(paused, "The dialogue UI must pause world simulation while choices are active."):
 		_finish(world, director)
 		return
 	var panel: PanelContainer = hud.get_node("DialoguePanel")
@@ -70,7 +70,7 @@ func _run() -> void:
 	if not _expect(not bool(director.call("is_dialogue_active")), "A terminal response must complete and clear the conversation."):
 		_finish(world, director)
 		return
-	if not _expect(not panel.visible and not get_tree().paused, "Completing dialogue must hide the panel and resume the world."):
+	if not _expect(not panel.visible and not paused, "Completing dialogue must hide the panel and resume the world."):
 		_finish(world, director)
 		return
 	if not _expect(int(event_bus.call("current_sequence")) - sequence_before == 6, "Dialogue start, line, choice, branch, choice and completion events must publish exactly once."):
@@ -102,7 +102,7 @@ func _run() -> void:
 	if not _expect(bool(director.call("close_dialogue")), "An active dialogue may be closed safely."):
 		_finish(world, director)
 		return
-	if not _expect(not get_tree().paused, "Closing dialogue must release the pause owned by the dialogue UI."):
+	if not _expect(not paused, "Closing dialogue must release the pause owned by the dialogue UI."):
 		_finish(world, director)
 		return
 	print("PASS: NPC dialogue validation, player-only interaction, branching choices, domain events, UI presentation and pause/resume.")
@@ -133,7 +133,7 @@ func _valid_dialogue() -> Dictionary:
 func _finish(world: Node, director: Node, exit_code: int = 1) -> void:
 	if director.call("is_dialogue_active"):
 		director.call("close_dialogue")
-	get_tree().paused = false
+	paused = false
 	world.queue_free()
 	await process_frame
 	quit(exit_code)
