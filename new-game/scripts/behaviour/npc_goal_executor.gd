@@ -13,6 +13,7 @@ var _life: NPCLifeRuntime
 var _target: NPCActionTarget
 var _goal: Dictionary = {}
 var _blocked_goal_id := ""
+var _path_wait_frames := 0
 var _was_moving := false
 func _ready() -> void:
 	_actor = get_parent() as CharacterBody3D
@@ -42,6 +43,13 @@ func _physics_process(_delta: float) -> void:
 		_actor.velocity.z = 0.0
 		_set_moving(false)
 		return
+	if _agent.get_current_navigation_path().is_empty():
+		_agent.get_next_path_position()
+		_path_wait_frames += 1
+		if _path_wait_frames > 30:
+			_block_current_goal("Navigation path could not be calculated on the active navigation map.")
+		return
+	_path_wait_frames = 0
 	if _agent.is_navigation_finished():
 		_actor.velocity.x = 0.0
 		_actor.velocity.z = 0.0
@@ -67,6 +75,7 @@ func _on_goal_selected(npc_id: StringName, goal: Dictionary) -> void:
 	_goal = goal.duplicate(true)
 	_target = null
 	_blocked_goal_id = ""
+	_path_wait_frames = 0
 	_set_moving(false)
 	if _goal.is_empty():
 		return
