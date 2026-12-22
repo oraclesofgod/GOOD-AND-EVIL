@@ -20,6 +20,61 @@ func save_progress(objective_id: String, completed: bool, checkpoint: Vector3) -
 	config.set_value("player", "checkpoint", checkpoint)
 	return _write_config_atomically(config)
 
+func save_npc_state(npc_id: String, state: Dictionary) -> bool:
+	if npc_id.strip_edges().is_empty() or not _is_valid_npc_state(state):
+		return false
+	_recover_save_state()
+	var config := _load_existing_config()
+	if config == null:
+		return false
+	var all_states: Variant = config.get_value("population", "npc_states", {})
+	if typeof(all_states) != TYPE_DICTIONARY:
+		return false
+	var updated: Dictionary = all_states.duplicate(true)
+	updated[npc_id] = state.duplicate(true)
+	if updated.size() > 5000:
+		return false
+	config.set_value("meta", "schema_version", SCHEMA_VERSION)
+	config.set_value("population", "npc_states", updated)
+	return _write_config_atomically(config)
+
+func load_npc_state(npc_id: String) -> Dictionary:
+	if npc_id.strip_edges().is_empty():
+		return {}
+	_recover_save_state()
+	var config := ConfigFile.new()
+	if config.load(SAVE_PATH) != OK or int(config.get_value("meta", "schema_version", 0)) != SCHEMA_VERSION:
+		return {}
+	var all_states: Variant = config.get_value("population", "npc_states", {})
+	if typeof(all_states) != TYPE_DICTIONARY or not all_states.has(npc_id):
+		return {}
+	var state: Variant = all_states[npc_id]
+	if typeof(state) != TYPE_DICTIONARY or not _is_valid_npc_state(state):
+		return {}
+	return state.duplicate(true)
+
+func _is_valid_npc_state(state: Dictionary) -> bool:
+	if int(state.get("schema_version", -1)) != 1:
+		return false
+	if typeof(state.get("profile_id", null)) != TYPE_STRING or str(state.get("profile_id", "")).strip_edges().is_empty():
+		return false
+	var needs: Variant = state.get("needs", null)
+	if typeof(needs) != TYPE_DICTIONARY or needs.is_empty() or needs.size() > 16:
+		return false
+	for need_id in needs:
+		if str(need_id).strip_edges().is_empty():
+			return false
+		var value: Variant = needs[need_id]
+		if (typeof(value) != TYPE_FLOAT and typeof(value) != TYPE_INT) or not is_finite(float(value)) or float(value) < 0.0 or float(value) > 1.0:
+			return false
+	var saved_time: Variant = state.get("saved_world_time_seconds", null)
+	if (typeof(saved_time) != TYPE_FLOAT and typeof(saved_time) != TYPE_INT) or not is_finite(float(saved_time)) or float(saved_time) < 0.0:
+		return false
+	var goal_id: Variant = state.get("active_goal_id", "")
+	if typeof(goal_id) != TYPE_STRING:
+		return false
+	return true
+
 func save_character_appearance(profile: Dictionary) -> bool:
 	if not _is_valid_character_profile(profile):
 		return false
@@ -175,6 +230,14 @@ func _is_recoverable_save(path: String) -> bool:
 		return false
 	var sections := config.get_sections()
 	var has_valid_domain_data := false
+	if sections.has("population"):
+		var npc_states: Variant = config.get_value("population", "npc_states", null)
+		if typeof(npc_states) != TYPE_DICTIONARY or npc_states.size() > 5000:
+			return false
+		for npc_id in npc_states:
+			if str(npc_id).strip_edges().is_empty() or typeof(npc_states[npc_id]) != TYPE_DICTIONARY or not _is_valid_npc_state(npc_states[npc_id]):
+				return false
+		has_valid_domain_data = true
 	if sections.has("character"):
 		var profile: Variant = config.get_value("character", "appearance_profile", null)
 		if typeof(profile) != TYPE_DICTIONARY or not _is_valid_character_profile(profile):
