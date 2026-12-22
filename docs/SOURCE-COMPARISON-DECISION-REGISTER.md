@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-22  
 **Review branch:** `audit/clean-production-source-register`  
-**Current reviewed revision:** `23dbd2770dd61541900c12be6e8f9e2cf99277cb`  
+**Current reviewed revision:** `b1ee959c8050b06cbba11b8a64079caec5900480`  
 **Production branch:** `production/godot-clean-rebuild` — no merge authorised.
 
 ## Purpose and decision rule
@@ -181,3 +181,35 @@ Before changing transforms or material settings, the generator sequence was comp
 **Decision:** retain the existing source order and material mode for now. Do not apply a guessed runtime offset or declare the MPFB service defective. Next diagnostic must compare the accessory's Blender-space fitted mesh/bounds and Blender render immediately after `add_mhclo_asset()` against the exported GLB and Godot render. This will isolate whether the defect exists before export or is introduced by export/import. Inspect the actual MHCLO reference coordinates, scale directives, material file and texture references before changing selected assets. Current candidates remain NOT_APPROVED.
 
 References: MPFB 2.0.18 source sample `script_samples/10_complete_character_export_fbx.py` (https://github.com/makehumancommunity/mpfb2/tree/v2.0.18/script_samples); system asset catalogue (https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html).
+
+
+## 7. Latest clean foundation and NPC dialogue review — 2026-12-22
+
+### Verified code/runtime additions
+
+- The clean project now has a reusable NPCDialogueActor contract for authored CharacterBody3D NPC scenes, a bounded branch-definition validator, a one-session DialogueDirector, versioned dialogue lifecycle events, and a functional HUD response panel with pause/resume.
+- The NPC dialogue test passed on the exact revision b1ee959c8050b06cbba11b8a64079caec5900480. This verifies the dialogue logic and UI flow without introducing a placeholder NPC model.
+- The player is explicitly added to the player group. Interaction event actor classification uses that identity rather than treating every CharacterBody3D as the player.
+- Clean rebuild #48086 (run ID 51175048086) passed all configured checks on the exact revision, including mission/save persistence, movement/camera/control, NPC dialogue, content security/runtime, startup and district diagnostics.
+
+### Android build evidence and release boundary
+
+- Android development build #48089 (run ID 51175048089) passed all 25 stages and uploaded artifact GOOD-AND-EVIL-Android-Development-295 (ID 17597092775; APK 79,534,218 bytes; package com.elohims.goodandevil.dev; version 295).
+- ZIP integrity and APK Signature Scheme v2 passed with one signer. Certificate DN is CN=GOOD AND EVIL Development, O=Elohim, C=NG; certificate SHA-256 31a90ff5e2d8a0df962e758316e480d153e6cbbb1826a6df759af9079840a1d7.
+- The correct GOOD & EVIL emblem is present in the exported launcher icon. The prior missing-project-icon error is resolved.
+- Build metadata says signing mode temporary. No stable development signing identity is configured. This artifact is not a repeatable updater candidate and is not a production APK. Require the dedicated development keystore secrets before real-device update acceptance.
+
+### Asset/source decisions reaffirmed
+
+- Current clean project has no approved production hero/district asset set; only the brand icon is tracked under new-game/assets.
+- Legacy hero desktop/mobile GLBs remain evaluation candidates: each imports with 69 bones and 25 animation clips; both have 15 material primitives, 12 embedded textures and no morph targets. These facts do not establish gender-specific bodies, morph-based body customization, facial quality or animation deformation.
+- District diagnostic artifact 17597106877 remains a low-detail blockout, not final street-level environment art.
+- No legacy hero/district asset is approved for production integration by this review. Continue with the clean runtime foundation and keep candidate art quarantined until visual, rig, provenance and device-performance gates pass.
+
+### Updated next order
+
+1. Create a dedicated persistent development keystore and add GAE_DEV_KEYSTORE_BASE64, GAE_DEV_KEYSTORE_PASSWORD and GAE_DEV_KEYSTORE_ALIAS to GitHub Actions secrets; do not reuse or expose the production keystore.
+2. Verify fresh install and in-place update/cancel/retry/rollback on physical Android with that stable development identity.
+3. Attach NPCDialogueActor to reviewed, authored NPC scenes only after model/rig approval.
+4. Review hero and district candidates visually in the actual Godot renderer; record accept/reject decisions before integration.
+5. Complete final Android and PC gameplay acceptance. Production signing/release remains a separate approval gate.

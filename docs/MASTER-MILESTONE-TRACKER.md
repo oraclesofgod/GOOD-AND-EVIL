@@ -244,3 +244,24 @@ Every substantial work update must name the milestone ID, what changed, what evi
 3. Character visual assembly and male/female rig compatibility against approved assets.
 4. Final district/world art, realistic population and performance acceptance. Current district geometry remains a candidate/blockout.
 5. Final integrated gameplay acceptance on physical Android and PC; CI is not a substitute for device testing.
+
+
+## NPC dialogue foundation and Android build — 2026-12-22
+
+- Code revision b1ee959c8050b06cbba11b8a64079caec5900480 adds a reusable NPC dialogue actor contract, strict branch-definition validation, one-session dialogue director, versioned domain events and a functional HUD choice panel with world pause/resume. Player identity is now explicit through the player group; mission interaction events no longer infer every CharacterBody3D is the player.
+- Dialogue data is bounded (64 lines, 8 choices per line, 600 characters per line/choice), requires unique IDs, validates branch targets and rejects unreachable lines. The session limits transitions to 64 and rejects invalid choices/non-player actors.
+- NPC dialogue integration test passed: player-only start, invalid definition rejection, branch selection, choice display, event sequence, pause/resume and safe close. No placeholder NPC mesh/rig was introduced; actual authored NPC scene/visual acceptance remains open.
+- Clean rebuild run 51175048086 completed success on exact revision b1ee959c8050b06cbba11b8a64079caec5900480. All configured stages passed, including integrated player/camera/control and NPC dialogue tests, save/mission persistence, updater/content security, NPC assembly, startup and district diagnostic.
+- Android development build run 51175048089 completed success on the same revision. All 25 build steps passed, including native updater bridge, project import, branded icon guard, controls/NPC dialogue tests, APK export, ZIP integrity, apksigner verification, package/version checks and artifact upload.
+- APK artifact GOOD-AND-EVIL-Android-Development-295, ID 17597092775, archive size 27,850,001 bytes, SHA-256 613d67e1f903c0611ab9c31f1ab20a500513b98ed25b63cd0d775d9ed0b4ac88, expires 2027-01-21. APK size 79,534,218 bytes; package com.elohims.goodandevil.dev; version code 295.
+- APK signer: one signer, APK Signature Scheme v2 verified, DN CN=GOOD AND EVIL Development, O=Elohim, C=NG; certificate SHA-256 31a90ff5e2d8a0df962e758316e480d153e6cbbb1826a6df759af9079840a1d7. The exported launcher icon is the GOOD & EVIL emblem; no missing-project-icon error remains.
+- Signing mode remains temporary because GAE_DEV_KEYSTORE_BASE64, GAE_DEV_KEYSTORE_PASSWORD and GAE_DEV_KEYSTORE_ALIAS are not configured. Do not use this as a repeatable in-app update candidate or production APK. A separate persistent development keystore must be created and stored in those GitHub Actions secrets before device install/update acceptance.
+- Clean validation: https://github.com/oraclesofgod/GOOD-AND-EVIL/actions/runs/51175048086
+- Android export: https://github.com/oraclesofgod/GOOD-AND-EVIL/actions/runs/51175048089
+- Artifact: https://github.com/oraclesofgod/GOOD-AND-EVIL/actions/runs/51175048089/artifacts/17597092775
+
+## Current visual/source decision — 2026-12-22
+
+- The actual district diagnostic artifact 17597106877 is a blockout/candidate: a simple junction, crossings and low-detail building masses. It confirms scene/geometry diagnostics only and is not accepted final city art.
+- The clean project asset tree currently contains the branded application icon but no approved production hero or district art set. Legacy hero desktop/mobile GLBs import successfully, each with one 69-bone skeleton and 25 animation clips; direct GLB inspection shows 15 material primitives, 12 embedded textures and zero morph targets. The variants are not proof of distinct male/female body foundations, facial/body customization, or deformation quality.
+- Decision remains HOLD for legacy hero and district integration pending proper Godot-rendered visual review, body/rig/deformation review, licensing provenance, modular assembly compatibility and Android performance. Keep clean runtime architecture; do not copy legacy project wholesale.
