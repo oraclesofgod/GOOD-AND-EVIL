@@ -125,18 +125,34 @@ func _add_pause_button(parent: VBoxContainer, caption: String, action: Callable)
 	button.pressed.connect(action)
 	parent.add_child(button)
 
+func _save_current_progress() -> void:
+	var player := get_parent().get_node_or_null("Player")
+	var mission := get_parent().get_node_or_null("MissionDirector")
+	if player == null or not is_instance_valid(player):
+		return
+	var completed := mission != null and bool(mission.get("objective_complete"))
+	var save_service := get_node_or_null("/root/SaveService")
+	if save_service == null:
+		push_warning("Progress was not saved because SaveService is unavailable.")
+		return
+	var saved: bool = save_service.call("save_progress", "find_the_marker", completed, player.global_position)
+	if not saved:
+		push_warning("Progress checkpoint could not be saved.")
+
 func _resume_game() -> void:
 	pause_overlay.visible = false
 	get_tree().paused = false
 	status_label.text = "GOOD & EVIL  •  DEVELOPMENT BLOCKOUT"
 
 func _return_to_main_menu() -> void:
+	_save_current_progress()
 	get_tree().paused = false
 	var error := get_tree().change_scene_to_file("res://scenes/startup/startup_router.tscn")
 	if error != OK:
 		status_label.text = "Unable to return to the main menu (%d)." % error
 
 func _exit_game() -> void:
+	_save_current_progress()
 	get_tree().paused = false
 	get_tree().quit()
 
@@ -154,6 +170,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if get_tree().paused:
 			_resume_game()
 		else:
+			_save_current_progress()
 			pause_overlay.visible = true
 			get_tree().paused = true
 			status_label.text = "PAUSED"
