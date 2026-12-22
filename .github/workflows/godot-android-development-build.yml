@@ -144,6 +144,13 @@ jobs:
       - name: Import clean production project
         run: timeout -k 5s 180s "$GODOT_BIN" --headless --editor --path new-game --quit
 
+      - name: Verify branded application icon is configured
+        shell: bash
+        run: |
+          set -euo pipefail
+          grep -Fqx 'config/icon="res://assets/branding/good_and_evil_icon.svg"' new-game/project.godot
+          test -s new-game/assets/branding/good_and_evil_icon.svg
+
       - name: Validate character appearance and assembly
         run: timeout -k 5s 90s "$GODOT_BIN" --headless --path new-game --script res://tests/test_character_appearance.gd
 
