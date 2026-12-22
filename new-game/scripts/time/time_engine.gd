@@ -1,5 +1,4 @@
 extends Node
-class_name TimeEngine
 ## Authoritative accelerated world clock. Offline reconciliation is explicit and bounded.
 
 signal time_advanced(previous_seconds: float, current_seconds: float, delta_game_seconds: float)
@@ -46,7 +45,8 @@ func advance_real_seconds(real_seconds: float) -> bool:
 func apply_offline_elapsed(real_seconds: float) -> float:
 	if not offline_progression_enabled or not is_finite(real_seconds) or real_seconds <= 0.0:
 		return 0.0
-	var bounded_real_seconds := minf(real_seconds, MAX_OFFLINE_REAL_SECONDS)
+	var one_day_real_seconds := SECONDS_PER_GAME_DAY / game_seconds_per_real_second
+	var bounded_real_seconds := minf(real_seconds, minf(MAX_OFFLINE_REAL_SECONDS, one_day_real_seconds))
 	var previous := world_time_seconds
 	world_time_seconds += bounded_real_seconds * game_seconds_per_real_second
 	_emit_clock_changes(previous)
