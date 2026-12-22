@@ -48,6 +48,16 @@ func _initialize() -> void:
 	if not _expect(clock.get_day_index() == 1, "Bounded offline catch-up must advance no more than one game day at the default rate."):
 		_finish(clock)
 		return
+	clock.world_time_seconds = 0.0
+	clock._ready()
+	clock.set_time_scale(24.0)
+	var high_rate_applied := clock.apply_offline_elapsed(999999.0)
+	if not _expect(is_equal_approx(high_rate_applied, 3600.0), "Offline catch-up at the maximum clock rate must be capped to one game day."):
+		_finish(clock)
+		return
+	if not _expect(clock.get_day_index() == 1, "Offline catch-up must never exceed one game day at any supported time scale."):
+		_finish(clock)
+		return
 	clock.offline_progression_enabled = false
 	clock.world_time_seconds = 0.0
 	if not _expect(is_equal_approx(clock.apply_offline_elapsed(600.0), 0.0) and is_zero_approx(clock.world_time_seconds), "Disabled offline progression must not advance the clock."):
