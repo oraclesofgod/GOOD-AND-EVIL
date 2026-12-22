@@ -152,7 +152,7 @@ Each phase requires unit/contract tests, integration tests, profiling and Godot 
 
 
 ## Runtime implementation addendum (2026-12-23)
-- `Environment` autoload consumes `TimeEngine.phase_changed` and exposes validated weather/day-phase state plus presentation-facing lighting, visibility and wetness values.
+- `EnvironmentState` autoload consumes `TimeEngine.phase_changed` and exposes validated weather/day-phase state plus presentation-facing lighting, visibility and wetness values.
 - `WorldEvents` autoload schedules bounded world events against the authoritative Time Engine and applies validated `weather.change` events through Environment.
 - Event lifecycle is deterministic by scheduled world-time then stable event ID; duplicate IDs, past times, invalid weather and invalid intensity are rejected.
 - This implementation does not yet render weather, alter actual scene lights, play weather audio, drive NPC shelter/umbrella actions, persist the event queue or simulate seasons.
