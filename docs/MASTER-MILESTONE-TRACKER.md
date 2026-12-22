@@ -54,7 +54,7 @@ This is the immediate delivery target. It is narrower than the full game, but mu
 
 ## Current verified checkpoint — 2026-12-22
 
-Working branch: `audit/clean-production-source-register` (no production merge authorised). Current follow-on implementation: `af73ceb198e8ea6f3a7dcaea572949edf49dda92` (CI pending).
+Working branch: `audit/clean-production-source-register` (no production merge authorised). Current follow-on implementation: `ddb45b531a9be0b9a26941a44be7a958449e7a36` (district assembly CI pending).
 
 Latest verified revision: `a4b58b3d367e03a55102607e6ffdbb1f2cb610e2`.
 - Clean Godot rebuild validation: **passed**, run #517.
@@ -63,7 +63,8 @@ Latest verified revision: `a4b58b3d367e03a55102607e6ffdbb1f2cb610e2`.
 - Previous GLB fixture correction revision `956e2348`: clean rebuild #515 and Android build #124 both passed.
 - Maven Central mirror added in `a4b58b3d` after transient HTTP 429 failures; subsequent clean rebuild and Android export passed.
 - Runtime registry test confirms malformed and external-URI GLBs are rejected and a self-contained GLB loads successfully (verified at `a4b58b3d`).
-- Added `ContentModelSpawner` as a reusable bridge from an activated pack's indexed GLB to a positioned Node3D in a live scene. A regression test now checks parent, instance name and transform; CI for this follow-on is pending.
+- Added `ContentModelSpawner` as a reusable bridge from an activated pack's indexed GLB to a positioned Node3D in a live scene. Clean rebuild #522 passed; its test verifies parent, instance name and transform.
+- Added `DistrictContentAssembler` for validated multi-model district placements with all-or-nothing rollback if any required GLB is unavailable. Its regression tests are running on revision `ddb45b53` (clean rebuild #525; Android development build #134).
 - Catalog service test passed; content-pack builder/signature Python suite passed 8 tests; district road-network and architecture-candidate tests passed.
 - Existing diagnostic output still logs two out-of-tree Node path errors in the platform test and a resource-in-use warning after runtime registry tests; these did not fail CI and remain cleanup items.
 - No production merge, production signing, or production release has occurred. The development artifact must not be treated as the permanent APK.
@@ -72,7 +73,7 @@ Latest verified revision: `a4b58b3d367e03a55102607e6ffdbb1f2cb610e2`.
 
 1. Finish and verify the current Android development export.
 2. Inspect the exact runtime model and catalog contracts before wiring downloaded GLBs into gameplay. Do not assume a full character GLB is interchangeable with modular body/head/hair/outfit assets.
-3. Verify `ContentModelSpawner` in CI, then define and test a real content-asset mapping for one district model and one character model; require provenance and visual review before production use.
+3. Verify district assembly in CI, then connect it to a real district layout consumer and define approved model mappings; character modular assembly still needs actual production body/head/hair/outfit assets and rigged scenes.
 4. Connect district and character catalog consumers to those mappings and verify the full install → activate → resolve → instantiate path.
 5. Replace diagnostic/blockout visuals only with reviewed, licensed assets that meet the production visual brief.
 6. Close production updater credentials and release gates separately; never install a temporary development-signed APK as the permanent app.
