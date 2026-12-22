@@ -283,7 +283,8 @@ jobs:
           app = dict(common)
           app.update({
               "release_notes": os.environ["RELEASE_NOTES"],
-              "published_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+              "published_at": datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z"),
+              "expires_at": (datetime.now(timezone.utc) + __import__("datetime").timedelta(days=7)).isoformat(timespec="seconds").replace("+00:00", "Z"),
               "apk_url": f"https://github.com/{os.environ['GITHUB_REPOSITORY']}/releases/download/{os.environ['RELEASE_TAG']}/GOOD_AND_EVIL.apk",
               "apk_size_bytes": int(os.environ["APK_SIZE"]),
               "apk_sha256": os.environ["APK_SHA256"],
