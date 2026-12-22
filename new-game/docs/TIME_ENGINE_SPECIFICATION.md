@@ -71,3 +71,9 @@ Rain response is not a single hard-coded pedestrian animation. It is a capabilit
 ## 7. Acceptance boundary
 
 The 4-hour day is a proposed default until playtesting confirms that the pacing works for actual missions and routines. Architecture must support tuning without rewriting engine logic. No engine is considered complete from this specification alone.
+
+
+## Runtime integration addendum (2026-12-23)
+- Environment listens to `TimeEngine.phase_changed`; it does not compute or own time.
+- WorldEvents schedules against `TimeEngine.world_time_seconds` and processes due events from `time_advanced`.
+- Validated weather-change events update Environment weather state and presentation-facing lighting/visibility/wetness values. Rendering/audio/NPC consumers remain to be wired.
