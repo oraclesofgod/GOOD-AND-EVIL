@@ -205,3 +205,11 @@ Every substantial work update must name the milestone ID, what changed, what evi
 - Clean validation run: https://github.com/oraclesofgod/GOOD-AND-EVIL/actions/runs/51172486239
 - Android build run: https://github.com/oraclesofgod/GOOD-AND-EVIL/actions/runs/51172486339
 - Production branch remains untouched. No device acceptance is claimed.
+
+
+### First controls CI attempt — defects found and corrected
+
+- The first integrated controls test run `51172486239` failed at the new test stage. Logs exposed a real load-path issue: `mobile_touch_controls.gd` referenced the `InputIntent` autoload as a parser global, which was unresolved in the headless SceneTree test; the touch node then loaded only as a plain Control and the player's signal hookup failed.
+- The same test's camera-follow assertion relied on wall-clock frame deltas in an unthrottled headless test loop, making the smoothing assertion nondeterministic.
+- Corrective commit `d5513df58ae0c012b2cd4071d86e5ab3d0e73a71` changes touch routing to resolve `/root/InputIntent` explicitly, adds a guard for the camera touch signals, and advances the camera follow calculation with a fixed test delta. It also asserts that the mobile control node exposes both look and zoom signals.
+- These fixes are awaiting a fresh CI result. The first failed run is retained as evidence; do not report the control milestone as passed until the new run succeeds.
