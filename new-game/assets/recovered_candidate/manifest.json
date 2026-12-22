@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "status": "review_only_not_production_approved",
+  "source_branch": "production/visual-foundation-reset",
+  "source_commit": "25cb3348262cec1174105774eadd18cd70623ac6",
+  "assets": [
+    {
+      "id": "hero_desktop",
+      "path": "res://assets/recovered_candidate/hero/good_and_evil_hero.glb",
+      "bytes": 9685552,
+      "license_record": "res://assets/recovered_candidate/hero/LICENSE.md",
+      "approval": "pending_visual_animation_android_review"
+    },
+    {
+      "id": "hero_mobile",
+      "path": "res://assets/recovered_candidate/hero/good_and_evil_hero_mobile.glb",
+      "bytes": 6080572,
+      "license_record": "res://assets/recovered_candidate/hero/LICENSE.md",
+      "approval": "pending_visual_animation_android_review"
+    },
+    {
+      "id": "district_desktop",
+      "path": "res://assets/recovered_candidate/world/golden_hour_district/district.glb",
+      "bytes": 16975416,
+      "license_record": "res://assets/recovered_candidate/world/golden_hour_district/LICENSE.md",
+      "approval": "candidate_blocked_replacement_and_mobile_profile_review"
+    },
+    {
+      "id": "district_mobile",
+      "path": "res://assets/recovered_candidate/world/golden_hour_district/district_mobile.glb",
+      "bytes": 12405584,
+      "license_record": "res://assets/recovered_candidate/world/golden_hour_district/LICENSE.md",
+      "approval": "candidate_blocked_replacement_and_mobile_profile_review"
+    }
+  ],
+  "policy": {
+    "runtime_enabled": false,
+    "visual_review_required": true,
+    "android_profile_required": true,
+    "license_review_required": true
+  }
+}
