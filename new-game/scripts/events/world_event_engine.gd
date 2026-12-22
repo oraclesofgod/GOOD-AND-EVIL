@@ -62,7 +62,7 @@ func _fire_event(event: Dictionary, fired_at: float) -> void:
 	var payload: Dictionary = event["payload"]
 	var accepted := true
 	if event_type == &"weather.change":
-		var environment := get_node_or_null("/root/Environment")
+		var environment := get_node_or_null("/root/EnvironmentState")
 		accepted = environment != null and bool(environment.call(
 			"set_weather_state",
 			StringName(payload["weather_id"]),
