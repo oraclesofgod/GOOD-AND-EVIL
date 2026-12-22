@@ -24,7 +24,7 @@ func register_entity(identity: EntityIdentity, definition: EntityDefinition, ent
 		_definitions.erase(entity_id)
 	_entities[entity_id] = weakref(entity)
 	_definitions[entity_id] = definition
-	entity.tree_exited.connect(_on_entity_tree_exited.bind(entity_id), CONNECT_ONE_SHOT)
+	entity.tree_exited.connect(_on_entity_tree_exited.bind(entity_id, entity.get_instance_id()), CONNECT_ONE_SHOT)
 	entity_registered.emit(entity_id, entity)
 	return true
 
@@ -63,5 +63,10 @@ func get_registered_ids() -> Array[StringName]:
 func get_entity_count() -> int:
 	return get_registered_ids().size()
 
-func _on_entity_tree_exited(entity_id: StringName) -> void:
-	unregister_entity(entity_id)
+func _on_entity_tree_exited(entity_id: StringName, exiting_instance_id: int) -> void:
+	if not _entities.has(entity_id):
+		return
+	var current_ref: WeakRef = _entities[entity_id]
+	var current_entity: Object = current_ref.get_ref()
+	if is_instance_valid(current_entity) and current_entity.get_instance_id() == exiting_instance_id:
+		unregister_entity(entity_id)
