@@ -371,3 +371,10 @@ Proposed default: **4 real-world hours per 24-hour in-game day** (6× world-cloc
 - Added WorldEvents autoload; it owns bounded scheduled-event lifecycle and applies validated weather-change events through EnvironmentState without taking clock ownership.
 - Added an integration regression covering past/invalid event rejection, scheduled rain, wetness response, event ID reuse rejection, clearing weather and day-phase transition.
 - Validation run 51194379370 is pending. This is engine-state integration, not yet full visual lighting, particle/rain audio, NPC shelter/umbrella behaviour, season simulation or persisted event queue.
+
+
+### NPC goal execution and environment reaction batch (2026-12-23)
+- Added reusable NPC action targets with semantic action IDs and validated, bounded need effects.
+- Added NPC Goal Executor to resolve the nearest compatible action target, assign a NavigationAgent3D destination, follow a valid navigation path, dispatch the action on arrival and return the resulting need effects to the NPC life runtime.
+- Added a regression test for nearby target resolution, action dispatch, need restoration and executor completion. Navigation movement across a baked NavigationRegion and animation blending still require a dedicated scene-level integration test and authored navigation data.
+- Next in this batch: connect weather/day-phase context from EnvironmentState to NPC goal eligibility so profiles can request shelter and other weather-appropriate actions. No umbrella, shelter animation, rain particles or audio is implied by context awareness alone.
