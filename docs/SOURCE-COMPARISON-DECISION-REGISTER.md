@@ -1,0 +1,89 @@
+# GOOD AND EVIL — Source Comparison & Decision Register
+
+**Date:** 2026-12-22  
+**Review branch:** `audit/clean-production-source-register`  
+**Current reviewed revision:** `23dbd2770dd61541900c12be6e8f9e2cf99277cb`  
+**Production branch:** `production/godot-clean-rebuild` — no merge authorised.
+
+## Purpose and decision rule
+
+This register separates reusable legacy material from the clean Godot application. It prevents a successful import, old prototype feature, or convenient asset from being treated as production-approved. Decisions can change only when new evidence is recorded.
+
+## 1. Project/source comparison
+
+| Area | Earlier/legacy source | Clean Godot source | Decision |
+|---|---|---|---|
+| Project structure | Earlier gameplay project on `work/milestone-01-gameplay-delivery`; historical project branches and assets remain preserved. | Native application under `new-game/`, with the current updater, save/input, content registry/catalog, district assembly and modular-character foundations. | **Use clean Godot source as the active implementation base.** Do not wholesale merge the legacy project or revive frozen prototype branches. |
+| Player movement and camera | Earlier project contains a more complete authored third-person controller/camera direction and is useful as a behavioural reference. | Current player/input and camera foundations are being retained and tested in the clean project; touch/hardware input regression now passes. | **Selective reuse only.** Compare behaviours and requirements, not whole-scene copies. Preserve the clean project’s input routing and regression tests. |
+| Mobile controls | Earlier project provides historical touch-control reference. | Current clean HUD now presents mobile-specific move/look/pinch/action guidance and restores it after interaction prompts; focus-loss touch-state reset is covered by regression tests. | **Keep clean implementation.** Physical-device usability still needs acceptance. |
+| Save and progression | Legacy save/progression concepts are reference material. | Current clean project persists the objective state and player checkpoint on pause, return-to-menu and exit; regression suite passes. | **Keep clean implementation**, with end-to-end device and version-migration checks still outstanding. |
+| Character | Earlier source has desktop and mobile hero GLBs. Both now import in the clean project. | Clean project has modular assembly and appearance foundations, but no approved production 3D protagonist or complete body/head/hair/outfit asset set. | **Keep the legacy GLBs as evaluation candidates only.** Do not wire them into the production player yet. |
+| District/world | Earlier assets and procedural work are historical references; the reset document explicitly rejects the old procedural blockout as final art. | Clean project has road/layout, architecture candidate, catalog, guarded loader, content activation and runtime assembly foundations. Latest diagnostic still represents a blockout/candidate. | **Keep clean runtime architecture; reject blockout as final art.** Only reviewed, licensed, visually accepted environment assets may enter the live district. |
+| Android delivery | Historical builds and signing state are not proof of current production install/update readiness. | Native updater bridge and development export workflow are in the clean project; development APK #189 passed. Production signing and real-device update acceptance are open. | **Build from the clean source.** Never treat a development-signed APK as the permanent production package. |
+
+## 2. Legacy hero compatibility evidence
+
+Audit workflow: `Legacy Hero GLB Compatibility Audit #171`, run ID `51033830072`, staging revision `23dbd2770dd61541900c12be6e8f9e2cf99277cb`.
+
+The workflow checked out the exact earlier source branch `work/milestone-01-gameplay-delivery`, copied the source files byte-for-byte, imported each variant in Godot 4.4.1, and uploaded both binaries and import reports.
+
+| Evidence | Desktop | Mobile |
+|---|---:|---:|
+| Source file | `good_and_evil_hero.glb` | `good_and_evil_hero_mobile.glb` |
+| File size | 10,683,520 bytes | 6,932,832 bytes |
+| SHA-256 | `9fefd17394db1be28900009d29600d6f9e2f536a65170535615cad8bc1fa5648` | `7c6e05bc11bcdea13fa738ade16504afd3e4ea27a4d81be45e63f186bbe83b6c` |
+| Godot import | Loaded; no warnings | Loaded; no warnings |
+| Mesh instances | 1 | 1 |
+| Skeleton | 1 Skeleton3D; 69 bones | 1 Skeleton3D; 69 bones |
+| Animation clips | 25 | 25 |
+| Required idle/walk/run/jump/wave checks | All true | All true |
+
+The 25 reported clips include locomotion, turning, crouch, fall, cheer, wave, and vehicle/watercraft-related poses. This establishes import and basic animation-name availability only.
+
+### Limits of the evidence
+
+- The import report does not establish that the character looks realistic or matches the approved protagonist brief.
+- It does not demonstrate skin/material quality, facial quality, deformation under animation, foot contact, or gameplay-distance readability.
+- It does not establish distinct male and female body meshes, sex-specific proportions, body morph targets, muscle/body progression, or reliable clothing fit.
+- The report does not list blend shapes/morph targets or prove that the skeleton is compatible with the clean project’s modular body/head/hair/outfit assembly contracts.
+- The workflow does not establish creator ownership, redistribution permission, or a licence suitable for shipping the model in the game.
+
+## 3. Decisions
+
+| ID | Decision | Status | Reason / evidence required to change |
+|---|---|---|---|
+| SRC-01 | Clean Godot project is the active implementation base. | **Accepted** | It contains the current native app and validated foundations. Legacy source remains preserved for comparison and selective extraction. |
+| SRC-02 | Do not wholesale merge the legacy gameplay project. | **Accepted** | It risks reintroducing old scene/input/save assumptions and conflicts with the clean-source reset. Port individual behaviour only after code review and regression coverage. |
+| HERO-01 | Keep desktop and mobile legacy hero GLBs in evaluation status; do not integrate as production player assets yet. | **Held — not approved** | Import passes, but visual, licence, rig-deformation, modular compatibility and gender/body variation gates are unproven. |
+| HERO-02 | Require genuinely distinct male and female body foundations, not a duplicated mesh with a label change. | **Required** | Each body must be reviewed in neutral pose and animation, with correct proportions, deformation, clothing fit and supported appearance controls. |
+| HERO-03 | Require an authored modular character set before approving the runtime assembly path. | **Required** | Verify body, head/face, hair and outfit compatibility, skeleton mapping, materials, animation retargeting and mobile texture budgets using actual assets. |
+| WORLD-01 | Retain clean district runtime architecture, but do not approve the current diagnostic blockout as final environment art. | **Accepted** | CI proves geometry/startup and runtime contracts, not finished visual quality. |
+| RELEASE-01 | Keep development APKs separate from production signing and release. | **Accepted** | Build #189 is development-signed; production identity, publishing and device update acceptance remain separate gates. |
+
+## 4. Required evidence before hero integration
+
+1. Establish exact creator/source and shipping licence for both GLBs; record attribution and redistribution requirements.
+2. Produce full-body, portrait, face and rig review captures in the clean Godot renderer.
+3. Inspect skin, eyes, hair, clothing, materials, topology and deformation through idle, walk, run, turn, jump and wave.
+4. Verify whether the source contains useful morph targets and whether the body can support the intended appearance system.
+5. Compare the legacy rig against the current modular assembly contract and test real body/head/hair/outfit assets.
+6. Review distinct male and female bodies and their animation/clothing fit; do not infer this from one 69-bone skeleton.
+7. Check mobile texture sizes, mesh complexity, LODs, memory and frame-time cost.
+8. Record a final accept/reject decision before any production scene references the assets.
+
+## 5. Current validation checkpoint
+
+- Clean rebuild #596 (run ID `51033738571`): **passed**, all 23 substantive steps.
+- Clean rebuild #597 (run ID `51033829975`): **passed**, all 23 substantive steps on revision `23dbd2770dd61541900c12be6e8f9e2cf99277cb`.
+- Legacy hero compatibility audit #171 (run ID `51033830072`): **passed**, both source variants imported and reports/binaries uploaded.
+- Android development build #205 (run ID `51033830104`): **in progress** at last check; no APK success claim until export and artifact upload complete.
+- District diagnostic from #597 is not final art.
+- No production merge or release has occurred.
+
+## 6. Next execution order
+
+1. Finish Android development build #205 and record its exact artifact/signature/hash result.
+2. Run/obtain actual hero visual captures and inspect both variants before deciding whether either can be retained.
+3. Verify source rights and the modular rig/body requirements; reject any candidate that cannot satisfy them.
+4. Audit district asset provenance and compare complete legacy/current asset inventories before selecting a production art pack.
+5. Only after these decisions, integrate approved assets into the clean project and run the full clean rebuild plus Android export.
