@@ -12,6 +12,9 @@ import org.godotengine.godot.plugin.GodotPlugin
 import org.godotengine.godot.plugin.UsedByGodot
 import java.io.File
 import java.security.MessageDigest
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 
 class GoodAndEvilAndroidUpdaterPlugin(godot: Godot) : GodotPlugin(godot) {
     @Volatile private var lastError: String = ""
@@ -99,17 +102,31 @@ class GoodAndEvilAndroidUpdaterPlugin(godot: Godot) : GodotPlugin(godot) {
             val uri = FileProvider.getUriForFile(
                 host, "${host.packageName}.updater.fileprovider", apk
             )
+            val completed = CountDownLatch(1)
+            val cancelled = AtomicBoolean(false)
+            val launched = AtomicBoolean(false)
             host.runOnUiThread {
                 try {
+                    if (cancelled.get()) return@runOnUiThread
                     val intent = Intent(Intent.ACTION_VIEW).apply {
                         setDataAndType(uri, "application/vnd.android.package-archive")
                         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                     }
                     host.startActivity(intent)
+                    launched.set(true)
                 } catch (error: Exception) {
                     lastError = "Android package installer could not be opened: ${error.message}"
+                } finally {
+                    completed.countDown()
                 }
+            }
+            if (!completed.await(10, TimeUnit.SECONDS)) {
+                cancelled.set(true)
+                return fail("Timed out waiting for Android to accept the package installer request")
+            }
+            if (!launched.get()) {
+                return fail(lastError.ifBlank { "Android did not accept the package installer request" })
             }
             true
         } catch (error: Exception) {
