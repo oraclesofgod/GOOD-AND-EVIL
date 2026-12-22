@@ -5,6 +5,7 @@ class_name ContentCatalogService
 
 const Districts = preload("res://scripts/world/district_template_catalog.gd")
 const Characters = preload("res://scripts/character/character_template_factory.gd")
+const Profile = preload("res://scripts/character/npc_appearance_profile.gd")
 const DISTRICT_FILE := "catalogs/district_templates.json"
 const CHARACTER_FILE := "catalogs/character_templates.json"
 const CATALOG_SCHEMA_VERSION := 1
@@ -131,7 +132,7 @@ func _validate_character(template_id: String, definition: Dictionary) -> PackedS
 			errors.append("Character template %s is missing or has an empty %s." % [template_id, key])
 	if errors.is_empty():
 		var age_band := StringName(str(definition["age_band"]))
-		if age_band not in NPCAppearanceProfile.AGE_BANDS:
+		if age_band not in Profile.AGE_BANDS:
 			errors.append("Character template %s has an unsupported age band." % template_id)
 	return errors
 
