@@ -112,7 +112,8 @@ func _write_valid_glb(path: String) -> bool:
 	var json_bytes := JSON.stringify({
 		"asset": {"version": "2.0"},
 		"scene": 0,
-		"scenes": [{"nodes": []}]
+		"scenes": [{"nodes": [0]}],
+		"nodes": [{"name": "RuntimeRegistryFixture"}]
 	}).to_utf8_buffer()
 	while json_bytes.size() % 4 != 0:
 		json_bytes.append(0x20)
