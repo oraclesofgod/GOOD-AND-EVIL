@@ -51,6 +51,9 @@ jobs:
       - name: Import clean production project
         run: godot --headless --editor --path new-game --quit
 
+      - name: Run authoritative world time engine contract tests
+        run: timeout -k 5s 45s godot --headless --path new-game --script res://tests/test_time_engine.gd
+
       - name: Run application updater manifest contract tests
         run: timeout -k 5s 90s godot --headless --path new-game --script res://tests/test_app_update_contract.gd
 
