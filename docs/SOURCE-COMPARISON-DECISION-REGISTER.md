@@ -166,3 +166,18 @@ Workflow #99 (run ID `51038674041`) completed successfully. It generated/import-
 | HERO-10 | Preserve the six-profile/48-image diagnostic workflow as a required acceptance gate. | **Accepted** | It closes the previous #98 render-coverage gap and provides evidence for accessory-specific diagnosis. |
 
 Next technical correction must inspect the pinned MPFB hair asset metadata and attachment/rig pipeline, eye material/texture assignment, and female neckline fit. Rerun all 48 views after any source-level correction. Do not integrate generated candidates into production scenes until visual and animation/deformation gates pass.
+
+
+## MPFB source-path investigation — 2026-12-22
+
+The complete #99 isolated renders confirm that the current afro01 hair candidate is visibly detached/poorly fitted and that the low-poly eye candidate renders without convincing iris/pupil detail. The artifact's provenance identifies the exact pinned system assets: `hair/afro01/afro01.mhclo` and `eyes/low-poly/low-poly.mhclo`.
+
+Before changing transforms or material settings, the generator sequence was compared with the pinned MPFB 2.0.18 API and its official sample scripts:
+
+- `HumanService.add_mhclo_asset()` imports the MHCLO mesh, runs `ClothesService.fit_clothes_to_human()`, applies MHCLO scaling, and attaches/weights the asset to the existing rig when one is present.
+- The pinned MPFB sample `script_samples/10_complete_character_export_fbx.py` sets the skin, creates the game-engine rig, then attaches eyes, eyebrows, eyelashes, hair and clothes with `material_type="GAMEENGINE"`. This matches the current generator's rig-before-accessory order and material mode; therefore neither should be changed speculatively.
+- The official system-assets catalogue lists afro01 as a CC0 hair asset and low-poly as a CC0 eye asset. Catalogue inclusion/licence does not establish that either asset is correctly fitted to this generated body or visually acceptable in Godot.
+
+**Decision:** retain the existing source order and material mode for now. Do not apply a guessed runtime offset or declare the MPFB service defective. Next diagnostic must compare the accessory's Blender-space fitted mesh/bounds and Blender render immediately after `add_mhclo_asset()` against the exported GLB and Godot render. This will isolate whether the defect exists before export or is introduced by export/import. Inspect the actual MHCLO reference coordinates, scale directives, material file and texture references before changing selected assets. Current candidates remain NOT_APPROVED.
+
+References: MPFB 2.0.18 source sample `script_samples/10_complete_character_export_fbx.py` (https://github.com/makehumancommunity/mpfb2/tree/v2.0.18/script_samples); system asset catalogue (https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html).
