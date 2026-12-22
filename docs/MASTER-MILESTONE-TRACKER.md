@@ -367,7 +367,7 @@ Proposed default: **4 real-world hours per 24-hour in-game day** (6× world-cloc
 
 
 ### Time–Event–Environment runtime integration (2026-12-23)
-- Added Environment autoload; it consumes Time Engine phase transitions and owns weather/intensity plus presentation-facing lighting, visibility and wetness values.
-- Added WorldEvents autoload; it owns bounded scheduled-event lifecycle and applies validated weather-change events through Environment without taking clock ownership.
+- Added EnvironmentState autoload; it consumes Time Engine phase transitions and owns weather/intensity plus presentation-facing lighting, visibility and wetness values.
+- Added WorldEvents autoload; it owns bounded scheduled-event lifecycle and applies validated weather-change events through EnvironmentState without taking clock ownership.
 - Added an integration regression covering past/invalid event rejection, scheduled rain, wetness response, event ID reuse rejection, clearing weather and day-phase transition.
 - Validation run 51194379370 is pending. This is engine-state integration, not yet full visual lighting, particle/rain audio, NPC shelter/umbrella behaviour, season simulation or persisted event queue.
