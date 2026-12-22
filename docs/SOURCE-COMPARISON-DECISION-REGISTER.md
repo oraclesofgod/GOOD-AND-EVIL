@@ -95,3 +95,40 @@ The downloaded audit binaries were inspected directly, beyond the Godot import r
 ### Provenance record checked — 2026-12-22
 
 The earlier source branch contains `game/assets/asset_manifest.json` and `game/assets/hero/LICENSE.md`. The licence record pins Ara 3D Gen commit `3d78dcad462feeeb64db7fe667a7c34105a10a45`, identifies the MakeHuman core graphical assets as CC0 1.0 Universal, identifies the generator source code as MIT, and records the project-authored hoodie/cross patch. The pinned upstream `scripts/ASSETS_LICENSE.txt` confirms the MakeHuman-derived base mesh, morph targets, skeleton, skins, eyes, eyebrows, eyelashes, hair, clothes and proxy meshes were released under CC0 1.0 and may be used commercially without attribution. Provenance is therefore documented for this candidate family; visual and technical acceptance are still outstanding.
+
+
+## Dual-character evaluation #97 — visual review, 2026-12-22
+
+Artifact: `good-and-evil-mpfb-dual-character-accessory-candidates`, ID `17537176614`, 67,055,469 bytes, SHA-256 `a5b1d41ebced07637de019b47a5e05027523f5496701776eea1e2f08d993ded2`, expires 2027-01-05. Workflow #97 (run ID `51035259480`) completed successfully. Four GLBs were generated and imported into Godot 4.4.1: male/female × clothing-only/all-accessories.
+
+### What is demonstrated
+
+- Male and female candidates were generated with different MPFB gender macro values (male 1.0, female 0.0) and separate foundation-specific skin/clothing presets.
+- Both foundations have 2 morph targets recorded in the exported GLBs. The targets are macro/body-shape controls; this does **not** establish a facial-expression or face-customisation system.
+- Each clothing-only GLB contains one skinned character mesh plus clothing; each all-accessories GLB contains six meshes and one skin. Each has 2 morph targets and zero animation clips.
+- The full-body renders show a visibly different male/female silhouette, so the generator is not simply relabelling one identical mesh. The current shirt/jeans outfit is too generic and conceals much of the body-design quality that needs to be evaluated.
+
+### Visual rejection findings
+
+- The all-accessories renders show severe hair/accessory placement or mesh deformation artefacts. The male afro appears detached/overlapping behind the head; the female hairline/accessory also shows visible mesh artefacts.
+- The face renders show pale/blank-looking eyes without convincing iris/pupil appearance, plus visible skin/clothing neckline intersections and jagged edges.
+- The models are shown in a static diagnostic pose only. There are no locomotion/action clips in these candidate exports, so deformation during idle, walk, run, turn and jump has not been demonstrated.
+- Current camera framing is useful for inspection but not a final in-game presentation. The candidate renders are diagnostic, not finished art.
+
+### Updated decision
+
+| ID | Decision | Status | Reason |
+|---|---|---|---|
+| HERO-04 | Retain MPFB as the current dual-body generation/evaluation pipeline. | **Accepted for continued evaluation only** | It successfully generates distinct male/female foundations and exports them into Godot. |
+| HERO-05 | Do not approve current all-accessories variants. | **Rejected for current candidate revision** | Hair/accessory placement and face/neckline artefacts are visibly unacceptable. |
+| HERO-06 | Keep clothing-only male/female variants as body/skin/fit evaluation references, not production assets. | **Held — not approved** | Distinct body foundations are visible, but eye materials, clothing fit, proportions, texture quality, animation deformation and mobile budgets still need review. |
+| HERO-07 | Require a real animation/deformation pass before any hero approval. | **Required** | Candidate exports currently contain zero animation clips. Test retargeting to the chosen gameplay animation set and inspect body/clothing/face deformation. |
+
+### Next technical batch
+
+1. Inspect MPFB attachment placement/export for hair, eyes, eyebrows and eyelashes; identify whether the artefacts originate in asset fitting, export transforms, or the Godot import/render path.
+2. Correct and rerun accessory variants; compare face close-ups and full-body views.
+3. Validate eye materials/iris textures and neckline/body-clothing intersections.
+4. Add a deterministic rig/deformation evaluation using the actual clean-project skeleton/animation set; do not infer rig suitability from successful import alone.
+5. Generate additional outfit variants only after the base body/accessory pipeline is clean.
+6. Keep all generated GLBs and renders in evaluation artifacts until the decision register changes to approved.
