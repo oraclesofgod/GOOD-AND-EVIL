@@ -122,6 +122,14 @@ jobs:
               raise SystemExit(f"{foundation}/{profile} candidate approval state is incorrect")
           if report.get("foundation") != foundation or report.get("attachment_profile") != profile:
               raise SystemExit(f"{foundation}/{profile} provenance identity mismatch")
+          expected_gender = 1.0 if foundation == "male" else 0.0
+          if report.get("macro_parameters", {}).get("gender") != expected_gender:
+              raise SystemExit(f"{foundation}/{profile} MPFB gender macro mismatch")
+          geometry = report.get("export", {})
+          if geometry.get("mesh_count", 0) < 1 or geometry.get("skin_count", 0) < 1:
+              raise SystemExit(f"{foundation}/{profile} candidate is missing mesh or skin data")
+          if geometry.get("position_vertex_count", 0) < 1000:
+              raise SystemExit(f"{foundation}/{profile} candidate geometry is unexpectedly small")
           if report.get("export", {}).get("file") != glb.name:
               raise SystemExit(f"{foundation}/{profile} provenance file mismatch")
           expected = {"clothing-only": ["clothing"], "all-accessories": ["eyes", "eyebrows", "eyelashes", "hair", "clothing"]}[profile]
