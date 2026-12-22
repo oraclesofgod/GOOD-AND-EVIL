@@ -40,6 +40,29 @@ func _run() -> void:
 		_finish(service)
 		return
 
+	var npc_state := {
+		"schema_version": 1,
+		"profile_id": "resident_profile_v1",
+		"needs": {"hunger": 0.42, "rest": 0.76},
+		"active_goal_id": "seek_food",
+		"saved_world_time_seconds": 43200.0
+	}
+	if not _expect(service.save_npc_state("resident_001", npc_state), "A valid NPC life state must save atomically."):
+		_finish(service)
+		return
+	var loaded_npc_state := service.load_npc_state("resident_001")
+	if not _expect(loaded_npc_state.get("profile_id", "") == "resident_profile_v1" and is_equal_approx(float(loaded_npc_state.get("needs", {}).get("hunger", -1.0)), 0.42), "NPC needs and profile identity must survive save and reload."):
+		_finish(service)
+		return
+	var invalid_npc_state := npc_state.duplicate(true)
+	invalid_npc_state["needs"]["hunger"] = 1.5
+	if not _expect(not service.save_npc_state("resident_001", invalid_npc_state), "Out-of-range NPC need values must be rejected without overwriting valid state."):
+		_finish(service)
+		return
+	if not _expect(is_equal_approx(float(service.load_npc_state("resident_001").get("needs", {}).get("hunger", -1.0)), 0.42), "Rejected NPC state must preserve the last valid save."):
+		_finish(service)
+		return
+
 	var invalid_profile := profile.duplicate(true)
 	invalid_profile["foundation_id"] = "not_a_real_foundation"
 	if not _expect(not service.save_character_appearance(invalid_profile), "Invalid profile must be rejected."):
@@ -101,7 +124,7 @@ func _run() -> void:
 		_finish(service)
 		return
 
-	print("PASS: atomic saves, profile/progress reload, invalid-write preservation, valid-backup recovery, and preservation when all save candidates are invalid.")
+	print("PASS: atomic saves, NPC state persistence, profile/progress reload, invalid-write preservation, valid-backup recovery, and preservation when all save candidates are invalid.")
 	_finish(service, 0)
 
 func _finish(service: Node, exit_code: int = 1) -> void:
