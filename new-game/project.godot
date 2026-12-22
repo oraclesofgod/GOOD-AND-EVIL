@@ -16,7 +16,7 @@ textures/vram_compression/import_etc2_astc=true
 
 [autoload]
 DomainEvents="*res://scripts/core/domain_event_bus.gd"
-EntityRegistry="*res://scripts/entity/entity_registry.gd"
+EntityRegistryService="*res://scripts/entity/entity_registry.gd"
 TimeEngine="*res://scripts/time/time_engine.gd"
 PlatformRuntime="*res://scripts/core/platform_runtime_service.gd"
 ContentRuntime="*res://scripts/updates/content_runtime_registry.gd"
