@@ -278,3 +278,23 @@ Working branch: `audit/clean-production-source-register`; staging PR #26 remains
 - Android development build #303 (run ID `51177369964`) **passed** export, APK ZIP integrity, apksigner verification, package-ID and version-code checks; artifact ID `17598756058`, 109,264,630 bytes, expires 2027-01-21. It is explicitly **temporary-signed**, package `com.elohims.goodandevil.dev`, version code 303. It is not the production package and is not suitable as an update to a production install. Do not install as the requested release APK.
 - Provenance note: this Android workflow ran for PR #26. GitHub's workflow SHA was the synthetic PR merge commit `ec8e8031de829a19321413afc922fea072b2bbb8`, while the PR head was `ca03e1c405a51421c9ed00957061c936190044e4` and base was `ffd8c3f07db75fa5625e88c7ac74f220cfa62c51`. The APK metadata's former single `Commit` label was ambiguous. The development workflow is being corrected to record event, workflow SHA, checked-out commit, PR head and base separately, and to run the recovered-asset import test before export.
 - Still open: visual review of hero/body deformation and animations; separate male/female production rigs/morphs; replace district blockout with reviewed detailed art; connect approved assets to runtime; real Android device interaction/performance/install/update acceptance; stable production signing and signed manifest publication. No production merge or release authorised.
+
+
+## Scope recovery update — 2026-12-22
+
+The historical recovery audit found that the established product scope is wider than the original A2/A3/A5 labels implied. The controlling detail is recorded in `new-game/docs/SOURCE_COMPARISON_AND_DECISION_REGISTER.md`, section 8.
+
+- **A2 controls:** the target is the established hybrid gesture/button interaction language, not the current fixed-button touch overlay alone. Floating adaptive movement, independent camera, pointer ownership, tap/hold/drag/swipe, contextual action constellation, accessible button alternatives, handedness/settings, device awareness and shared semantic actions must be reconciled. Keyboard/gamepad declarations and CI tests are not physical-device acceptance.
+- **A3 character:** male and female authored foundations, facial/body choices, face presets, skin/hair/clothing compatibility, saved appearance and facial performance remain required. Current 2D creator preview is diagnostic only; neither candidate GLB is approved.
+- **A5 NPCs:** role/age/appearance variety, schedules, relationships, needs and context reactions are part of the living-world scope. NPC dialogue flow tests do not prove the full NPC ecosystem.
+- **World interaction:** contextual posture/traversal, sit/stand and usable props require authored anchors, animation support and collision checks. Locked/unlocked doors and streamed interiors exist in historical Godot source but are not confirmed integrated into the current `new-game/` runtime. Window entry/fragile glass is not confirmed in source and remains an explicit design extension.
+- **World engines:** time, world, reality, environment, event, character, behaviour, population, interaction, animation/expression, story, progression, property, save, content and presentation systems must be tracked as domains and integrated through clear contracts; architecture documentation is not implementation evidence.
+
+### Latest Android development workflow checkpoint
+
+- Run #310 (ID `51180326636`) on audit commit `4457d9d2d359e51b6e3879aec21ee582f477ff8e` completed successfully.
+- All 26 substantive workflow steps passed, including native updater AAR build, clean Godot import, recovered hero/district candidate import, character appearance contract, platform/manifest contract, app-updater contract, input intent, player/camera/control integration, NPC dialogue flow, content installer/registry/catalog, Android APK export and artifact upload.
+- Artifact: `GOOD-AND-EVIL-Android-Development-310`, ID `17596859722`, 109,264,775 bytes; SHA-256 `e95caeda157c0a9929a75c9649961c3776c574cbed03089b5bb6febc75caa11e`.
+- This is a development APK with development package identity/signing. It is not the production APK and does not establish signed production-manifest publication, safe upgrade over the production installation, or real-device update acceptance.
+
+**Preview gate remains:** do not call the first preview the complete update-ready app until the production updater path and the intended playable visual slice have passed their own acceptance gates. A development artifact can be used for engineering checks only; it must not be represented as proof that the in-app update is final.
