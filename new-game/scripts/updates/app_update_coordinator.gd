@@ -19,6 +19,9 @@ const MAX_APK_BYTES := 1500 * 1024 * 1024
 const DOWNLOAD_REDIRECT_LIMIT := 8
 const MIN_FREE_SPACE_RESERVE_BYTES := 64 * 1024 * 1024
 const DOWNLOAD_PATH := "user://cache/app_updates/pending_update.apk"
+const VERIFIED_MANIFEST_CACHE_PATH := "user://cache/app_updates/verified_manifest.json"
+const MAX_MANIFEST_LIFETIME_SECONDS := 604800
+const MAX_OFFLINE_CACHE_AGE_SECONDS := 259200
 
 @export var manifest_url := ""
 @export_multiline var publisher_public_key_pem := ""
@@ -169,6 +172,9 @@ func _on_request_completed(result: int, response_code: int, _headers: PackedStri
 
 func _handle_manifest(result: int, response_code: int, body: PackedByteArray) -> void:
 	if result != HTTPRequest.RESULT_SUCCESS or response_code != 200 or body.size() > MAX_MANIFEST_BYTES:
+		if result != HTTPRequest.RESULT_SUCCESS or response_code == 0:
+			if _load_verified_manifest_cache():
+				return
 		_fail("Application update manifest request failed or exceeded its size limit.")
 		return
 	var envelope: Variant = JSON.parse_string(body.get_string_from_utf8())
@@ -188,6 +194,7 @@ func _handle_manifest(result: int, response_code: int, body: PackedByteArray) ->
 		_fail("Signed application release failed validation: %s" % "; ".join(errors))
 		return
 	release = parsed.duplicate(true)
+	_save_verified_manifest_cache(envelope)
 	# A manifest may mark an update optional only for installations at or above
 	# its declared minimum. Older installations must be routed through the
 	# mandatory-update path even if the publisher flag was accidentally false.
@@ -200,7 +207,7 @@ func _handle_manifest(result: int, response_code: int, body: PackedByteArray) ->
 
 func _validate_release(candidate: Dictionary) -> PackedStringArray:
 	var errors := PackedStringArray()
-	var required := ["schema_version", "channel", "package_id", "app_version", "version_code", "minimum_supported_version_code", "release_notes", "published_at", "apk_url", "apk_size_bytes", "apk_sha256", "signing_cert_sha256", "mandatory"]
+	var required := ["schema_version", "channel", "package_id", "app_version", "version_code", "minimum_supported_version_code", "release_notes", "published_at", "expires_at", "apk_url", "apk_size_bytes", "apk_sha256", "signing_cert_sha256", "mandatory"]
 	for key in required:
 		if not candidate.has(key):
 			errors.append("Missing field: %s" % key)
@@ -225,9 +232,69 @@ func _validate_release(candidate: Dictionary) -> PackedStringArray:
 		errors.append("APK or signing-certificate SHA-256 is malformed.")
 	if typeof(candidate["mandatory"]) != TYPE_BOOL or typeof(candidate["release_notes"]) != TYPE_STRING or typeof(candidate["app_version"]) != TYPE_STRING or typeof(candidate["published_at"]) != TYPE_STRING:
 		errors.append("Release metadata types are invalid.")
-	if str(candidate["app_version"]).strip_edges().is_empty() or str(candidate["release_notes"]).strip_edges().is_empty() or str(candidate["published_at"]).strip_edges().is_empty():
-		errors.append("Release version, notes and publication timestamp must not be empty.")
+	if str(candidate["app_version"]).strip_edges().is_empty() or str(candidate["release_notes"]).strip_edges().is_empty() or str(candidate["published_at"]).strip_edges().is_empty() or str(candidate["expires_at"]).strip_edges().is_empty():
+		errors.append("Release version, notes and manifest timestamps must not be empty.")
+	else:
+		var published := _parse_utc_timestamp(str(candidate["published_at"]))
+		var expires := _parse_utc_timestamp(str(candidate["expires_at"]))
+		var now := int(Time.get_unix_time_from_system())
+		if published <= 0 or expires <= published:
+			errors.append("Manifest publication or expiry timestamp is invalid.")
+		elif expires - published > MAX_MANIFEST_LIFETIME_SECONDS:
+			errors.append("Manifest validity period exceeds seven days.")
+		elif now < published - 300:
+			errors.append("Manifest publication time is in the future.")
+		elif now > expires:
+			errors.append("Signed application manifest has expired.")
 	return errors
+
+
+func _save_verified_manifest_cache(envelope: Dictionary) -> void:
+	# Persist the original signed envelope, never a trusted parsed payload.
+	var cache := {"envelope": envelope.duplicate(true), "verified_at_unix": int(Time.get_unix_time_from_system())}
+	var file := FileAccess.open(VERIFIED_MANIFEST_CACHE_PATH, FileAccess.WRITE)
+	if file == null:
+		return
+	file.store_string(JSON.stringify(cache))
+	file.close()
+
+func _load_verified_manifest_cache() -> bool:
+	if not FileAccess.file_exists(VERIFIED_MANIFEST_CACHE_PATH):
+		return false
+	var file := FileAccess.open(VERIFIED_MANIFEST_CACHE_PATH, FileAccess.READ)
+	if file == null:
+		return false
+	var cache: Variant = JSON.parse_string(file.get_as_text())
+	file.close()
+	if not cache is Dictionary or not cache.get("envelope", null) is Dictionary:
+		return false
+	var verified_at := int(cache.get("verified_at_unix", 0))
+	var now := int(Time.get_unix_time_from_system())
+	var age := now - verified_at
+	if verified_at <= 0 or age < 0 or age > MAX_OFFLINE_CACHE_AGE_SECONDS:
+		return false
+	var envelope: Dictionary = cache["envelope"]
+	if typeof(envelope.get("payload", null)) != TYPE_STRING or typeof(envelope.get("signature", null)) != TYPE_STRING:
+		return false
+	var payload_text := str(envelope["payload"])
+	if not ContentManifestSignatureVerifier.verify_payload(payload_text, str(envelope["signature"]), publisher_public_key_pem):
+		return false
+	var payload: Variant = JSON.parse_string(payload_text)
+	if not payload is Dictionary or not _validate_release(payload).is_empty():
+		return false
+	release = payload.duplicate(true)
+	release["mandatory"] = is_update_mandatory(release, _installed_version_code)
+	if int(release["version_code"]) <= _installed_version_code:
+		_set_state(State.UP_TO_DATE, "Offline mode: last verified signed manifest confirms this installation is current.")
+	else:
+		_set_state(State.AVAILABLE, "Offline mode: using a recently verified signed manifest. Connect to check for newer releases.")
+		update_available.emit(release)
+	return true
+
+static func _parse_utc_timestamp(value: String) -> int:
+	if not value.ends_with("Z"):
+		return 0
+	return int(Time.get_unix_time_from_datetime_string(value.trim_suffix("Z").replace("T", " ")))
 
 func _verify_download() -> void:
 	_set_state(State.VERIFYING, "Verifying application package size, SHA-256 and Android package identity.")
