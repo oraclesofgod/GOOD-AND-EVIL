@@ -87,6 +87,8 @@ func check_for_app_update() -> Error:
 	_set_state(State.CHECKING, "Checking the signed application release manifest.")
 	var error := _http.request(manifest_url, PackedStringArray(["Accept: application/json"]), HTTPClient.METHOD_GET)
 	if error != OK:
+		if _load_verified_manifest_cache():
+			return OK
 		return _fail("Unable to start the application update check.")
 	return OK
 
@@ -251,6 +253,10 @@ func _validate_release(candidate: Dictionary) -> PackedStringArray:
 
 func _save_verified_manifest_cache(envelope: Dictionary) -> void:
 	# Persist the original signed envelope, never a trusted parsed payload.
+	var cache_dir := ProjectSettings.globalize_path("user://cache/app_updates")
+	var mkdir_error := DirAccess.make_dir_recursive_absolute(cache_dir)
+	if mkdir_error != OK and mkdir_error != ERR_ALREADY_EXISTS:
+		return
 	var cache := {"envelope": envelope.duplicate(true), "verified_at_unix": int(Time.get_unix_time_from_system())}
 	var file := FileAccess.open(VERIFIED_MANIFEST_CACHE_PATH, FileAccess.WRITE)
 	if file == null:
