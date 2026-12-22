@@ -232,7 +232,7 @@ func _validate_release(candidate: Dictionary) -> PackedStringArray:
 		errors.append("APK URL must use HTTPS without embedded credentials.")
 	if not _is_sha256(str(candidate["apk_sha256"])) or not _is_sha256(str(candidate["signing_cert_sha256"])):
 		errors.append("APK or signing-certificate SHA-256 is malformed.")
-	if typeof(candidate["mandatory"]) != TYPE_BOOL or typeof(candidate["release_notes"]) != TYPE_STRING or typeof(candidate["app_version"]) != TYPE_STRING or typeof(candidate["published_at"]) != TYPE_STRING:
+	if typeof(candidate["mandatory"]) != TYPE_BOOL or typeof(candidate["release_notes"]) != TYPE_STRING or typeof(candidate["app_version"]) != TYPE_STRING or typeof(candidate["published_at"]) != TYPE_STRING or typeof(candidate["expires_at"]) != TYPE_STRING:
 		errors.append("Release metadata types are invalid.")
 	if str(candidate["app_version"]).strip_edges().is_empty() or str(candidate["release_notes"]).strip_edges().is_empty() or str(candidate["published_at"]).strip_edges().is_empty() or str(candidate["expires_at"]).strip_edges().is_empty():
 		errors.append("Release version, notes and manifest timestamps must not be empty.")
