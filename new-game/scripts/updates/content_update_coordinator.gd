@@ -240,6 +240,7 @@ func install_verified_pack(pack_id: String) -> Error:
 		if not catalog_errors.is_empty():
 			_set_state(State.FAILED, "Pack activated and indexed, but one or more optional catalogs were rejected: %s" % "; ".join(catalog_errors))
 			return ERR_INVALID_DATA
+	get_tree().call_group("district_content_layout_consumers", "on_content_pack_activated", pack_id)
 	return OK
 
 func _on_request_completed(result: int, response_code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
