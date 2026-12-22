@@ -10,6 +10,7 @@ var _spawned_nodes: Array[Node3D] = []
 var _last_error := ""
 
 func _ready() -> void:
+	add_to_group("district_content_layout_consumers")
 	if not content_pack_id.is_empty() and not layout_asset_path.is_empty():
 		call_deferred("refresh_layout")
 
@@ -44,6 +45,12 @@ func refresh_layout() -> PackedStringArray:
 		_spawned_nodes.append(node)
 	_last_error = ""
 	return errors
+
+func on_content_pack_activated(installed_pack_id: String) -> void:
+	if installed_pack_id == content_pack_id:
+		var errors := refresh_layout()
+		if not errors.is_empty():
+			push_warning("District content refresh failed: %s" % "; ".join(errors))
 
 func get_last_error() -> String:
 	return _last_error
