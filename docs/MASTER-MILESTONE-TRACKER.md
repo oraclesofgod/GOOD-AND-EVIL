@@ -298,3 +298,22 @@ The historical recovery audit found that the established product scope is wider 
 - This is a development APK with development package identity/signing. It is not the production APK and does not establish signed production-manifest publication, safe upgrade over the production installation, or real-device update acceptance.
 
 **Preview gate remains:** do not call the first preview the complete update-ready app until the production updater path and the intended playable visual slice have passed their own acceptance gates. A development artifact can be used for engineering checks only; it must not be represented as proof that the in-app update is final.
+
+
+## Architecture direction update — 2026-12-22
+
+The full-game foundation is now explicitly engine-first. See `new-game/docs/INTERCONNECTED_WORLD_ENGINE_ARCHITECTURE.md` and section 9 of the source decision register.
+
+- Entity Engine: common living-entity identity and lifecycle for humans and animals.
+- Character Engine: human specialisation with separately authored male/female foundations.
+- NPC/Behaviour Engine: reusable schedules, needs, decisions, social and contextual reactions.
+- Time + Event + Environment: coordinated clock, weather, lighting, storms and world reactions.
+- Population/Reproduction: bounded households, births, inheritance, age progression and generations.
+- World/Spawn: regions, placement, templates and population budgets.
+
+This is an architecture decision, not a completion claim. Existing scripts and partial systems must be inventoried before reuse; contracts, cross-engine tests, performance limits and actual Godot runtime evidence are required.
+
+**Character pipeline hold:** the current Ara workflow generates one protagonist and is not the dual-foundation Character Engine. Its output remains isolated and unapproved; the legacy Rebel is not a source mesh or design base.
+
+### Revised full-game milestone B7 — World simulation
+Status remains **Not started** for the integrated engine system. The existing clock/event/NPC foundations are candidates for audit, not proof of the complete system. Required sequence: contract foundation → Entity/Character → Behaviour/NPC → Time/Event/Environment → World/Spawn/Population → bounded reproduction/lifecycle → cross-engine runtime and performance acceptance.
