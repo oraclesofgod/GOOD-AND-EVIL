@@ -43,7 +43,7 @@ func _initialize() -> void:
 	if not _expect(registry.get_asset_path("missing_pack", "metadata/pack.json") == "", "Unknown packs must not resolve assets."):
 		return
 	var listed := registry.list_asset_paths("runtime_registry_test")
-	if not _expect(listed.size() == 2 and listed.has("__gae_pack.json") and listed.has("metadata/pack.json"), "Only approved data assets should be indexed."):
+	if not _expect(listed.size() == 1 and not listed.has("__gae_pack.json") and listed.has("metadata/pack.json"), "Only consumer-facing data assets should be indexed; internal pack metadata must stay private."):
 		return
 	DirAccess.remove_absolute(pack_root.path_join("__gae_pack.json"))
 	DirAccess.remove_absolute(pack_root.path_join("metadata/pack.json"))
