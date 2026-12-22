@@ -64,28 +64,6 @@ jobs:
         with:
           gradle-version: "8.9"
 
-      - name: Build native Android updater bridge AARs
-        working-directory: new-game/android-updater
-        run: |
-          set -euo pipefail
-          build_attempt=1
-          max_attempts=4
-          until gradle --no-daemon --stacktrace :plugin:assembleDebug :plugin:assembleRelease; do
-            if [[ "$build_attempt" -ge "$max_attempts" ]]; then
-              echo "::error::Native updater Gradle build failed after $max_attempts attempts."
-              exit 1
-            fi
-            delay_seconds=$((build_attempt * 30))
-            echo "::warning::Gradle build attempt $build_attempt failed; retrying in $delay_seconds seconds. This can recover from transient Maven Central rate limits."
-            sleep "$delay_seconds"
-            build_attempt=$((build_attempt + 1))
-          done
-          mkdir -p ../addons/GoodAndEvilAndroidUpdater/bin/debug ../addons/GoodAndEvilAndroidUpdater/bin/release
-          cp plugin/build/outputs/aar/plugin-debug.aar ../addons/GoodAndEvilAndroidUpdater/bin/debug/GoodAndEvilAndroidUpdater-debug.aar
-          cp plugin/build/outputs/aar/plugin-release.aar ../addons/GoodAndEvilAndroidUpdater/bin/release/GoodAndEvilAndroidUpdater-release.aar
-          test -s ../addons/GoodAndEvilAndroidUpdater/bin/debug/GoodAndEvilAndroidUpdater-debug.aar
-          test -s ../addons/GoodAndEvilAndroidUpdater/bin/release/GoodAndEvilAndroidUpdater-release.aar
-
       - name: Configure Gradle Central mirror for every Android export build
         shell: bash
         run: |
@@ -109,6 +87,30 @@ jobs:
           }
           GRADLE
           test -s "$HOME/.gradle/init.d/gae-maven-central-mirror.gradle"
+
+      - name: Build native Android updater bridge AARs
+        working-directory: new-game/android-updater
+        run: |
+          set -euo pipefail
+          build_attempt=1
+          max_attempts=3
+          until timeout -k 5s 180s gradle --no-daemon --stacktrace :plugin:assembleDebug :plugin:assembleRelease; do
+            if [[ "$build_attempt" -ge "$max_attempts" ]]; then
+              echo "::error::Native updater Gradle build failed after $max_attempts attempts."
+              exit 1
+            fi
+            delay_seconds=$((build_attempt * 30))
+            echo "::warning::Gradle build attempt $build_attempt failed; retrying in $delay_seconds seconds. This can recover from transient Maven Central rate limits."
+            sleep "$delay_seconds"
+            build_attempt=$((build_attempt + 1))
+          done
+          mkdir -p ../addons/GoodAndEvilAndroidUpdater/bin/debug ../addons/GoodAndEvilAndroidUpdater/bin/release
+          cp plugin/build/outputs/aar/plugin-debug.aar ../addons/GoodAndEvilAndroidUpdater/bin/debug/GoodAndEvilAndroidUpdater-debug.aar
+          cp plugin/build/outputs/aar/plugin-release.aar ../addons/GoodAndEvilAndroidUpdater/bin/release/GoodAndEvilAndroidUpdater-release.aar
+          test -s ../addons/GoodAndEvilAndroidUpdater/bin/debug/GoodAndEvilAndroidUpdater-debug.aar
+          test -s ../addons/GoodAndEvilAndroidUpdater/bin/release/GoodAndEvilAndroidUpdater-release.aar
+
+
 
       - name: Install Godot 4.4.1 and Android export templates
         shell: bash
