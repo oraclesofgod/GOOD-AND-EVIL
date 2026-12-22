@@ -54,6 +54,16 @@ func save_life_state() -> bool:
 	}
 	return bool(save_service.call("save_npc_state", str(identity.entity_id), state))
 
+func set_context_tags(next_tags: PackedStringArray) -> void:
+	var unique_tags := PackedStringArray()
+	for tag in next_tags:
+		if not tag.strip_edges().is_empty() and not unique_tags.has(tag):
+			unique_tags.append(tag)
+	if context_tags == unique_tags:
+		return
+	context_tags = unique_tags
+	_refresh_goal()
+
 func apply_action_effects(effects: Dictionary) -> bool:
 	if not _registered or effects.is_empty():
 		return false
