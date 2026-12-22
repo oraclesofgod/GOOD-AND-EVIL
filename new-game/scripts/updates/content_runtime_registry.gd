@@ -61,7 +61,7 @@ func get_pack_metadata(pack_id: String) -> Dictionary:
 		return {}
 	var version: Variant = metadata.get("version", null)
 	var digest := str(metadata.get("package_sha256", ""))
-	if typeof(version) != TYPE_INT or int(version) <= 0 or not _is_sha256(digest):
+	if not _is_positive_integer(version) or not _is_sha256(digest):
 		return {}
 	return metadata.duplicate(true)
 
@@ -136,6 +136,21 @@ func _scan_directory(pack_root: String, current: String, output: Dictionary, err
 					output[relative_path] = absolute_path
 		entry = directory.get_next()
 	directory.list_dir_end()
+
+static func _is_positive_integer(value: Variant) -> bool:
+	if typeof(value) == TYPE_INT:
+		return int(value) > 0
+	if typeof(value) == TYPE_FLOAT:
+		var number := float(value)
+		return is_finite(number) and number > 0.0 and floor(number) == number
+	return false
+
+static func _is_sha256(value: String) -> bool:
+	if value.length() != 64:
+		return false
+	var regex := RegEx.new()
+	regex.compile("^[0-9a-fA-F]{64}$")
+	return regex.search(value) != null
 
 static func _is_safe_pack_id(value: String) -> bool:
 	var regex := RegEx.new()
