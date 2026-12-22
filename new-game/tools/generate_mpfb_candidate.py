@@ -18,6 +18,51 @@ from pathlib import Path
 def fail(message: str) -> None:
     raise RuntimeError(message)
 
+def mesh_attachment_diagnostics(basemesh, object_service) -> dict:
+    """Capture evaluated Blender-space attachment bounds before GLB export."""
+    import bpy
+
+    bpy.context.view_layer.update()
+    depsgraph = bpy.context.evaluated_depsgraph_get()
+    rig = object_service.find_object_of_type_amongst_nearest_relatives(basemesh, "Skeleton")
+    head_world = None
+    if rig is not None:
+        for bone_name in ("head", "Head", "DEF-head"):
+            pose_bone = rig.pose.bones.get(bone_name)
+            if pose_bone is not None:
+                head_world = list(rig.matrix_world @ pose_bone.matrix.translation)
+                break
+
+    meshes = []
+    candidates = [basemesh, *object_service.get_list_of_children(basemesh)]
+    for obj in candidates:
+        if obj.type != "MESH":
+            continue
+        evaluated = obj.evaluated_get(depsgraph)
+        evaluated_mesh = evaluated.to_mesh()
+        try:
+            points = [evaluated.matrix_world @ vertex.co for vertex in evaluated_mesh.vertices]
+            if points:
+                minimum = [min(point[axis] for point in points) for axis in range(3)]
+                maximum = [max(point[axis] for point in points) for axis in range(3)]
+            else:
+                minimum = maximum = None
+            material_names = [slot.material.name if slot.material else None for slot in obj.material_slots]
+            meshes.append({
+                "name": obj.name,
+                "object_type": object_service.get_object_type(obj),
+                "vertex_count": len(evaluated_mesh.vertices),
+                "world_bounds_min": minimum,
+                "world_bounds_max": maximum,
+                "world_location": list(obj.matrix_world.translation),
+                "world_scale": list(obj.matrix_world.to_scale()),
+                "materials": material_names,
+            })
+        finally:
+            evaluated.to_mesh_clear()
+    return {"head_bone_world_position": head_world, "evaluated_meshes": meshes}
+
+
 def dynamic_import(suffix: str, symbol: str):
     for module_name in list(sys.modules):
         if module_name.endswith(suffix):
@@ -159,6 +204,11 @@ def main() -> None:
             material_type="GAMEENGINE",
         )
 
+    # Record evaluated source-space positions before export. Comparing these bounds
+    # with the imported Godot result distinguishes a source-fit defect from an
+    # export/import transform defect without applying guessed offsets.
+    attachment_diagnostics = mesh_attachment_diagnostics(basemesh, ObjectService)
+
     # Create a clean export copy; preserve the working source scene until export completes.
     export_root = ExportService.create_character_copy(
         basemesh, name_suffix="_good_and_evil_eval"
@@ -248,6 +298,7 @@ def main() -> None:
         },
         "attachment_profile": attachment_profile,
         "attached_asset_keys": list(attachment_keys),
+        "pre_export_attachment_diagnostics": attachment_diagnostics,
         "mpfb_version": "2.0.18",
         "blender_version": bpy.app.version_string,
         "asset_pack": {
