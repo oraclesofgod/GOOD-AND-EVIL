@@ -1,0 +1,63 @@
+extends Node
+class_name NPCLifeRuntime
+## Connects one live NPC to entity identity, the shared registry and world time.
+## Goal selection is semantic; navigation, animation and actions remain separate systems.
+
+signal need_state_changed(npc_id: StringName, state: Dictionary)
+signal goal_selected(npc_id: StringName, goal: Dictionary)
+
+const BehaviourEngine = preload("res://scripts/behaviour/npc_behaviour_engine.gd")
+
+@export var identity: EntityIdentity
+@export var definition: EntityDefinition
+@export var behaviour_profile: NPCBehaviourProfile
+@export var context_tags: PackedStringArray = PackedStringArray()
+
+var need_state: Dictionary = {}
+var active_goal: Dictionary = {}
+var _registered := false
+
+func _ready() -> void:
+	if identity == null or definition == null or behaviour_profile == null:
+		return
+	if not identity.is_valid() or not definition.is_valid() or not behaviour_profile.is_valid():
+		push_warning("NPC life runtime rejected invalid identity, definition or behaviour profile.")
+		return
+	var actor := get_parent()
+	var registry := get_node_or_null("/root/EntityRegistry")
+	var clock := get_node_or_null("/root/TimeEngine")
+	if actor == null or registry == null or clock == null:
+		push_warning("NPC life runtime requires an actor, EntityRegistry and TimeEngine.")
+		return
+	if not bool(registry.call("register_entity", identity, definition, actor)):
+		push_warning("NPC life runtime could not register its actor identity.")
+		return
+	_registered = true
+	need_state = BehaviourEngine.create_initial_need_state(behaviour_profile)
+	clock.time_advanced.connect(_on_time_advanced)
+	_refresh_goal()
+
+func _exit_tree() -> void:
+	var clock := get_node_or_null("/root/TimeEngine")
+	if clock != null and clock.time_advanced.is_connected(_on_time_advanced):
+		clock.time_advanced.disconnect(_on_time_advanced)
+	if _registered:
+		var registry := get_node_or_null("/root/EntityRegistry")
+		if registry != null:
+			registry.call("unregister_entity", identity.entity_id)
+	_registered = false
+
+func _on_time_advanced(_previous: float, _current: float, delta_game_seconds: float) -> void:
+	if not _registered or delta_game_seconds <= 0.0:
+		return
+	var next_state := BehaviourEngine.advance_need_state(behaviour_profile, need_state, delta_game_seconds / 3600.0)
+	if next_state.is_empty():
+		return
+	need_state = next_state
+	need_state_changed.emit(identity.entity_id, need_state.duplicate(true))
+	_refresh_goal()
+
+func _refresh_goal() -> void:
+	active_goal = BehaviourEngine.choose_goal(behaviour_profile, need_state, context_tags)
+	if not active_goal.is_empty():
+		goal_selected.emit(identity.entity_id, active_goal.duplicate(true))
