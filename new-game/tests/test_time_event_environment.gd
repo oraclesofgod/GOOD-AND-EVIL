@@ -5,7 +5,7 @@ func _initialize() -> void:
 
 func _run() -> void:
 	var clock = root.get_node("TimeEngine")
-	var environment = root.get_node("Environment")
+	var environment = root.get_node("EnvironmentState")
 	var events = root.get_node_or_null("WorldEvents")
 	if clock == null or environment == null or events == null:
 		push_error("TIME/EVENT/ENVIRONMENT TEST FAILURE: required autoload services are unavailable.")
