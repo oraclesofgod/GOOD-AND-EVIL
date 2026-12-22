@@ -68,24 +68,14 @@ class GoodAndEvilAndroidUpdaterPlugin(godot: Godot) : GodotPlugin(godot) {
 
     @UsedByGodot
     fun open_install_permission_settings(): Boolean {
-        val host = activity ?: return false
+        lastError = ""
+        val host = activity ?: return fail("Android activity unavailable")
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return true
-        return try {
-            host.runOnUiThread {
-                try {
-                    host.startActivity(Intent(
-                        Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                        Uri.parse("package:${host.packageName}")
-                    ))
-                } catch (error: Exception) {
-                    lastError = "Unable to open install permission settings: ${error.message}"
-                }
-            }
-            true
-        } catch (error: Exception) {
-            lastError = error.message ?: error.javaClass.simpleName
-            false
-        }
+        val intent = Intent(
+            Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+            Uri.parse("package:${host.packageName}")
+        )
+        return launchActivity(host, intent, "Unable to open install permission settings")
     }
 
     @UsedByGodot
@@ -95,42 +85,59 @@ class GoodAndEvilAndroidUpdaterPlugin(godot: Godot) : GodotPlugin(godot) {
         val apk = File(absolutePath)
         if (!apk.isFile || apk.length() <= 0L) return fail("APK file missing or empty")
         if (!can_install_packages()) {
-            open_install_permission_settings()
-            return fail("Allow installation for this app, then retry")
+            val settingsOpened = open_install_permission_settings()
+            return fail(
+                if (settingsOpened) "Allow installation for this app, then return here and retry"
+                else "Could not open Android install permission settings: $lastError"
+            )
         }
         return try {
             val uri = FileProvider.getUriForFile(
                 host, "${host.packageName}.updater.fileprovider", apk
             )
-            val completed = CountDownLatch(1)
-            val cancelled = AtomicBoolean(false)
-            val launched = AtomicBoolean(false)
+            val intent = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(uri, "application/vnd.android.package-archive")
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            launchActivity(host, intent, "Android package installer could not be opened")
+        } catch (error: Exception) {
+            fail("Unable to prepare APK install: ${error.message ?: error.javaClass.simpleName}")
+        }
+    }
+
+    /**
+     * Waits for Android's UI thread to accept the activity launch request.
+     * A successful return means startActivity() returned without throwing;
+     * it does not mean the user has confirmed or completed installation.
+     */
+    private fun launchActivity(host: android.app.Activity, intent: Intent, errorPrefix: String): Boolean {
+        val completed = CountDownLatch(1)
+        val cancelled = AtomicBoolean(false)
+        val launched = AtomicBoolean(false)
+        lastError = ""
+        return try {
             host.runOnUiThread {
                 try {
                     if (cancelled.get()) return@runOnUiThread
-                    val intent = Intent(Intent.ACTION_VIEW).apply {
-                        setDataAndType(uri, "application/vnd.android.package-archive")
-                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                    }
                     host.startActivity(intent)
                     launched.set(true)
                 } catch (error: Exception) {
-                    lastError = "Android package installer could not be opened: ${error.message}"
+                    lastError = "$errorPrefix: ${error.message ?: error.javaClass.simpleName}"
                 } finally {
                     completed.countDown()
                 }
             }
             if (!completed.await(10, TimeUnit.SECONDS)) {
                 cancelled.set(true)
-                return fail("Timed out waiting for Android to accept the package installer request")
+                fail("$errorPrefix: timed out waiting for Android's UI thread")
+            } else if (!launched.get()) {
+                fail(lastError.ifBlank { "$errorPrefix: Android rejected the request" })
+            } else {
+                true
             }
-            if (!launched.get()) {
-                return fail(lastError.ifBlank { "Android did not accept the package installer request" })
-            }
-            true
         } catch (error: Exception) {
-            fail("Unable to prepare APK install: ${error.message}")
+            fail("$errorPrefix: ${error.message ?: error.javaClass.simpleName}")
         }
     }
 
