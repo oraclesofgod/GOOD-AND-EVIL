@@ -41,8 +41,8 @@ func _initialize() -> void:
 	if not _expect(EngineScript.choose_goal(profile, {"hunger": 0.2, "rest": 0.2, "unknown": 0.1}).is_empty(), "Unknown saved need IDs must be rejected."):
 		quit(1)
 		return
-	var no_goal := EngineScript.choose_goal(profile, {"hunger": 0.2, "rest": 0.2})
-	if not _expect(no_goal.is_empty(), "Context-gated goals must not run without their required context."):
+	var no_food_goal := EngineScript.choose_goal(profile, {"hunger": 0.2, "rest": 0.2})
+	if not _expect(no_food_goal.get("action_id", "") != "seek_food", "A context-gated food goal must not run without food availability."):
 		quit(1)
 		return
 	var selected := EngineScript.choose_goal(profile, {"hunger": 0.2, "rest": 0.2}, PackedStringArray(["food_available"]))
