@@ -54,6 +54,9 @@ jobs:
       - name: Run authoritative world time engine contract tests
         run: timeout -k 5s 45s godot --headless --path new-game --script res://tests/test_time_engine.gd
 
+      - name: Run living-entity identity and registry contract tests
+        run: timeout -k 5s 45s godot --headless --path new-game --script res://tests/test_entity_registry.gd
+
       - name: Run application updater manifest contract tests
         run: timeout -k 5s 90s godot --headless --path new-game --script res://tests/test_app_update_contract.gd
 
