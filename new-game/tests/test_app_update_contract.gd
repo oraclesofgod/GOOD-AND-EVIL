@@ -20,6 +20,7 @@ func _run() -> void:
 		"minimum_supported_version_code": 10,
 		"release_notes": "First complete release candidate.",
 		"published_at": "2026-12-21T00:00:00Z",
+		"expires_at": "2026-12-27T00:00:00Z",
 		"apk_url": "https://updates.elohims.website/good-and-evil/0.2.0.apk",
 		"apk_size_bytes": 104857600,
 		"apk_sha256": "a".repeat(64),
@@ -87,6 +88,14 @@ func _run() -> void:
 	var empty_timestamp := valid_release.duplicate(true)
 	empty_timestamp["published_at"] = ""
 	if not _expect(not updater._validate_release(empty_timestamp).is_empty(), "Empty publication timestamp must be rejected."):
+		return
+	var no_expiry := valid_release.duplicate(true)
+	no_expiry.erase("expires_at")
+	if not _expect(not updater._validate_release(no_expiry).is_empty(), "Manifest without expiry must be rejected."):
+		return
+	var excessive_expiry := valid_release.duplicate(true)
+	excessive_expiry["expires_at"] = "2027-01-10T00:00:00Z"
+	if not _expect(not updater._validate_release(excessive_expiry).is_empty(), "Manifest validity beyond seven days must be rejected."):
 		return
 	var empty_notes := valid_release.duplicate(true)
 	empty_notes["release_notes"] = ""
