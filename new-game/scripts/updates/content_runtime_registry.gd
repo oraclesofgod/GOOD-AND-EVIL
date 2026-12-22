@@ -41,6 +41,33 @@ func refresh() -> PackedStringArray:
 func has_pack(pack_id: String) -> bool:
 	return _packs.has(pack_id)
 
+func get_pack_metadata(pack_id: String) -> Dictionary:
+	if not _packs.has(pack_id):
+		return {}
+	var marker_path := str(_packs[pack_id]["root"]).path_join("__gae_pack.json")
+	if not FileAccess.file_exists(marker_path):
+		return {}
+	var file := FileAccess.open(marker_path, FileAccess.READ)
+	if file == null or file.get_length() > 4096:
+		if file != null:
+			file.close()
+		return {}
+	var parsed: Variant = JSON.parse_string(file.get_as_text())
+	file.close()
+	if not parsed is Dictionary:
+		return {}
+	var metadata: Dictionary = parsed
+	if int(metadata.get("schema", 0)) != 1 or str(metadata.get("pack_id", "")) != pack_id:
+		return {}
+	var version: Variant = metadata.get("version", null)
+	var digest := str(metadata.get("package_sha256", ""))
+	if typeof(version) != TYPE_INT or int(version) <= 0 or not _is_sha256(digest):
+		return {}
+	return metadata.duplicate(true)
+
+func get_installed_pack_version(pack_id: String) -> int:
+	return int(get_pack_metadata(pack_id).get("version", 0))
+
 func list_pack_ids() -> PackedStringArray:
 	var ids := PackedStringArray()
 	for pack_id in _packs:
