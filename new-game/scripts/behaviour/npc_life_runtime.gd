@@ -42,7 +42,7 @@ func _exit_tree() -> void:
 	if clock != null and clock.is_connected("time_advanced", Callable(self, "_on_time_advanced")):
 		clock.disconnect("time_advanced", Callable(self, "_on_time_advanced"))
 	if _registered:
-		var registry := get_node_or_null("/root/EntityRegistry")
+		var registry := get_node_or_null("/root/EntityRegistryService")
 		if registry != null:
 			registry.call("unregister_entity", identity.entity_id)
 	_registered = false
