@@ -35,16 +35,16 @@ func _run() -> void:
 	await process_frame
 	await process_frame
 	if not _expect(is_equal_approx(float(life.need_state.get("hunger", -1.0)), 0.9), "A nearby semantic action target must apply its validated need effect."):
-		_finish(actor, target)
+		await _finish(actor, target)
 		return
 	if not _expect(executor.get("_goal").is_empty(), "A completed goal must leave the executor idle until a new eligible goal appears."):
-		_finish(actor, target)
+		await _finish(actor, target)
 		return
 	if not _expect(not target.is_queued_for_deletion(), "Action target must remain available unless its own world rules consume it."):
-		_finish(actor, target)
+		await _finish(actor, target)
 		return
 	print("PASS: semantic goal resolution, nearby action dispatch, bounded need effects and executor completion.")
-	_finish(actor, target, 0)
+	await _finish(actor, target, 0)
 func _finish(actor: Node, target: Node, exit_code: int = 1) -> void:
 	if is_instance_valid(actor):
 		actor.queue_free()
