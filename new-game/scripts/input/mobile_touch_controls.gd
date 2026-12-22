@@ -29,9 +29,7 @@ func _notification(what: int) -> void:
 		_cancel_all_touch_input()
 
 func _cancel_all_touch_input() -> void:
-	InputIntent.set_touch_move_vector(Vector2.ZERO)
-	for action_value in button_fingers.values():
-		InputIntent.set_touch_action(str(action_value), false)
+	InputIntent.clear_touch_state()
 	move_finger = -1
 	look_finger = -1
 	move_vector = Vector2.ZERO
