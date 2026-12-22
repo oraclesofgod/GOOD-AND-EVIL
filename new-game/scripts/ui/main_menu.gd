@@ -145,7 +145,7 @@ func _build_interface() -> void:
 	menu.add_child(status_label)
 
 	var footer := Label.new()
-	footer.text = "GOOD & EVIL  •  DEVELOPMENT BUILD"
+	footer.text = "GOOD & EVIL  •  " + ("PRODUCTION BUILD" if UpdateBuildConfig.is_production_build() else "DEVELOPMENT BUILD")
 	footer.add_theme_font_size_override("font_size", 9)
 	footer.add_theme_color_override("font_color", Color("#667482"))
 	menu.add_child(footer)
@@ -247,9 +247,9 @@ func _on_update_available(release: Dictionary) -> void:
 	new_journey_button.disabled = mandatory
 	creator_button.disabled = mandatory
 	if mandatory:
-		status_label.text = "REQUIRED UPDATE AVAILABLE  •  " + str(release.get("app_version", ""))
+		status_label.text = "REQUIRED UPDATE AVAILABLE  •  " + str(release.get("app_version", "")) + "\n" + str(release.get("release_notes", ""))
 	else:
-		status_label.text = "UPDATE AVAILABLE  •  " + str(release.get("app_version", ""))
+		status_label.text = "UPDATE AVAILABLE  •  " + str(release.get("app_version", "")) + "\n" + str(release.get("release_notes", ""))
 
 func _on_update_progress(downloaded: int, total: int) -> void:
 	var downloaded_mb := float(downloaded) / 1048576.0
