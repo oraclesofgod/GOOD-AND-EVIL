@@ -28,7 +28,7 @@ func _run() -> void:
 	life.definition = definition
 	life.behaviour_profile = profile
 	life.context_tags = PackedStringArray(["food_available"])
-	var registry = root.get_node("EntityRegistry")
+	var registry = root.get_node("EntityRegistryService")
 	var clock = root.get_node("TimeEngine")
 	clock.world_time_seconds = 7.0 * 3600.0
 	clock._ready()
