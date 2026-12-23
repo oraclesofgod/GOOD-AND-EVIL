@@ -81,6 +81,18 @@ func _run() -> void:
 		_finish([male.actor, female.actor])
 		return
 
+	male.actor.position = Vector3(11.0, 0.0, 7.0)
+	population.call("_process", 60.0)
+	var moved_snapshot: Dictionary = root.get_node("SaveService").call("load_population_snapshot")
+	var moved_member: Dictionary = {}
+	for saved_member in moved_snapshot.get("members", []):
+		if str(saved_member.get("entity_id", "")) == str(male.identity.entity_id):
+			moved_member = saved_member
+			break
+	if not _expect(moved_member.get("world_position") == Vector3(11.0, 0.0, 7.0), "The periodic population checkpoint must capture active residents after they move."):
+		_finish([male.actor, female.actor])
+		return
+
 	var child_actor := CharacterBody3D.new()
 	root.add_child(child_actor)
 	var child_identity = IdentityScript.new()
