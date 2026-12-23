@@ -70,7 +70,7 @@ func _try_spawn_birth(record: Dictionary) -> bool:
 		"species": scene_definition.species_definition,
 		"context_tags": scene_definition.context_tags.duplicate(),
 		"age_days": 0.0,
-		"sex": &"none",
+		"sex": StringName(record.get("sex", &"none")),
 		"household_id": StringName(record.get("household_id", &"")),
 		"inherited_traits": record.get("inherited_traits", {}).duplicate(true),
 		"position": Vector3.ZERO,
@@ -85,7 +85,7 @@ func _try_spawn_birth(record: Dictionary) -> bool:
 	var actor := result.get("actor") as Node
 	var identity := result.get("identity") as EntityIdentity
 	var runtime := result.get("runtime") as Node
-	var completed := bool(_population.call("complete_birth", offspring_id, identity, scene_definition.entity_definition, actor, &"none"))
+	var completed := bool(_population.call("complete_birth", offspring_id, identity, scene_definition.entity_definition, actor, StringName(record.get("sex", &"none"))))
 	if not completed:
 		_world_parent.remove_child(actor)
 		actor.queue_free()
