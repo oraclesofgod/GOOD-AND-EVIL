@@ -21,13 +21,13 @@ func validation_errors() -> PackedStringArray:
 	return errors
 
 func resolve(profile_id: StringName) -> WorldActorSceneDefinition:
-	var match: WorldActorSceneDefinition
+	var matched_definition: WorldActorSceneDefinition
 	for definition in definitions:
 		if definition == null or definition.population_profile == null or definition.population_profile.profile_id != profile_id:
 			continue
-		if match != null:
+		if matched_definition != null:
 			return null
-		match = definition
-	if match == null or not match.validation_errors().is_empty():
+		matched_definition = definition
+	if matched_definition == null or not matched_definition.validation_errors().is_empty():
 		return null
-	return match
+	return matched_definition
