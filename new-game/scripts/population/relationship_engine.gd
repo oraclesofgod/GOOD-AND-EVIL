@@ -114,6 +114,8 @@ func remove_entity(entity_id: StringName) -> int:
 			keys.append(key)
 	for key in keys:
 		_relationships.erase(key)
+	if not keys.is_empty():
+		_dirty = true
 	return keys.size()
 
 func create_snapshot() -> Dictionary:
