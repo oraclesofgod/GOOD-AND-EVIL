@@ -150,6 +150,7 @@ func create_population_snapshot() -> Dictionary:
 			"profile_path": profile.resource_path,
 			"parent_ids": pending["parent_ids"].duplicate(),
 			"household_id": str(pending["household_id"]),
+			"sex": str(pending.get("sex", &"none")),
 			"inherited_traits": pending["inherited_traits"].duplicate(true),
 			"due_world_time_seconds": float(pending["due_world_time_seconds"]),
 			"ready_emitted": false
@@ -230,6 +231,7 @@ func _restore_population_snapshot() -> void:
 			"profile": profile,
 			"parent_ids": record["parent_ids"].duplicate(),
 			"household_id": StringName(record["household_id"]),
+			"sex": StringName(record.get("sex", &"none")),
 			"inherited_traits": record["inherited_traits"].duplicate(true),
 			"due_world_time_seconds": float(record["due_world_time_seconds"]),
 			"ready_emitted": bool(record["ready_emitted"])
@@ -422,6 +424,9 @@ func request_reproduction(
 		if parents[1]["household_id"] != household_id:
 			household_id = &""
 	var inherited_traits := _inherit_traits(parent_a["traits"], parent_b_traits, inheritance_seed)
+	var offspring_sex: StringName = &"none"
+	if profile.reproduction_mode == &"sexual":
+		offspring_sex = &"female" if _stable_hash("%s:%d:sex" % [offspring_id, inheritance_seed]) % 2 == 0 else &"male"
 	var due_time := current_world_time + profile.gestation_days * SECONDS_PER_GAME_DAY
 	_pending_births[offspring_id] = {
 		"offspring_id": offspring_id,
@@ -430,6 +435,7 @@ func request_reproduction(
 		"profile": profile,
 		"parent_ids": parent_ids,
 		"household_id": household_id,
+		"sex": offspring_sex,
 		"inherited_traits": inherited_traits,
 		"due_world_time_seconds": due_time,
 		"ready_emitted": false
