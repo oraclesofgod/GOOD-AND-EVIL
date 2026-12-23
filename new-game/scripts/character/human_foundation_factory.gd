@@ -54,7 +54,7 @@ static func create_foundation(body_frame: StringName, appearance: Dictionary = {
 	_attach_sphere(skeleton, "head", 0.026, eye, Vector3(0.064, 0.018, -0.145), Vector3(1.0, 0.75, 0.45))
 
 	for side in ["L", "R"]:
-		var sign := -1.0 if side == "L" else 1.0
+		var sign: float = -1.0 if side == "L" else 1.0
 		_attach_capsule(skeleton, "upper_arm_" + side, 0.078, 0.39, skin, Vector3(sign * -0.16, -0.015, 0), Vector3(0, 0, PI * 0.5))
 		_attach_capsule(skeleton, "forearm_" + side, 0.064, 0.36, skin, Vector3(sign * -0.13, -0.015, 0), Vector3(0, 0, PI * 0.5))
 		_attach_sphere(skeleton, "hand_" + side, 0.067, skin, Vector3(0, 0, 0), Vector3(0.78, 1.22, 0.55))
@@ -77,13 +77,13 @@ static func _build_skeleton(skeleton: Skeleton3D, shoulder_width: float, hip_wid
 	_add_bone(skeleton, indices, "head", "neck", Vector3(0, 0.17, 0))
 	for side in ["L", "R"]:
 		var sign := -1.0 if side == "L" else 1.0
-		var shoulder_name := "shoulder_" + side
-		var upper_name := "upper_arm_" + side
-		var forearm_name := "forearm_" + side
-		var hand_name := "hand_" + side
-		var thigh_name := "thigh_" + side
-		var calf_name := "calf_" + side
-		var foot_name := "foot_" + side
+		var shoulder_name: String = "shoulder_" + side
+		var upper_name: String = "upper_arm_" + side
+		var forearm_name: String = "forearm_" + side
+		var hand_name: String = "hand_" + side
+		var thigh_name: String = "thigh_" + side
+		var calf_name: String = "calf_" + side
+		var foot_name: String = "foot_" + side
 		_add_bone(skeleton, indices, shoulder_name, "chest", Vector3(sign * shoulder_width, 0.16, 0))
 		_add_bone(skeleton, indices, upper_name, shoulder_name, Vector3(sign * 0.07, 0, 0))
 		_add_bone(skeleton, indices, forearm_name, upper_name, Vector3(sign * 0.31, 0, 0))
