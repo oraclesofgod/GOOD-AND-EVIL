@@ -71,7 +71,7 @@ func register_member(
 		return false
 	if get_population_count(region_id) >= profile.max_population_per_region:
 		return false
-	var restored := _apply_restored_member(identity, definition, profile)
+	var restored: Dictionary = _apply_restored_member(identity, definition, profile)
 	if not restored.is_empty():
 		age_days = float(restored["age_days"])
 		sex = StringName(restored["sex"])
