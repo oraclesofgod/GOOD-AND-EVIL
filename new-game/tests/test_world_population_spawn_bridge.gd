@@ -76,7 +76,7 @@ func _run() -> void:
 		return
 	var child := registry.call("get_entity", &"bridge_child_001")
 	var child_record: Dictionary = population.call("get_member_record", &"bridge_child_001")
-	if not _expect(child != null and child_record.get("parent_ids", PackedStringArray()).size() == 2 and population.get_pending_birth_count() == 0, "Successful scene spawn must complete the pending birth and retain both parent links."):
+	if not _expect(child != null and child_record.get("parent_ids", PackedStringArray()).size() == 2 and child_record.get("sex") in [&"male", &"female"] and population.get_pending_birth_count() == 0, "Successful scene spawn must complete the pending birth and retain both parent links."):
 		_finish([male["actor"], female["actor"], world, bridge])
 		return
 	if not _expect(population.get_population_count(&"bridge_test_region") == 3, "The completed birth must exchange its pending regional slot for one registered resident."):
