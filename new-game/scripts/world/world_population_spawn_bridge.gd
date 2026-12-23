@@ -68,7 +68,7 @@ func _try_spawn_birth(record: Dictionary) -> bool:
 		"population_profile": scene_definition.population_profile,
 		"behaviour_profile": scene_definition.resolve_behaviour_profile(),
 		"species": scene_definition.species_definition,
-		"context_tags": scene_definition.context_tags.duplicate(),
+		"context_tags": scene_definition.resolve_context_tags(),
 		"age_days": 0.0,
 		"sex": StringName(record.get("sex", &"none")),
 		"household_id": StringName(record.get("household_id", &"")),
