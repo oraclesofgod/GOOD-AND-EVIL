@@ -79,7 +79,8 @@ func spawn_actor(parent: Node3D, actor_scene: PackedScene, config: Dictionary) -
 	actor.position = position_value
 	parent.add_child(actor)
 	var registered_actor := registry.call("get_entity", entity_id)
-	var population_registered := population_profile == null or get_node_or_null("/root/PopulationService").call("get_member_record", entity_id).size() > 0
+	var population_service := get_node_or_null("/root/PopulationService")
+	var population_registered := population_profile == null or (population_service != null and population_service.call("get_member_record", entity_id).size() > 0)
 	if registered_actor != actor or not population_registered:
 		parent.remove_child(actor)
 		actor.free()
