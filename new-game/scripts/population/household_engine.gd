@@ -144,6 +144,16 @@ func move_household(household_id: StringName, region_id: StringName) -> bool:
 	var previous: StringName = household["region_id"]
 	if previous == region_id:
 		return true
+	var members: PackedStringArray = household["members"]
+	if not members.is_empty():
+		var population := get_node_or_null("/root/PopulationService")
+		if population == null or not population.has_method("move_members_to_region"):
+			return false
+		var member_ids: Array[StringName] = []
+		for entity_id in members:
+			member_ids.append(StringName(entity_id))
+		if not bool(population.call("move_members_to_region", member_ids, region_id)):
+			return false
 	household["region_id"] = region_id
 	_dirty = true
 	household_region_changed.emit(household_id, previous, region_id)
