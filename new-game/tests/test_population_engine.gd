@@ -134,7 +134,7 @@ func _run() -> void:
 	if not _expect(registry.call("unregister_entity", male.identity.entity_id), "Unloading a region actor must unregister its active entity instance."):
 		_finish([male.actor, female.actor, child_actor])
 		return
-	if not _expect(population.get_population_count(&"district_a") == 3 and population.get_member_record(male.identity.entity_id).get("traits", {}).get("strength") == 0.8, "Region unload must preserve the resident's population record and not erase the population."):
+	if not _expect(population.get_population_count(&"district_b") == 3 and population.get_member_record(male.identity.entity_id).get("traits", {}).get("strength") == 0.8, "Region unload must preserve the resident's population record and not erase the population."):
 		_finish([male.actor, female.actor, child_actor])
 		return
 	population.call("_process", 60.0)
@@ -150,7 +150,7 @@ func _run() -> void:
 		_finish([female.actor, child_actor, replacement_actor])
 		return
 	var replacement_definition = _make_definition()
-	if not _expect(population.register_member(male.identity, replacement_definition, replacement_actor, profile, &"district_a", 0.0, &"male", &"household_01", {}), "A returning resident must reattach to its dormant population record."):
+	if not _expect(population.register_member(male.identity, replacement_definition, replacement_actor, profile, &"district_b", 0.0, &"male", &"household_01", {}), "A returning resident must reattach to its dormant population record."):
 		_finish([female.actor, child_actor, replacement_actor])
 		return
 	male.actor = replacement_actor
