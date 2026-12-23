@@ -66,6 +66,8 @@ func _run() -> void:
 		_finish([world, coordinator])
 		return
 	var initial_actor := initial_result.get("actor") as Node3D
+	initial_position = Vector3(13.0, 0.0, -7.0)
+	initial_actor.position = initial_position
 	var runtime := _find_runtime(initial_actor)
 	if not _expect(runtime != null and runtime is NPCLifeRuntime, "Spawned resident must contain its NPC life runtime."):
 		_finish([world, coordinator])
@@ -81,7 +83,7 @@ func _run() -> void:
 	lifecycle.max_actors_per_batch = 1
 	root.add_child(lifecycle)
 	var unload_result: Dictionary = lifecycle.unload_region(&"streaming_region_001", 1)
-	if not _expect(int(unload_result.get("unloaded", 0)) == 1 and registry.call("get_entity", &"streaming_resident_001") == null, "Region unload must save and remove the live actor from the entity registry."):
+	if not _expect(int(unload_result.get("unloaded", 0)) == 1 and bool(unload_result.get("snapshot_saved", false)) and registry.call("get_entity", &"streaming_resident_001") == null, "Region unload must save and remove the live actor from the entity registry."):
 		_finish([world, coordinator, lifecycle])
 		return
 	var dormant: Array[Dictionary] = population.call("get_dormant_member_records", &"streaming_region_001", 10)
