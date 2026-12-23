@@ -63,6 +63,9 @@ func _run() -> void:
 	var catalog := SceneCatalogScript.new()
 	catalog.definitions = [scene_definition]
 	if not _expect(catalog.validation_errors().is_empty() and catalog.resolve(profile.profile_id) == scene_definition, "A complete, uniquely keyed approved scene definition must resolve."):
+	if not _expect(scene_definition.resolve_behaviour_profile() != null and scene_definition.resolve_context_tags().has("market"), "The actor scene must resolve its role behaviour preset and market context."):
+		_finish([male["actor"], female["actor"], world, bridge])
+		return
 		_finish([male["actor"], female["actor"], world, bridge])
 		return
 	bridge.scene_catalog = catalog
