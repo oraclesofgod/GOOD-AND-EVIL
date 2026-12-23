@@ -1,7 +1,7 @@
 extends SceneTree
 
 const Factory = preload("res://scripts/behaviour/npc_behaviour_preset_factory.gd")
-const Engine = preload("res://scripts/behaviour/npc_behaviour_engine.gd")
+const BehaviourEngineScript = preload("res://scripts/behaviour/npc_behaviour_engine.gd")
 const CharacterFactory = preload("res://scripts/character/character_template_factory.gd")
 
 func _initialize() -> void:
@@ -22,7 +22,7 @@ func _run() -> void:
 			return
 		var preset: Dictionary = Factory.PRESETS[preset_id]
 		var work_state := {"hunger": 1.0, "energy": 1.0, "social": 1.0, "safety": 1.0, "work": 0.1}
-		var role_goal := Engine.choose_goal(profile, work_state, PackedStringArray([str(preset["context"])]))
+		var role_goal := BehaviourEngineScript.choose_goal(profile, work_state, PackedStringArray([str(preset["context"])]))
 		if not _expect(role_goal.get("action_id") == str(preset["role_action"]), "Role-specific context must unlock the intended semantic work action: %s" % preset_id):
 			_finish()
 			return
