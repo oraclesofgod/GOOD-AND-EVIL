@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="PopulationProfile" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/population/population_profile.gd" id="1_profile"]
+
+[resource]
+script = ExtResource("1_profile")
+profile_id = &"human_resident_population"
+entity_kind = &"human"
+species_id = &"human"
+reproduction_mode = &"sexual"
+max_population_per_region = 250
+max_births_per_game_day = 4
+maturity_age_days = 6570.0
+senior_age_days = 23725.0
+minimum_reproductive_age_days = 6570.0
+maximum_reproductive_age_days = 23725.0
+gestation_days = 280.0
+reproduction_cooldown_days = 365.0
