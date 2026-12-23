@@ -119,7 +119,7 @@ def main() -> None:
             "eyes": ("eyes", "low-poly.mhclo", "Eyes"),
             "eyebrows": ("eyebrows", "eyebrow001.mhclo", "Eyebrows"),
             "eyelashes": ("eyelashes", "eyelashes01.mhclo", "Eyelashes"),
-            "hair": ("hair", "afro01.mhclo", "Hair"),
+            "hair": ("hair", "short01.mhclo", "Hair"),
             "clothing": ("clothes", "male_casualsuit04.mhclo", "Clothes"),
         }
     else:
@@ -128,7 +128,7 @@ def main() -> None:
             "eyes": ("eyes", "low-poly.mhclo", "Eyes"),
             "eyebrows": ("eyebrows", "eyebrow001.mhclo", "Eyebrows"),
             "eyelashes": ("eyelashes", "eyelashes01.mhclo", "Eyelashes"),
-            "hair": ("hair", "afro01.mhclo", "Hair"),
+            "hair": ("hair", "braid01.mhclo", "Hair"),
             "clothing": ("clothes", "female_casualsuit01.mhclo", "Clothes"),
         }
     expected_prefix = "male_" if foundation == "male" else "female_"
