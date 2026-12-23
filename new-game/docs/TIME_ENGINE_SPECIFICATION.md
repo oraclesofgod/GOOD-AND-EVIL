@@ -77,3 +77,10 @@ The 4-hour day is a proposed default until playtesting confirms that the pacing 
 - EnvironmentState listens to `TimeEngine.phase_changed`; it does not compute or own time.
 - WorldEvents schedules against `TimeEngine.world_time_seconds` and processes due events from `time_advanced`.
 - Validated weather-change events update EnvironmentState weather state and presentation-facing lighting/visibility/wetness values. Rendering/audio/NPC consumers remain to be wired.
+
+## Persisted clock and offline reconciliation implementation — 2026-12-23
+- `TimeEngine` now restores a validated world-clock snapshot from `SaveService` during startup and saves the current world time plus a Unix-time checkpoint when the application pauses or receives a close request.
+- Offline elapsed time is clamped to the smaller of the four-real-hour policy and the real-time interval equivalent of one in-game day at the active clock scale. A backwards system clock contributes zero elapsed time; invalid/non-finite snapshots are rejected.
+- `SaveService` atomically stores and validates the `world_clock` section and treats a valid world-clock-only save as recoverable, so first-run players do not need a character or mission save before clock persistence works.
+- `restore_from_snapshot` is deterministic and testable with explicit saved/current timestamps. Clean validation run `51205052995` passed the Time Engine and local-save regression steps, including one-day catch-up, disabled offline progression, backwards-clock handling, world-clock-only persistence and invalid-write rejection.
+- Remaining acceptance: physical Android pause/resume and process-kill behaviour, persistent long-session autosave cadence, player preference UI for time policy, and full NPC/population offline reconciliation still require device/runtime validation.
