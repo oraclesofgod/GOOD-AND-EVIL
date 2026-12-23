@@ -28,6 +28,13 @@ func _initialize() -> void:
 	if not _expect(first.get("identity_id") != second.get("identity_id"), "Generated characters must retain separate stable identities."):
 		return
 
+	var male_foundation_profile := CharacterFactory.create(&"neighbour", "npc_male_foundation_001", [], 4, &"male")
+	var female_foundation_profile := CharacterFactory.create(&"neighbour", "npc_female_foundation_001", [], 4, &"female")
+	if not _expect(male_foundation_profile.get("body_frame") == &"male" and female_foundation_profile.get("body_frame") == &"female", "Character appearance profiles must bind to the explicitly selected independent male or female foundation."):
+		return
+	if not _expect(CharacterFactory.create(&"neighbour", "npc_invalid_foundation_001", [], 4, &"unknown").is_empty(), "Unsupported character foundation selections must fail closed."):
+		return
+
 	var crowd_distinct := CharacterFactory.create(&"market_trader", "npc_market_003", [first, second])
 	if not _expect(not crowd_distinct.is_empty() and Appearance.profile_distance(crowd_distinct, first) > 0 and Appearance.profile_distance(crowd_distinct, second) > 0, "Crowd-aware appearance generation must distinguish a new resident from nearby characters."):
 		return
