@@ -1,9 +1,9 @@
-# Recovered candidate assets — review only
+# Recovered candidate assets — excluded
 
-These exact binary objects were copied by Git blob reference from the preserved source snapshot `production/visual-foundation-reset` at `25cb3348262cec1174105774eadd18cd70623ac6`. No binary was recompressed or modified.
+This directory now retains only a provenance and rejection record. The visual binaries previously stored here were copied from the preserved prior-project snapshot `production/visual-foundation-reset` at `25cb3348262cec1174105774eadd18cd70623ac6`.
 
-- Hero desktop/mobile GLBs: see `hero/LICENSE.md` and `hero/README.md`.
-- Golden Hour District desktop/mobile GLBs, environment resource and HDRI: see the district `LICENSE.md`.
-- `manifest.json` records runtime paths, byte sizes, source snapshot and approval boundaries.
+Following the clean-project source decision, the inherited hero and district GLBs, district environment resource and HDRI have been removed from this staging branch. They are not part of the new project's playable world, character pipeline, release package or future authored-asset baseline.
 
-**None of these assets is enabled in the active player or world scene.** The hero still needs visual, animation/deformation and Android acceptance. The district remains a candidate and is not the approved final city. Keeping assets in the clean project makes controlled import and visual comparison reproducible; it does not grant production approval.
+The manifest records the exact excluded asset identities and why they were rejected. The adjacent licence notes are retained only as historical provenance records, not as approval to reuse those assets.
+
+**New GOOD & EVIL character and world visuals must be authored and reviewed as new-project assets.** No previous-repository model is approved for integration.
