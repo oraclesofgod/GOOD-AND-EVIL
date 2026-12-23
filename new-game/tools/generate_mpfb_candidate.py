@@ -131,6 +131,12 @@ def main() -> None:
             "hair": ("hair", "afro01.mhclo", "Hair"),
             "clothing": ("clothes", "female_casualsuit01.mhclo", "Clothes"),
         }
+    expected_prefix = "male_" if foundation == "male" else "female_"
+    if not chosen["clothing"][1].startswith(expected_prefix):
+        fail(f"{foundation} foundation must use its independently selected compatible clothing asset")
+    expected_skin = "young_african_male.mhmat" if foundation == "male" else "young_african_female.mhmat"
+    if chosen["skin"][1] != expected_skin:
+        fail(f"{foundation} foundation skin selection does not match its declared source")
     data_root = mpfb_root / "data"
     if not data_root.is_dir():
         fail(f"Installed MPFB data root is missing: {data_root}")
@@ -292,6 +298,12 @@ def main() -> None:
         "status": "GENERATED_CANDIDATE",
         "approval": "NOT_APPROVED",
         "foundation": foundation,
+        "foundation_asset_contract": {
+            "body_frame": foundation,
+            "independent_clothing_asset": chosen["clothing"][1],
+            "independent_skin_asset": chosen["skin"][1],
+            "shared_rig_profile_is_unapproved": True,
+        },
         "macro_parameters": {
             "gender": float(macro["gender"]),
             "race": dict(race),
