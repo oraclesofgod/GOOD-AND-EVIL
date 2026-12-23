@@ -63,7 +63,20 @@ func _initialize() -> void:
 	if not _expect(is_equal_approx(clock.apply_offline_elapsed(600.0), 0.0) and is_zero_approx(clock.world_time_seconds), "Disabled offline progression must not advance the clock."):
 		_finish(clock)
 		return
-	print("PASS: accelerated clock rate, exact day rollover, validation, bounded offline catch-up and offline disable policy.")
+	if not _expect(clock.restore_from_snapshot(43200.0, 1000.0, 999999.0) and is_equal_approx(clock.world_time_seconds, 43200.0), "Restoring a saved clock with offline progression disabled must restore time without catch-up."):
+		_finish(clock)
+		return
+	clock.offline_progression_enabled = true
+	if not _expect(clock.restore_from_snapshot(43200.0, 1000.0, 999999.0), "A valid saved clock snapshot must restore."):
+		_finish(clock)
+		return
+	if not _expect(is_equal_approx(clock.world_time_seconds, 43200.0 + TimeEngineScript.SECONDS_PER_GAME_DAY), "Snapshot restoration must cap offline progression to one game day."):
+		_finish(clock)
+		return
+	if not _expect(clock.restore_from_snapshot(72000.0, 2000.0, 1000.0) and is_equal_approx(clock.world_time_seconds, 72000.0), "A backwards system clock must never subtract or add offline world time."):
+		_finish(clock)
+		return
+	print("PASS: accelerated clock, rollover, bounded offline catch-up, persisted snapshot restoration and clock-anomaly handling.")
 	_finish(clock, 0)
 
 func _finish(clock: Node, exit_code: int = 1) -> void:
