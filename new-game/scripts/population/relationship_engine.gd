@@ -16,6 +16,7 @@ func _ready() -> void:
 	var population := get_node_or_null("/root/PopulationService")
 	if population != null:
 		population.connect("member_registered", Callable(self, "_on_population_member_registered"))
+		population.connect("member_retired", Callable(self, "_on_population_member_retired"))
 
 var _autosave_elapsed := 0.0
 
@@ -53,6 +54,9 @@ func save_snapshot() -> bool:
 		_autosave_elapsed = 0.0
 		return true
 	return false
+
+func _on_population_member_retired(entity_id: StringName) -> void:
+	remove_entity(entity_id)
 
 func _on_population_member_registered(entity_id: StringName, _region_id: StringName, _life_stage: StringName) -> void:
 	var population := get_node_or_null("/root/PopulationService")
