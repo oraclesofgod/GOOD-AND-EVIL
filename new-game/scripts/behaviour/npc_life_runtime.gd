@@ -12,10 +12,17 @@ const BehaviourEngine = preload("res://scripts/behaviour/npc_behaviour_engine.gd
 @export var definition: EntityDefinition
 @export var behaviour_profile: NPCBehaviourProfile
 @export var context_tags: PackedStringArray = PackedStringArray()
+@export var population_profile: PopulationProfile
+@export var population_region_id: StringName = &""
+@export var population_age_days := 0.0
+@export var population_sex: StringName = &"none"
+@export var household_id: StringName = &""
+@export var inherited_traits: Dictionary = {}
 
 var need_state: Dictionary = {}
 var active_goal: Dictionary = {}
 var _registered := false
+var _population_registered := false
 
 func _ready() -> void:
 	if identity == null or definition == null or behaviour_profile == null:
@@ -36,6 +43,14 @@ func _ready() -> void:
 		push_warning("NPC life runtime could not register its actor identity.")
 		return
 	_registered = true
+	if population_profile != null:
+		var population := get_node_or_null("/root/PopulationService")
+		if population == null or not bool(population.call("register_member", identity, definition, actor, population_profile, population_region_id, population_age_days, population_sex, household_id, inherited_traits)):
+			registry.call("unregister_entity", identity.entity_id)
+			_registered = false
+			push_warning("NPC life runtime could not register its configured population member.")
+			return
+		_population_registered = true
 	need_state = BehaviourEngine.create_initial_need_state(behaviour_profile)
 	_restore_saved_state()
 	clock.connect("time_advanced", Callable(self, "_on_time_advanced"))
@@ -104,6 +119,11 @@ func _exit_tree() -> void:
 	var clock := get_node_or_null("/root/TimeEngine")
 	if clock != null and clock.is_connected("time_advanced", Callable(self, "_on_time_advanced")):
 		clock.disconnect("time_advanced", Callable(self, "_on_time_advanced"))
+	if _population_registered:
+		var population := get_node_or_null("/root/PopulationService")
+		if population != null:
+			population.call("unregister_member", identity.entity_id)
+	_population_registered = false
 	if _registered:
 		var registry := get_node_or_null("/root/EntityRegistryService")
 		if registry != null:
