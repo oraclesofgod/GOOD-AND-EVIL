@@ -521,3 +521,11 @@ Proposed default: **4 real-world hours per 24-hour in-game day** (6× world-cloc
 - Clean Godot validation run 51229051175 completed successfully, 44/44 steps, zero failures, on commit 8e07bddbfc9ad1d0c73e69d575c40873c29384a4.
 - The final region lifecycle test now validates queued unload, queued activation, duplicate request rejection, conflicting operation rejection, queue completion and persisted dormant resident state. Resident position, age, sex and NPC needs survive the unload/reactivation cycle.
 - This closes the current bounded region streaming implementation and regression milestone. It still needs real-world district scene integration and device performance acceptance.
+
+
+### Role-linked NPC behaviour preset factory — implementation pending clean validation (2026-12-23)
+
+- Added NPCBehaviourPresetFactory with ten reusable role-linked presets covering market trader, senior trader, office professional, security, mechanic, driver, student, resident and street-role behaviour archetypes.
+- Each preset creates a validated five-need profile and semantic role goal. The shared profile also includes food, rest, social and weather-shelter goals; weather shelter is gated by EnvironmentState context tags such as rain/storm/heavy weather.
+- Added create_for_character_template so all twelve CharacterTemplateFactory archetypes can resolve their behaviour_preset to a reusable NPCBehaviourProfile. Navigation and world actions remain separate; authored NPCActionTargets must provide the actual action implementations.
+- Added tests for all ten presets, all twelve character mappings, role-context goal selection and weather shelter reactions. Clean validation run 51229457490 is in progress on commit d19adda31b379e49074f850ea505cc6a407c8103; do not mark this batch verified until the new preset test passes.
