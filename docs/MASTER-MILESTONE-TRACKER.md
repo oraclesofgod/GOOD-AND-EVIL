@@ -537,3 +537,11 @@ Proposed default: **4 real-world hours per 24-hour in-game day** (6× world-cloc
 - Renamed the test reference to BehaviourEngineScript and normalized preset context values to String before adding them to PackedStringArray.
 - The birth bridge and region lifecycle now resolve a behaviour preset directly from WorldActorSceneDefinition and include that preset's role context tag, allowing the NPC goal engine to select the intended semantic work goal after spawn/reactivation.
 - Latest validation run 51229712143 targets commit 0dda720750f4a7592335c72aaa16e90153b09e7d and is in progress. The preset test and both spawn/reactivation integration tests must pass before this connection is considered verified.
+
+
+### Role-linked NPC behaviour presets — factory test passed; spawn integration in validation (2026-12-23)
+
+- The new role-linked NPC behaviour preset factory test passed in clean run 51229829557. It validates all ten role presets, maps all twelve character archetypes, checks role-context work-goal selection and verifies the shared weather-shelter reaction.
+- WorldActorSceneDefinition can now resolve either an explicitly authored NPCBehaviourProfile or a reusable behaviour_preset_id. It also merges the preset's role context into actor context tags.
+- WorldPopulationSpawnBridge and WorldRegionLifecycle now resolve the role-linked behaviour profile and context tags at spawn/reactivation. The birth and region lifecycle integration tests exercise these preset-backed paths.
+- Latest clean run 51229829557 is still progressing through the broader suite. Its role-preset test has passed; birth/region integration steps are pending at the time of this entry. A follow-up run 51229901573 validates the latest variable-scope cleanup commit.
