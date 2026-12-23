@@ -37,13 +37,12 @@ jobs:
         with:
           ref: ${{ github.sha }}
 
-      - name: Install Blender
+      - name: Install Blender from Ubuntu runner packages
         run: |
-          curl --fail --location --retry 5 --retry-all-errors --user-agent "GOOD-AND-EVIL-CI/1.0" \
-            https://download.blender.org/release/Blender4.4/blender-4.4.1-linux-x64.tar.xz \
-            --output /tmp/blender.tar.xz
-          tar -xf /tmp/blender.tar.xz -C /tmp
-          echo "/tmp/blender-4.4.1-linux-x64" >> "$GITHUB_PATH"
+          sudo apt-get update
+          sudo apt-get install -y blender
+          command -v blender
+          blender --version
 
       - name: Render desktop and mobile recovered hero candidates
         env:
