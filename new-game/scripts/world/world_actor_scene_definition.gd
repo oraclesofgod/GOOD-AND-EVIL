@@ -19,7 +19,9 @@ func validation_errors() -> PackedStringArray:
 		errors.append("An instantiable authored actor scene is required.")
 	else:
 		var actor := actor_scene.instantiate()
-		if actor == null or not actor is Node3D:
+		if actor == null:
+			errors.append("Actor scene could not be instantiated.")
+		elif not actor is Node3D:
 			errors.append("Actor scene root must be Node3D.")
 		else:
 			var runtime_count := _count_life_runtimes(actor)
@@ -31,8 +33,8 @@ func validation_errors() -> PackedStringArray:
 					errors.append("Human population scene must contain NPCLifeRuntime.")
 				elif not expected_npc and not _contains_runtime(actor, false):
 					errors.append("Animal population scene must contain SpeciesLifeRuntime.")
-			if actor != null and is_instance_valid(actor):
-				actor.free()
+		if actor != null and is_instance_valid(actor):
+			actor.free()
 	if identity_template == null or not identity_template.is_valid():
 		errors.append("A valid reusable identity template is required.")
 	if entity_definition == null or not entity_definition.is_valid():
