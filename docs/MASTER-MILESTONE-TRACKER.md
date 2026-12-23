@@ -499,3 +499,10 @@ Proposed default: **4 real-world hours per 24-hour in-game day** (6× world-cloc
 - The region lifecycle integration test passed with queued activation, duplicate request rejection and rejection of a conflicting unload request while activation was queued.
 - The queue processes one bounded region batch per frame and continues only when progress is made. This validates the scheduler's activation path and queue conflict protection.
 - A follow-up change adds an explicit queued-unload test and persisted dormant population assertion (commit 8e07bddbfc9ad1d0c73e69d575c40873c29384a4). That final test extension is awaiting clean CI; the direct unload path and the queued activation path are already validated.
+
+
+### Queued region unload and persistence regression — targeted CI checks passed (2026-12-23)
+
+- Clean run 51229051175 on commit 8e07bddbfc9ad1d0c73e69d575c40873c29384a4 has passed the World Spawn Coordinator, population birth bridge, bounded region lifecycle and character/district template factory test steps.
+- The region lifecycle test now exercises queued unload as well as queued activation, rejects conflicting opposite requests, verifies the queue drains, and confirms that the dormant resident was persisted in the population snapshot before reactivation.
+- At the time of this tracker update, the overall clean workflow is still completing its final startup/district diagnostic steps; there are no reported failed steps. Keep full-workflow status separate from the targeted integration-test results.
