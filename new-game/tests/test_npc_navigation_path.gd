@@ -26,7 +26,9 @@ func _run() -> void:
 	var life = actor.get_node("LifeRuntime")
 	var executor = actor.get_node("GoalExecutor")
 	var completed := [false]
+	var blocked_reason := [""]
 	executor.action_completed.connect(func(_npc_id, _goal_id, _action_id): completed[0] = true)
+	executor.goal_blocked.connect(func(_npc_id, _goal_id, reason): blocked_reason[0] = reason)
 	var identity = IdentityScript.new()
 	identity.entity_id = &"navigation_path_test"
 	identity.entity_kind = &"human"
@@ -55,6 +57,11 @@ func _run() -> void:
 		if completed[0]:
 			break
 		await physics_frame
+	if not completed[0]:
+		var map := region.get_navigation_map()
+		var map_iteration := NavigationServer3D.map_get_iteration_id(map) if map.is_valid() else -1
+		var path_points := actor.get_node("NavigationAgent3D").get_current_navigation_path().size()
+		push_error("NPC navigation diagnostics: blocked_reason=%s map_valid=%s map_iteration=%d path_points=%d actor_position=%s target_position=%s" % [blocked_reason[0], map.is_valid(), map_iteration, path_points, actor.global_position, target.global_position])
 	if not _expect(completed[0], "An NPC must navigate across a valid NavigationRegion3D to reach a compatible action target."):
 		await _finish(actor, target, region)
 		return
