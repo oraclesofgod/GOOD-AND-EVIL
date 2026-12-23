@@ -8,8 +8,15 @@ signal species_registered(entity_id: StringName, species_id: StringName)
 @export var identity: EntityIdentity
 @export var definition: EntityDefinition
 @export var species: SpeciesDefinition
+@export var population_profile: PopulationProfile
+@export var population_region_id: StringName = &""
+@export var population_age_days := 0.0
+@export var population_sex: StringName = &"none"
+@export var household_id: StringName = &""
+@export var inherited_traits: Dictionary = {}
 
 var _registered := false
+var _population_registered := false
 
 func _ready() -> void:
 	if identity == null or definition == null or species == null:
@@ -36,6 +43,14 @@ func _ready() -> void:
 		push_warning("Species life runtime could not register its entity identity.")
 		return
 	_registered = true
+	if population_profile != null:
+		var population := get_node_or_null("/root/PopulationService")
+		if population == null or not bool(population.call("register_member", identity, definition, actor, population_profile, population_region_id, population_age_days, population_sex, household_id, inherited_traits)):
+			registry.call("unregister_entity", identity.entity_id)
+			_registered = false
+			push_warning("Species life runtime could not register its configured population member.")
+			return
+		_population_registered = true
 	species_registered.emit(identity.entity_id, species.species_id)
 
 func get_capabilities() -> PackedStringArray:
@@ -48,6 +63,11 @@ func get_locomotion_modes() -> PackedStringArray:
 	return species.locomotion_modes.duplicate() if species != null else PackedStringArray()
 
 func _exit_tree() -> void:
+	if _population_registered:
+		var population := get_node_or_null("/root/PopulationService")
+		if population != null:
+			population.call("unregister_member", identity.entity_id)
+	_population_registered = false
 	if not _registered:
 		return
 	var registry := get_node_or_null("/root/EntityRegistryService")
