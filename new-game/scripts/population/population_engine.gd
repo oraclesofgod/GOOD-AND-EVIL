@@ -135,7 +135,7 @@ func create_population_snapshot() -> Dictionary:
 			"household_id": str(pending["household_id"]),
 			"inherited_traits": pending["inherited_traits"].duplicate(true),
 			"due_world_time_seconds": float(pending["due_world_time_seconds"]),
-			"ready_emitted": bool(pending["ready_emitted"])
+			"ready_emitted": false
 		})
 	var birth_counts := {}
 	for day in _birth_counts_by_day:
@@ -200,9 +200,11 @@ func _apply_restored_member(identity: EntityIdentity, definition: EntityDefiniti
 	if not _restored_members.has(identity.entity_id):
 		return {}
 	var saved: Dictionary = _restored_members[identity.entity_id]
-	if saved["entity_kind"] != str(identity.entity_kind) or saved["species_id"] != str(definition.species_id) or saved["region_id"] != str(identity.owner_region_id):
-		push_warning("Saved population identity does not match spawned entity %s; saved data was not applied." % identity.entity_id)
+	var saved_profile := saved["profile"] as PopulationProfile
+	if saved["entity_kind"] != str(identity.entity_kind) or saved["species_id"] != str(definition.species_id) or saved["region_id"] != str(identity.owner_region_id) or saved_profile == null or saved_profile.profile_id != profile.profile_id:
+		push_warning("Saved population identity/profile does not match spawned entity %s; saved data was not applied." % identity.entity_id)
 		return {}
+	profile = saved_profile
 	var clock := get_node_or_null("/root/TimeEngine")
 	var current_time := float(clock.get("world_time_seconds")) if clock != null else _snapshot_saved_world_time
 	var elapsed_days := maxf(current_time - _snapshot_saved_world_time, 0.0) / SECONDS_PER_GAME_DAY
