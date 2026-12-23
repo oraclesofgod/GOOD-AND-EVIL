@@ -72,6 +72,7 @@ func _run() -> void:
 	if not _expect(registry.call("get_entity", &"runtime_npc_test") == null, "Removing an NPC actor must unregister its identity."):
 		_finish(actor)
 		return
+	clock.world_time_seconds += 3600.0 # Simulate one game hour of bounded offline catch-up.
 	var restored_actor = ActorScene.instantiate()
 	var restored_life = restored_actor.get_node("LifeRuntime")
 	restored_life.identity = identity
@@ -80,7 +81,7 @@ func _run() -> void:
 	restored_life.context_tags = PackedStringArray(["food_available"])
 	root.add_child(restored_actor)
 	await process_frame
-	if not _expect(is_equal_approx(float(restored_life.need_state.get("hunger", -1.0)), 0.28), "A returning NPC must restore its saved need state for the same behaviour profile."):
+	if not _expect(is_equal_approx(float(restored_life.need_state.get("hunger", -1.0)), 0.16), "A returning NPC must restore its saved needs and apply elapsed authoritative offline game time."):
 		_finish(restored_actor)
 		return
 	if not _expect(restored_life.active_goal.get("action_id") == "seek_food", "Restored needs must be reevaluated into a valid current goal."):
@@ -89,7 +90,7 @@ func _run() -> void:
 	root.remove_child(restored_actor)
 	restored_actor.queue_free()
 	await process_frame
-	print("PASS: live NPC registration, authoritative time-based needs, goal selection, save/restore and lifecycle cleanup.")
+	print("PASS: live NPC registration, authoritative time-based needs, bounded offline need decay, goal selection, save/restore and lifecycle cleanup.")
 	_finish(actor, 0)
 
 func _finish(actor: Node, exit_code: int = 1) -> void:
