@@ -48,7 +48,7 @@ static func create_foundation(body_frame: StringName, appearance: Dictionary = {
 	_attach_capsule(skeleton, "chest", 0.245 if female else 0.265, 0.48, cloth, Vector3(0, 0.08, -0.012), Vector3.ZERO, Vector3(shoulder, 1.0, 0.92))
 	_attach_capsule(skeleton, "neck", 0.075, 0.20, skin, Vector3(0, 0.02, 0), Vector3.ZERO)
 
-	var head := _attach_sphere(skeleton, "head", 0.17, skin, Vector3(0, 0.015, 0), Vector3(0.92, 1.08, 0.92))
+	_attach_sphere(skeleton, "head", 0.17, skin, Vector3(0, 0.015, 0), Vector3(0.92, 1.08, 0.92))
 	_attach_sphere(skeleton, "head", 0.174, hair, Vector3(0, 0.095, 0.008), Vector3(1.0, 0.55, 1.0))
 	_attach_sphere(skeleton, "head", 0.026, eye, Vector3(-0.064, 0.018, -0.145), Vector3(1.0, 0.75, 0.45))
 	_attach_sphere(skeleton, "head", 0.026, eye, Vector3(0.064, 0.018, -0.145), Vector3(1.0, 0.75, 0.45))
