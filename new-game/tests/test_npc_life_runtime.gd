@@ -67,6 +67,10 @@ func _run() -> void:
 	if not _expect(life.call("save_life_state"), "The live NPC must be able to persist its profile-bound life state."):
 		_finish(actor)
 		return
+	var saved_npc_state: Dictionary = root.get_node("SaveService").call("load_npc_state", "runtime_npc_test")
+	if not _expect(not saved_npc_state.is_empty(), "The saved NPC checkpoint must be readable before simulating offline progression."):
+		_finish(actor)
+		return
 	root.remove_child(actor)
 	await process_frame
 	if not _expect(registry.call("get_entity", &"runtime_npc_test") == null, "Removing an NPC actor must unregister its identity."):
@@ -81,7 +85,10 @@ func _run() -> void:
 	restored_life.context_tags = PackedStringArray(["food_available"])
 	root.add_child(restored_actor)
 	await process_frame
-	if not _expect(is_equal_approx(float(restored_life.need_state.get("hunger", -1.0)), 0.16), "A returning NPC must restore its saved needs and apply elapsed authoritative offline game time."):
+	var elapsed_offline_hours := maxf(float(clock.world_time_seconds) - float(saved_npc_state["saved_world_time_seconds"]), 0.0) / 3600.0
+	var expected_hunger := float(saved_npc_state["needs"]["hunger"]) - 0.12 * elapsed_offline_hours
+	if not _expect(is_equal_approx(float(restored_life.need_state.get("hunger", -1.0)), expected_hunger), "A returning NPC must restore its saved needs and apply elapsed authoritative offline game time."):
+		push_error("NPC restore diagnostic: expected=%s actual=%s saved=%s current_world=%s" % [expected_hunger, restored_life.need_state.get("hunger", -1.0), saved_npc_state, clock.world_time_seconds])
 		_finish(restored_actor)
 		return
 	if not _expect(restored_life.active_goal.get("action_id") == "seek_food", "Restored needs must be reevaluated into a valid current goal."):
