@@ -113,6 +113,11 @@ func _run() -> void:
 	if not _expect(population.get_population_count(&"district_a") == 3 and population.get_member_record(male.identity.entity_id).get("traits", {}).get("strength") == 0.8, "Region unload must preserve the resident's population record and not erase the population."):
 		_finish([male.actor, female.actor, child_actor])
 		return
+	population.call("_process", 60.0)
+	var autosaved_population: Dictionary = root.get_node("SaveService").call("load_population_snapshot")
+	if not _expect(autosaved_population.get("members", []).size() == 3, "A dirty population must autosave after its bounded interval, including dormant residents."):
+		_finish([male.actor, female.actor, child_actor])
+		return
 	root.remove_child(male.actor)
 	male.actor.queue_free()
 	var replacement_actor := CharacterBody3D.new()
