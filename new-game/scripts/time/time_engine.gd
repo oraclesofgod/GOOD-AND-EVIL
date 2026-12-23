@@ -70,13 +70,21 @@ func _restore_persisted_clock() -> void:
 	var saved_unix_time := float(saved.get("saved_unix_time", -1.0))
 	if not is_finite(saved_world_time) or saved_world_time < 0.0 or not is_finite(saved_unix_time) or saved_unix_time <= 0.0:
 		return
+	restore_from_snapshot(saved_world_time, saved_unix_time, Time.get_unix_time_from_system())
+
+func restore_from_snapshot(saved_world_time: float, saved_unix_time: float, current_unix_time: float) -> bool:
+	if not is_finite(saved_world_time) or saved_world_time < 0.0:
+		return false
+	if not is_finite(saved_unix_time) or saved_unix_time <= 0.0 or not is_finite(current_unix_time):
+		return false
 	var previous := world_time_seconds
 	world_time_seconds = saved_world_time
 	if offline_progression_enabled:
-		var elapsed_real_seconds := maxf(Time.get_unix_time_from_system() - saved_unix_time, 0.0)
+		var elapsed_real_seconds := maxf(current_unix_time - saved_unix_time, 0.0)
 		var bounded_real_seconds := minf(elapsed_real_seconds, minf(MAX_OFFLINE_REAL_SECONDS, SECONDS_PER_GAME_DAY / game_seconds_per_real_second))
 		world_time_seconds += bounded_real_seconds * game_seconds_per_real_second
 	_emit_clock_changes(previous)
+	return true
 
 func save_persisted_clock() -> bool:
 	if get_parent() != get_tree().root or name != "TimeEngine":
