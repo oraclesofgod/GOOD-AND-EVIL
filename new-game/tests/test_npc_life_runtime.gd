@@ -36,6 +36,9 @@ func _run() -> void:
 	clock._ready()
 	root.add_child(actor)
 	await process_frame
+	if not _expect(actor.npc_id == "runtime_npc_test", "Dialogue actor identity must bind to the stable Entity Engine ID."):
+		_finish(actor)
+		return
 	if not _expect(registry.call("get_entity", &"runtime_npc_test") == actor, "A configured live NPC must register with the shared entity registry."):
 		_finish(actor)
 		return
