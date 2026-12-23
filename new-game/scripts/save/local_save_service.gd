@@ -260,6 +260,14 @@ func _is_recoverable_save(path: String) -> bool:
 		return false
 	var sections := config.get_sections()
 	var has_valid_domain_data := false
+	if sections.has("world_clock"):
+		var world_time: Variant = config.get_value("world_clock", "world_time_seconds", null)
+		var saved_unix: Variant = config.get_value("world_clock", "saved_unix_time", null)
+		if (typeof(world_time) != TYPE_FLOAT and typeof(world_time) != TYPE_INT) or not is_finite(float(world_time)) or float(world_time) < 0.0:
+			return false
+		if (typeof(saved_unix) != TYPE_FLOAT and typeof(saved_unix) != TYPE_INT) or not is_finite(float(saved_unix)) or float(saved_unix) <= 0.0:
+			return false
+		has_valid_domain_data = true
 	if sections.has("population"):
 		var npc_states: Variant = config.get_value("population", "npc_states", null)
 		if typeof(npc_states) != TYPE_DICTIONARY or npc_states.size() > 5000:
