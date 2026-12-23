@@ -339,6 +339,24 @@ func get_population_count(region_id: StringName) -> int:
 			count += 1
 	return count
 
+func get_due_pending_birth_records() -> Array[Dictionary]:
+	var records: Array[Dictionary] = []
+	var clock := get_node_or_null("/root/TimeEngine")
+	if clock == null:
+		return records
+	var current_time := float(clock.get("world_time_seconds"))
+	if not is_finite(current_time):
+		return records
+	for offspring_id in _pending_births:
+		var pending: Dictionary = _pending_births[offspring_id]
+		if float(pending.get("due_world_time_seconds", INF)) <= current_time:
+			var record := pending.duplicate(false)
+			record["inherited_traits"] = pending.get("inherited_traits", {}).duplicate(true)
+			record["parent_ids"] = pending.get("parent_ids", PackedStringArray()).duplicate()
+			records.append(record)
+	records.sort_custom(func(a: Dictionary, b: Dictionary): return str(a["offspring_id"]) < str(b["offspring_id"]))
+	return records
+
 func get_pending_birth_count(region_id: StringName = &"") -> int:
 	var count := 0
 	for birth in _pending_births.values():
