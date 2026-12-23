@@ -553,3 +553,12 @@ Proposed default: **4 real-world hours per 24-hour in-game day** (6× world-cloc
 - Human WorldActorSceneDefinition entries can select either an explicit NPCBehaviourProfile or a reusable behaviour_preset_id. Scene definitions resolve the profile at activation time and automatically add the preset's role context tag.
 - Both offspring spawning and dormant-resident reactivation now use the resolved preset profile/context. This removes the need to hand-author a separate behaviour resource for every human role.
 - The overall 44-step workflow is still progressing through the remaining save/updater/startup/district checks. Targeted integration steps above are completed successfully; full workflow conclusion remains pending.
+
+
+### Role-linked NPC behaviour presets and spawn integration — full clean CI passed (2026-12-23)
+
+- Clean Godot workflow run 51230061014 completed successfully with 45/45 steps and zero failures on commit e93d659d6a9cfcfc37a25909197249d29d1a39cd.
+- Verified ten reusable role-linked NPC behaviour presets and mappings from all twelve curated character templates. Presets provide five bounded needs, role-specific semantic work goals, and shared food/rest/social/weather-shelter goals.
+- Verified WorldActorSceneDefinition preset resolution and automatic role context binding. Both population offspring spawning and region resident reactivation now use these generated behaviour profiles.
+- Birth bridge, WorldSpawnCoordinator and queued region lifecycle integration tests all passed with preset-backed actor definitions.
+- The behavior layer now has reusable profiles, but actual semantic action targets for every role still need authored world content. A selected action is not proof that the character has reached a real work station or completed a fully animated task.
