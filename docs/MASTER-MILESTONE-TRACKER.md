@@ -418,3 +418,12 @@ Proposed default: **4 real-world hours per 24-hour in-game day** (6× world-cloc
 - Wired optional population registration into both `NPCLifeRuntime` and `SpeciesLifeRuntime`; profiles must be deliberately assigned per authored human/animal type.
 - Added `test_population_engine.gd` covering population counts, reproduction limits, gestation, inherited traits, parent cooldown and offspring registration. **Clean Godot rebuild run `51205913094` passed** all configured checks on staging commit `6d35630c002e4932f84759c1ae9dcb69d1ac74d4`.
 - Still open: persistent population snapshots/migrations, actual World/Spawn consumer and child scene creation, approved species-specific models/rigs/animations/behaviours, household relationships and long-run population performance. No offspring art is fabricated; `offspring_ready` is a spawn contract.
+
+### Population persistence and streaming continuity — verified 2026-12-23
+<badge color="success">Clean Godot validation passed</badge>
+- Atomic `SaveService` snapshots now contain active and dormant population records, pending offspring and daily birth counters. Authored profile resource paths are restored and validated before reattachment.
+- Region unload preserves the population record instead of deleting the resident. Returning actors reclaim stable entity identity and restore age, cooldown and inherited traits. Regional caps count active, dormant and pending members; `retire_member` is reserved for permanent removal.
+- Pending offspring spawn requests are made replayable across restart until a real spawned actor is registered and `complete_birth` succeeds.
+- NPC need state now reconciles elapsed authoritative world time on restore. Save recovery supports population-only saves and rejects invalid snapshots without overwriting valid data.
+- Clean validation run `51209273136` passed on commit `10a297d5a31c0bfd37ca1d395db29943a8c428bc`; all configured validation steps completed successfully.
+- Still open: scheduled long-session autosave cadence, actual authored World/Spawn actor scenes, approved offspring visuals/rigs/animations, household/relationship simulation, species-specific reproduction and long-run/device acceptance.
