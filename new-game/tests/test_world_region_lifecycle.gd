@@ -91,7 +91,7 @@ func _run() -> void:
 		_finish([world, coordinator, lifecycle])
 		return
 
-	if not _expect(lifecycle.request_region_activation(&"streaming_region_001") and not lifecycle.request_region_activation(&"streaming_region_001"), "Region activation requests must be queued once and deduplicated."):
+	if not _expect(lifecycle.request_region_activation(&"streaming_region_001") and not lifecycle.request_region_activation(&"streaming_region_001") and not lifecycle.request_region_unload(&"streaming_region_001"), "Region activation requests must be queued once and deduplicated."):
 		_finish([world, coordinator, lifecycle])
 		return
 	await process_frame
