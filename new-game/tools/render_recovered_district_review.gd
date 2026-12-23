@@ -32,6 +32,8 @@ func _run() -> void:
 		return
 	var center := bounds.get_center()
 	var extent := bounds.size
+	var ground_level := bounds.position.y
+	print("DISTRICT_GROUND_LEVEL=", ground_level)
 	print("DISTRICT_BOUNDS_CENTER=", center, " SIZE=", extent)
 
 	var world_environment := WorldEnvironment.new()
@@ -70,16 +72,16 @@ func _run() -> void:
 		district,
 		viewport,
 		output_path.path_join("02_street_level.png"),
-		center + Vector3(14.0, 5.0, 22.0),
-		center + Vector3(0.0, 2.0, 0.0),
+		Vector3(center.x + 5.0, ground_level + 1.7, center.z + 8.0),
+		Vector3(center.x, ground_level + 1.6, center.z),
 		"02  STREET-LEVEL DETAIL"
 	)
 	await _capture_view(
 		district,
 		viewport,
 		output_path.path_join("03_street_oblique.png"),
-		center + Vector3(-22.0, 8.0, 14.0),
-		center + Vector3(0.0, 2.0, 0.0),
+		Vector3(center.x - 8.0, ground_level + 2.2, center.z + 6.0),
+		Vector3(center.x, ground_level + 1.6, center.z),
 		"03  STREET / FACADE OBLIQUE"
 	)
 
