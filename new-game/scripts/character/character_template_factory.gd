@@ -28,7 +28,7 @@ static func list_template_ids() -> Array[StringName]:
 	return ids
 
 
-static func create(template_id: StringName, identity_id: String, nearby_profiles: Array = [], variation_salt: int = 0) -> Dictionary:
+static func create(template_id: StringName, identity_id: String, nearby_profiles: Array = [], variation_salt: int = 0, body_frame: StringName = &"") -> Dictionary:
 	if not TEMPLATES.has(template_id) or identity_id.strip_edges().is_empty():
 		return {}
 	var template: Dictionary = TEMPLATES[template_id]
@@ -45,6 +45,10 @@ static func create(template_id: StringName, identity_id: String, nearby_profiles
 	)
 	if profile.is_empty():
 		return {}
+	if not body_frame.is_empty():
+		if body_frame not in Profile.BODY_FRAMES:
+			return {}
+		profile["body_frame"] = body_frame
 	profile["template_id"] = template_id
 	profile["behaviour_preset"] = template["behaviour"]
 	profile["social_context"] = template["social_context"]
