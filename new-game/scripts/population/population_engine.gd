@@ -173,7 +173,7 @@ func _restore_population_snapshot() -> void:
 		if profile == null or not profile.is_valid():
 			push_warning("Population member %s has an unavailable profile; its saved record remains unapplied." % entity_id)
 			continue
-		var restored := record.duplicate(true)
+		var restored: Dictionary = record.duplicate(true)
 		restored["profile"] = profile
 		_restored_members[entity_id] = restored
 	for record in snapshot["pending_births"]:
