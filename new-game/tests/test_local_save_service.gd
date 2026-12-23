@@ -122,6 +122,37 @@ func _run() -> void:
 		_finish(service)
 		return
 
+	var social_snapshot := {
+		"schema_version": 1,
+		"households": [{
+			"household_id": "home_01",
+			"region_id": "district_a",
+			"household_type": "family",
+			"residence_id": "residence_01",
+			"members": PackedStringArray(["resident_001", "resident_002"])
+		}],
+		"relationships": [{
+			"entity_a_id": "resident_001",
+			"entity_b_id": "resident_002",
+			"relationship_type": "family",
+			"affinity": 0.8,
+			"trust": 0.9,
+			"familiarity": 1.0
+		}]
+	}
+	if not _expect(service.save_social_snapshot(social_snapshot), "Household and relationship state must save atomically together."):
+		_finish(service)
+		return
+	var loaded_social := service.load_social_snapshot()
+	if not _expect(loaded_social.get("households", []).size() == 1 and loaded_social.get("relationships", []).size() == 1, "Household and relationship records must reload together."):
+		_finish(service)
+		return
+	var invalid_social := social_snapshot.duplicate(true)
+	invalid_social["relationships"][0]["trust"] = 2.0
+	if not _expect(not service.save_social_snapshot(invalid_social) and service.load_social_snapshot().get("relationships", []).size() == 1, "Invalid social state must be rejected without damaging the last valid snapshot."):
+		_finish(service)
+		return
+
 	var invalid_profile := profile.duplicate(true)
 	invalid_profile["foundation_id"] = "not_a_real_foundation"
 	if not _expect(not service.save_character_appearance(invalid_profile), "Invalid profile must be rejected."):
