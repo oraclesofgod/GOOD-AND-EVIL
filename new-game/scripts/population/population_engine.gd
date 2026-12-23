@@ -1,0 +1,317 @@
+extends Node
+class_name PopulationEngine
+## Bounded population lifecycle and reproduction coordinator.
+## World/Spawn creates actual actors after offspring_ready; this engine never fabricates assets.
+
+signal member_registered(entity_id: StringName, region_id: StringName, life_stage: StringName)
+signal member_unregistered(entity_id: StringName)
+signal life_stage_changed(entity_id: StringName, previous_stage: StringName, next_stage: StringName)
+signal reproduction_scheduled(offspring_id: StringName, parent_ids: PackedStringArray, due_world_time_seconds: float)
+signal offspring_ready(record: Dictionary)
+
+const SECONDS_PER_GAME_DAY := 86400.0
+const MAX_TRACKED_MEMBERS := 10000
+const MAX_PENDING_BIRTHS := 512
+
+var _members: Dictionary = {}
+var _pending_births: Dictionary = {}
+var _birth_counts_by_day: Dictionary = {}
+
+func _ready() -> void:
+	var clock := get_node_or_null("/root/TimeEngine")
+	var registry := get_node_or_null("/root/EntityRegistryService")
+	if clock != null:
+		clock.connect("time_advanced", Callable(self, "_on_time_advanced"))
+	if registry != null:
+		registry.connect("entity_unregistered", Callable(self, "_on_entity_unregistered"))
+
+func _exit_tree() -> void:
+	var clock := get_node_or_null("/root/TimeEngine")
+	var registry := get_node_or_null("/root/EntityRegistryService")
+	if clock != null and clock.is_connected("time_advanced", Callable(self, "_on_time_advanced")):
+		clock.disconnect("time_advanced", Callable(self, "_on_time_advanced"))
+	if registry != null and registry.is_connected("entity_unregistered", Callable(self, "_on_entity_unregistered")):
+		registry.disconnect("entity_unregistered", Callable(self, "_on_entity_unregistered"))
+
+func register_member(
+	identity: EntityIdentity,
+	definition: EntityDefinition,
+	actor: Node,
+	profile: PopulationProfile,
+	region_id: StringName,
+	age_days: float = 0.0,
+	sex: StringName = &"none",
+	household_id: StringName = &"",
+	traits: Dictionary = {},
+	parent_ids: PackedStringArray = PackedStringArray()
+) -> bool:
+	if identity == null or definition == null or profile == null or not is_instance_valid(actor):
+		return false
+	if not identity.is_valid() or not definition.is_valid() or not profile.is_valid():
+		return false
+	if identity.entity_kind != profile.entity_kind or definition.entity_kind != profile.entity_kind:
+		return false
+	if definition.species_id != profile.species_id or identity.definition_id != definition.definition_id:
+		return false
+	if region_id.is_empty() or (not identity.owner_region_id.is_empty() and identity.owner_region_id != region_id):
+		return false
+	if not is_finite(age_days) or age_days < 0.0:
+		return false
+	if sex not in [&"male", &"female", &"none"]:
+		return false
+	if not _are_traits_valid(traits):
+		return false
+	if _members.has(identity.entity_id) or _members.size() >= MAX_TRACKED_MEMBERS:
+		return false
+	var registry := get_node_or_null("/root/EntityRegistryService")
+	if registry == null or registry.call("get_entity", identity.entity_id) != actor:
+		return false
+	if get_population_count(region_id) >= profile.max_population_per_region:
+		return false
+	var stage := _get_life_stage(profile, age_days)
+	_members[identity.entity_id] = {
+		"entity_id": identity.entity_id,
+		"entity_kind": identity.entity_kind,
+		"species_id": definition.species_id,
+		"region_id": region_id,
+		"age_days": age_days,
+		"sex": sex,
+		"household_id": household_id,
+		"parent_ids": parent_ids.duplicate(),
+		"reproduction_cooldown_days": 0.0,
+		"life_stage": stage,
+		"traits": traits.duplicate(true),
+		"profile": profile,
+		"actor_ref": weakref(actor)
+	}
+	member_registered.emit(identity.entity_id, region_id, stage)
+	return true
+
+func unregister_member(entity_id: StringName) -> bool:
+	if not _members.has(entity_id):
+		return false
+	_members.erase(entity_id)
+	member_unregistered.emit(entity_id)
+	return true
+
+func get_member_record(entity_id: StringName) -> Dictionary:
+	if not _members.has(entity_id):
+		return {}
+	var record: Dictionary = _members[entity_id].duplicate(true)
+	record.erase("profile")
+	record.erase("actor_ref")
+	return record
+
+func get_member_count() -> int:
+	return _members.size()
+
+func get_population_count(region_id: StringName) -> int:
+	var count := 0
+	for member in _members.values():
+		if member["region_id"] == region_id:
+			count += 1
+	for birth in _pending_births.values():
+		if birth["region_id"] == region_id:
+			count += 1
+	return count
+
+func get_pending_birth_count(region_id: StringName = &"") -> int:
+	var count := 0
+	for birth in _pending_births.values():
+		if region_id.is_empty() or birth["region_id"] == region_id:
+			count += 1
+	return count
+
+func request_reproduction(
+	parent_a_id: StringName,
+	parent_b_id: StringName,
+	offspring_id: StringName,
+	inheritance_seed: int = 0
+) -> bool:
+	if parent_a_id.is_empty() or offspring_id.is_empty() or offspring_id == parent_a_id or offspring_id == parent_b_id:
+		return false
+	if _members.has(offspring_id) or _pending_births.has(offspring_id) or _pending_births.size() >= MAX_PENDING_BIRTHS:
+		return false
+	if not _members.has(parent_a_id):
+		return false
+	var parent_a: Dictionary = _members[parent_a_id]
+	var profile := parent_a["profile"] as PopulationProfile
+	if profile == null or not profile.is_valid() or profile.reproduction_mode == &"none":
+		return false
+	var parents: Array[Dictionary] = [parent_a]
+	if profile.reproduction_mode == &"sexual":
+		if parent_b_id.is_empty() or parent_b_id == parent_a_id or not _members.has(parent_b_id):
+			return false
+		var parent_b: Dictionary = _members[parent_b_id]
+		if parent_b["profile"].profile_id != profile.profile_id or parent_b["species_id"] != parent_a["species_id"] or parent_b["region_id"] != parent_a["region_id"]:
+			return false
+		if not ((parent_a["sex"] == &"male" and parent_b["sex"] == &"female") or (parent_a["sex"] == &"female" and parent_b["sex"] == &"male")):
+			return false
+		parents.append(parent_b)
+	elif profile.reproduction_mode == &"asexual":
+		if not parent_b_id.is_empty():
+			return false
+	else:
+		return false
+	for parent in parents:
+		var age := float(parent["age_days"])
+		if age < profile.minimum_reproductive_age_days or age > profile.maximum_reproductive_age_days:
+			return false
+		if float(parent["reproduction_cooldown_days"]) > 0.0:
+			return false
+	var region_id: StringName = parent_a["region_id"]
+	if get_population_count(region_id) >= profile.max_population_per_region:
+		return false
+	var clock := get_node_or_null("/root/TimeEngine")
+	if clock == null:
+		return false
+	var current_world_time := float(clock.get("world_time_seconds"))
+	var current_day := int(floor(current_world_time / SECONDS_PER_GAME_DAY))
+	var births_today := int(_birth_counts_by_day.get(current_day, 0))
+	if births_today >= profile.max_births_per_game_day:
+		return false
+	var parent_ids := PackedStringArray([str(parent_a_id)])
+	var parent_b_traits: Dictionary = {}
+	var household_id: StringName = parent_a["household_id"]
+	if parents.size() == 2:
+		parent_ids.append(str(parent_b_id))
+		parent_b_traits = parents[1]["traits"]
+		if parents[1]["household_id"] != household_id:
+			household_id = &""
+	var inherited_traits := _inherit_traits(parent_a["traits"], parent_b_traits, inheritance_seed)
+	var due_time := current_world_time + profile.gestation_days * SECONDS_PER_GAME_DAY
+	_pending_births[offspring_id] = {
+		"offspring_id": offspring_id,
+		"region_id": region_id,
+		"species_id": parent_a["species_id"],
+		"profile": profile,
+		"parent_ids": parent_ids,
+		"household_id": household_id,
+		"inherited_traits": inherited_traits,
+		"due_world_time_seconds": due_time,
+		"ready_emitted": false
+	}
+	for parent in parents:
+		parent["reproduction_cooldown_days"] = profile.reproduction_cooldown_days
+	_birth_counts_by_day[current_day] = births_today + 1
+	_prune_birth_history(current_day)
+	reproduction_scheduled.emit(offspring_id, parent_ids.duplicate(), due_time)
+	return true
+
+func complete_birth(
+	offspring_id: StringName,
+	identity: EntityIdentity,
+	definition: EntityDefinition,
+	actor: Node,
+	sex: StringName = &"none"
+) -> bool:
+	if not _pending_births.has(offspring_id) or identity == null or identity.entity_id != offspring_id:
+		return false
+	var pending: Dictionary = _pending_births[offspring_id]
+	_pending_births.erase(offspring_id)
+	var success := register_member(
+		identity,
+		definition,
+		actor,
+		pending["profile"],
+		pending["region_id"],
+		0.0,
+		sex,
+		pending["household_id"],
+		pending["inherited_traits"],
+		pending["parent_ids"]
+	)
+	if not success:
+		_pending_births[offspring_id] = pending
+	return success
+
+func _on_time_advanced(_previous: float, current: float, delta_game_seconds: float) -> void:
+	if not is_finite(delta_game_seconds) or delta_game_seconds <= 0.0:
+		return
+	var delta_days := delta_game_seconds / SECONDS_PER_GAME_DAY
+	var stale_ids: Array[StringName] = []
+	for entity_id in _members:
+		var member: Dictionary = _members[entity_id]
+		var actor_ref: WeakRef = member["actor_ref"]
+		if not is_instance_valid(actor_ref.get_ref()):
+			stale_ids.append(entity_id)
+			continue
+		var profile := member["profile"] as PopulationProfile
+		var previous_stage: StringName = member["life_stage"]
+		member["age_days"] = float(member["age_days"]) + delta_days
+		member["reproduction_cooldown_days"] = maxf(float(member["reproduction_cooldown_days"]) - delta_days, 0.0)
+		var next_stage := _get_life_stage(profile, float(member["age_days"]))
+		if next_stage != previous_stage:
+			member["life_stage"] = next_stage
+			life_stage_changed.emit(entity_id, previous_stage, next_stage)
+	for entity_id in stale_ids:
+		unregister_member(entity_id)
+	_process_due_births(current)
+
+func _process_due_births(current_world_time: float) -> void:
+	for offspring_id in _pending_births:
+		var pending: Dictionary = _pending_births[offspring_id]
+		if not bool(pending["ready_emitted"]) and float(pending["due_world_time_seconds"]) <= current_world_time:
+			pending["ready_emitted"] = true
+			var payload := pending.duplicate(false)
+			payload["inherited_traits"] = pending["inherited_traits"].duplicate(true)
+			offspring_ready.emit(payload)
+
+func _on_entity_unregistered(entity_id: StringName) -> void:
+	unregister_member(entity_id)
+
+func _get_life_stage(profile: PopulationProfile, age_days: float) -> StringName:
+	if age_days < 365.0:
+		return &"infant"
+	if age_days < profile.maturity_age_days:
+		return &"juvenile"
+	if age_days < profile.senior_age_days:
+		return &"adult"
+	return &"elder"
+
+func _are_traits_valid(traits: Dictionary) -> bool:
+	if traits.size() > 64:
+		return false
+	for key in traits:
+		if str(key).strip_edges().is_empty():
+			return false
+		var value: Variant = traits[key]
+		if typeof(value) == TYPE_FLOAT:
+			if not is_finite(float(value)):
+				return false
+		elif typeof(value) != TYPE_INT and typeof(value) != TYPE_STRING and typeof(value) != TYPE_BOOL:
+			return false
+	return true
+
+func _inherit_traits(parent_a: Dictionary, parent_b: Dictionary, seed_value: int) -> Dictionary:
+	var keys: Array[String] = []
+	for key in parent_a:
+		keys.append(str(key))
+	for key in parent_b:
+		if not keys.has(str(key)):
+			keys.append(str(key))
+	keys.sort()
+	var inherited := {}
+	for key in keys:
+		var has_a := parent_a.has(key)
+		var has_b := parent_b.has(key)
+		if has_a and has_b and (typeof(parent_a[key]) == TYPE_INT or typeof(parent_a[key]) == TYPE_FLOAT) and (typeof(parent_b[key]) == TYPE_INT or typeof(parent_b[key]) == TYPE_FLOAT):
+			inherited[key] = (float(parent_a[key]) + float(parent_b[key])) * 0.5
+		elif has_a and has_b:
+			inherited[key] = parent_a[key] if (_stable_hash("%d:%s" % [seed_value, key]) % 2 == 0) else parent_b[key]
+		elif has_a:
+			inherited[key] = parent_a[key]
+		else:
+			inherited[key] = parent_b[key]
+	return inherited
+
+func _stable_hash(value: String) -> int:
+	var result := 17
+	for index in range(value.length()):
+		result = int((result * 31 + value.unicode_at(index)) % 2147483647)
+	return result
+
+func _prune_birth_history(current_day: int) -> void:
+	for day in _birth_counts_by_day.keys():
+		if int(day) < current_day - 7:
+			_birth_counts_by_day.erase(day)
