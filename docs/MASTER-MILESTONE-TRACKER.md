@@ -386,3 +386,9 @@ Proposed default: **4 real-world hours per 24-hour in-game day** (6× world-cloc
 - Added an EnvironmentState consumer that updates NPC context tags from weather and day phase, allowing profile-defined shelter goals to become eligible in rain or storms.
 - Added dedicated clean-CI tests for nearby goal/action completion and weather-driven goal eligibility. Navigation movement over a baked world navigation region and animation/visual reactions are not yet validated.
 - No production branch merge, APK build or release acceptance is implied.
+
+### NPC navigation and animation wiring follow-up (2026-12-23)
+- Latest clean validation exposed a test harness defect: the navigation test assigned untyped array literals to typed `Array[Dictionary]` profile properties, causing a runtime assignment error and timeout before navigation assertions ran. The test now constructs typed arrays and validates its profile before scene startup; rerun pending.
+- Added `NPCAnimationBridge` to the shared NPC actor and wired it to the goal executor's locomotion signal. It drives authored `Idle`/`Walk` clips or matching AnimationTree states only when present.
+- Added a dedicated AnimationPlayer bridge regression test and inserted it into clean CI. This verifies signal-to-animation dispatch, not the visual quality of the still-unapproved hero rig or actual animation blending in a production scene.
+- Current staging commit is audit-only; no production merge or APK release is authorised.
