@@ -88,7 +88,7 @@ func spawn_actor(parent: Node3D, actor_scene: PackedScene, config: Dictionary) -
 		return _failure(entity_id, "Spawn position must be a Vector3.")
 	actor.position = position_value
 	parent.add_child(actor)
-	var registered_actor := registry.call("get_entity", entity_id)
+	var registered_actor: Node = registry.call("get_entity", entity_id) as Node
 	var population_service := get_node_or_null("/root/PopulationService")
 	var defer_population_registration := bool(config.get("defer_population_registration", false))
 	var population_registered: bool = population_profile == null or defer_population_registration
