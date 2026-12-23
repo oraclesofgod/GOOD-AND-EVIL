@@ -49,3 +49,12 @@ Do not copy these candidates into production assets, wire them as the player her
 ## Next execution
 
 Build an automated Godot import/rig contract test and a repeatable deformation/animation evaluation scene for both foundations. Then regenerate improved review renders with a useful camera framing and game-like lighting. Keep this work on staging.
+
+
+## Import-validator hardening — 2026-12-23
+
+The Godot candidate validator was strengthened on staging in commit `bf6c662d3f7cbaca8b91b99a1556d212ca3df049`. It now records mesh/surface/material counts, skeleton and bone counts, unique bone names, explicit Skin resources, resolved Skeleton3D paths, morph channels and AnimationPlayer clip counts. It fails structural checks for missing geometry, missing/undersized skeletons, duplicate bone names, missing Skin resources or unresolved skeleton paths. It emits explicit NOT VERIFIED warnings when animation clips or morph channels are absent.
+
+The clean-project validation workflow for this revision completed successfully: [run #51351615417](https://github.com/oraclesofgod/GOOD-AND-EVIL/actions/runs/51351615417). The dedicated MPFB dual-character regeneration/import workflow is still running: [run #51351607109](https://github.com/oraclesofgod/GOOD-AND-EVIL/actions/runs/51351607109). Its result must be checked before claiming that the stricter GLB checks pass against newly regenerated male and female candidates.
+
+This validator is an import/rig-structure gate only. It does not prove deformation quality, retargeted animation, clothing fit, face customization or visual approval.
