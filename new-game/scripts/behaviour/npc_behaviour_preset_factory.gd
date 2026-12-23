@@ -42,6 +42,11 @@ static func validate_preset(preset_id: StringName) -> PackedStringArray:
 			errors.append("NPC behaviour preset %s has an invalid %s." % [preset_id, key])
 	return errors
 
+static func get_context_tag(preset_id: StringName) -> StringName:
+	if not PRESETS.has(preset_id):
+		return &""
+	return StringName(PRESETS[preset_id].get("context", &""))
+
 static func create(preset_id: StringName) -> NPCBehaviourProfile:
 	if not validate_preset(preset_id).is_empty():
 		return null
