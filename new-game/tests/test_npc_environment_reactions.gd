@@ -21,8 +21,10 @@ func _run() -> void:
 	definition.capability_ids = PackedStringArray(["walk", "speak"])
 	var profile = ProfileScript.new()
 	profile.profile_id = &"weather_aware_resident"
-	profile.need_definitions = [{"id": "comfort", "initial_value": 0.2, "decay_per_game_hour": 0.0}]
-	profile.goal_definitions = [{"id": "seek_shelter", "need_id": "comfort", "action_id": "seek_shelter", "threshold": 0.5, "weight": 2.0, "required_context_tags": [], "any_context_tags": ["weather_rain", "weather_storm"]}]
+	var needs: Array[Dictionary] = [{"id": "comfort", "initial_value": 0.2, "decay_per_game_hour": 0.0}]
+	var goals: Array[Dictionary] = [{"id": "seek_shelter", "need_id": "comfort", "action_id": "seek_shelter", "threshold": 0.5, "weight": 2.0, "required_context_tags": [], "any_context_tags": ["weather_rain", "weather_storm"]}]
+	profile.need_definitions = needs
+	profile.goal_definitions = goals
 	life.identity = identity
 	life.definition = definition
 	life.behaviour_profile = profile
