@@ -106,7 +106,7 @@ func activate_region(region_id: StringName, batch_limit: int = -1) -> Dictionary
 			"identity": definition.identity_template,
 			"definition": definition.entity_definition,
 			"population_profile": definition.population_profile,
-			"behaviour_profile": definition.behaviour_profile,
+			"behaviour_profile": definition.resolve_behaviour_profile(),
 			"species": definition.species_definition,
 			"context_tags": definition.context_tags.duplicate(),
 			"age_days": float(record.get("age_days", 0.0)),
