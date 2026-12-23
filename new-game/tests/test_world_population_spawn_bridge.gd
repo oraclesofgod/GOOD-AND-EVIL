@@ -74,7 +74,7 @@ func _run() -> void:
 	if not _expect(bridge.retry_due_births() == 1, "A deferred due birth must retry once its approved scene catalog becomes available."):
 		_finish([male["actor"], female["actor"], world, bridge])
 		return
-	var child := registry.call("get_entity", &"bridge_child_001")
+	var child: Node = registry.call("get_entity", &"bridge_child_001") as Node
 	var child_record: Dictionary = population.call("get_member_record", &"bridge_child_001")
 	if not _expect(child != null and child_record.get("parent_ids", PackedStringArray()).size() == 2 and child_record.get("sex") in [&"male", &"female"] and population.get_pending_birth_count() == 0, "Successful scene spawn must complete the pending birth and retain both parent links."):
 		_finish([male["actor"], female["actor"], world, bridge])
