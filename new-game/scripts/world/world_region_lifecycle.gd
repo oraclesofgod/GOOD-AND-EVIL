@@ -64,6 +64,9 @@ func _queue_region_operation(operation_type: StringName, region_id: StringName) 
 	if operation_type not in [&"activate", &"unload"] or region_id.is_empty():
 		return false
 	var key := _operation_key(operation_type, region_id)
+	var opposite_type: StringName = &"unload" if operation_type == &"activate" else &"activate"
+	if _queued_operation_keys.has(_operation_key(opposite_type, region_id)):
+		return false
 	if _queued_operation_keys.has(key):
 		return false
 	if _operation_queue.size() >= MAX_QUEUED_REGION_OPERATIONS:
