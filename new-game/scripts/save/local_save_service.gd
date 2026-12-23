@@ -7,6 +7,36 @@ const BACKUP_PATH := "user://good_and_evil_profile.bak"
 const SCHEMA_VERSION := 1
 const CHARACTER_PROFILE_SCHEMA := 3
 
+func save_world_clock_state(world_time_seconds: float, saved_unix_time: float) -> bool:
+	if not is_finite(world_time_seconds) or world_time_seconds < 0.0:
+		return false
+	if not is_finite(saved_unix_time) or saved_unix_time <= 0.0:
+		return false
+	_recover_save_state()
+	var config := _load_existing_config()
+	if config == null:
+		return false
+	config.set_value("meta", "schema_version", SCHEMA_VERSION)
+	config.set_value("world_clock", "world_time_seconds", world_time_seconds)
+	config.set_value("world_clock", "saved_unix_time", saved_unix_time)
+	return _write_config_atomically(config)
+
+func load_world_clock_state() -> Dictionary:
+	_recover_save_state()
+	var config := ConfigFile.new()
+	if config.load(SAVE_PATH) != OK or int(config.get_value("meta", "schema_version", 0)) != SCHEMA_VERSION:
+		return {}
+	var world_time: Variant = config.get_value("world_clock", "world_time_seconds", null)
+	var saved_unix: Variant = config.get_value("world_clock", "saved_unix_time", null)
+	if (typeof(world_time) != TYPE_FLOAT and typeof(world_time) != TYPE_INT) or not is_finite(float(world_time)) or float(world_time) < 0.0:
+		return {}
+	if (typeof(saved_unix) != TYPE_FLOAT and typeof(saved_unix) != TYPE_INT) or not is_finite(float(saved_unix)) or float(saved_unix) <= 0.0:
+		return {}
+	return {
+		"world_time_seconds": float(world_time),
+		"saved_unix_time": float(saved_unix)
+	}
+
 func save_progress(objective_id: String, completed: bool, checkpoint: Vector3) -> bool:
 	if objective_id.strip_edges().is_empty() or not _is_valid_vector3(checkpoint):
 		return false
