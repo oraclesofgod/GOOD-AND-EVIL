@@ -67,17 +67,27 @@ jobs:
           set -euo pipefail
           npm run export -- --params "$GITHUB_WORKSPACE/game/character-source/protagonist.params.json" --detail high --formats glb --out "$GITHUB_WORKSPACE/.build/protagonist/desktop"
           npm run export -- --params "$GITHUB_WORKSPACE/game/character-source/protagonist.params.json" --detail low --formats glb --out "$GITHUB_WORKSPACE/.build/protagonist/mobile"
+          npm run export -- --params "$GITHUB_WORKSPACE/game/character-source/protagonist-female.params.json" --detail high --formats glb --out "$GITHUB_WORKSPACE/.build/protagonist/female-desktop"
+          npm run export -- --params "$GITHUB_WORKSPACE/game/character-source/protagonist-female.params.json" --detail low --formats glb --out "$GITHUB_WORKSPACE/.build/protagonist/female-mobile"
           python3 "$GITHUB_WORKSPACE/game/character-source/filter_hero_animations.py" \
             "$GITHUB_WORKSPACE/.build/protagonist/desktop/good_and_evil_hero.glb" \
-            "$GITHUB_WORKSPACE/.build/protagonist/mobile/good_and_evil_hero.glb"
+            "$GITHUB_WORKSPACE/.build/protagonist/mobile/good_and_evil_hero.glb" \
+            "$GITHUB_WORKSPACE/.build/protagonist/female-desktop/good_and_evil_female_candidate.glb" \
+            "$GITHUB_WORKSPACE/.build/protagonist/female-mobile/good_and_evil_female_candidate.glb"
 
       - name: Verify both GLB outputs and target garment material slots
         run: |
           python3 - <<'PY'
           import json, struct
           from pathlib import Path
-          for variant in ("desktop", "mobile"):
-              path = Path(f".build/protagonist/{variant}/good_and_evil_hero.glb")
+          variants = {
+              "desktop": ".build/protagonist/desktop/good_and_evil_hero.glb",
+              "mobile": ".build/protagonist/mobile/good_and_evil_hero.glb",
+              "female-desktop": ".build/protagonist/female-desktop/good_and_evil_female_candidate.glb",
+              "female-mobile": ".build/protagonist/female-mobile/good_and_evil_female_candidate.glb",
+          }
+          for variant, filename in variants.items():
+              path = Path(filename)
               raw = path.read_bytes()
               if raw[:4] != b"glTF" or struct.unpack_from("<I", raw, 4)[0] != 2:
                   raise SystemExit(f"Invalid GLB: {path}")
@@ -123,6 +133,10 @@ jobs:
             .build/protagonist/desktop/good_and_evil_hero.glb .build/protagonist/review/desktop
           "$BLENDER" --background --python game/tools/render_hero_review.py -- \
             .build/protagonist/mobile/good_and_evil_hero.glb .build/protagonist/review/mobile
+          "$BLENDER" --background --python game/tools/render_hero_review.py -- \
+            .build/protagonist/female-desktop/good_and_evil_female_candidate.glb .build/protagonist/review/female-desktop
+          "$BLENDER" --background --python game/tools/render_hero_review.py -- \
+            .build/protagonist/female-mobile/good_and_evil_female_candidate.glb .build/protagonist/review/female-mobile
 
       - name: Record candidate provenance and acceptance boundary
         run: |
@@ -134,10 +148,13 @@ jobs:
             "source_commit": os.environ["GITHUB_SHA"],
             "generator": "gustavtk/3d-gen-TU",
             "generator_commit": "3d78dcad462feeeb64db7fe667a7c34105a10a45",
-            "parameter_file": "game/character-source/protagonist.params.json",
+            "male_parameter_file": "game/character-source/protagonist.params.json",
+            "female_parameter_file": "game/character-source/protagonist-female.params.json",
             "garment_patch": "game/character-source/patch_ara_hoodie.py",
-            "desktop_candidate": ".build/protagonist/desktop/good_and_evil_hero.glb",
-            "mobile_candidate": ".build/protagonist/mobile/good_and_evil_hero.glb",
+            "male_desktop_candidate": ".build/protagonist/desktop/good_and_evil_hero.glb",
+            "male_mobile_candidate": ".build/protagonist/mobile/good_and_evil_hero.glb",
+            "female_desktop_candidate": ".build/protagonist/female-desktop/good_and_evil_female_candidate.glb",
+            "female_mobile_candidate": ".build/protagonist/female-mobile/good_and_evil_female_candidate.glb",
             "visual_review": ".build/protagonist/review/",
             "approval": "NOT_APPROVED_PENDING_USER_REFERENCE_AND_IN_GAME_REVIEW",
             "note": "Generation/import/render success is not visual acceptance. Compare face, body, hoodie, back cross, footwear, animation and gameplay framing against the user's reference."
