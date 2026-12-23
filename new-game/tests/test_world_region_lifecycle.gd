@@ -118,7 +118,7 @@ func _make_npc_scene() -> PackedScene:
 
 func _find_runtime(actor: Node) -> Node:
 	for child in actor.get_children():
-		if child is NPCRuntimeScript:
+		if child.get_script() == NPCRuntimeScript:
 			return child
 	return null
 
