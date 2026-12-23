@@ -163,3 +163,8 @@ Each phase requires unit/contract tests, integration tests, profiling and Godot 
 - At arrival, the target receives the semantic action request and returns bounded need effects; the life runtime validates and applies them before reevaluating the NPC's goals.
 - `NPCEnvironmentReactionRuntime` maps `EnvironmentState` weather/day-phase data into context tags. Profiles can express required-all and any-of context gates, enabling a shelter goal when either rain or storm is present.
 - This is a reusable execution path, not proof of completed daily routines. A baked navigation region, authored world targets, animation blending, shelter/umbrella interactions, and rendered weather effects remain required for full in-world acceptance.
+
+## NPC locomotion-to-animation bridge addendum (2026-12-23)
+- Added `NPCAnimationBridge` to the shared NPC actor. It subscribes to `NPCGoalExecutor.locomotion_state_changed` and maps movement/stationary states to authored `Walk`/`Idle` clips when those clips exist in an AnimationPlayer, or to matching states in an AnimationTree state machine.
+- The bridge is intentionally asset-aware: absent AnimationTree/AnimationPlayer resources or absent named clips do not trigger invented placeholder animation. The current shared dialogue actor has no approved production visual rig/animation graph, so this is a connection contract; visible animation acceptance still requires authored character assets and in-engine visual review.
+- A dedicated regression test checks Idle/Walk dispatch against a test AnimationPlayer. The navigation test's profile setup was corrected to use typed `Array[Dictionary]` properties after CI exposed a runtime assignment error; rerun validation is pending.
