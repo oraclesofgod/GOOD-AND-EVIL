@@ -91,9 +91,13 @@ func _run() -> void:
 		_finish([world, coordinator, lifecycle])
 		return
 
-	var activation_result: Dictionary = lifecycle.activate_region(&"streaming_region_001", 1)
+	if not _expect(lifecycle.request_region_activation(&"streaming_region_001") and not lifecycle.request_region_activation(&"streaming_region_001"), "Region activation requests must be queued once and deduplicated."):
+		_finish([world, coordinator, lifecycle])
+		return
+	await process_frame
+	await process_frame
 	var restored_actor := registry.call("get_entity", &"streaming_resident_001") as Node3D
-	if not _expect(int(activation_result.get("spawned", 0)) == 1 and restored_actor != null and restored_actor != initial_actor, "Region activation must recreate the resident actor from its approved scene."):
+	if not _expect(lifecycle.get_queued_region_operation_count() == 0 and restored_actor != null and restored_actor != initial_actor, "Queued region activation must recreate the resident actor from its approved scene."):
 		_finish([world, coordinator, lifecycle])
 		return
 	var restored_runtime := _find_runtime(restored_actor)
