@@ -101,3 +101,35 @@ All 48 diagnostic renders in the latest artifact were reviewed: 24 male and 24 f
 6. Keep both candidates outside the playable build until the tests pass and the resulting visuals are accepted.
 
 No candidate was promoted or integrated by this review.
+
+
+## Latest staging validation — 2026-12-23
+
+Source revision: `1ef10b4d6ac61e75819ca962fd8e23c971cb6fec`.
+
+The following workflows completed successfully on this exact revision:
+
+- [Clean project validation #51353188729](https://github.com/oraclesofgod/GOOD-AND-EVIL/actions/runs/51353188729): all listed engine, character assembly, NPC, world, input, updater, content, district and startup checks passed.
+- [MPFB dual-character evaluation #51353188771](https://github.com/oraclesofgod/GOOD-AND-EVIL/actions/runs/51353188771): both foundations regenerated, all accessory-isolation variants imported into Godot, and diagnostic renders produced.
+- [Android development build #51353188773](https://github.com/oraclesofgod/GOOD-AND-EVIL/actions/runs/51353188773): development APK export and upload passed. This is not a production-signed release or a physical-device update acceptance result.
+
+The latest original-foundation and district diagnostic images were captured from this staging revision. The original procedural male/female foundations remain primitive technical geometry; the district remains a blockout. Neither is approved as final art.
+
+### Gate status after these runs
+
+- Candidate generation: PASS.
+- Godot import/structural validation: PASS.
+- Accessory-isolation render generation: PASS.
+- Male combined hair/eye visual fit: FAIL; do not use current transforms.
+- Female combined static fit: provisional only.
+- Animation retargeting and deformation: NOT VERIFIED.
+- Character creator to in-game asset parity: NOT VERIFIED.
+- Final character visual approval: NOT APPROVED.
+- District final-art approval: NOT APPROVED.
+- Production APK / physical-device updater acceptance: NOT VERIFIED.
+
+These successful CI runs do not change the candidate approval state. No candidate was promoted or integrated, and production remains untouched.
+
+### Immediate next implementation gate
+
+Build a Godot evaluation scene that loads each candidate independently, maps its skeleton to an explicit project rig profile, drives a controlled pose suite, and captures the same face/three-quarter/full-body views. The test must fail on missing required bones, unresolved skin bindings, non-finite transforms, detached accessory bounds beyond documented tolerances, or animation tracks that target no mapped bones. Run the suite on both foundations and keep the female static-fit candidate as a comparison baseline. Only after this gate should candidate assets be considered for creator integration.
