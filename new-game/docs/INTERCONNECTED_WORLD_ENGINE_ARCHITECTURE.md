@@ -167,7 +167,7 @@ Each phase requires unit/contract tests, integration tests, profiling and Godot 
 ## NPC locomotion-to-animation bridge addendum (2026-12-23)
 - Added `NPCAnimationBridge` to the shared NPC actor. It subscribes to `NPCGoalExecutor.locomotion_state_changed` and maps movement/stationary states to authored `Walk`/`Idle` clips when those clips exist in an AnimationPlayer, or to matching states in an AnimationTree state machine.
 - The bridge is intentionally asset-aware: absent AnimationTree/AnimationPlayer resources or absent named clips do not trigger invented placeholder animation. The current shared dialogue actor has no approved production visual rig/animation graph, so this is a connection contract; visible animation acceptance still requires authored character assets and in-engine visual review.
-- A dedicated regression test checks Idle/Walk dispatch against a test AnimationPlayer. The navigation test's profile setup was corrected to use typed `Array[Dictionary]` properties after CI exposed a runtime assignment error; rerun validation is pending.
+- A dedicated regression test checks Idle/Walk dispatch against a test AnimationPlayer. The navigation test's typed-profile setup was corrected and the subsequent full clean validation passed (run `51204335982`).
 
 ## NPC movement, animation and identity integration — verified 2026-12-23
 - Fixed a goal-notification defect: the life runtime previously re-emitted the same semantic goal on every clock tick, causing the executor to reset its navigation target/path before arrival. It now emits only when the goal/action identity changes, including an explicit empty goal when a goal is cancelled.
@@ -176,3 +176,9 @@ Each phase requires unit/contract tests, integration tests, profiling and Godot 
 - `NPCLifeRuntime` binds the shared Entity Engine ID into `NPCDialogueActor.npc_id`, preventing split identity between dialogue and entity registration.
 - Clean validation run `51204335982` passed all configured steps on staging commit `b083a1d4ec921509591cfce1a6f7a21b5e09035c`, including clean import, Time/Event/Environment, Entity Registry, NPC needs/life/navigation/animation/weather context, Species and independent Character foundation contracts, live animal registration, updater, appearance/assembly, save/resume, missions, input/player/camera/controls, recovered asset imports, content/runtime security, main-scene startup, district geometry and diagnostic capture/upload.
 - CI validation is not visual or device acceptance. The legacy hero and district remain review-only candidates; actual approved male/female meshes/rigs, animation graph, weather visuals/audio, animal art/behaviour, population/reproduction, and production Android update acceptance remain open.
+
+## Persisted world-clock integration addendum (2026-12-23)
+- `TimeEngine` now restores a timestamped world-clock snapshot from `SaveService` on startup and saves on application pause/close.
+- Offline catch-up is bounded by both the configured four-real-hour ceiling and one in-game day at the active rate; backward system-clock movement produces no catch-up.
+- SaveService validates the clock snapshot and includes a clock-only save in its atomic recovery model. Deterministic snapshot restoration is covered by the Time Engine and local-save tests.
+- Clean validation run `51205052995` passed all configured checks on staging head `aa3f655ba1a1774259502e939f765e508365bc29`. This validates code/contract behaviour only; real Android pause/resume, unexpected process termination and population/NPC offline reconciliation remain separate acceptance work.
