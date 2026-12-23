@@ -290,16 +290,25 @@ func move_members_to_region(entity_ids: Array[StringName], next_region_id: Strin
 		return false
 	var unique_ids := {}
 	var moving: Array[Dictionary] = []
+	for entity_id in entity_ids:
+		if entity_id.is_empty() or unique_ids.has(entity_id):
+			return false
+		unique_ids[entity_id] = true
+		var member: Dictionary = _members.get(entity_id, _restored_members.get(entity_id, {}))
+		if member.is_empty() or not member.has("profile"):
+			return false
+		if member["region_id"] != next_region_id:
+			moving.append(member)
+	if moving.is_empty():
+		return true
 	var projected_population := get_population_count(next_region_id) + moving.size()
 	for member in moving:
 		var profile := member["profile"] as PopulationProfile
-		if projected_population > profile.max_population_per_region:
+		if profile == null or not profile.is_valid() or projected_population > profile.max_population_per_region:
 			return false
 	for member in moving:
 		member["region_id"] = next_region_id
 		var identity := member.get("identity") as EntityIdentity
-		if identity == null:
-			identity = member.get("_identity") as EntityIdentity
 		if identity != null:
 			identity.owner_region_id = next_region_id
 	_snapshot_dirty = true
