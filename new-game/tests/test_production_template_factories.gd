@@ -2,14 +2,21 @@ extends SceneTree
 
 const CharacterFactory = preload("res://scripts/character/character_template_factory.gd")
 const DistrictCatalog = preload("res://scripts/world/district_template_catalog.gd")
+const Appearance = preload("res://scripts/character/npc_appearance_profile.gd")
 
 
 func _initialize() -> void:
 	var character_ids := CharacterFactory.list_template_ids()
-	if not _expect(character_ids.size() >= 10, "Character factory should expose a useful starter library."):
+	if not _expect(character_ids.size() == 12, "Character factory should expose a useful starter library."):
 		return
 	for template_id in character_ids:
 		if not _expect(CharacterFactory.validate_template(template_id).is_empty(), "Character template failed validation: %s" % template_id):
+			return
+		var generated := CharacterFactory.create(template_id, "npc_template_%s" % template_id, [], 31)
+		var repeated_generated := CharacterFactory.create(template_id, "npc_template_%s" % template_id, [], 31)
+		if not _expect(not generated.is_empty() and generated == repeated_generated, "Every role preset must generate a deterministic appearance profile: %s" % template_id):
+			return
+		if not _expect(generated.get("body_frame") in Appearance.BODY_FRAMES and generated.get("age_band") in Appearance.AGE_BANDS, "Generated profile must use a supported body foundation and age band: %s" % template_id):
 			return
 	var first := CharacterFactory.create(&"market_trader", "npc_market_001")
 	var repeated := CharacterFactory.create(&"market_trader", "npc_market_001")
@@ -19,6 +26,12 @@ func _initialize() -> void:
 	if not _expect(first.get("template_id") == &"market_trader" and first.get("social_context") == &"market", "Character template metadata must be retained in the profile."):
 		return
 	if not _expect(first.get("identity_id") != second.get("identity_id"), "Generated characters must retain separate stable identities."):
+		return
+
+	var crowd_distinct := CharacterFactory.create(&"market_trader", "npc_market_003", [first, second])
+	if not _expect(not crowd_distinct.is_empty() and Appearance.profile_distance(crowd_distinct, first) > 0 and Appearance.profile_distance(crowd_distinct, second) > 0, "Crowd-aware appearance generation must distinguish a new resident from nearby characters."):
+		return
+	if not _expect(CharacterFactory.create(&"unknown_template", "npc_invalid").is_empty() and CharacterFactory.create(&"market_trader", "").is_empty(), "Unknown templates and empty identity IDs must be rejected."):
 		return
 
 	var district_ids := DistrictCatalog.list_template_ids()
@@ -33,7 +46,7 @@ func _initialize() -> void:
 			return
 	if not _expect(DistrictCatalog.create_district_seed(&"unknown", "district_bad").is_empty(), "Unknown district templates must fail closed."):
 		return
-	print("PASS: reusable character archetypes and six validated district templates.")
+	print("PASS: twelve reusable character archetypes, deterministic crowd-distinct appearances and six validated district templates.")
 	quit(0)
 
 
