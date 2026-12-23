@@ -113,7 +113,8 @@ func register_member(
 		"life_stage": stage,
 		"traits": traits.duplicate(true),
 		"profile": profile,
-		"actor_ref": weakref(actor)
+		"actor_ref": weakref(actor),
+		"identity": identity
 	}
 	_snapshot_dirty = true
 	member_registered.emit(identity.entity_id, region_id, stage)
@@ -213,6 +214,7 @@ func _restore_population_snapshot() -> void:
 			continue
 		var restored: Dictionary = record.duplicate(true)
 		restored["profile"] = profile
+		restored["_identity"] = null
 		_restored_members[entity_id] = restored
 	for record in snapshot["pending_births"]:
 		var offspring_id := StringName(record["offspring_id"])
@@ -249,6 +251,7 @@ func _apply_restored_member(identity: EntityIdentity, definition: EntityDefiniti
 	var saved_member_time := float(saved.get("saved_world_time_seconds", _snapshot_saved_world_time))
 	var elapsed_days := maxf(current_time - saved_member_time, 0.0) / SECONDS_PER_GAME_DAY
 	var restored := saved.duplicate(true)
+	restored["_identity"] = identity
 	restored["age_days"] = float(saved["age_days"]) + elapsed_days
 	restored["reproduction_cooldown_days"] = maxf(float(saved["reproduction_cooldown_days"]) - elapsed_days, 0.0)
 	_restored_members.erase(identity.entity_id)
@@ -279,6 +282,54 @@ func retire_member(entity_id: StringName) -> bool:
 		_snapshot_dirty = true
 		member_unregistered.emit(entity_id)
 	return existed
+
+func move_members_to_region(entity_ids: Array[StringName], next_region_id: StringName) -> bool:
+	if entity_ids.is_empty() or next_region_id.is_empty():
+		return false
+	var unique_ids := {}
+	var moving: Array[Dictionary] = []
+	var incoming_by_profile := {}
+	for entity_id in entity_ids:
+		if entity_id.is_empty() or unique_ids.has(entity_id):
+			return false
+		unique_ids[entity_id] = true
+		var member: Dictionary = _members.get(entity_id, _restored_members.get(entity_id, {}))
+		if member.is_empty():
+			return false
+		if StringName(member["region_id"]) == next_region_id:
+			continue
+		var profile := member.get("profile") as PopulationProfile
+		if profile == null or not profile.is_valid():
+			return false
+		var profile_key := str(profile.profile_id)
+		incoming_by_profile[profile_key] = int(incoming_by_profile.get(profile_key, 0)) + 1
+		moving.append(member)
+	if moving.is_empty():
+		return true
+	for member in moving:
+		var profile := member["profile"] as PopulationProfile
+		var profile_key := str(profile.profile_id)
+		var current_count := 0
+		for resident in _members.values():
+			if StringName(resident["region_id"]) == next_region_id and (resident["profile"] as PopulationProfile).profile_id == profile.profile_id:
+				current_count += 1
+		for resident in _restored_members.values():
+			if StringName(resident["region_id"]) == next_region_id and (resident["profile"] as PopulationProfile).profile_id == profile.profile_id:
+				current_count += 1
+		for birth in _pending_births.values():
+			if StringName(birth["region_id"]) == next_region_id and (birth["profile"] as PopulationProfile).profile_id == profile.profile_id:
+				current_count += 1
+		if current_count + int(incoming_by_profile[profile_key]) > profile.max_population_per_region:
+			return false
+	for member in moving:
+		member["region_id"] = next_region_id
+		var identity := member.get("identity") as EntityIdentity
+		if identity == null:
+			identity = member.get("_identity") as EntityIdentity
+		if identity != null:
+			identity.owner_region_id = next_region_id
+	_snapshot_dirty = true
+	return true
 
 func get_member_record(entity_id: StringName) -> Dictionary:
 	var source: Dictionary = _members.get(entity_id, _restored_members.get(entity_id, {}))
