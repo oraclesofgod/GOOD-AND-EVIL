@@ -128,6 +128,9 @@ jobs:
       - name: Run NPC modular assembly preflight tests
         run: timeout -k 5s 90s godot --headless --path new-game --script res://tests/test_npc_appearance_assembly.gd
 
+      - name: Run engine-driven NPC 3D visual assembly tests
+        run: timeout -k 5s 90s godot --headless --path new-game --script res://tests/test_npc_visual_factory.gd
+
       - name: Run NPC dialogue interaction and UI flow tests
         run: timeout -k 5s 90s godot --headless --path new-game --script res://tests/test_npc_dialogue_flow.gd
 
