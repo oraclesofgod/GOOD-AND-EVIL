@@ -171,6 +171,12 @@ func _serialize_member_record(entity_id: StringName, member: Dictionary) -> Dict
 	var profile := member.get("profile") as PopulationProfile
 	if profile == null or profile.resource_path.is_empty():
 		return {}
+	var saved_position: Vector3 = member.get("world_position", Vector3.ZERO)
+	var actor_ref: WeakRef = member.get("actor_ref") as WeakRef
+	if actor_ref != null:
+		var actor: Object = actor_ref.get_ref()
+		if is_instance_valid(actor) and actor is Node3D:
+			saved_position = actor.position
 	return {
 		"entity_id": str(entity_id),
 		"entity_kind": str(member["entity_kind"]),
@@ -178,7 +184,7 @@ func _serialize_member_record(entity_id: StringName, member: Dictionary) -> Dict
 		"region_id": str(member["region_id"]),
 		"age_days": float(member["age_days"]),
 		"saved_world_time_seconds": float(member.get("saved_world_time_seconds", 0.0)),
-		"world_position": member.get("world_position", Vector3.ZERO),
+		"world_position": saved_position,
 		"sex": str(member["sex"]),
 		"household_id": str(member["household_id"]),
 		"parent_ids": member["parent_ids"].duplicate(),
