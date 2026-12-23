@@ -121,7 +121,9 @@ func load_population_snapshot() -> Dictionary:
 	var config := ConfigFile.new()
 	if config.load(SAVE_PATH) != OK or int(config.get_value("meta", "schema_version", 0)) != SCHEMA_VERSION:
 		return {}
-	var snapshot: Variant = config.get_value("population", "runtime_snapshot", null)
+	if not config.has_section_key("population", "runtime_snapshot"):
+		return {}
+	var snapshot: Variant = config.get_value("population", "runtime_snapshot", {})
 	if typeof(snapshot) != TYPE_DICTIONARY or not _is_valid_population_snapshot(snapshot):
 		return {}
 	return snapshot.duplicate(true)
@@ -363,16 +365,21 @@ func _is_recoverable_save(path: String) -> bool:
 			return false
 		has_valid_domain_data = true
 	if sections.has("population"):
-		var npc_states: Variant = config.get_value("population", "npc_states", null)
-		if typeof(npc_states) != TYPE_DICTIONARY or npc_states.size() > 5000:
-			return false
-		for npc_id in npc_states:
-			if str(npc_id).strip_edges().is_empty() or typeof(npc_states[npc_id]) != TYPE_DICTIONARY or not _is_valid_npc_state(npc_states[npc_id]):
+		var has_valid_population_data := false
+		if config.has_section_key("population", "npc_states"):
+			var npc_states: Variant = config.get_value("population", "npc_states", {})
+			if typeof(npc_states) != TYPE_DICTIONARY or npc_states.size() > 5000:
 				return false
-		has_valid_domain_data = true
-	if sections.has("population") and config.has_section_key("population", "runtime_snapshot"):
-		var population_snapshot: Variant = config.get_value("population", "runtime_snapshot", null)
-		if typeof(population_snapshot) != TYPE_DICTIONARY or not _is_valid_population_snapshot(population_snapshot):
+			for npc_id in npc_states:
+				if str(npc_id).strip_edges().is_empty() or typeof(npc_states[npc_id]) != TYPE_DICTIONARY or not _is_valid_npc_state(npc_states[npc_id]):
+					return false
+			has_valid_population_data = true
+		if config.has_section_key("population", "runtime_snapshot"):
+			var population_snapshot: Variant = config.get_value("population", "runtime_snapshot", {})
+			if typeof(population_snapshot) != TYPE_DICTIONARY or not _is_valid_population_snapshot(population_snapshot):
+				return false
+			has_valid_population_data = true
+		if not has_valid_population_data:
 			return false
 		has_valid_domain_data = true
 	if sections.has("character"):
