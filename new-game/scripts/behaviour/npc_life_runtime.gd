@@ -29,6 +29,9 @@ func _ready() -> void:
 	if actor == null or registry == null or clock == null:
 		push_warning("NPC life runtime requires an actor, EntityRegistry and TimeEngine.")
 		return
+	if actor.has_method("bind_entity_identity") and not bool(actor.call("bind_entity_identity", identity.entity_id)):
+		push_warning("NPC dialogue identity conflicts with the shared entity identity.")
+		return
 	if not bool(registry.call("register_entity", identity, definition, actor)):
 		push_warning("NPC life runtime could not register its actor identity.")
 		return
