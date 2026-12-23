@@ -39,9 +39,9 @@ func _run() -> void:
 	var catalog := SceneCatalogScript.new()
 	catalog.definitions = [scene_definition]
 	if not _expect(profile != null and catalog.validation_errors().is_empty(), "The region lifecycle test needs a valid scene catalog."):
-	if not _expect(scene_definition.resolve_behaviour_profile() != null and scene_definition.resolve_context_tags().has("residential"), "The reactivated resident must resolve its role behaviour preset and context."):
 		_finish([world, coordinator])
 		return
+	if not _expect(scene_definition.resolve_behaviour_profile() != null and scene_definition.resolve_context_tags().has("residential"), "The reactivated resident must resolve its role behaviour preset and context."):
 		_finish([world, coordinator])
 		return
 	var initial_position := Vector3(9.0, 0.0, -5.0)
@@ -51,8 +51,8 @@ func _run() -> void:
 		"identity": identity_template,
 		"definition": definition,
 		"population_profile": profile,
-		"behaviour_profile": behaviour,
-		"context_tags": PackedStringArray(["residential"]),
+		"behaviour_profile": scene_definition.resolve_behaviour_profile(),
+		"context_tags": scene_definition.resolve_context_tags(),
 		"age_days": 1200.0,
 		"sex": &"female",
 		"household_id": &"streaming_household",
