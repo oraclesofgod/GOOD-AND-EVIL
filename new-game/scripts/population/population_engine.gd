@@ -290,38 +290,10 @@ func move_members_to_region(entity_ids: Array[StringName], next_region_id: Strin
 		return false
 	var unique_ids := {}
 	var moving: Array[Dictionary] = []
-	var incoming_by_profile := {}
-	for entity_id in entity_ids:
-		if entity_id.is_empty() or unique_ids.has(entity_id):
-			return false
-		unique_ids[entity_id] = true
-		var member: Dictionary = _members.get(entity_id, _restored_members.get(entity_id, {}))
-		if member.is_empty():
-			return false
-		if StringName(member["region_id"]) == next_region_id:
-			continue
-		var profile := member.get("profile") as PopulationProfile
-		if profile == null or not profile.is_valid():
-			return false
-		var profile_key := str(profile.profile_id)
-		incoming_by_profile[profile_key] = int(incoming_by_profile.get(profile_key, 0)) + 1
-		moving.append(member)
-	if moving.is_empty():
-		return true
+	var projected_population := get_population_count(next_region_id) + moving.size()
 	for member in moving:
 		var profile := member["profile"] as PopulationProfile
-		var profile_key := str(profile.profile_id)
-		var current_count := 0
-		for resident in _members.values():
-			if StringName(resident["region_id"]) == next_region_id and (resident["profile"] as PopulationProfile).profile_id == profile.profile_id:
-				current_count += 1
-		for resident in _restored_members.values():
-			if StringName(resident["region_id"]) == next_region_id and (resident["profile"] as PopulationProfile).profile_id == profile.profile_id:
-				current_count += 1
-		for birth in _pending_births.values():
-			if StringName(birth["region_id"]) == next_region_id and (birth["profile"] as PopulationProfile).profile_id == profile.profile_id:
-				current_count += 1
-		if current_count + int(incoming_by_profile[profile_key]) > profile.max_population_per_region:
+		if projected_population > profile.max_population_per_region:
 			return false
 	for member in moving:
 		member["region_id"] = next_region_id
