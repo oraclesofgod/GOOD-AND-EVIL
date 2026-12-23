@@ -131,6 +131,8 @@ func _notification(what: int) -> void:
 		save_life_state()
 
 func _exit_tree() -> void:
+	if _registered and _population_registered:
+		save_life_state()
 	var clock := get_node_or_null("/root/TimeEngine")
 	if clock != null and clock.is_connected("time_advanced", Callable(self, "_on_time_advanced")):
 		clock.disconnect("time_advanced", Callable(self, "_on_time_advanced"))
