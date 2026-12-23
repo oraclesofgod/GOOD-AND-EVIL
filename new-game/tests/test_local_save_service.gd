@@ -75,6 +75,52 @@ func _run() -> void:
 		_finish(service)
 		return
 
+	var population_snapshot := {
+		"schema_version": 1,
+		"saved_world_time_seconds": 172800.0,
+		"members": [{
+			"entity_id": "resident_001",
+			"entity_kind": "human",
+			"species_id": "human",
+			"region_id": "district_a",
+			"age_days": 7000.0,
+			"sex": "female",
+			"household_id": "home_01",
+			"parent_ids": PackedStringArray(["parent_a", "parent_b"]),
+			"reproduction_cooldown_days": 12.0,
+			"life_stage": "adult",
+			"traits": {"stamina": 0.75, "hair": "black"},
+			"profile_path": "res://data/population/human_resident_population.tres"
+		}],
+		"pending_births": [{
+			"offspring_id": "resident_child_001",
+			"region_id": "district_a",
+			"species_id": "human",
+			"profile_path": "res://data/population/human_resident_population.tres",
+			"parent_ids": PackedStringArray(["parent_a", "parent_b"]),
+			"household_id": "home_01",
+			"inherited_traits": {"stamina": 0.65},
+			"due_world_time_seconds": 190000.0,
+			"ready_emitted": false
+		}],
+		"birth_counts_by_day": {"2": 1}
+	}
+	if not _expect(service.save_population_snapshot(population_snapshot), "A valid population and pending-birth snapshot must save atomically."):
+		_finish(service)
+		return
+	var loaded_population := service.load_population_snapshot()
+	if not _expect(loaded_population.get("members", []).size() == 1 and loaded_population.get("pending_births", []).size() == 1, "Population members and scheduled offspring must reload together."):
+		_finish(service)
+		return
+	var invalid_population := population_snapshot.duplicate(true)
+	invalid_population["members"].append(invalid_population["members"][0].duplicate(true))
+	if not _expect(not service.save_population_snapshot(invalid_population), "Duplicate population identities must be rejected."):
+		_finish(service)
+		return
+	if not _expect(service.load_population_snapshot().get("members", []).size() == 1, "Rejected population snapshots must preserve the previous valid population save."):
+		_finish(service)
+		return
+
 	var invalid_profile := profile.duplicate(true)
 	invalid_profile["foundation_id"] = "not_a_real_foundation"
 	if not _expect(not service.save_character_appearance(invalid_profile), "Invalid profile must be rejected."):
@@ -136,7 +182,7 @@ func _run() -> void:
 		_finish(service)
 		return
 
-	print("PASS: atomic saves, NPC state persistence, profile/progress reload, invalid-write preservation, valid-backup recovery, and preservation when all save candidates are invalid.")
+	print("PASS: atomic saves, NPC and population state persistence, profile/progress reload, invalid-write preservation, valid-backup recovery, and preservation when all save candidates are invalid.")
 	_finish(service, 0)
 
 func _finish(service: Node, exit_code: int = 1) -> void:
