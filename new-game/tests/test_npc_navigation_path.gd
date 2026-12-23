@@ -60,8 +60,19 @@ func _run() -> void:
 	if not completed[0]:
 		var map := region.get_navigation_map()
 		var map_iteration := NavigationServer3D.map_get_iteration_id(map) if map.is_valid() else -1
-		var path_points: int = actor.get_node("NavigationAgent3D").get_current_navigation_path().size()
-		push_error("NPC navigation diagnostics: blocked_reason=%s map_valid=%s map_iteration=%d path_points=%d actor_position=%s target_position=%s" % [blocked_reason[0], map.is_valid(), map_iteration, path_points, actor.global_position, target.global_position])
+		var agent := actor.get_node("NavigationAgent3D") as NavigationAgent3D
+		var path_points: int = agent.get_current_navigation_path().size()
+		var executor_state := {
+			"goal": executor.get("_goal"),
+			"target": executor.get("_target"),
+			"path_wait_frames": executor.get("_path_wait_frames"),
+			"navigation_finished": agent.is_navigation_finished(),
+			"agent_target": agent.target_position,
+			"region_enabled": region.enabled,
+			"polygon_count": navigation_mesh.get_polygon_count(),
+			"map_regions": NavigationServer3D.map_get_regions(map).size() if map.is_valid() else -1
+		}
+		push_error("NPC navigation diagnostics: blocked_reason=%s map_valid=%s map_iteration=%d path_points=%d actor_position=%s target_position=%s executor=%s" % [blocked_reason[0], map.is_valid(), map_iteration, path_points, actor.global_position, target.global_position, executor_state])
 	if not _expect(completed[0], "An NPC must navigate across a valid NavigationRegion3D to reach a compatible action target."):
 		await _finish(actor, target, region)
 		return
