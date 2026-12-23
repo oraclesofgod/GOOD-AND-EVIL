@@ -12,7 +12,7 @@ static func create_actor(profile: Dictionary) -> Node3D:
 	if body_frame not in [HumanFactory.MALE, HumanFactory.FEMALE]:
 		return null
 	var skin_value: Variant = profile.get("skin_tone", Color("#9b684d"))
-	var skin_color := skin_value if skin_value is Color else Color.from_string(str(skin_value), Color("#9b684d"))
+	var skin_color: Color = skin_value if skin_value is Color else Color.from_string(str(skin_value), Color("#9b684d"))
 	var build := StringName(str(profile.get("build_type", "average")))
 	var outfit_seed := int(profile.get("outfit_color_seed", 0))
 	var hair_seed := int(profile.get("hair_color_seed", 0))
