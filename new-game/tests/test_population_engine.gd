@@ -106,6 +106,29 @@ func _run() -> void:
 		_finish([male.actor, female.actor, child_actor])
 		return
 
+	var male_record_before_unload: Dictionary = population.get_member_record(male.identity.entity_id)
+	if not _expect(registry.call("unregister_entity", male.identity.entity_id), "Unloading a region actor must unregister its active entity instance."):
+		_finish([male.actor, female.actor, child_actor])
+		return
+	if not _expect(population.get_population_count(&"district_a") == 3 and population.get_member_record(male.identity.entity_id).get("traits", {}).get("strength") == 0.8, "Region unload must preserve the resident's population record and not erase the population."):
+		_finish([male.actor, female.actor, child_actor])
+		return
+	root.remove_child(male.actor)
+	male.actor.queue_free()
+	var replacement_actor := CharacterBody3D.new()
+	root.add_child(replacement_actor)
+	if not _expect(registry.call("register_entity", male.identity, _make_definition(), replacement_actor), "A returning resident actor must be able to reclaim its stable entity identity."):
+		_finish([female.actor, child_actor, replacement_actor])
+		return
+	var replacement_definition = _make_definition()
+	if not _expect(population.register_member(male.identity, replacement_definition, replacement_actor, profile, &"district_a", 0.0, &"male", &"household_01", {}), "A returning resident must reattach to its dormant population record."):
+		_finish([female.actor, child_actor, replacement_actor])
+		return
+	male.actor = replacement_actor
+	if not _expect(is_equal_approx(float(population.get_member_record(male.identity.entity_id).get("age_days", -1.0)), float(male_record_before_unload.get("age_days", -2.0))) and is_equal_approx(float(population.get_member_record(male.identity.entity_id).get("traits", {}).get("strength", -1.0)), 0.8), "Reactivated resident must retain age and inherited identity traits."):
+		_finish([male.actor, female.actor, child_actor])
+		return
+
 	print("PASS: bounded regional population, age/cooldown progression, reproduction eligibility, gestation events, inherited traits and offspring registration.")
 	_finish([male.actor, female.actor, child_actor], 0)
 
@@ -141,6 +164,13 @@ func _finish(actors: Array, exit_code: int = 1) -> void:
 	await process_frame
 	_clear_save_files()
 	quit(exit_code)
+
+func _make_definition() -> Resource:
+	var definition = DefinitionScript.new()
+	definition.definition_id = &"human_resident"
+	definition.entity_kind = &"human"
+	definition.species_id = &"human"
+	return definition
 
 func _clear_save_files() -> void:
 	for path in [SaveScript.SAVE_PATH, SaveScript.TEMP_PATH, SaveScript.BACKUP_PATH]:
