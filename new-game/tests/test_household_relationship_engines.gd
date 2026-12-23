@@ -18,10 +18,13 @@ func _initialize() -> void:
 	if households.move_household(&"home_a", &"district_b"):
 		_fail("A populated household must not move without coordinated population ownership.")
 		return
+	if not households.create_household(&"home_b", &"district_a", &"shared"):
+		_fail("Second household creation failed.")
+		return
 	if not households.move_household(&"home_b", &"district_b"):
 		_fail("An empty household region move failed.")
 		return
-	if not households.create_household(&"home_b", &"district_b", &"shared") or not households.transfer_member(&"person_b", &"home_b"):
+	if not households.transfer_member(&"person_b", &"home_b"):
 		_fail("Household transfer failed.")
 		return
 	var household_snapshot := households.create_snapshot()
