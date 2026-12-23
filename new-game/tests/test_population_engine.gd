@@ -121,6 +121,13 @@ func _run() -> void:
 	var persisted_social: Dictionary = root.get_node("SaveService").call("load_social_snapshot")
 	if not _expect(persisted_social.get("households", []).size() == 1 and persisted_social.get("relationships", []).size() == 2, "Atomic social save must preserve the household and both parent-child relationships."):
 		_finish([male.actor, female.actor, child_actor])
+
+	if not _expect(household_service.call("move_household", &"household_01", &"district_b"), "A household move must coordinate population region migration."):
+		_finish([male.actor, female.actor, child_actor])
+	if not _expect(population.get_member_record(male.identity.entity_id).get("region_id") == &"district_b" and population.get_member_record(female.identity.entity_id).get("region_id") == &"district_b" and population.get_member_record(child_identity.entity_id).get("region_id") == &"district_b", "Every household resident must move in population records together."):
+		_finish([male.actor, female.actor, child_actor])
+	if not _expect(male.identity.owner_region_id == &"district_b" and female.identity.owner_region_id == &"district_b" and child_identity.owner_region_id == &"district_b", "Active resident identity region ownership must follow the household move."):
+		_finish([male.actor, female.actor, child_actor])
 		return
 
 	var male_record_before_unload: Dictionary = population.get_member_record(male.identity.entity_id)
