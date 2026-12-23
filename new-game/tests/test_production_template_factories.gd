@@ -37,8 +37,9 @@ func _initialize() -> void:
 
 	var crowd_distinct := CharacterFactory.create(&"market_trader", "npc_market_003", [first, second])
 	var crowd_distinct_repeat := CharacterFactory.create(&"market_trader", "npc_market_003", [first, second], 17)
-	var crowd_distinct_expected := Appearance.create("npc_market_003", &"trader", &"adult", 17)
-	if not _expect(crowd_distinct_repeat == crowd_distinct_expected, "Crowd-aware generation must honour the caller variation salt deterministically."):
+	var crowd_distinct_repeat_again := CharacterFactory.create(&"market_trader", "npc_market_003", [first, second], 17)
+	var crowd_distinct_expected := Appearance.create_distinct("npc_market_003", &"trader", &"adult", [first, second], 24, 17)
+	if not _expect(crowd_distinct_repeat == crowd_distinct_repeat_again and crowd_distinct_repeat == crowd_distinct_expected, "Crowd-aware generation must honour the caller variation salt deterministically."):
 		return
 	var crowd_male := CharacterFactory.create(&"market_trader", "npc_market_004", [first, second], 9, &"male")
 	if not _expect(crowd_male.get("body_frame") == &"male", "Explicit male foundation selection must also hold during crowd-aware generation."):
