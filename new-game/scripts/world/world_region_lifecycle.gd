@@ -92,17 +92,22 @@ func unload_region(region_id: StringName, batch_limit: int = -1) -> Dictionary:
 			continue
 		if runtime is NPCLifeRuntime and not runtime.save_life_state():
 			deferred += 1
+			remaining += 1
 			continue
 		if not bool(population.call("unload_member", entity_id)):
 			deferred += 1
+			remaining += 1
 			continue
 		var parent := actor.get_parent()
 		if parent != null:
 			parent.remove_child(actor)
 		actor.free()
 		unloaded += 1
+	var snapshot_saved := true
+	if unloaded > 0:
+		snapshot_saved = bool(population.call("save_population_snapshot"))
 	region_unload_completed.emit(region_id, unloaded, deferred)
-	return {"unloaded": unloaded, "deferred": deferred, "remaining": remaining, "error": ""}
+	return {"unloaded": unloaded, "deferred": deferred, "remaining": remaining, "snapshot_saved": snapshot_saved, "error": ""}
 
 func _find_life_runtime(node: Node) -> Node:
 	for child in node.get_children():
