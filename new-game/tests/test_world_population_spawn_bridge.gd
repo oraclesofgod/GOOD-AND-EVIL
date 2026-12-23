@@ -17,7 +17,7 @@ func _run() -> void:
 	var population := root.get_node("PopulationService")
 	var clock := root.get_node("TimeEngine")
 	clock.world_time_seconds = 0.0
-	var profile := (load("res://data/population/human_resident_population.tres") as PopulationProfile).duplicate(true)
+	var profile := (load("res://data/population/human_resident_population.tres") as PopulationProfile).duplicate(true) as PopulationProfile
 	profile.profile_id = &"bridge_test_population"
 	profile.max_population_per_region = 3
 	profile.max_births_per_game_day = 1
