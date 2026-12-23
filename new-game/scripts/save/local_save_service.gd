@@ -291,6 +291,75 @@ func _write_config_atomically(config: ConfigFile) -> bool:
 			push_warning("New save is active, but its recovery backup could not be removed: %s" % cleanup_error)
 	return true
 
+
+func save_social_snapshot(snapshot: Dictionary) -> bool:
+	if not _is_valid_social_snapshot(snapshot):
+		return false
+	_recover_save_state()
+	var config := _load_existing_config()
+	if config == null:
+		return false
+	config.set_value("meta", "schema_version", SCHEMA_VERSION)
+	config.set_value("social", "runtime_snapshot", snapshot.duplicate(true))
+	return _write_config_atomically(config)
+
+func load_social_snapshot() -> Dictionary:
+	_recover_save_state()
+	var config := ConfigFile.new()
+	if config.load(SAVE_PATH) != OK or int(config.get_value("meta", "schema_version", 0)) != SCHEMA_VERSION:
+		return {}
+	if not config.has_section_key("social", "runtime_snapshot"):
+		return {}
+	var snapshot: Variant = config.get_value("social", "runtime_snapshot", {})
+	return snapshot.duplicate(true) if typeof(snapshot) == TYPE_DICTIONARY and _is_valid_social_snapshot(snapshot) else {}
+
+func _is_valid_social_snapshot(snapshot: Dictionary) -> bool:
+	if int(snapshot.get("schema_version", -1)) != 1:
+		return false
+	var households: Variant = snapshot.get("households", null)
+	var relationships: Variant = snapshot.get("relationships", null)
+	if typeof(households) != TYPE_ARRAY or households.size() > 5000 or typeof(relationships) != TYPE_ARRAY or relationships.size() > 20000:
+		return false
+	var household_ids := {}
+	var member_ids := {}
+	for record in households:
+		if typeof(record) != TYPE_DICTIONARY:
+			return false
+		var id: Variant = record.get("household_id", null)
+		var region: Variant = record.get("region_id", null)
+		var kind: Variant = record.get("household_type", null)
+		var residence: Variant = record.get("residence_id", null)
+		var members: Variant = record.get("members", null)
+		if typeof(id) != TYPE_STRING or str(id).is_empty() or typeof(region) != TYPE_STRING or str(region).is_empty() or typeof(kind) != TYPE_STRING or kind not in ["family", "shared", "single", "institutional"] or typeof(residence) != TYPE_STRING or typeof(members) != TYPE_PACKED_STRING_ARRAY or members.size() > 64 or household_ids.has(id):
+			return false
+		household_ids[id] = true
+		for member in members:
+			if str(member).is_empty() or member_ids.has(str(member)):
+				return false
+			member_ids[str(member)] = true
+	var pairs := {}
+	for record in relationships:
+		if typeof(record) != TYPE_DICTIONARY:
+			return false
+		var a: Variant = record.get("entity_a_id", null)
+		var b: Variant = record.get("entity_b_id", null)
+		var kind: Variant = record.get("relationship_type", null)
+		if typeof(a) != TYPE_STRING or typeof(b) != TYPE_STRING or str(a).is_empty() or str(b).is_empty() or a == b or typeof(kind) != TYPE_STRING or kind not in ["family", "friend", "acquaintance", "romantic", "rival", "hostile", "professional"]:
+			return false
+		var affinity: Variant = record.get("affinity", null)
+		var trust: Variant = record.get("trust", null)
+		var familiarity: Variant = record.get("familiarity", null)
+		for value in [affinity, trust, familiarity]:
+			if (typeof(value) != TYPE_FLOAT and typeof(value) != TYPE_INT) or not is_finite(float(value)):
+				return false
+		if float(affinity) < -1.0 or float(affinity) > 1.0 or float(trust) < -1.0 or float(trust) > 1.0 or float(familiarity) < 0.0 or float(familiarity) > 1.0:
+			return false
+		var pair := str(a) + "|" + str(b) if str(a) < str(b) else str(b) + "|" + str(a)
+		if pairs.has(pair):
+			return false
+		pairs[pair] = true
+	return true
+
 func _is_valid_character_profile(profile: Dictionary) -> bool:
 	if int(profile.get("schema_version", -1)) != CHARACTER_PROFILE_SCHEMA:
 		return false
@@ -382,6 +451,11 @@ func _is_recoverable_save(path: String) -> bool:
 				return false
 			has_valid_population_data = true
 		if not has_valid_population_data:
+			return false
+		has_valid_domain_data = true
+	if sections.has("social"):
+		var social_snapshot: Variant = config.get_value("social", "runtime_snapshot", {})
+		if typeof(social_snapshot) != TYPE_DICTIONARY or not _is_valid_social_snapshot(social_snapshot):
 			return false
 		has_valid_domain_data = true
 	if sections.has("character"):
