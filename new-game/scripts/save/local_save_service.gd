@@ -198,6 +198,10 @@ func _is_valid_population_record(record: Dictionary, is_pending: bool) -> bool:
 			return false
 		if typeof(record.get("life_stage", null)) != TYPE_STRING or typeof(record.get("sex", null)) != TYPE_STRING or typeof(record.get("household_id", null)) != TYPE_STRING:
 			return false
+		if record.has("world_position"):
+			var position: Variant = record["world_position"]
+			if not position is Vector3 or not is_finite(position.x) or not is_finite(position.y) or not is_finite(position.z):
+				return false
 	for key in traits:
 		var value: Variant = traits[key]
 		if typeof(value) == TYPE_FLOAT and not is_finite(float(value)):
