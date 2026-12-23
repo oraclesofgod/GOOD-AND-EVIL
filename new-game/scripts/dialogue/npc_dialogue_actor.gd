@@ -19,3 +19,13 @@ func interact(actor: Node) -> bool:
 		push_warning("NPC dialogue is unavailable because DialogueDirector is missing.")
 		return false
 	return bool(director.call("start_dialogue", npc_id, dialogue_id, dialogue_definition, actor))
+
+
+func bind_entity_identity(entity_id: StringName) -> bool:
+	if entity_id.is_empty():
+		return false
+	var stable_id := String(entity_id)
+	if not npc_id.strip_edges().is_empty() and npc_id != stable_id:
+		return false
+	npc_id = stable_id
+	return true
