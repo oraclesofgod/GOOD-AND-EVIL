@@ -82,8 +82,16 @@ func _run() -> void:
 	lifecycle.scene_catalog = catalog
 	lifecycle.max_actors_per_batch = 1
 	root.add_child(lifecycle)
-	var unload_result: Dictionary = lifecycle.unload_region(&"streaming_region_001", 1)
-	if not _expect(int(unload_result.get("unloaded", 0)) == 1 and bool(unload_result.get("snapshot_saved", false)) and registry.call("get_entity", &"streaming_resident_001") == null, "Region unload must save and remove the live actor from the entity registry."):
+	if not _expect(lifecycle.request_region_unload(&"streaming_region_001") and not lifecycle.request_region_activation(&"streaming_region_001"), "Region unload must be queued and block a conflicting activation request."):
+		_finish([world, coordinator, lifecycle])
+		return
+	await process_frame
+	await process_frame
+	if not _expect(lifecycle.get_queued_region_operation_count() == 0 and registry.call("get_entity", &"streaming_resident_001") == null, "Queued region unload must save and remove the live actor from the entity registry."):
+		_finish([world, coordinator, lifecycle])
+		return
+	var persisted_snapshot: Dictionary = root.get_node("SaveService").call("load_population_snapshot")
+	if not _expect(persisted_snapshot.get("members", []).size() == 1, "Queued region unload must persist the dormant population member."):
 		_finish([world, coordinator, lifecycle])
 		return
 	var dormant: Array[Dictionary] = population.call("get_dormant_member_records", &"streaming_region_001", 10)
