@@ -107,7 +107,7 @@ func register_member(
 		"region_id": region_id,
 		"age_days": age_days,
 		"saved_world_time_seconds": current_world_time,
-		"world_position": actor.global_position if actor is Node3D else Vector3.ZERO,
+		"world_position": actor.position if actor is Node3D else Vector3.ZERO,
 		"sex": sex,
 		"household_id": household_id,
 		"parent_ids": restored.get("parent_ids", parent_ids).duplicate(),
@@ -219,6 +219,8 @@ func _restore_population_snapshot() -> void:
 		var restored: Dictionary = record.duplicate(true)
 		restored["profile"] = profile
 		restored["world_position"] = record.get("world_position", Vector3.ZERO)
+		if not restored["world_position"] is Vector3:
+			restored["world_position"] = Vector3.ZERO
 		restored["_identity"] = null
 		_restored_members[entity_id] = restored
 	for record in snapshot["pending_births"]:
