@@ -32,8 +32,8 @@ func _run() -> void:
 			_finish()
 			return
 	for template_id in CharacterFactory.list_template_ids():
-		var profile := Factory.create_for_character_template(template_id)
-		if not _expect(profile != null and profile.is_valid(), "Every character archetype must resolve to a valid NPC behaviour preset: %s" % template_id):
+		var template_profile := Factory.create_for_character_template(template_id)
+		if not _expect(template_profile != null and template_profile.is_valid(), "Every character archetype must resolve to a valid NPC behaviour preset: %s" % template_id):
 			_finish()
 			return
 	if not _expect(Factory.create(&"unknown_preset") == null and Factory.create_for_character_template(&"unknown_template") == null, "Unknown behaviour and character templates must fail closed."):
