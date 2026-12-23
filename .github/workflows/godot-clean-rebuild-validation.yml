@@ -110,6 +110,9 @@ jobs:
       - name: Build and validate independent male and female 3D foundations
         run: timeout -k 5s 90s godot --headless --path new-game --script res://tests/test_human_foundation_factory.gd
 
+      - name: Validate saved player appearance to 3D protagonist assembly
+        run: timeout -k 5s 90s godot --headless --path new-game --script res://tests/test_player_character_factory.gd
+
       - name: Run atomic local save and resume regression tests
         run: timeout -k 5s 90s godot --headless --path new-game --script res://tests/test_local_save_service.gd
 
