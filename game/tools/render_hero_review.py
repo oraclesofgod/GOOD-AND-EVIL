@@ -116,6 +116,7 @@ if armatures:
             a for a in bpy.data.actions
             if a.name == action_name
             or a.name.startswith(action_name + ".")
+            or a.name.startswith(action_name + "_")
             or a.name.endswith("|" + action_name)
             or a.name.endswith("|" + action_name + ".001")
         ), None)
@@ -128,6 +129,17 @@ if armatures:
         scene.frame_set(frame)
         render_view(f"pose_{action_name.lower().replace(' ', '_')}", views["front_three_quarter"])
         animation_records.append({"name": action_name, "source_action": action.name, "frame": frame, "range": [first, last]})
+
+required_poses = {"Idle", "Walk", "Run", "Wave"}
+rendered_poses = {record["name"] for record in animation_records}
+missing_poses = sorted(required_poses - rendered_poses)
+if missing_poses:
+    raise SystemExit(
+        "Required animation poses were not rendered: "
+        + ", ".join(missing_poses)
+        + "; imported actions: "
+        + ", ".join(imported_action_names)
+    )
 
 (out / "review_manifest.json").write_text(json.dumps({
     "source": str(source),
