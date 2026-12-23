@@ -143,7 +143,8 @@ func request_reproduction(
 		if parent_b_id.is_empty() or parent_b_id == parent_a_id or not _members.has(parent_b_id):
 			return false
 		var parent_b: Dictionary = _members[parent_b_id]
-		if parent_b["profile"].profile_id != profile.profile_id or parent_b["species_id"] != parent_a["species_id"] or parent_b["region_id"] != parent_a["region_id"]:
+		var parent_b_profile := parent_b["profile"] as PopulationProfile
+		if parent_b_profile == null or parent_b_profile.profile_id != profile.profile_id or parent_b["species_id"] != parent_a["species_id"] or parent_b["region_id"] != parent_a["region_id"]:
 			return false
 		if not ((parent_a["sex"] == &"male" and parent_b["sex"] == &"female") or (parent_a["sex"] == &"female" and parent_b["sex"] == &"male")):
 			return false
@@ -249,7 +250,7 @@ func _on_time_advanced(_previous: float, current: float, delta_game_seconds: flo
 	_process_due_births(current)
 
 func _process_due_births(current_world_time: float) -> void:
-	for offspring_id in _pending_births:
+	for offspring_id in _pending_births.keys():
 		var pending: Dictionary = _pending_births[offspring_id]
 		if not bool(pending["ready_emitted"]) and float(pending["due_world_time_seconds"]) <= current_world_time:
 			pending["ready_emitted"] = true
