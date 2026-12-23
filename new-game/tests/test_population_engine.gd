@@ -9,8 +9,8 @@ func _initialize() -> void:
 
 func _run() -> void:
 	var registry := root.get_node("EntityRegistryService")
-	var population := root.get_node("PopulationService")
-	var clock := root.get_node("TimeEngine")
+	var population = root.get_node("PopulationService")
+	var clock = root.get_node("TimeEngine")
 	clock.world_time_seconds = 0.0
 	var profile = ProfileScript.new()
 	profile.profile_id = &"human_resident_population"
