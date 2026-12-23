@@ -84,6 +84,7 @@ func _run() -> void:
 			"species_id": "human",
 			"region_id": "district_a",
 			"age_days": 7000.0,
+			"saved_world_time_seconds": 172800.0,
 			"sex": "female",
 			"household_id": "home_01",
 			"parent_ids": PackedStringArray(["parent_a", "parent_b"]),
