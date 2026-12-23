@@ -491,3 +491,11 @@ Proposed default: **4 real-world hours per 24-hour in-game day** (6× world-cloc
 - Clean Godot validation run 51228666345 completed successfully with 44/44 steps on commit e95cb2cacd9c436667e3312f52d519dd6c489e55.
 - Expanded factory regression coverage passed for all twelve curated character templates, deterministic appearance generation, valid age/body-frame metadata, crowd-aware appearance variation, and rejection of unknown templates/empty identity IDs.
 - This validates reusable appearance-profile generation only. It does not validate final male/female meshes, skinning, clothing fit, facial detail or in-game appearance acceptance; those remain dependent on approved authored assets.
+
+
+### Queued region streaming scheduler — clean CI passed (2026-12-23)
+
+- Clean Godot validation run 51228824154 completed successfully, 44/44 steps, on commit 7b55671277d4b54af3e9cad3e57a96406aea0960.
+- The region lifecycle integration test passed with queued activation, duplicate request rejection and rejection of a conflicting unload request while activation was queued.
+- The queue processes one bounded region batch per frame and continues only when progress is made. This validates the scheduler's activation path and queue conflict protection.
+- A follow-up change adds an explicit queued-unload test and persisted dormant population assertion (commit 8e07bddbfc9ad1d0c73e69d575c40873c29384a4). That final test extension is awaiting clean CI; the direct unload path and the queued activation path are already validated.
