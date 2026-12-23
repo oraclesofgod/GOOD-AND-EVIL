@@ -66,7 +66,7 @@ func _try_spawn_birth(record: Dictionary) -> bool:
 		"identity": scene_definition.identity_template,
 		"definition": scene_definition.entity_definition,
 		"population_profile": scene_definition.population_profile,
-		"behaviour_profile": scene_definition.behaviour_profile,
+		"behaviour_profile": scene_definition.resolve_behaviour_profile(),
 		"species": scene_definition.species_definition,
 		"context_tags": scene_definition.context_tags.duplicate(),
 		"age_days": 0.0,
