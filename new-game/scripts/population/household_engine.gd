@@ -164,6 +164,10 @@ func create_snapshot() -> Dictionary:
 	var records: Array[Dictionary] = []
 	for id in _households:
 		var record: Dictionary = _households[id].duplicate(true)
+		record["household_id"] = str(record["household_id"])
+		record["region_id"] = str(record["region_id"])
+		record["household_type"] = str(record["household_type"])
+		record["residence_id"] = str(record["residence_id"])
 		record["members"] = record["members"].duplicate()
 		records.append(record)
 	records.sort_custom(func(a: Dictionary, b: Dictionary): return str(a["household_id"]) < str(b["household_id"]))
