@@ -50,6 +50,7 @@ func save_snapshot() -> bool:
 	snapshot["households"] = households.get("households", [])
 	if bool(save.call("save_social_snapshot", snapshot)):
 		_dirty = false
+		_autosave_elapsed = 0.0
 		return true
 	return false
 
