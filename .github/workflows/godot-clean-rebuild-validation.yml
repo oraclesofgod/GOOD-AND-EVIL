@@ -92,6 +92,9 @@ jobs:
       - name: Run population birth to authored world scene integration tests
         run: timeout -k 5s 75s godot --headless --path new-game --script res://tests/test_world_population_spawn_bridge.gd
 
+      - name: Run bounded world region lifecycle integration tests
+        run: timeout -k 5s 75s godot --headless --path new-game --script res://tests/test_world_region_lifecycle.gd
+
       - name: Run household and relationship engine contract tests
         run: timeout -k 5s 60s godot --headless --path new-game --script res://tests/test_household_relationship_engines.gd
 
