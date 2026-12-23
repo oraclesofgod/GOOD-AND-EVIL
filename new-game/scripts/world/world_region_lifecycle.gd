@@ -11,10 +11,69 @@ signal region_unload_completed(region_id: StringName, unloaded: int, deferred: i
 @export_range(1, 256, 1) var max_actors_per_batch := 32
 
 var _coordinator: WorldSpawnCoordinator
+var _operation_queue: Array[Dictionary] = []
+var _queued_operation_keys: Dictionary = {}
+const MAX_QUEUED_REGION_OPERATIONS := 64
 
 func _ready() -> void:
 	_coordinator = WorldSpawnCoordinator.new()
 	add_child(_coordinator)
+
+func _process(_delta: float) -> void:
+	if _operation_queue.is_empty():
+		return
+	var operation: Dictionary = _operation_queue.pop_front()
+	var region_id := StringName(operation.get("region_id", &""))
+	var operation_type := StringName(operation.get("type", &""))
+	var key := _operation_key(operation_type, region_id)
+	var result: Dictionary
+	if operation_type == &"activate":
+		result = activate_region(region_id, max_actors_per_batch)
+	elif operation_type == &"unload":
+		result = unload_region(region_id, max_actors_per_batch)
+	else:
+		_queued_operation_keys.erase(key)
+		return
+	var progressed := int(result.get("spawned", 0)) + int(result.get("unloaded", 0))
+	if int(result.get("remaining", 0)) > 0 and progressed > 0:
+		_operation_queue.append(operation)
+	else:
+		_queued_operation_keys.erase(key)
+
+func request_region_activation(region_id: StringName) -> bool:
+	return _queue_region_operation(&"activate", region_id)
+
+func request_region_unload(region_id: StringName) -> bool:
+	return _queue_region_operation(&"unload", region_id)
+
+func cancel_region_operation(operation_type: StringName, region_id: StringName) -> bool:
+	var key := _operation_key(operation_type, region_id)
+	if not _queued_operation_keys.has(key):
+		return false
+	_queued_operation_keys.erase(key)
+	for index in range(_operation_queue.size() - 1, -1, -1):
+		var operation: Dictionary = _operation_queue[index]
+		if _operation_key(StringName(operation.get("type", &"")), StringName(operation.get("region_id", &""))) == key:
+			_operation_queue.remove_at(index)
+	return true
+
+func get_queued_region_operation_count() -> int:
+	return _operation_queue.size()
+
+func _queue_region_operation(operation_type: StringName, region_id: StringName) -> bool:
+	if operation_type not in [&"activate", &"unload"] or region_id.is_empty():
+		return false
+	var key := _operation_key(operation_type, region_id)
+	if _queued_operation_keys.has(key):
+		return false
+	if _operation_queue.size() >= MAX_QUEUED_REGION_OPERATIONS:
+		return false
+	_queued_operation_keys[key] = true
+	_operation_queue.append({"type": operation_type, "region_id": region_id})
+	return true
+
+func _operation_key(operation_type: StringName, region_id: StringName) -> String:
+	return "%s:%s" % [operation_type, region_id]
 
 func activate_region(region_id: StringName, batch_limit: int = -1) -> Dictionary:
 	if region_id.is_empty() or world_parent == null or not is_instance_valid(world_parent) or scene_catalog == null:
