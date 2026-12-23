@@ -28,6 +28,10 @@ func _run() -> void:
 	human_definition.species_id = &"human"
 	var behaviour := BehaviourScript.new()
 	behaviour.profile_id = &"spawn_test_profile"
+	var spawn_needs: Array[Dictionary] = [{"id": "hunger", "initial_value": 1.0, "decay_per_game_hour": 0.05}]
+	var spawn_goals: Array[Dictionary] = [{"id": "eat", "need_id": "hunger", "action_id": "seek_food", "threshold": 0.4, "weight": 1.0}]
+	behaviour.need_definitions = spawn_needs
+	behaviour.goal_definitions = spawn_goals
 	var config := {
 		"entity_id": &"spawned_npc_001",
 		"region_id": &"district_spawn",
