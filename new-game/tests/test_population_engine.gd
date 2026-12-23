@@ -1,0 +1,135 @@
+extends SceneTree
+
+const IdentityScript = preload("res://scripts/entity/entity_identity.gd")
+const DefinitionScript = preload("res://scripts/entity/entity_definition.gd")
+const ProfileScript = preload("res://scripts/population/population_profile.gd")
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+func _run() -> void:
+	var registry := root.get_node("EntityRegistryService")
+	var population := root.get_node("PopulationService")
+	var clock := root.get_node("TimeEngine")
+	clock.world_time_seconds = 0.0
+	var profile = ProfileScript.new()
+	profile.profile_id = &"human_resident_population"
+	profile.entity_kind = &"human"
+	profile.species_id = &"human"
+	profile.reproduction_mode = &"sexual"
+	profile.max_population_per_region = 3
+	profile.max_births_per_game_day = 1
+	profile.maturity_age_days = 6570.0
+	profile.senior_age_days = 23725.0
+	profile.minimum_reproductive_age_days = 6570.0
+	profile.maximum_reproductive_age_days = 23725.0
+	profile.gestation_days = 1.0
+	profile.reproduction_cooldown_days = 30.0
+	if not _expect(profile.is_valid(), "A bounded human population profile must validate."):
+		_finish([])
+		return
+
+	var male = _create_member("population_parent_male", &"male", 7000.0, {"strength": 0.8, "hair": "black"}, profile, registry, population)
+	if male.is_empty():
+		_finish([])
+		return
+	var female = _create_member("population_parent_female", &"female", 7100.0, {"strength": 0.4, "hair": "brown"}, profile, registry, population)
+	if female.is_empty():
+		_finish([male.actor])
+		return
+	if not _expect(population.get_population_count(&"district_a") == 2, "Registered population must be counted by world region."):
+		_finish([male.actor, female.actor])
+		return
+
+	var ready_records: Array[Dictionary] = []
+	population.offspring_ready.connect(func(record: Dictionary): ready_records.append(record))
+	if not _expect(population.request_reproduction(male.identity.entity_id, female.identity.entity_id, &"population_child_001", 17), "Eligible parents must be able to schedule a bounded offspring lifecycle."):
+		_finish([male.actor, female.actor])
+		return
+	if not _expect(population.get_pending_birth_count(&"district_a") == 1 and population.get_population_count(&"district_a") == 3, "Pending births must count against the regional population cap."):
+		_finish([male.actor, female.actor])
+		return
+	if not _expect(not population.request_reproduction(male.identity.entity_id, female.identity.entity_id, &"population_child_002", 18), "Parent cooldown and daily birth cap must prevent immediate repeat reproduction."):
+		_finish([male.actor, female.actor])
+		return
+
+	population.call("_on_time_advanced", 0.0, 86400.0, 86400.0)
+	if not _expect(ready_records.size() == 1, "A due gestation must emit exactly one offspring-ready spawn request."):
+		_finish([male.actor, female.actor])
+		return
+	var child_record: Dictionary = ready_records[0]
+	if not _expect(child_record.get("parent_ids", PackedStringArray()).size() == 2 and child_record.get("offspring_id") == &"population_child_001", "Offspring records must retain stable parent and child identities."):
+		_finish([male.actor, female.actor])
+		return
+	if not _expect(is_equal_approx(float(child_record.get("inherited_traits", {}).get("strength", -1.0)), 0.6), "Numeric inherited traits must be combined deterministically from both parents."):
+		_finish([male.actor, female.actor])
+		return
+	if not _expect(population.get_member_record(male.identity.entity_id).get("reproduction_cooldown_days", -1.0) > 0.0, "Scheduling reproduction must apply a cooldown to each parent."):
+		_finish([male.actor, female.actor])
+		return
+
+	var child_actor := CharacterBody3D.new()
+	root.add_child(child_actor)
+	var child_identity = IdentityScript.new()
+	child_identity.entity_id = &"population_child_001"
+	child_identity.entity_kind = &"human"
+	child_identity.definition_id = &"human_resident"
+	child_identity.owner_region_id = &"district_a"
+	var child_definition = DefinitionScript.new()
+	child_definition.definition_id = &"human_resident"
+	child_definition.entity_kind = &"human"
+	child_definition.species_id = &"human"
+	if not _expect(registry.call("register_entity", child_identity, child_definition, child_actor), "World spawning must register a created offspring with the shared Entity Engine."):
+		_finish([male.actor, female.actor, child_actor])
+		return
+	if not _expect(population.complete_birth(&"population_child_001", child_identity, child_definition, child_actor), "A spawned child must complete its pending population birth record."):
+		_finish([male.actor, female.actor, child_actor])
+		return
+	var registered_child: Dictionary = population.get_member_record(&"population_child_001")
+	if not _expect(registered_child.get("life_stage") == &"infant" and registered_child.get("parent_ids", PackedStringArray()).size() == 2, "New offspring must enter the infant life stage with family links."):
+		_finish([male.actor, female.actor, child_actor])
+		return
+	if not _expect(population.get_population_count(&"district_a") == 3 and population.get_pending_birth_count() == 0, "Completing a birth must atomically exchange the pending slot for a live member."):
+		_finish([male.actor, female.actor, child_actor])
+		return
+
+	print("PASS: bounded regional population, age/cooldown progression, reproduction eligibility, gestation events, inherited traits and offspring registration.")
+	_finish([male.actor, female.actor, child_actor], 0)
+
+func _create_member(entity_id: String, sex: StringName, age_days: float, traits: Dictionary, profile: Resource, registry: Node, population: Node) -> Dictionary:
+	var actor := CharacterBody3D.new()
+	root.add_child(actor)
+	var identity = IdentityScript.new()
+	identity.entity_id = StringName(entity_id)
+	identity.entity_kind = &"human"
+	identity.definition_id = &"human_resident"
+	identity.owner_region_id = &"district_a"
+	var definition = DefinitionScript.new()
+	definition.definition_id = &"human_resident"
+	definition.entity_kind = &"human"
+	definition.species_id = &"human"
+	if not bool(registry.call("register_entity", identity, definition, actor)):
+		actor.queue_free()
+		return {}
+	if not bool(population.call("register_member", identity, definition, actor, profile, &"district_a", age_days, sex, &"household_01", traits)):
+		registry.call("unregister_entity", identity.entity_id)
+		actor.queue_free()
+		return {}
+	return {"actor": actor, "identity": identity}
+
+func _finish(actors: Array, exit_code: int = 1) -> void:
+	var registry := root.get_node("EntityRegistryService")
+	for actor in actors:
+		if is_instance_valid(actor):
+			for entity_id in registry.call("get_registered_ids"):
+				if registry.call("get_entity", entity_id) == actor:
+					registry.call("unregister_entity", entity_id)
+				actor.queue_free()
+	await process_frame
+	quit(exit_code)
+
+func _expect(condition: bool, message: String) -> bool:
+	if condition:
+		return true
+	push_error("POPULATION ENGINE TEST FAILURE: " + message)
+	return false
