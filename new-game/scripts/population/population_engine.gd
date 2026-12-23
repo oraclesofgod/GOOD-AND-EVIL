@@ -69,7 +69,10 @@ func register_member(
 	var registry := get_node_or_null("/root/EntityRegistryService")
 	if registry == null or registry.call("get_entity", identity.entity_id) != actor:
 		return false
-	if get_population_count(region_id) >= profile.max_population_per_region:
+	var population_count := get_population_count(region_id)
+	if _restored_members.has(identity.entity_id):
+		population_count -= 1
+	if population_count >= profile.max_population_per_region:
 		return false
 	var restored: Dictionary = _apply_restored_member(identity, definition, profile)
 	if not restored.is_empty():
@@ -103,24 +106,16 @@ func create_population_snapshot() -> Dictionary:
 		return {}
 	var snapshot_members: Array[Dictionary] = []
 	for entity_id in _members:
-		var member: Dictionary = _members[entity_id]
-		var profile := member["profile"] as PopulationProfile
-		if profile == null or profile.resource_path.is_empty():
+		var active_record := _serialize_member_record(StringName(entity_id), _members[entity_id])
+		if active_record.is_empty():
 			return {}
-		snapshot_members.append({
-			"entity_id": str(entity_id),
-			"entity_kind": str(member["entity_kind"]),
-			"species_id": str(member["species_id"]),
-			"region_id": str(member["region_id"]),
-			"age_days": float(member["age_days"]),
-			"sex": str(member["sex"]),
-			"household_id": str(member["household_id"]),
-			"parent_ids": member["parent_ids"].duplicate(),
-			"reproduction_cooldown_days": float(member["reproduction_cooldown_days"]),
-			"life_stage": str(member["life_stage"]),
-			"traits": member["traits"].duplicate(true),
-			"profile_path": profile.resource_path
-		})
+		snapshot_members.append(active_record)
+	for entity_id in _restored_members:
+		var dormant_record := _serialize_member_record(StringName(entity_id), _restored_members[entity_id])
+		if dormant_record.is_empty():
+			return {}
+		snapshot_members.append(dormant_record)
+	snapshot_members.sort_custom(func(a: Dictionary, b: Dictionary): return str(a["entity_id"]) < str(b["entity_id"]))
 	var snapshot_pending: Array[Dictionary] = []
 	for offspring_id in _pending_births:
 		var pending: Dictionary = _pending_births[offspring_id]
@@ -147,6 +142,25 @@ func create_population_snapshot() -> Dictionary:
 		"members": snapshot_members,
 		"pending_births": snapshot_pending,
 		"birth_counts_by_day": birth_counts
+	}
+
+func _serialize_member_record(entity_id: StringName, member: Dictionary) -> Dictionary:
+	var profile := member.get("profile") as PopulationProfile
+	if profile == null or profile.resource_path.is_empty():
+		return {}
+	return {
+		"entity_id": str(entity_id),
+		"entity_kind": str(member["entity_kind"]),
+		"species_id": str(member["species_id"]),
+		"region_id": str(member["region_id"]),
+		"age_days": float(member["age_days"]),
+		"sex": str(member["sex"]),
+		"household_id": str(member["household_id"]),
+		"parent_ids": member["parent_ids"].duplicate(),
+		"reproduction_cooldown_days": float(member["reproduction_cooldown_days"]),
+		"life_stage": str(member["life_stage"]),
+		"traits": member["traits"].duplicate(true),
+		"profile_path": profile.resource_path
 	}
 
 func save_population_snapshot() -> bool:
@@ -219,27 +233,44 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST:
 		save_population_snapshot()
 
-func unregister_member(entity_id: StringName) -> bool:
+func unregister_member(entity_id: StringName, preserve_population_record: bool = true) -> bool:
 	if not _members.has(entity_id):
 		return false
+	var member: Dictionary = _members[entity_id]
 	_members.erase(entity_id)
+	if preserve_population_record:
+		var dormant: Dictionary = member.duplicate(true)
+		dormant.erase("actor_ref")
+		_restored_members[entity_id] = dormant
 	member_unregistered.emit(entity_id)
 	return true
 
+func retire_member(entity_id: StringName) -> bool:
+	var existed := _members.has(entity_id) or _restored_members.has(entity_id)
+	_members.erase(entity_id)
+	_restored_members.erase(entity_id)
+	if existed:
+		member_unregistered.emit(entity_id)
+	return existed
+
 func get_member_record(entity_id: StringName) -> Dictionary:
-	if not _members.has(entity_id):
+	var source: Dictionary = _members.get(entity_id, _restored_members.get(entity_id, {}))
+	if source.is_empty():
 		return {}
-	var record: Dictionary = _members[entity_id].duplicate(true)
+	var record: Dictionary = source.duplicate(true)
 	record.erase("profile")
 	record.erase("actor_ref")
 	return record
 
 func get_member_count() -> int:
-	return _members.size()
+	return _members.size() + _restored_members.size()
 
 func get_population_count(region_id: StringName) -> int:
 	var count := 0
 	for member in _members.values():
+		if member["region_id"] == region_id:
+			count += 1
+	for member in _restored_members.values():
 		if member["region_id"] == region_id:
 			count += 1
 	for birth in _pending_births.values():
