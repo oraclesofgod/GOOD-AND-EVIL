@@ -167,7 +167,7 @@ func _is_valid_population_record(record: Dictionary, is_pending: bool) -> bool:
 	for key in [id_key, "region_id", "species_id", "profile_path"]:
 		if typeof(record.get(key, null)) != TYPE_STRING or str(record.get(key, "")).strip_edges().is_empty():
 			return false
-	if not str(record.get("profile_path", "")).begins_with("res://"):
+	if not str(record.get("profile_path", "")).begins_with("res://data/population/"):
 		return false
 	var parents: Variant = record.get("parent_ids", null)
 	var traits: Variant = record.get("inherited_traits", {}) if is_pending else record.get("traits", null)
@@ -181,12 +181,15 @@ func _is_valid_population_record(record: Dictionary, is_pending: bool) -> bool:
 			return false
 	else:
 		var age: Variant = record.get("age_days", null)
+		var saved_time: Variant = record.get("saved_world_time_seconds", null)
 		var cooldown: Variant = record.get("reproduction_cooldown_days", null)
 		if (typeof(age) != TYPE_FLOAT and typeof(age) != TYPE_INT) or not is_finite(float(age)) or float(age) < 0.0:
 			return false
+		if (typeof(saved_time) != TYPE_FLOAT and typeof(saved_time) != TYPE_INT) or not is_finite(float(saved_time)) or float(saved_time) < 0.0:
+			return false
 		if (typeof(cooldown) != TYPE_FLOAT and typeof(cooldown) != TYPE_INT) or not is_finite(float(cooldown)) or float(cooldown) < 0.0:
 			return false
-		if typeof(record.get("sex", null)) != TYPE_STRING or typeof(record.get("household_id", null)) != TYPE_STRING:
+		if typeof(record.get("life_stage", null)) != TYPE_STRING or typeof(record.get("sex", null)) != TYPE_STRING or typeof(record.get("household_id", null)) != TYPE_STRING:
 			return false
 	for key in traits:
 		var value: Variant = traits[key]
