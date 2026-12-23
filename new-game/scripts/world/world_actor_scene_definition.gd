@@ -31,7 +31,8 @@ func validation_errors() -> PackedStringArray:
 					errors.append("Human population scene must contain NPCLifeRuntime.")
 				elif not expected_npc and not _contains_runtime(actor, false):
 					errors.append("Animal population scene must contain SpeciesLifeRuntime.")
-			actor.free()
+			if actor != null and is_instance_valid(actor):
+				actor.free()
 	if identity_template == null or not identity_template.is_valid():
 		errors.append("A valid reusable identity template is required.")
 	if entity_definition == null or not entity_definition.is_valid():
