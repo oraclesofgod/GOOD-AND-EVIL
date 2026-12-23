@@ -13,7 +13,63 @@ const MAX_MEMBERS_PER_HOUSEHOLD := 64
 const VALID_HOUSEHOLD_TYPES := [&"family", &"shared", &"single", &"institutional"]
 
 var _households: Dictionary = {}
-var _member_to_household: Dictionary = {}\nvar _dirty := false\nvar _autosave_elapsed := 0.0\n\nfunc _ready() -> void:\n\tcall_deferred("_restore")\n\tvar population := get_node_or_null("/root/PopulationService")\n\tif population != null:\n\t\tpopulation.connect("member_registered", Callable(self, "_on_population_member_registered"))\n\nfunc _process(delta: float) -> void:\n\tif not _dirty or not is_finite(delta) or delta <= 0.0:\n\t\treturn\n\t_autosave_elapsed += delta\n\tif _autosave_elapsed >= 60.0:\n\t\tsave_snapshot()\n\nfunc _notification(what: int) -> void:\n\tif what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST:\n\t\tsave_snapshot()\n\nfunc _restore() -> void:\n\tvar save := get_node_or_null("/root/SaveService")\n\tif save == null:\n\t\treturn\n\tvar snapshot: Dictionary = save.call("load_social_snapshot")\n\tif not snapshot.is_empty():\n\t\tvar household_only := {"schema_version": 1, "households": snapshot.get("households", [])}\n\t\tif not restore_snapshot(household_only):\n\t\t\tpush_warning("Saved household snapshot was rejected.")\n\nfunc save_snapshot() -> bool:\n\tvar save := get_node_or_null("/root/SaveService")\n\tvar relationship := get_node_or_null("/root/RelationshipService")\n\tif save == null:\n\t\treturn false\n\tvar relationships: Dictionary = relationship.call("create_snapshot") if relationship != null else {"schema_version": 1, "relationships": []}\n\tvar snapshot := create_snapshot()\n\tsnapshot["relationships"] = relationships.get("relationships", [])\n\tif bool(save.call("save_social_snapshot", snapshot)):\n\t\t_dirty = false\n\t\t_autosave_elapsed = 0.0\n\t\treturn true\n\treturn false\n\nfunc _on_population_member_registered(entity_id: StringName, region_id: StringName, _life_stage: StringName) -> void:\n\tvar population := get_node_or_null("/root/PopulationService")\n\tif population == null:\n\t\treturn\n\tvar record: Dictionary = population.call("get_member_record", entity_id)\n\tvar household_id := StringName(record.get("household_id", ""))\n\tif household_id.is_empty():\n\t\treturn\n\tif not _households.has(household_id):\n\t\tcreate_household(household_id, region_id, &"family")\n\tif not _member_to_household.has(entity_id):\n\t\tadd_member(household_id, entity_id)
+var _member_to_household: Dictionary = {}
+var _dirty := false
+var _autosave_elapsed := 0.0
+
+func _ready() -> void:
+	call_deferred("_restore")
+	var population := get_node_or_null("/root/PopulationService")
+	if population != null:
+		population.connect("member_registered", Callable(self, "_on_population_member_registered"))
+
+func _process(delta: float) -> void:
+	if not _dirty or not is_finite(delta) or delta <= 0.0:
+		return
+	_autosave_elapsed += delta
+	if _autosave_elapsed >= 60.0:
+		save_snapshot()
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST:
+		save_snapshot()
+
+func _restore() -> void:
+	var save := get_node_or_null("/root/SaveService")
+	if save == null:
+		return
+	var snapshot: Dictionary = save.call("load_social_snapshot")
+	if not snapshot.is_empty():
+		var household_only := {"schema_version": 1, "households": snapshot.get("households", [])}
+		if not restore_snapshot(household_only):
+			push_warning("Saved household snapshot was rejected.")
+
+func save_snapshot() -> bool:
+	var save := get_node_or_null("/root/SaveService")
+	var relationship := get_node_or_null("/root/RelationshipService")
+	if save == null:
+		return false
+	var relationships: Dictionary = relationship.call("create_snapshot") if relationship != null else {"schema_version": 1, "relationships": []}
+	var snapshot := create_snapshot()
+	snapshot["relationships"] = relationships.get("relationships", [])
+	if bool(save.call("save_social_snapshot", snapshot)):
+		_dirty = false
+		_autosave_elapsed = 0.0
+		return true
+	return false
+
+func _on_population_member_registered(entity_id: StringName, region_id: StringName, _life_stage: StringName) -> void:
+	var population := get_node_or_null("/root/PopulationService")
+	if population == null:
+		return
+	var record: Dictionary = population.call("get_member_record", entity_id)
+	var household_id := StringName(record.get("household_id", ""))
+	if household_id.is_empty():
+		return
+	if not _households.has(household_id):
+		create_household(household_id, region_id, &"family")
+	if not _member_to_household.has(entity_id):
+		add_member(household_id, entity_id)
 
 func create_household(household_id: StringName, region_id: StringName, household_type: StringName = &"family", residence_id: StringName = &"") -> bool:
 	if household_id.is_empty() or region_id.is_empty() or _households.has(household_id):
@@ -21,7 +77,8 @@ func create_household(household_id: StringName, region_id: StringName, household
 	if household_type not in VALID_HOUSEHOLD_TYPES or _households.size() >= MAX_HOUSEHOLDS:
 		return false
 	_households[household_id] = {"household_id": household_id, "region_id": region_id, "household_type": household_type, "residence_id": residence_id, "members": PackedStringArray()}
-	_dirty = true\n\thousehold_created.emit(household_id, region_id)
+	_dirty = true
+	household_created.emit(household_id, region_id)
 	return true
 
 func add_member(household_id: StringName, entity_id: StringName) -> bool:
@@ -34,7 +91,8 @@ func add_member(household_id: StringName, entity_id: StringName) -> bool:
 	members.append(entity_id)
 	household["members"] = members
 	_member_to_household[entity_id] = household_id
-	_dirty = true\n\tmember_joined.emit(household_id, entity_id)
+	_dirty = true
+	member_joined.emit(household_id, entity_id)
 	return true
 
 func transfer_member(entity_id: StringName, next_household_id: StringName) -> bool:
@@ -63,7 +121,8 @@ func _remove_member(household_id: StringName, entity_id: StringName) -> bool:
 	members.remove_at(index)
 	household["members"] = members
 	_member_to_household.erase(entity_id)
-	_dirty = true\n\tmember_left.emit(household_id, entity_id)
+	_dirty = true
+	member_left.emit(household_id, entity_id)
 	return true
 
 func set_residence(household_id: StringName, residence_id: StringName) -> bool:
@@ -74,7 +133,8 @@ func set_residence(household_id: StringName, residence_id: StringName) -> bool:
 	if previous == residence_id:
 		return true
 	household["residence_id"] = residence_id
-	_dirty = true\n\tresidence_changed.emit(household_id, previous, residence_id)
+	_dirty = true
+	residence_changed.emit(household_id, previous, residence_id)
 	return true
 
 func move_household(household_id: StringName, region_id: StringName) -> bool:
@@ -85,7 +145,8 @@ func move_household(household_id: StringName, region_id: StringName) -> bool:
 	if previous == region_id:
 		return true
 	household["region_id"] = region_id
-	_dirty = true\n\thousehold_region_changed.emit(household_id, previous, region_id)
+	_dirty = true
+	household_region_changed.emit(household_id, previous, region_id)
 	return true
 
 func get_household(household_id: StringName) -> Dictionary:
