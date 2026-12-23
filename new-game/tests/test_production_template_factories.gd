@@ -36,6 +36,13 @@ func _initialize() -> void:
 		return
 
 	var crowd_distinct := CharacterFactory.create(&"market_trader", "npc_market_003", [first, second])
+	var crowd_distinct_repeat := CharacterFactory.create(&"market_trader", "npc_market_003", [first, second], 17)
+	var crowd_distinct_expected := Appearance.create("npc_market_003", &"trader", &"adult", 17)
+	if not _expect(crowd_distinct_repeat == crowd_distinct_expected, "Crowd-aware generation must honour the caller variation salt deterministically."):
+		return
+	var crowd_male := CharacterFactory.create(&"market_trader", "npc_market_004", [first, second], 9, &"male")
+	if not _expect(crowd_male.get("body_frame") == &"male", "Explicit male foundation selection must also hold during crowd-aware generation."):
+		return
 	if not _expect(not crowd_distinct.is_empty() and Appearance.profile_distance(crowd_distinct, first) > 0 and Appearance.profile_distance(crowd_distinct, second) > 0, "Crowd-aware appearance generation must distinguish a new resident from nearby characters."):
 		return
 	if not _expect(CharacterFactory.create(&"unknown_template", "npc_invalid").is_empty() and CharacterFactory.create(&"market_trader", "").is_empty(), "Unknown templates and empty identity IDs must be rejected."):
