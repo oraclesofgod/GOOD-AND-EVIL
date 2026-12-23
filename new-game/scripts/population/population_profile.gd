@@ -32,6 +32,8 @@ func validation_errors() -> PackedStringArray:
 		errors.append("Population species ID is required.")
 	if reproduction_mode not in VALID_REPRODUCTION_MODES:
 		errors.append("Population reproduction mode is invalid.")
+	if not is_finite(maturity_age_days) or not is_finite(senior_age_days) or not is_finite(minimum_reproductive_age_days) or not is_finite(maximum_reproductive_age_days):
+		errors.append("Population age thresholds must be finite.")
 	if maturity_age_days < 0.0 or senior_age_days <= maturity_age_days:
 		errors.append("Population life-stage ages are invalid.")
 	if minimum_reproductive_age_days < maturity_age_days or maximum_reproductive_age_days < minimum_reproductive_age_days:
