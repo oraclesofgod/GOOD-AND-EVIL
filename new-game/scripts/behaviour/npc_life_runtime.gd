@@ -23,6 +23,7 @@ var need_state: Dictionary = {}
 var active_goal: Dictionary = {}
 var _registered := false
 var _population_registered := false
+var defer_population_registration := false
 
 func _ready() -> void:
 	if identity == null or definition == null or behaviour_profile == null:
@@ -43,7 +44,7 @@ func _ready() -> void:
 		push_warning("NPC life runtime could not register its actor identity.")
 		return
 	_registered = true
-	if population_profile != null:
+	if population_profile != null and not defer_population_registration:
 		var population := get_node_or_null("/root/PopulationService")
 		if population == null or not bool(population.call("register_member", identity, definition, actor, population_profile, population_region_id, population_age_days, population_sex, household_id, inherited_traits)):
 			registry.call("unregister_entity", identity.entity_id)
@@ -55,6 +56,12 @@ func _ready() -> void:
 	_restore_saved_state()
 	clock.connect("time_advanced", Callable(self, "_on_time_advanced"))
 	_refresh_goal()
+
+func adopt_population_registration() -> bool:
+	if not _registered or population_profile == null:
+		return false
+	_population_registered = true
+	return true
 
 func save_life_state() -> bool:
 	if not _registered:
