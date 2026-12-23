@@ -21,6 +21,8 @@ var _last_phase: StringName = &""
 func _ready() -> void:
 	_last_day_index = get_day_index()
 	_last_phase = get_day_phase()
+	if get_parent() == get_tree().root and name == "TimeEngine":
+		call_deferred("_restore_persisted_clock")
 
 func _process(delta: float) -> void:
 	if delta > 0.0 and is_finite(delta):
@@ -51,6 +53,42 @@ func apply_offline_elapsed(real_seconds: float) -> float:
 	world_time_seconds += bounded_real_seconds * game_seconds_per_real_second
 	_emit_clock_changes(previous)
 	return bounded_real_seconds
+
+func get_max_offline_game_seconds() -> float:
+	return minf(MAX_OFFLINE_REAL_SECONDS * game_seconds_per_real_second, SECONDS_PER_GAME_DAY)
+
+func _restore_persisted_clock() -> void:
+	if get_parent() != get_tree().root or name != "TimeEngine":
+		return
+	var save_service := get_node_or_null("/root/SaveService")
+	if save_service == null or not save_service.has_method("load_world_clock_state"):
+		return
+	var saved: Dictionary = save_service.call("load_world_clock_state")
+	if saved.is_empty():
+		return
+	var saved_world_time := float(saved.get("world_time_seconds", -1.0))
+	var saved_unix_time := float(saved.get("saved_unix_time", -1.0))
+	if not is_finite(saved_world_time) or saved_world_time < 0.0 or not is_finite(saved_unix_time) or saved_unix_time <= 0.0:
+		return
+	var previous := world_time_seconds
+	world_time_seconds = saved_world_time
+	if offline_progression_enabled:
+		var elapsed_real_seconds := maxf(Time.get_unix_time_from_system() - saved_unix_time, 0.0)
+		var bounded_real_seconds := minf(elapsed_real_seconds, minf(MAX_OFFLINE_REAL_SECONDS, SECONDS_PER_GAME_DAY / game_seconds_per_real_second))
+		world_time_seconds += bounded_real_seconds * game_seconds_per_real_second
+	_emit_clock_changes(previous)
+
+func save_persisted_clock() -> bool:
+	if get_parent() != get_tree().root or name != "TimeEngine":
+		return false
+	var save_service := get_node_or_null("/root/SaveService")
+	if save_service == null or not save_service.has_method("save_world_clock_state"):
+		return false
+	return bool(save_service.call("save_world_clock_state", world_time_seconds, Time.get_unix_time_from_system()))
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST:
+		save_persisted_clock()
 
 func get_day_index() -> int:
 	return maxi(0, int(floor(world_time_seconds / SECONDS_PER_GAME_DAY)))
