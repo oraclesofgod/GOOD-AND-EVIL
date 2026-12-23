@@ -17,6 +17,13 @@ func _render() -> void:
 	female.position = Vector3(0.62, 0, 0)
 	world.add_child(male)
 	world.add_child(female)
+	for actor in [male, female]:
+		var rig := actor.get_node("Skeleton3D") as Skeleton3D
+		rig.reset_bone_poses()
+		rig.force_update_all_bone_transforms()
+		for attachment in actor.find_children("*", "BoneAttachment3D", true, false):
+			var meshes := attachment.find_children("*", "MeshInstance3D", true, false)
+			print("FOUNDATION_ATTACHMENT actor=%s bone=%s index=%d position=%s meshes=%d" % [actor.name, attachment.bone_name, attachment.bone_idx, attachment.global_position, meshes.size()])
 
 	var camera := Camera3D.new()
 	camera.position = Vector3(3.0, 1.9, 6.6)
