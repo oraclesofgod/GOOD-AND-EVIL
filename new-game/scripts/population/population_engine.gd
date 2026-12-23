@@ -12,12 +12,22 @@ signal offspring_ready(record: Dictionary)
 const SECONDS_PER_GAME_DAY := 86400.0
 const MAX_TRACKED_MEMBERS := 10000
 const MAX_PENDING_BIRTHS := 512
+const POPULATION_AUTOSAVE_INTERVAL_SECONDS := 60.0
 
 var _members: Dictionary = {}
 var _pending_births: Dictionary = {}
 var _birth_counts_by_day: Dictionary = {}
 var _restored_members: Dictionary = {}
 var _snapshot_saved_world_time := 0.0
+var _snapshot_dirty := false
+var _autosave_elapsed_seconds := 0.0
+
+func _process(delta: float) -> void:
+	if not _snapshot_dirty or not is_finite(delta) or delta <= 0.0:
+		return
+	_autosave_elapsed_seconds += delta
+	if _autosave_elapsed_seconds >= POPULATION_AUTOSAVE_INTERVAL_SECONDS:
+		save_population_snapshot()
 
 func _ready() -> void:
 	var clock := get_node_or_null("/root/TimeEngine")
@@ -100,6 +110,7 @@ func register_member(
 		"profile": profile,
 		"actor_ref": weakref(actor)
 	}
+	_snapshot_dirty = true
 	member_registered.emit(identity.entity_id, region_id, stage)
 	return true
 
@@ -174,7 +185,11 @@ func save_population_snapshot() -> bool:
 	var snapshot := create_population_snapshot()
 	if snapshot.is_empty():
 		return false
-	return bool(save_service.call("save_population_snapshot", snapshot))
+	var saved := bool(save_service.call("save_population_snapshot", snapshot))
+	if saved:
+		_snapshot_dirty = false
+		_autosave_elapsed_seconds = 0.0
+	return saved
 
 func _restore_population_snapshot() -> void:
 	var save_service := get_node_or_null("/root/SaveService")
@@ -247,6 +262,7 @@ func unregister_member(entity_id: StringName, preserve_population_record: bool =
 		var dormant: Dictionary = member.duplicate(true)
 		dormant.erase("actor_ref")
 		_restored_members[entity_id] = dormant
+	_snapshot_dirty = true
 	member_unregistered.emit(entity_id)
 	return true
 
@@ -255,6 +271,7 @@ func retire_member(entity_id: StringName) -> bool:
 	_members.erase(entity_id)
 	_restored_members.erase(entity_id)
 	if existed:
+		_snapshot_dirty = true
 		member_unregistered.emit(entity_id)
 	return existed
 
@@ -363,6 +380,7 @@ func request_reproduction(
 	for parent in parents:
 		parent["reproduction_cooldown_days"] = profile.reproduction_cooldown_days
 	_birth_counts_by_day[current_day] = births_today + 1
+	_snapshot_dirty = true
 	_prune_birth_history(current_day)
 	reproduction_scheduled.emit(offspring_id, parent_ids.duplicate(), due_time)
 	return true
@@ -397,6 +415,7 @@ func complete_birth(
 func _on_time_advanced(_previous: float, current: float, delta_game_seconds: float) -> void:
 	if not is_finite(delta_game_seconds) or delta_game_seconds <= 0.0:
 		return
+	_snapshot_dirty = true
 	var delta_days := delta_game_seconds / SECONDS_PER_GAME_DAY
 	var stale_ids: Array[StringName] = []
 	for entity_id in _members:
