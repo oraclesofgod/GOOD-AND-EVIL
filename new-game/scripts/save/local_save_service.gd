@@ -26,8 +26,8 @@ func load_world_clock_state() -> Dictionary:
 	var config := ConfigFile.new()
 	if config.load(SAVE_PATH) != OK or int(config.get_value("meta", "schema_version", 0)) != SCHEMA_VERSION:
 		return {}
-	var world_time: Variant = config.get_value("world_clock", "world_time_seconds", null)
-	var saved_unix: Variant = config.get_value("world_clock", "saved_unix_time", null)
+	var world_time: Variant = config.get_value("world_clock", "world_time_seconds", -1.0)
+	var saved_unix: Variant = config.get_value("world_clock", "saved_unix_time", -1.0)
 	if (typeof(world_time) != TYPE_FLOAT and typeof(world_time) != TYPE_INT) or not is_finite(float(world_time)) or float(world_time) < 0.0:
 		return {}
 	if (typeof(saved_unix) != TYPE_FLOAT and typeof(saved_unix) != TYPE_INT) or not is_finite(float(saved_unix)) or float(saved_unix) <= 0.0:
