@@ -409,3 +409,12 @@ Proposed default: **4 real-world hours per 24-hour in-game day** (6× world-cloc
 - Updated save recovery so a valid clock-only save is recognised even before a character or mission profile exists.
 - Added deterministic snapshot tests for offline disabled, maximum catch-up, backwards system clock and timestamped save/load. Clean validation run `51205052995` passed all configured steps on staging commit `aa3f655ba1a1774259502e939f765e508365bc29`.
 - Still open: physical Android pause/resume/process-kill acceptance, long-session autosave policy, full NPC/population offline progression and population/reproduction lifecycle.
+
+### Population and reproduction engine foundation — verified 2026-12-23
+<badge color="success">Population CI passed</badge>
+- Added versioned `PopulationProfile` contracts for human and animal demographics, age stages, reproductive age windows, reproduction mode, gestation, cooldown, regional population limits and daily birth budgets.
+- Added `PopulationService` autoload, connected to EntityRegistryService and TimeEngine. Registered members age in game days, progress through infant/juvenile/adult/elder stages, and unregister with their entity lifecycle.
+- Added bounded sexual/asexual reproduction request validation, parent compatibility/age/cooldown checks, daily and regional caps, gestation scheduling, deterministic inherited traits and one-shot offspring-ready spawn requests.
+- Wired optional population registration into both `NPCLifeRuntime` and `SpeciesLifeRuntime`; profiles must be deliberately assigned per authored human/animal type.
+- Added `test_population_engine.gd` covering population counts, reproduction limits, gestation, inherited traits, parent cooldown and offspring registration. **Clean Godot rebuild run `51205913094` passed** all configured checks on staging commit `6d35630c002e4932f84759c1ae9dcb69d1ac74d4`.
+- Still open: persistent population snapshots/migrations, actual World/Spawn consumer and child scene creation, approved species-specific models/rigs/animations/behaviours, household relationships and long-run population performance. No offspring art is fabricated; `offspring_ready` is a spawn contract.
