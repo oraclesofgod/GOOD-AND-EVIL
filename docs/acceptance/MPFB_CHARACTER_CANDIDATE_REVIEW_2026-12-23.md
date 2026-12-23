@@ -58,3 +58,46 @@ The Godot candidate validator was strengthened on staging in commit `bf6c662d3f7
 The clean-project validation workflow for this revision completed successfully: [run #51351615417](https://github.com/oraclesofgod/GOOD-AND-EVIL/actions/runs/51351615417). The dedicated MPFB dual-character regeneration/import workflow is still running: [run #51351607109](https://github.com/oraclesofgod/GOOD-AND-EVIL/actions/runs/51351607109). Its result must be checked before claiming that the stricter GLB checks pass against newly regenerated male and female candidates.
 
 This validator is an import/rig-structure gate only. It does not prove deformation quality, retargeted animation, clothing fit, face customization or visual approval.
+
+
+## Latest regenerated candidate review — 2026-12-23
+
+Source revision: `bf6c662d3f7cbaca8b91b99a1556d212ca3df049`  
+Import/regeneration workflow: [run #51351607109](https://github.com/oraclesofgod/GOOD-AND-EVIL/actions/runs/51351607109) — completed successfully.  
+Latest evaluation artifact: `good-and-evil-mpfb-dual-character-accessory-candidates` (artifact ID `17670693480`, 110,460,227 bytes).
+
+The latest workflow regenerated both foundations and completed its Godot 4.4.1 import-test stage successfully. This upgrades the result from an unverified import assumption to a successful automated import check for this run. It still does not constitute animation, deformation, in-game, or visual acceptance.
+
+### Independent visual verdict
+
+All 48 diagnostic renders in the latest artifact were reviewed: 24 male and 24 female renders, covering full-body, portrait, face and rig views across the accessory-isolation profiles.
+
+| Area | Male | Female |
+|---|---|---|
+| Base body presentation | Not approved; diagnostic T-pose and basic clothing only | Not approved; diagnostic T-pose and basic clothing only |
+| Hair attachment | **Fail** — combined render visibly shows hair detached/floating above the head | Static preview appears attached; not yet validated under movement |
+| Eye attachment | **Fail** — combined/isolated renders show eye geometry detached from the face | Static preview appears aligned; not yet validated under movement |
+| Clothing | Not approved — one basic blue branded T-shirt and jeans; no footwear visible | Not approved — one basic blue branded T-shirt and jeans; no footwear visible |
+| Animation/deformation | Not demonstrated; exports contain zero animation clips | Not demonstrated; exports contain zero animation clips |
+
+**Decision:** reject the male all-accessories assembly in its current state. Do not use its current hair/eye attachment transforms. The female assembly is the stronger static attachment candidate, but it is only a provisional fit candidate—not an approved hero, NPC, or creator preset. Neither body is accepted for production or player use.
+
+### Why the overall character gate remains closed
+
+- A successful Godot import proves the files can be imported, not that they deform correctly.
+- The 53-joint skeleton structure is not yet mapped to the project's final animation contract.
+- The two body morph targets do not constitute the required face/body customization system.
+- No locomotion/action clips were exported.
+- No game-camera lighting/material review or gameplay-distance inspection has passed.
+- The male hair and eye failures are visible in the actual combined renders and must be fixed at the source attachment stage, not hidden by camera placement.
+
+### Next required work
+
+1. Correct male hair and eye attachment transforms at the MPFB generation/source stage; regenerate and inspect face, portrait and full-body views.
+2. Preserve the female result as a comparison baseline, then validate hair, eyes and clothing under head/neck and full-body movement.
+3. Add repeatable Godot deformation poses and retargeted locomotion/action tests for both body-specific foundations.
+4. Establish separate male/female body-shape controls and validate their mesh response; do not infer gender-specific anatomy quality from the labels alone.
+5. Re-render in the actual game camera, with representative game lighting, footwear and a more suitable clothing set.
+6. Keep both candidates outside the playable build until the tests pass and the resulting visuals are accepted.
+
+No candidate was promoted or integrated by this review.
