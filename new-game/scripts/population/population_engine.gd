@@ -24,11 +24,31 @@ var _snapshot_dirty := false
 var _autosave_elapsed_seconds := 0.0
 
 func _process(delta: float) -> void:
-	if not _snapshot_dirty or not is_finite(delta) or delta <= 0.0:
+	if not is_finite(delta) or delta <= 0.0 or (_members.is_empty() and not _snapshot_dirty):
 		return
 	_autosave_elapsed_seconds += delta
-	if _autosave_elapsed_seconds >= POPULATION_AUTOSAVE_INTERVAL_SECONDS:
+	if _autosave_elapsed_seconds < POPULATION_AUTOSAVE_INTERVAL_SECONDS:
+		return
+	_refresh_active_member_positions()
+	if _snapshot_dirty:
 		save_population_snapshot()
+	else:
+		_autosave_elapsed_seconds = 0.0
+
+func _refresh_active_member_positions() -> void:
+	for entity_id in _members:
+		var member: Dictionary = _members[entity_id]
+		var actor_ref: WeakRef = member.get("actor_ref") as WeakRef
+		if actor_ref == null:
+			continue
+		var actor: Object = actor_ref.get_ref()
+		if not is_instance_valid(actor) or not actor is Node3D:
+			continue
+		var next_position: Vector3 = actor.position
+		var previous_position: Vector3 = member.get("world_position", Vector3.ZERO)
+		if previous_position.distance_squared_to(next_position) > 0.0001:
+			member["world_position"] = next_position
+			_snapshot_dirty = true
 
 func _ready() -> void:
 	var clock := get_node_or_null("/root/TimeEngine")
