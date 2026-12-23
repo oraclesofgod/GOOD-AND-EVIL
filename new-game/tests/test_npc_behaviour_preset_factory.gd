@@ -27,7 +27,7 @@ func _run() -> void:
 			_finish()
 			return
 		var shelter_state := {"hunger": 1.0, "energy": 1.0, "social": 1.0, "safety": 0.1, "work": 1.0}
-		var shelter_goal := Engine.choose_goal(profile, shelter_state, PackedStringArray(["weather_storm"]))
+		var shelter_goal := BehaviourEngineScript.choose_goal(profile, shelter_state, PackedStringArray(["weather_storm"]))
 		if not _expect(shelter_goal.get("action_id") == "seek_shelter", "Weather context must unlock the shared shelter reaction: %s" % preset_id):
 			_finish()
 			return
