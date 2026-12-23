@@ -109,7 +109,8 @@ jobs:
       - name: Install Blender from Ubuntu runner packages
         run: |
           sudo apt-get update
-          sudo apt-get install -y blender
+          sudo apt-get install -y blender python3-numpy
+          python3 -c "import numpy; print('NumPy', numpy.__version__)"
           blender --version
 
       - name: Render desktop and mobile candidates from multiple angles and poses
