@@ -81,6 +81,8 @@ func register_member(
 		household_id = StringName(restored["household_id"])
 		traits = restored["traits"]
 		profile = restored.get("profile", profile) as PopulationProfile
+	var clock := get_node_or_null("/root/TimeEngine")
+	var current_world_time := float(clock.get("world_time_seconds")) if clock != null else 0.0
 	var stage := _get_life_stage(profile, age_days)
 	_members[identity.entity_id] = {
 		"entity_id": identity.entity_id,
@@ -88,6 +90,7 @@ func register_member(
 		"species_id": definition.species_id,
 		"region_id": region_id,
 		"age_days": age_days,
+		"saved_world_time_seconds": current_world_time,
 		"sex": sex,
 		"household_id": household_id,
 		"parent_ids": restored.get("parent_ids", parent_ids).duplicate(),
@@ -154,6 +157,7 @@ func _serialize_member_record(entity_id: StringName, member: Dictionary) -> Dict
 		"species_id": str(member["species_id"]),
 		"region_id": str(member["region_id"]),
 		"age_days": float(member["age_days"]),
+		"saved_world_time_seconds": float(member.get("saved_world_time_seconds", 0.0)),
 		"sex": str(member["sex"]),
 		"household_id": str(member["household_id"]),
 		"parent_ids": member["parent_ids"].duplicate(),
@@ -222,7 +226,8 @@ func _apply_restored_member(identity: EntityIdentity, definition: EntityDefiniti
 	profile = saved_profile
 	var clock := get_node_or_null("/root/TimeEngine")
 	var current_time := float(clock.get("world_time_seconds")) if clock != null else _snapshot_saved_world_time
-	var elapsed_days := maxf(current_time - _snapshot_saved_world_time, 0.0) / SECONDS_PER_GAME_DAY
+	var saved_member_time := float(saved.get("saved_world_time_seconds", _snapshot_saved_world_time))
+	var elapsed_days := maxf(current_time - saved_member_time, 0.0) / SECONDS_PER_GAME_DAY
 	var restored := saved.duplicate(true)
 	restored["age_days"] = float(saved["age_days"]) + elapsed_days
 	restored["reproduction_cooldown_days"] = maxf(float(saved["reproduction_cooldown_days"]) - elapsed_days, 0.0)
@@ -403,6 +408,7 @@ func _on_time_advanced(_previous: float, current: float, delta_game_seconds: flo
 		var profile := member["profile"] as PopulationProfile
 		var previous_stage: StringName = member["life_stage"]
 		member["age_days"] = float(member["age_days"]) + delta_days
+		member["saved_world_time_seconds"] = current
 		member["reproduction_cooldown_days"] = maxf(float(member["reproduction_cooldown_days"]) - delta_days, 0.0)
 		var next_stage := _get_life_stage(profile, float(member["age_days"]))
 		if next_stage != previous_stage:
