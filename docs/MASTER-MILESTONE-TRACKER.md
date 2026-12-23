@@ -506,3 +506,11 @@ Proposed default: **4 real-world hours per 24-hour in-game day** (6× world-cloc
 - Clean run 51229051175 on commit 8e07bddbfc9ad1d0c73e69d575c40873c29384a4 has passed the World Spawn Coordinator, population birth bridge, bounded region lifecycle and character/district template factory test steps.
 - The region lifecycle test now exercises queued unload as well as queued activation, rejects conflicting opposite requests, verifies the queue drains, and confirms that the dormant resident was persisted in the population snapshot before reactivation.
 - At the time of this tracker update, the overall clean workflow is still completing its final startup/district diagnostic steps; there are no reported failed steps. Keep full-workflow status separate from the targeted integration-test results.
+
+
+### Full World/Spawn and queued region lifecycle milestone — clean rebuild passed (2026-12-23)
+
+- Clean Godot workflow run 51229051175 completed successfully with 44/44 steps and zero failures on commit 8e07bddbfc9ad1d0c73e69d575c40873c29384a4.
+- Passed integration coverage now includes authored NPC/animal scene coordinator contracts, pending offspring birth deferral and retry, transactional population registration, queued region activation and unloading, duplicate/conflicting request rejection, resident position persistence, NPC need-state restoration, and all twelve reusable character template presets.
+- This closes the current code-and-contract milestone for reusable actor spawning, population birth bridging and bounded region streaming.
+- It does not close production asset or release acceptance: approved male/female authored character scenes, real animal scenes and population profiles, actual modular body/head/hair/outfit assets, full animation binding, final district art, visual approval, Android production signing/update/device tests, and PC/device performance remain open. No production merge or release was performed.
