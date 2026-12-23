@@ -86,6 +86,9 @@ jobs:
       - name: Run bounded population and reproduction lifecycle tests
         run: timeout -k 5s 60s godot --headless --path new-game --script res://tests/test_population_engine.gd
 
+      - name: Run reusable world actor spawn integration tests
+        run: timeout -k 5s 60s godot --headless --path new-game --script res://tests/test_world_spawn_coordinator.gd
+
       - name: Run household and relationship engine contract tests
         run: timeout -k 5s 60s godot --headless --path new-game --script res://tests/test_household_relationship_engines.gd
 
