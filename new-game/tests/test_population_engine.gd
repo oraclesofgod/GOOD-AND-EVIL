@@ -156,6 +156,11 @@ func _run() -> void:
 	male.actor = replacement_actor
 	if not _expect(is_equal_approx(float(population.get_member_record(male.identity.entity_id).get("age_days", -1.0)), float(male_record_before_unload.get("age_days", -2.0))) and is_equal_approx(float(population.get_member_record(male.identity.entity_id).get("traits", {}).get("strength", -1.0)), 0.8), "Reactivated resident must retain age and inherited identity traits."):
 		_finish([male.actor, female.actor, child_actor])
+
+	if not _expect(population.retire_member(child_identity.entity_id), "Permanent resident retirement must be distinct from temporary region unload."):
+		_finish([male.actor, female.actor, child_actor])
+	if not _expect(relationship_service.call("get_relationship_count") == 0 and household_service.call("get_household_for_member", child_identity.entity_id).is_empty(), "Permanent retirement must remove social links and household membership without affecting other residents."):
+		_finish([male.actor, female.actor, child_actor])
 		return
 
 	print("PASS: bounded regional population, age/cooldown progression, reproduction eligibility, gestation events, inherited traits and offspring registration.")
