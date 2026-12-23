@@ -17,6 +17,21 @@ func validation_errors() -> PackedStringArray:
 		errors.append("A valid population profile is required.")
 	if actor_scene == null or not actor_scene.can_instantiate():
 		errors.append("An instantiable authored actor scene is required.")
+	else:
+		var actor := actor_scene.instantiate()
+		if actor == null or not actor is Node3D:
+			errors.append("Actor scene root must be Node3D.")
+		else:
+			var runtime_count := _count_life_runtimes(actor)
+			if runtime_count != 1:
+				errors.append("Actor scene must contain exactly one NPC or species life runtime.")
+			elif population_profile != null:
+				var expected_npc := population_profile.entity_kind == &"human"
+				if expected_npc and not _contains_runtime(actor, true):
+					errors.append("Human population scene must contain NPCLifeRuntime.")
+				elif not expected_npc and not _contains_runtime(actor, false):
+					errors.append("Animal population scene must contain SpeciesLifeRuntime.")
+			actor.free()
 	if identity_template == null or not identity_template.is_valid():
 		errors.append("A valid reusable identity template is required.")
 	if entity_definition == null or not entity_definition.is_valid():
@@ -40,3 +55,21 @@ func validation_errors() -> PackedStringArray:
 		if behaviour_profile != null:
 			errors.append("Animal actor scenes must not use an NPC behaviour profile.")
 	return errors
+
+func _count_life_runtimes(node: Node) -> int:
+	var count := 0
+	for child in node.get_children():
+		if child is NPCLifeRuntime or child is SpeciesLifeRuntime:
+			count += 1
+		count += _count_life_runtimes(child)
+	return count
+
+func _contains_runtime(node: Node, expect_npc: bool) -> bool:
+	for child in node.get_children():
+		if expect_npc and child is NPCLifeRuntime:
+			return true
+		if not expect_npc and child is SpeciesLifeRuntime:
+			return true
+		if _contains_runtime(child, expect_npc):
+			return true
+	return false
