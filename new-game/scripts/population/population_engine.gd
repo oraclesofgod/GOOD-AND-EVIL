@@ -74,7 +74,12 @@ func register_member(
 		return false
 	if not _are_traits_valid(traits):
 		return false
-	if _members.has(identity.entity_id) or _members.size() >= MAX_TRACKED_MEMBERS:
+	if _members.has(identity.entity_id):
+		return false
+	var tracked_member_count := _members.size() + _restored_members.size()
+	if _restored_members.has(identity.entity_id):
+		tracked_member_count -= 1
+	if tracked_member_count >= MAX_TRACKED_MEMBERS:
 		return false
 	var registry := get_node_or_null("/root/EntityRegistryService")
 	if registry == null or registry.call("get_entity", identity.entity_id) != actor:
