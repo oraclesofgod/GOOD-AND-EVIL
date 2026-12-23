@@ -90,8 +90,9 @@ func spawn_actor(parent: Node3D, actor_scene: PackedScene, config: Dictionary) -
 	parent.add_child(actor)
 	var registered_actor := registry.call("get_entity", entity_id)
 	var population_service := get_node_or_null("/root/PopulationService")
-	var population_registered: bool = population_profile == null
-	if population_profile != null and population_service != null:
+	var defer_population_registration := bool(config.get("defer_population_registration", false))
+	var population_registered: bool = population_profile == null or defer_population_registration
+	if population_profile != null and not defer_population_registration and population_service != null:
 		var population_record: Dictionary = population_service.call("get_member_record", entity_id)
 		population_registered = not population_record.is_empty()
 	if registered_actor != actor or not population_registered:
