@@ -545,3 +545,11 @@ Proposed default: **4 real-world hours per 24-hour in-game day** (6× world-cloc
 - WorldActorSceneDefinition can now resolve either an explicitly authored NPCBehaviourProfile or a reusable behaviour_preset_id. It also merges the preset's role context into actor context tags.
 - WorldPopulationSpawnBridge and WorldRegionLifecycle now resolve the role-linked behaviour profile and context tags at spawn/reactivation. The birth and region lifecycle integration tests exercise these preset-backed paths.
 - Latest clean run 51229829557 is still progressing through the broader suite. Its role-preset test has passed; birth/region integration steps are pending at the time of this entry. A follow-up run 51229901573 validates the latest variable-scope cleanup commit.
+
+
+### Role-linked behaviour presets integrated into actor scene spawning — targeted CI passed (2026-12-23)
+
+- In clean validation run 51230061014, the new NPC behaviour preset factory test passed, as did the WorldSpawnCoordinator, population birth bridge and bounded region lifecycle integration tests.
+- Human WorldActorSceneDefinition entries can select either an explicit NPCBehaviourProfile or a reusable behaviour_preset_id. Scene definitions resolve the profile at activation time and automatically add the preset's role context tag.
+- Both offspring spawning and dormant-resident reactivation now use the resolved preset profile/context. This removes the need to hand-author a separate behaviour resource for every human role.
+- The overall 44-step workflow is still progressing through the remaining save/updater/startup/district checks. Targeted integration steps above are completed successfully; full workflow conclusion remains pending.
