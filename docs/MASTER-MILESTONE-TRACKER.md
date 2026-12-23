@@ -388,7 +388,7 @@ Proposed default: **4 real-world hours per 24-hour in-game day** (6× world-cloc
 - No production branch merge, APK build or release acceptance is implied.
 
 ### NPC navigation and animation wiring follow-up (2026-12-23)
-- Latest clean validation exposed a test harness defect: the navigation test assigned untyped array literals to typed `Array[Dictionary]` profile properties, causing a runtime assignment error and timeout before navigation assertions ran. The test now constructs typed arrays and validates its profile before scene startup; rerun pending.
+- Latest clean validation exposed a test harness defect: the navigation test assigned untyped array literals to typed `Array[Dictionary]` profile properties, causing a runtime assignment error and timeout before navigation assertions ran. The test now constructs typed arrays and validates its profile before scene startup; the corrected integration passed in clean run `51204335982`.
 - Added `NPCAnimationBridge` to the shared NPC actor and wired it to the goal executor's locomotion signal. It drives authored `Idle`/`Walk` clips or matching AnimationTree states only when present.
 - Added a dedicated AnimationPlayer bridge regression test and inserted it into clean CI. This verifies signal-to-animation dispatch, not the visual quality of the still-unapproved hero rig or actual animation blending in a production scene.
 - Current staging commit is audit-only; no production merge or APK release is authorised.
@@ -401,3 +401,11 @@ Proposed default: **4 real-world hours per 24-hour in-game day** (6× world-cloc
 - Corrected typed profile arrays in navigation/environment tests and added diagnostic output to the navigation regression.
 - **Clean Godot rebuild run `51204335982` passed** all configured validation steps on staging commit `b083a1d4ec921509591cfce1a6f7a21b5e09035c`. This includes NPC path-following/action effects, animation bridge, environment context, entity registry, species/character contracts, live animal registration, updater/appearance/save/mission/input/control regressions, recovered asset imports, content integrity/runtime, main-scene startup and district geometry/diagnostic upload.
 - Status boundary: CI passed; production assets are not visually accepted; real Android/PC device acceptance is not established; updater production signing/install/update/data continuity remain open. PR #26 remains unmerged and production branch untouched.
+
+### Persisted world-clock milestone — verified 2026-12-23
+<badge color="success">Clock and save tests passed</badge>
+- Added atomic `world_clock` snapshot persistence: world time plus Unix checkpoint, restored during TimeEngine startup and saved on application pause/close.
+- Offline catch-up uses the tighter of the four-real-hour cap and one in-game day at the current rate. Backward wall-clock movement is clamped to zero; invalid snapshots are rejected.
+- Updated save recovery so a valid clock-only save is recognised even before a character or mission profile exists.
+- Added deterministic snapshot tests for offline disabled, maximum catch-up, backwards system clock and timestamped save/load. Clean validation run `51205052995` passed all configured steps on staging commit `aa3f655ba1a1774259502e939f765e508365bc29`.
+- Still open: physical Android pause/resume/process-kill acceptance, long-session autosave policy, full NPC/population offline progression and population/reproduction lifecycle.
