@@ -469,3 +469,11 @@ Proposed default: **4 real-world hours per 24-hour in-game day** (6× world-cloc
 - Initial region lifecycle integration test passed in clean run 51228290229 on commit 6494edd9b87bb07b9592b9c408954e434c2c0f0e. That test verified unload/reactivation and restoration of identity, position, age, sex and NPC needs.
 - The expanded latest test now also moves the active actor before unload and asserts that the population snapshot captures its latest position. Latest validation run 51228498470 targets commit d61a20dd521bf2cfd1d978319fb504bc8adac000; the full clean workflow is still in progress. Do not mark the expanded position-autosave test verified until this run passes.
 - Remaining limitations: no approved production human/animal actor scene set is registered; the integration scenes are test-only. Resident spawn anchors, streaming orchestration across actual district scenes, animal profile coverage, full animation/appearance assembly, device performance and visual acceptance remain open. Production branch remains untouched.
+
+
+### Region position checkpoint and character preset regression coverage — 2026-12-23
+
+- The expanded region lifecycle test in clean run 51228498470 has passed its dedicated step. It now moves a live resident after initial registration, unloads the region, verifies the persisted position snapshot, then reactivates the resident and checks position, age, sex and NPC need restoration.
+- Population autosave now checks active resident transforms at its existing 60-real-second checkpoint interval and only writes when a position or other population state has changed.
+- Expanded the existing production template factory test to cover all twelve character presets, deterministic identity/variation output, valid age/body-frame metadata, crowd-aware variation and invalid input rejection. This new test change is on the latest staging commit e95cb2cacd9c436667e3312f52d519dd6c489e55 and is awaiting its own clean CI run.
+- No production character assets were introduced by this test expansion. Male/female authored foundation scenes and approved modular asset mappings remain a separate visual/asset acceptance gate.
