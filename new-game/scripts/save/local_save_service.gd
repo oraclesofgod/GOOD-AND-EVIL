@@ -183,6 +183,9 @@ func _is_valid_population_record(record: Dictionary, is_pending: bool) -> bool:
 			return false
 		if typeof(record.get("ready_emitted", null)) != TYPE_BOOL:
 			return false
+		var offspring_sex: Variant = record.get("sex", "none")
+		if typeof(offspring_sex) != TYPE_STRING or str(offspring_sex) not in ["male", "female", "none"]:
+			return false
 	else:
 		var age: Variant = record.get("age_days", null)
 		var saved_time: Variant = record.get("saved_world_time_seconds", null)
