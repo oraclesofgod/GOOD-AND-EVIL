@@ -28,6 +28,8 @@ AppUpdates="*res://scripts/updates/app_update_coordinator.gd"
 Session="*res://scripts/core/game_session.gd"
 SaveService="*res://scripts/save/local_save_service.gd"
 PopulationService="*res://scripts/population/population_engine.gd"
+HouseholdService="*res://scripts/population/household_engine.gd"
+RelationshipService="*res://scripts/population/relationship_engine.gd"
 InputIntent="*res://scripts/input/input_intent_router.gd"
 DialogueDirector="*res://scripts/dialogue/npc_dialogue_director.gd"
 
