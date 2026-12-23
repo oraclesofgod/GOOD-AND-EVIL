@@ -108,10 +108,17 @@ for label, offset in views.items():
     render_view(label, offset)
 
 animation_records = []
+imported_action_names = [action.name for action in bpy.data.actions]
 if armatures:
     armature = armatures[0]
     for action_name in ("Idle", "Walk", "Run", "Wave"):
-        action = next((a for a in bpy.data.actions if a.name == action_name or a.name.startswith(action_name + ".")), None)
+        action = next((
+            a for a in bpy.data.actions
+            if a.name == action_name
+            or a.name.startswith(action_name + ".")
+            or a.name.endswith("|" + action_name)
+            or a.name.endswith("|" + action_name + ".001")
+        ), None)
         if action is None:
             continue
         armature.animation_data_create()
@@ -120,7 +127,7 @@ if armatures:
         frame = max(first, min(last, (first + last) // 2))
         scene.frame_set(frame)
         render_view(f"pose_{action_name.lower().replace(' ', '_')}", views["front_three_quarter"])
-        animation_records.append({"name": action_name, "frame": frame, "range": [first, last]})
+        animation_records.append({"name": action_name, "source_action": action.name, "frame": frame, "range": [first, last]})
 
 (out / "review_manifest.json").write_text(json.dumps({
     "source": str(source),
@@ -131,5 +138,6 @@ if armatures:
     "bounds_m": [round(width, 3), round(depth, 3), round(height, 3)],
     "rendered_views": list(views),
     "animation_poses": animation_records,
+    "imported_action_names": imported_action_names,
 }, indent=2), encoding="utf-8")
 print("Hero visual review renders complete:", out)
