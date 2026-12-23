@@ -54,6 +54,17 @@ func _run() -> void:
 	if not _expect(loaded_npc_state.get("profile_id", "") == "resident_profile_v1" and is_equal_approx(float(loaded_npc_state.get("needs", {}).get("hunger", -1.0)), 0.42), "NPC needs and profile identity must survive save and reload."):
 		_finish(service)
 		return
+	var saved_unix_time := Time.get_unix_time_from_system()
+	if not _expect(service.save_world_clock_state(172800.0, saved_unix_time), "A valid authoritative world-clock snapshot must save atomically."):
+		_finish(service)
+		return
+	var loaded_clock_state := service.load_world_clock_state()
+	if not _expect(is_equal_approx(float(loaded_clock_state.get("world_time_seconds", -1.0)), 172800.0) and is_equal_approx(float(loaded_clock_state.get("saved_unix_time", -1.0)), saved_unix_time), "World time and its real-time checkpoint must reload together."):
+		_finish(service)
+		return
+	if not _expect(not service.save_world_clock_state(INF, saved_unix_time) and not service.save_world_clock_state(10.0, -1.0), "Invalid world-clock snapshots must be rejected."):
+		_finish(service)
+		return
 	var invalid_npc_state := npc_state.duplicate(true)
 	invalid_npc_state["needs"]["hunger"] = 1.5
 	if not _expect(not service.save_npc_state("resident_001", invalid_npc_state), "Out-of-range NPC need values must be rejected without overwriting valid state."):
