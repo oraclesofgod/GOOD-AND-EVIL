@@ -21,6 +21,8 @@ var _last_phase: StringName = &""
 func _ready() -> void:
 	_last_day_index = get_day_index()
 	_last_phase = get_day_phase()
+	if not is_inside_tree():
+		return
 	if get_parent() == get_tree().root and name == "TimeEngine":
 		call_deferred("_restore_persisted_clock")
 
