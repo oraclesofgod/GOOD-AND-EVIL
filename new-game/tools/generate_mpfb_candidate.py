@@ -19,23 +19,30 @@ def fail(message: str) -> None:
     raise RuntimeError(message)
 
 def mesh_attachment_diagnostics(basemesh, object_service) -> dict:
-    """Capture evaluated Blender-space attachment bounds before GLB export."""
+    """Capture every evaluated mesh in the Blender scene, including rig siblings.
+
+    MPFB may parent fitted accessories beside the basemesh rather than beneath
+    it. Walking only basemesh descendants silently omitted those parts and
+    prevented source-space diagnosis of detached hair/eyes.
+    """
     import bpy
+    from mathutils import Vector
 
     bpy.context.view_layer.update()
     depsgraph = bpy.context.evaluated_depsgraph_get()
     rig = object_service.find_object_of_type_amongst_nearest_relatives(basemesh, "Skeleton")
     head_world = None
+    head_bone_name = None
     if rig is not None:
         for bone_name in ("head", "Head", "DEF-head"):
             pose_bone = rig.pose.bones.get(bone_name)
             if pose_bone is not None:
-                head_world = list(rig.matrix_world @ pose_bone.matrix.translation)
+                head_bone_name = bone_name
+                head_world = rig.matrix_world @ pose_bone.matrix.translation
                 break
 
     meshes = []
-    candidates = [basemesh, *object_service.get_list_of_children(basemesh)]
-    for obj in candidates:
+    for obj in bpy.context.scene.objects:
         if obj.type != "MESH":
             continue
         evaluated = obj.evaluated_get(depsgraph)
@@ -45,24 +52,37 @@ def mesh_attachment_diagnostics(basemesh, object_service) -> dict:
             if points:
                 minimum = [min(point[axis] for point in points) for axis in range(3)]
                 maximum = [max(point[axis] for point in points) for axis in range(3)]
+                bounds_center = Vector([(minimum[i] + maximum[i]) * 0.5 for i in range(3)])
             else:
-                minimum = maximum = None
+                minimum = maximum = bounds_center = None
             material_names = [slot.material.name if slot.material else None for slot in obj.material_slots]
-            meshes.append({
+            record = {
                 "name": obj.name,
                 "object_type": object_service.get_object_type(obj),
                 "vertex_count": len(evaluated_mesh.vertices),
                 "world_bounds_min": minimum,
                 "world_bounds_max": maximum,
+                "world_bounds_center": list(bounds_center) if bounds_center is not None else None,
                 "world_location": list(obj.matrix_world.translation),
                 "world_scale": list(obj.matrix_world.to_scale()),
+                "parent_name": obj.parent.name if obj.parent else None,
+                "parent_type": obj.parent_type,
+                "parent_bone": obj.parent_bone,
                 "materials": material_names,
-            })
+            }
+            if head_world is not None and bounds_center is not None:
+                record["head_to_bounds_center_distance"] = float((bounds_center - head_world).length)
+                record["head_to_object_origin_distance"] = float((obj.matrix_world.translation - head_world).length)
+            meshes.append(record)
         finally:
             evaluated.to_mesh_clear()
-    return {"head_bone_world_position": head_world, "evaluated_meshes": meshes}
 
-
+    return {
+        "head_bone_name": head_bone_name,
+        "head_bone_world_position": list(head_world) if head_world is not None else None,
+        "mesh_scan_scope": "all_scene_mesh_objects",
+        "evaluated_meshes": meshes,
+    }
 def dynamic_import(suffix: str, symbol: str):
     for module_name in list(sys.modules):
         if module_name.endswith(suffix):
