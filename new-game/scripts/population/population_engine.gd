@@ -77,6 +77,7 @@ func register_member(
 		sex = StringName(restored["sex"])
 		household_id = StringName(restored["household_id"])
 		traits = restored["traits"]
+		profile = restored.get("profile", profile) as PopulationProfile
 	var stage := _get_life_stage(profile, age_days)
 	_members[identity.entity_id] = {
 		"entity_id": identity.entity_id,
