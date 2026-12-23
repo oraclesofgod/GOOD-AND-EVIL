@@ -114,7 +114,11 @@ func remove_entity(entity_id: StringName) -> int:
 func create_snapshot() -> Dictionary:
 	var records: Array[Dictionary] = []
 	for key in _relationships:
-		records.append(_relationships[key].duplicate(true))
+		var record: Dictionary = _relationships[key].duplicate(true)
+		record["entity_a_id"] = str(record["entity_a_id"])
+		record["entity_b_id"] = str(record["entity_b_id"])
+		record["relationship_type"] = str(record["relationship_type"])
+		records.append(record)
 	records.sort_custom(func(a: Dictionary, b: Dictionary): return _pair_key(a["entity_a_id"], a["entity_b_id"]) < _pair_key(b["entity_a_id"], b["entity_b_id"]))
 	return {"schema_version": 1, "relationships": records}
 
