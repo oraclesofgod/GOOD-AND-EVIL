@@ -19,6 +19,13 @@ func _initialize() -> void:
 	var female_meshes := female.find_children("*", "MeshInstance3D", true, false)
 	if not _expect(male_meshes.size() >= 20 and female_meshes.size() == male_meshes.size(), "Each foundation must build a complete set of visible body and clothing meshes."):
 		return
+	var male_attachments := male.find_children("*", "BoneAttachment3D", true, false)
+	var female_attachments := female.find_children("*", "BoneAttachment3D", true, false)
+	if not _expect(male_attachments.size() == male_meshes.size() and female_attachments.size() == female_meshes.size(), "Every visible mesh must be attached to a semantic skeleton bone."):
+		return
+	for attachment in male_attachments + female_attachments:
+		if not _expect(attachment.get_bone_idx() >= 0, "Every mesh attachment must resolve to a real skeleton bone index."):
+			return
 	var invalid := Factory.create_foundation(&"neutral")
 	if not _expect(invalid == null, "Unsupported body frames must fail closed."):
 		return
