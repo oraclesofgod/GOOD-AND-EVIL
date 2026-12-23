@@ -105,6 +105,7 @@ static func _attachment(skeleton: Skeleton3D, bone_name: String) -> BoneAttachme
 	attachment.name = "Attach_" + bone_name
 	attachment.bone_name = bone_name
 	skeleton.add_child(attachment)
+	attachment.bone_idx = skeleton.find_bone(bone_name)
 	return attachment
 
 
