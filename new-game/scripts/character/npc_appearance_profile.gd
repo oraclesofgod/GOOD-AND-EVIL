@@ -65,7 +65,8 @@ static func create_distinct(
 	role: StringName,
 	age_band: StringName,
 	nearby_profiles: Array,
-	max_attempts: int = 24
+	max_attempts: int = 24,
+	variation_salt: int = 0
 ) -> Dictionary:
 	if identity_id.strip_edges().is_empty() or age_band not in AGE_BANDS:
 		return {}
@@ -73,7 +74,7 @@ static func create_distinct(
 	var best: Dictionary = {}
 	var best_distance := -1
 	for salt in range(attempts):
-		var candidate := create(identity_id, role, age_band, salt)
+		var candidate := create(identity_id, role, age_band, variation_salt + salt)
 		var nearest_distance := DISTINCT_CHANNELS.size()
 		for nearby in nearby_profiles:
 			if not nearby is Dictionary:
