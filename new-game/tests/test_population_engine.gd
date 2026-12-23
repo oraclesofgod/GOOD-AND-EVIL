@@ -95,11 +95,13 @@ func _run() -> void:
 	if not _expect(registry.call("register_entity", child_identity, child_definition, child_actor), "World spawning must register a created offspring with the shared Entity Engine."):
 		_finish([male.actor, female.actor, child_actor])
 		return
-	if not _expect(population.complete_birth(&"population_child_001", child_identity, child_definition, child_actor), "A spawned child must complete its pending population birth record."):
+	if not _expect(population.complete_birth(&"population_child_001", child_identity, child_definition, child_actor, StringName(child_record.get("sex", &"none"))), "A spawned child must complete its pending population birth record."):
 		_finish([male.actor, female.actor, child_actor])
 		return
 	var registered_child: Dictionary = population.get_member_record(&"population_child_001")
 	if not _expect(registered_child.get("life_stage") == &"infant" and registered_child.get("parent_ids", PackedStringArray()).size() == 2, "New offspring must enter the infant life stage with family links."):
+		_finish([male.actor, female.actor, child_actor])
+		return
 		_finish([male.actor, female.actor, child_actor])
 		return
 	if not _expect(population.get_population_count(&"district_a") == 3 and population.get_pending_birth_count() == 0, "Completing a birth must atomically exchange the pending slot for a live member."):
