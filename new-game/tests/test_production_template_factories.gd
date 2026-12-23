@@ -39,6 +39,10 @@ func _initialize() -> void:
 	var crowd_distinct_repeat := CharacterFactory.create(&"market_trader", "npc_market_003", [first, second], 17)
 	var crowd_distinct_repeat_again := CharacterFactory.create(&"market_trader", "npc_market_003", [first, second], 17)
 	var crowd_distinct_expected := Appearance.create_distinct("npc_market_003", &"trader", &"adult", [first, second], 24, 17)
+	crowd_distinct_expected["template_id"] = &"market_trader"
+	crowd_distinct_expected["behaviour_preset"] = &"busy"
+	crowd_distinct_expected["social_context"] = &"market"
+	crowd_distinct_expected["wardrobe_family"] = &"market_practical"
 	if not _expect(crowd_distinct_repeat == crowd_distinct_repeat_again and crowd_distinct_repeat == crowd_distinct_expected, "Crowd-aware generation must honour the caller variation salt deterministically."):
 		return
 	var crowd_male := CharacterFactory.create(&"market_trader", "npc_market_004", [first, second], 9, &"male")
