@@ -22,7 +22,7 @@ func _render() -> void:
 		rig.reset_bone_poses()
 		rig.force_update_all_bone_transforms()
 		for attachment in actor.find_children("*", "BoneAttachment3D", true, false):
-			var meshes := attachment.find_children("*", "MeshInstance3D", true, false)
+			var meshes: Array = attachment.find_children("*", "MeshInstance3D", true, false)
 			print("FOUNDATION_ATTACHMENT actor=%s bone=%s index=%d position=%s meshes=%d" % [actor.name, attachment.bone_name, attachment.bone_idx, attachment.global_position, meshes.size()])
 
 	var camera := Camera3D.new()
