@@ -99,9 +99,7 @@ func _run() -> void:
 		_finish([male.actor, female.actor, child_actor])
 		return
 	var registered_child: Dictionary = population.get_member_record(&"population_child_001")
-	if not _expect(registered_child.get("life_stage") == &"infant" and registered_child.get("parent_ids", PackedStringArray()).size() == 2, "New offspring must enter the infant life stage with family links."):
-		_finish([male.actor, female.actor, child_actor])
-		return
+	if not _expect(registered_child.get("life_stage") == &"infant" and registered_child.get("parent_ids", PackedStringArray()).size() == 2 and registered_child.get("sex") in [&"male", &"female"], "New sexual offspring must enter the infant life stage with family links and a stable sex."):
 		_finish([male.actor, female.actor, child_actor])
 		return
 	if not _expect(population.get_population_count(&"district_a") == 3 and population.get_pending_birth_count() == 0, "Completing a birth must atomically exchange the pending slot for a live member."):
