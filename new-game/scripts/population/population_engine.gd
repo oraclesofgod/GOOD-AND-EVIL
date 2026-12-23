@@ -71,7 +71,7 @@ func register_member(
 		return false
 	if get_population_count(region_id) >= profile.max_population_per_region:
 		return false
-	var restored := _apply_restored_member(identity, definition)
+	var restored := _apply_restored_member(identity, definition, profile)
 	if not restored.is_empty():
 		age_days = float(restored["age_days"])
 		sex = StringName(restored["sex"])
@@ -196,7 +196,7 @@ func _restore_population_snapshot() -> void:
 		_birth_counts_by_day[int(day)] = int(snapshot["birth_counts_by_day"][day])
 	_prune_birth_history(int(floor(float(clock.get("world_time_seconds")) / SECONDS_PER_GAME_DAY)))
 
-func _apply_restored_member(identity: EntityIdentity, definition: EntityDefinition) -> Dictionary:
+func _apply_restored_member(identity: EntityIdentity, definition: EntityDefinition, profile: PopulationProfile) -> Dictionary:
 	if not _restored_members.has(identity.entity_id):
 		return {}
 	var saved: Dictionary = _restored_members[identity.entity_id]
