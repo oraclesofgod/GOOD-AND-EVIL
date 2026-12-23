@@ -106,7 +106,15 @@ func _restore_saved_state() -> void:
 	var saved: Dictionary = save_service.call("load_npc_state", str(identity.entity_id))
 	if saved.is_empty() or str(saved.get("profile_id", "")) != str(behaviour_profile.profile_id):
 		return
-	var restored := BehaviourEngine.advance_need_state(behaviour_profile, saved.get("needs", {}), 0.0)
+	var clock := get_node_or_null("/root/TimeEngine")
+	if clock == null:
+		return
+	var saved_world_time := float(saved.get("saved_world_time_seconds", -1.0))
+	var current_world_time := float(clock.get("world_time_seconds"))
+	if not is_finite(saved_world_time) or saved_world_time < 0.0 or not is_finite(current_world_time):
+		return
+	var elapsed_game_hours := maxf(current_world_time - saved_world_time, 0.0) / 3600.0
+	var restored := BehaviourEngine.advance_need_state(behaviour_profile, saved.get("needs", {}), elapsed_game_hours)
 	if restored.is_empty():
 		return
 	need_state = restored
