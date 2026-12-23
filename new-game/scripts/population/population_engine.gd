@@ -16,6 +16,8 @@ const MAX_PENDING_BIRTHS := 512
 var _members: Dictionary = {}
 var _pending_births: Dictionary = {}
 var _birth_counts_by_day: Dictionary = {}
+var _restored_members: Dictionary = {}
+var _snapshot_saved_world_time := 0.0
 
 func _ready() -> void:
 	var clock := get_node_or_null("/root/TimeEngine")
@@ -24,6 +26,7 @@ func _ready() -> void:
 		clock.connect("time_advanced", Callable(self, "_on_time_advanced"))
 	if registry != null:
 		registry.connect("entity_unregistered", Callable(self, "_on_entity_unregistered"))
+	call_deferred("_restore_population_snapshot")
 
 func _exit_tree() -> void:
 	var clock := get_node_or_null("/root/TimeEngine")
@@ -68,6 +71,12 @@ func register_member(
 		return false
 	if get_population_count(region_id) >= profile.max_population_per_region:
 		return false
+	var restored := _apply_restored_member(identity, definition)
+	if not restored.is_empty():
+		age_days = float(restored["age_days"])
+		sex = StringName(restored["sex"])
+		household_id = StringName(restored["household_id"])
+		traits = restored["traits"]
 	var stage := _get_life_stage(profile, age_days)
 	_members[identity.entity_id] = {
 		"entity_id": identity.entity_id,
@@ -77,8 +86,8 @@ func register_member(
 		"age_days": age_days,
 		"sex": sex,
 		"household_id": household_id,
-		"parent_ids": parent_ids.duplicate(),
-		"reproduction_cooldown_days": 0.0,
+		"parent_ids": restored.get("parent_ids", parent_ids).duplicate(),
+		"reproduction_cooldown_days": float(restored.get("reproduction_cooldown_days", 0.0)),
 		"life_stage": stage,
 		"traits": traits.duplicate(true),
 		"profile": profile,
@@ -86,6 +95,126 @@ func register_member(
 	}
 	member_registered.emit(identity.entity_id, region_id, stage)
 	return true
+
+func create_population_snapshot() -> Dictionary:
+	var clock := get_node_or_null("/root/TimeEngine")
+	if clock == null:
+		return {}
+	var snapshot_members: Array[Dictionary] = []
+	for entity_id in _members:
+		var member: Dictionary = _members[entity_id]
+		var profile := member["profile"] as PopulationProfile
+		if profile == null or profile.resource_path.is_empty():
+			return {}
+		snapshot_members.append({
+			"entity_id": str(entity_id),
+			"entity_kind": str(member["entity_kind"]),
+			"species_id": str(member["species_id"]),
+			"region_id": str(member["region_id"]),
+			"age_days": float(member["age_days"]),
+			"sex": str(member["sex"]),
+			"household_id": str(member["household_id"]),
+			"parent_ids": member["parent_ids"].duplicate(),
+			"reproduction_cooldown_days": float(member["reproduction_cooldown_days"]),
+			"life_stage": str(member["life_stage"]),
+			"traits": member["traits"].duplicate(true),
+			"profile_path": profile.resource_path
+		})
+	var snapshot_pending: Array[Dictionary] = []
+	for offspring_id in _pending_births:
+		var pending: Dictionary = _pending_births[offspring_id]
+		var profile := pending["profile"] as PopulationProfile
+		if profile == null or profile.resource_path.is_empty():
+			return {}
+		snapshot_pending.append({
+			"offspring_id": str(offspring_id),
+			"region_id": str(pending["region_id"]),
+			"species_id": str(pending["species_id"]),
+			"profile_path": profile.resource_path,
+			"parent_ids": pending["parent_ids"].duplicate(),
+			"household_id": str(pending["household_id"]),
+			"inherited_traits": pending["inherited_traits"].duplicate(true),
+			"due_world_time_seconds": float(pending["due_world_time_seconds"]),
+			"ready_emitted": bool(pending["ready_emitted"])
+		})
+	var birth_counts := {}
+	for day in _birth_counts_by_day:
+		birth_counts[str(day)] = int(_birth_counts_by_day[day])
+	return {
+		"schema_version": 1,
+		"saved_world_time_seconds": float(clock.get("world_time_seconds")),
+		"members": snapshot_members,
+		"pending_births": snapshot_pending,
+		"birth_counts_by_day": birth_counts
+	}
+
+func save_population_snapshot() -> bool:
+	var save_service := get_node_or_null("/root/SaveService")
+	if save_service == null or not save_service.has_method("save_population_snapshot"):
+		return false
+	var snapshot := create_population_snapshot()
+	if snapshot.is_empty():
+		return false
+	return bool(save_service.call("save_population_snapshot", snapshot))
+
+func _restore_population_snapshot() -> void:
+	var save_service := get_node_or_null("/root/SaveService")
+	var clock := get_node_or_null("/root/TimeEngine")
+	if save_service == null or clock == null or not save_service.has_method("load_population_snapshot"):
+		return
+	var snapshot: Dictionary = save_service.call("load_population_snapshot")
+	if snapshot.is_empty():
+		return
+	_snapshot_saved_world_time = float(snapshot["saved_world_time_seconds"])
+	for record in snapshot["members"]:
+		var entity_id := StringName(record["entity_id"])
+		var profile := load(str(record["profile_path"])) as PopulationProfile
+		if profile == null or not profile.is_valid():
+			push_warning("Population member %s has an unavailable profile; its saved record remains unapplied." % entity_id)
+			continue
+		var restored := record.duplicate(true)
+		restored["profile"] = profile
+		_restored_members[entity_id] = restored
+	for record in snapshot["pending_births"]:
+		var offspring_id := StringName(record["offspring_id"])
+		var profile := load(str(record["profile_path"])) as PopulationProfile
+		if profile == null or not profile.is_valid():
+			push_warning("Pending offspring %s has an unavailable profile; its saved record remains unapplied." % offspring_id)
+			continue
+		_pending_births[offspring_id] = {
+			"offspring_id": offspring_id,
+			"region_id": StringName(record["region_id"]),
+			"species_id": StringName(record["species_id"]),
+			"profile": profile,
+			"parent_ids": record["parent_ids"].duplicate(),
+			"household_id": StringName(record["household_id"]),
+			"inherited_traits": record["inherited_traits"].duplicate(true),
+			"due_world_time_seconds": float(record["due_world_time_seconds"]),
+			"ready_emitted": bool(record["ready_emitted"])
+		}
+	for day in snapshot["birth_counts_by_day"]:
+		_birth_counts_by_day[int(day)] = int(snapshot["birth_counts_by_day"][day])
+	_prune_birth_history(int(floor(float(clock.get("world_time_seconds")) / SECONDS_PER_GAME_DAY)))
+
+func _apply_restored_member(identity: EntityIdentity, definition: EntityDefinition) -> Dictionary:
+	if not _restored_members.has(identity.entity_id):
+		return {}
+	var saved: Dictionary = _restored_members[identity.entity_id]
+	if saved["entity_kind"] != str(identity.entity_kind) or saved["species_id"] != str(definition.species_id) or saved["region_id"] != str(identity.owner_region_id):
+		push_warning("Saved population identity does not match spawned entity %s; saved data was not applied." % identity.entity_id)
+		return {}
+	var clock := get_node_or_null("/root/TimeEngine")
+	var current_time := float(clock.get("world_time_seconds")) if clock != null else _snapshot_saved_world_time
+	var elapsed_days := maxf(current_time - _snapshot_saved_world_time, 0.0) / SECONDS_PER_GAME_DAY
+	var restored := saved.duplicate(true)
+	restored["age_days"] = float(saved["age_days"]) + elapsed_days
+	restored["reproduction_cooldown_days"] = maxf(float(saved["reproduction_cooldown_days"]) - elapsed_days, 0.0)
+	_restored_members.erase(identity.entity_id)
+	return restored
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST:
+		save_population_snapshot()
 
 func unregister_member(entity_id: StringName) -> bool:
 	if not _members.has(entity_id):
