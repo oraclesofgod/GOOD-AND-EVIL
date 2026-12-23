@@ -121,6 +121,12 @@ func _on_time_advanced(_previous: float, _current: float, delta_game_seconds: fl
 	_refresh_goal()
 
 func _refresh_goal() -> void:
-	active_goal = BehaviourEngine.choose_goal(behaviour_profile, need_state, context_tags)
-	if not active_goal.is_empty():
+	var next_goal := BehaviourEngine.choose_goal(behaviour_profile, need_state, context_tags)
+	var previous_goal_id := str(active_goal.get("id", ""))
+	var previous_action_id := str(active_goal.get("action_id", ""))
+	var next_goal_id := str(next_goal.get("id", ""))
+	var next_action_id := str(next_goal.get("action_id", ""))
+	var semantic_goal_changed := previous_goal_id != next_goal_id or previous_action_id != next_action_id
+	active_goal = next_goal
+	if semantic_goal_changed:
 		goal_selected.emit(identity.entity_id, active_goal.duplicate(true))
