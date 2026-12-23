@@ -5,6 +5,7 @@ class_name PopulationEngine
 
 signal member_registered(entity_id: StringName, region_id: StringName, life_stage: StringName)
 signal member_unregistered(entity_id: StringName)
+signal member_retired(entity_id: StringName)
 signal life_stage_changed(entity_id: StringName, previous_stage: StringName, next_stage: StringName)
 signal reproduction_scheduled(offspring_id: StringName, parent_ids: PackedStringArray, due_world_time_seconds: float)
 signal offspring_ready(record: Dictionary)
@@ -281,6 +282,7 @@ func retire_member(entity_id: StringName) -> bool:
 	if existed:
 		_snapshot_dirty = true
 		member_unregistered.emit(entity_id)
+		member_retired.emit(entity_id)
 	return existed
 
 func move_members_to_region(entity_ids: Array[StringName], next_region_id: StringName) -> bool:
