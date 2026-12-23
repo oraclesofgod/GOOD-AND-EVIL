@@ -392,3 +392,12 @@ Proposed default: **4 real-world hours per 24-hour in-game day** (6× world-cloc
 - Added `NPCAnimationBridge` to the shared NPC actor and wired it to the goal executor's locomotion signal. It drives authored `Idle`/`Walk` clips or matching AnimationTree states only when present.
 - Added a dedicated AnimationPlayer bridge regression test and inserted it into clean CI. This verifies signal-to-animation dispatch, not the visual quality of the still-unapproved hero rig or actual animation blending in a production scene.
 - Current staging commit is audit-only; no production merge or APK release is authorised.
+
+### Verified NPC integration milestone — 2026-12-23
+<badge color="success">Clean Godot CI passed</badge>
+- Root cause fixed: TimeEngine ticks were re-emitting unchanged NPC semantic goals, resetting NavigationAgent3D paths every frame. `NPCLifeRuntime` now notifies the executor only when goal/action identity changes and sends explicit cancellation when a goal becomes ineligible.
+- Added `NPCAnimationBridge`, wired into the shared NPC actor, mapping executor movement/stationary state to existing authored Walk/Idle animations or AnimationTree states only when present.
+- Bound `NPCDialogueActor.npc_id` to the shared Entity Engine identity; conflicting pre-existing IDs fail closed.
+- Corrected typed profile arrays in navigation/environment tests and added diagnostic output to the navigation regression.
+- **Clean Godot rebuild run `51204335982` passed** all configured validation steps on staging commit `b083a1d4ec921509591cfce1a6f7a21b5e09035c`. This includes NPC path-following/action effects, animation bridge, environment context, entity registry, species/character contracts, live animal registration, updater/appearance/save/mission/input/control regressions, recovered asset imports, content integrity/runtime, main-scene startup and district geometry/diagnostic upload.
+- Status boundary: CI passed; production assets are not visually accepted; real Android/PC device acceptance is not established; updater production signing/install/update/data continuity remain open. PR #26 remains unmerged and production branch untouched.
