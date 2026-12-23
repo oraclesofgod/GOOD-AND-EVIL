@@ -75,6 +75,8 @@ func load_npc_state(npc_id: String) -> Dictionary:
 	var config := ConfigFile.new()
 	if config.load(SAVE_PATH) != OK or int(config.get_value("meta", "schema_version", 0)) != SCHEMA_VERSION:
 		return {}
+	if not config.has_section_key("population", "npc_states"):
+		return {}
 	var all_states: Variant = config.get_value("population", "npc_states", {})
 	if typeof(all_states) != TYPE_DICTIONARY or not all_states.has(npc_id):
 		return {}
