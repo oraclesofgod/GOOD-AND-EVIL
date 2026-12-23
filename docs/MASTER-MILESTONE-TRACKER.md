@@ -484,3 +484,10 @@ Proposed default: **4 real-world hours per 24-hour in-game day** (6× world-cloc
 - Added a bounded region-operation queue to WorldRegionLifecycle. Callers can request activation or unloading; the lifecycle processes one bounded batch per frame and requeues work only when progress was made and more actors remain.
 - Duplicate requests are rejected, opposite activation/unload requests for the same region cannot be queued concurrently, and callers can cancel queued operations. This keeps region streaming work out of unbounded one-frame spawn/despawn bursts.
 - Extended the region lifecycle integration test to exercise queued activation and request deduplication. The latest relevant clean validation run is 51228799929 on commit f01de7fa53c264864853d6cf99acd390ed8dbe00; its region and character-template test steps are pending. A follow-up test assertion for conflicting opposite operations is on commit 7b55671277d4b54af3e9cad3e57a96406aea0960 and still needs its own CI result.
+
+
+### Character template factory coverage — clean CI passed (2026-12-23)
+
+- Clean Godot validation run 51228666345 completed successfully with 44/44 steps on commit e95cb2cacd9c436667e3312f52d519dd6c489e55.
+- Expanded factory regression coverage passed for all twelve curated character templates, deterministic appearance generation, valid age/body-frame metadata, crowd-aware appearance variation, and rejection of unknown templates/empty identity IDs.
+- This validates reusable appearance-profile generation only. It does not validate final male/female meshes, skinning, clothing fit, facial detail or in-game appearance acceptance; those remain dependent on approved authored assets.
