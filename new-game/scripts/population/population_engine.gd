@@ -415,6 +415,8 @@ func complete_birth(
 func _on_time_advanced(_previous: float, current: float, delta_game_seconds: float) -> void:
 	if not is_finite(delta_game_seconds) or delta_game_seconds <= 0.0:
 		return
+	if _members.is_empty() and _restored_members.is_empty() and _pending_births.is_empty() and _birth_counts_by_day.is_empty():
+		return
 	_snapshot_dirty = true
 	var delta_days := delta_game_seconds / SECONDS_PER_GAME_DAY
 	var stale_ids: Array[StringName] = []
