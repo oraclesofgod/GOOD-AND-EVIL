@@ -2,7 +2,6 @@ extends SceneTree
 
 const IdentityScript = preload("res://scripts/entity/entity_identity.gd")
 const DefinitionScript = preload("res://scripts/entity/entity_definition.gd")
-const BehaviourScript = preload("res://scripts/behaviour/npc_behaviour_profile.gd")
 const CoordinatorScript = preload("res://scripts/world/world_spawn_coordinator.gd")
 const LifecycleScript = preload("res://scripts/world/world_region_lifecycle.gd")
 const SceneDefinitionScript = preload("res://scripts/world/world_actor_scene_definition.gd")
@@ -30,16 +29,12 @@ func _run() -> void:
 	definition.definition_id = &"human_resident"
 	definition.entity_kind = &"human"
 	definition.species_id = &"human"
-	var behaviour := BehaviourScript.new()
-	behaviour.profile_id = &"streaming_human_behaviour"
-	behaviour.need_definitions = [{"id": "hunger", "initial_value": 1.0, "decay_per_game_hour": 0.01}]
-	behaviour.goal_definitions = [{"id": "eat", "need_id": "hunger", "action_id": "seek_food", "threshold": 0.4, "weight": 1.0}]
 	var scene_definition := SceneDefinitionScript.new()
 	scene_definition.population_profile = profile
 	scene_definition.actor_scene = actor_scene
 	scene_definition.identity_template = identity_template
 	scene_definition.entity_definition = definition
-	scene_definition.behaviour_profile = behaviour
+	scene_definition.behaviour_preset_id = &"relaxed"
 	scene_definition.asset_provenance_id = &"streaming_test_scene"
 	var catalog := SceneCatalogScript.new()
 	catalog.definitions = [scene_definition]
