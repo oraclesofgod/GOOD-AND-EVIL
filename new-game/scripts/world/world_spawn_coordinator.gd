@@ -49,8 +49,12 @@ func spawn_actor(parent: Node3D, actor_scene: PackedScene, config: Dictionary) -
 		if behaviour_profile == null or identity.entity_kind != &"human":
 			actor.free()
 			return _failure(entity_id, "NPC actors require a human identity and valid behaviour profile.")
+		var npc_context_tags: Variant = config.get("context_tags", PackedStringArray())
+		if not npc_context_tags is PackedStringArray:
+			actor.free()
+			return _failure(entity_id, "NPC context tags must be a PackedStringArray.")
 		runtime.set("behaviour_profile", behaviour_profile)
-		runtime.set("context_tags", config.get("context_tags", PackedStringArray()))
+		runtime.set("context_tags", npc_context_tags)
 	elif runtime is SpeciesLifeRuntime:
 		var species := config.get("species") as SpeciesDefinition
 		if species == null or identity.entity_kind != &"animal":
@@ -64,12 +68,18 @@ func spawn_actor(parent: Node3D, actor_scene: PackedScene, config: Dictionary) -
 		if not population_profile.is_valid() or population_profile.entity_kind != identity.entity_kind or population_profile.species_id != definition.species_id:
 			actor.free()
 			return _failure(entity_id, "Population profile does not match the actor definition.")
+		var age_days_value: Variant = config.get("age_days", 0.0)
+		var inherited_traits_value: Variant = config.get("inherited_traits", {})
+		if (typeof(age_days_value) != TYPE_FLOAT and typeof(age_days_value) != TYPE_INT) or not is_finite(float(age_days_value)) or float(age_days_value) < 0.0 or not inherited_traits_value is Dictionary:
+			actor.free()
+			return _failure(entity_id, "Population age or inherited traits are invalid.")
 		runtime.set("population_profile", population_profile)
 		runtime.set("population_region_id", region_id)
-		runtime.set("population_age_days", float(config.get("age_days", 0.0)))
+		runtime.set("population_age_days", float(age_days_value))
 		runtime.set("population_sex", StringName(config.get("sex", &"none")))
 		runtime.set("household_id", StringName(config.get("household_id", &"")))
-		runtime.set("inherited_traits", config.get("inherited_traits", {}).duplicate(true))
+		runtime.set("inherited_traits", inherited_traits_value.duplicate(true))
+		runtime.set("defer_population_registration", bool(config.get("defer_population_registration", false)))
 	else:
 		runtime.set("population_profile", null)
 	var position_value: Variant = config.get("position", Vector3.ZERO)
@@ -89,7 +99,7 @@ func spawn_actor(parent: Node3D, actor_scene: PackedScene, config: Dictionary) -
 		actor.free()
 		return _failure(entity_id, "Actor runtime failed entity or population registration; spawn was rolled back.")
 	actor_spawned.emit(entity_id, actor, identity.entity_kind)
-	return {"ok": true, "actor": actor, "identity": identity, "error": ""}
+	return {"ok": true, "actor": actor, "identity": identity, "runtime": runtime, "error": ""}
 
 func _collect_life_runtimes(node: Node, output: Array[Node]) -> void:
 	for child in node.get_children():
