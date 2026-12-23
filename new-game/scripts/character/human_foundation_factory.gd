@@ -68,31 +68,37 @@ static func create_foundation(body_frame: StringName, appearance: Dictionary = {
 
 
 static func _build_skeleton(skeleton: Skeleton3D, shoulder_width: float, hip_width: float, leg_length: float, torso_length: float) -> void:
-	var bones := [
-		{"name":"root", "parent":-1, "origin":Vector3.ZERO},
-		{"name":"pelvis", "parent":0, "origin":Vector3(0, 1.02 * leg_length, 0)},
-		{"name":"spine", "parent":1, "origin":Vector3(0, 0.20, 0)},
-		{"name":"chest", "parent":2, "origin":Vector3(0, torso_length * 0.48, 0)},
-		{"name":"neck", "parent":3, "origin":Vector3(0, torso_length * 0.46, 0)},
-		{"name":"head", "parent":4, "origin":Vector3(0, 0.17, 0)},
-	]
+	var indices := {}
+	_add_bone(skeleton, indices, "root", "", Vector3.ZERO)
+	_add_bone(skeleton, indices, "pelvis", "root", Vector3(0, 1.02 * leg_length, 0))
+	_add_bone(skeleton, indices, "spine", "pelvis", Vector3(0, 0.20, 0))
+	_add_bone(skeleton, indices, "chest", "spine", Vector3(0, torso_length * 0.48, 0))
+	_add_bone(skeleton, indices, "neck", "chest", Vector3(0, torso_length * 0.46, 0))
+	_add_bone(skeleton, indices, "head", "neck", Vector3(0, 0.17, 0))
 	for side in ["L", "R"]:
 		var sign := -1.0 if side == "L" else 1.0
-		bones.append_array([
-			{"name":"shoulder_" + side, "parent":3, "origin":Vector3(sign * shoulder_width, 0.16, 0)},
-			{"name":"upper_arm_" + side, "parent":6 if side == "L" else 10, "origin":Vector3(sign * 0.07, 0, 0)},
-			{"name":"forearm_" + side, "parent":7 if side == "L" else 11, "origin":Vector3(sign * 0.31, 0, 0)},
-			{"name":"hand_" + side, "parent":8 if side == "L" else 12, "origin":Vector3(sign * 0.27, 0, 0)},
-			{"name":"thigh_" + side, "parent":1, "origin":Vector3(sign * hip_width * 0.52, -0.10, 0)},
-			{"name":"calf_" + side, "parent":14 if side == "L" else 15, "origin":Vector3(0, -0.43, 0)},
-			{"name":"foot_" + side, "parent":15 if side == "L" else 16, "origin":Vector3(0, -0.42, 0.02)}
-		])
-	for spec in bones:
-		var index := skeleton.get_bone_count()
-		skeleton.add_bone(StringName(spec.name))
-		skeleton.set_bone_parent(index, int(spec.parent))
-		skeleton.set_bone_rest(index, Transform3D(Basis.IDENTITY, spec.origin))
+		var shoulder_name := "shoulder_" + side
+		var upper_name := "upper_arm_" + side
+		var forearm_name := "forearm_" + side
+		var hand_name := "hand_" + side
+		var thigh_name := "thigh_" + side
+		var calf_name := "calf_" + side
+		var foot_name := "foot_" + side
+		_add_bone(skeleton, indices, shoulder_name, "chest", Vector3(sign * shoulder_width, 0.16, 0))
+		_add_bone(skeleton, indices, upper_name, shoulder_name, Vector3(sign * 0.07, 0, 0))
+		_add_bone(skeleton, indices, forearm_name, upper_name, Vector3(sign * 0.31, 0, 0))
+		_add_bone(skeleton, indices, hand_name, forearm_name, Vector3(sign * 0.27, 0, 0))
+		_add_bone(skeleton, indices, thigh_name, "pelvis", Vector3(sign * hip_width * 0.52, -0.10, 0))
+		_add_bone(skeleton, indices, calf_name, thigh_name, Vector3(0, -0.43, 0))
+		_add_bone(skeleton, indices, foot_name, calf_name, Vector3(0, -0.42, 0.02))
 
+
+static func _add_bone(skeleton: Skeleton3D, indices: Dictionary, bone_name: String, parent_name: String, origin: Vector3) -> void:
+	var index := skeleton.get_bone_count()
+	skeleton.add_bone(StringName(bone_name))
+	skeleton.set_bone_parent(index, int(indices[parent_name]) if not parent_name.is_empty() else -1)
+	skeleton.set_bone_rest(index, Transform3D(Basis.IDENTITY, origin))
+	indices[bone_name] = index
 
 static func _attachment(skeleton: Skeleton3D, bone_name: String) -> BoneAttachment3D:
 	var attachment := BoneAttachment3D.new()
