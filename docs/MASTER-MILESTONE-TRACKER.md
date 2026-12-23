@@ -570,3 +570,15 @@ Proposed default: **4 real-world hours per 24-hour in-game day** (6× world-cloc
 - Invalid foundation selections fail closed. The existing template factory regression test now checks explicit male/female binding and invalid body-frame rejection.
 - This is profile metadata binding only; it does not create or approve the separate authored male/female body meshes, skeletons, faces, clothing sets or final visual quality.
 - Latest clean validation run 51230391907 is in progress; the expanded character-template test must pass before this addition is marked verified.
+
+
+### Protagonist look-development and render pipeline — execution passed; asset acceptance remains open (2026-12-23)
+
+- The Blender workflow dependency fixes are now validated: both the legacy GLB visual render and the pinned Ara look-development generation completed successfully in run 51241966983 / 51241967062 on commit 095eea6ecf2160651beed26012f8ae089a6ec152.
+- The pipeline generated desktop and mobile GLBs, retained 25 named game animation clips, verified hoodie/hood/cross material slots, and rendered six orthographic views for each target.
+- The look-development artifact is explicitly marked NOT_APPROVED_PENDING_USER_REFERENCE_AND_IN_GAME_REVIEW. Generation and rendering success do not mean the protagonist is visually accepted.
+- The inspected mobile render still resembles the previously rejected simple dark outfit/orange-footwear candidate. The review manifest also reports zero rendered animation poses despite 25 clips being present in the GLB. Do not use this candidate as the final protagonist or claim animation presentation is verified.
+- Follow-up render tooling now records imported Blender action names and attempts suffix-qualified action matching, so the next render can diagnose why named GLB clips were not found by the pose renderer.
+- Remaining character asset gates: target-reference match for face/body/garment/footwear, visibly correct GOOD & EVIL hoodie/back-cross design, animation pose review, gameplay camera framing, separately authored male and female body foundations and outfit fitting, and in-game visual acceptance.
+- Latest clean Godot rebuild, clean project validation, legacy GLB compatibility audit and Android development export all passed on the same revision. The Android artifact remains a development build, not a production-signed release.
+- Production branch, signing workflow and public release remain untouched. No APK has been published and no production merge was performed.
