@@ -36,7 +36,9 @@ static func create(template_id: StringName, identity_id: String, nearby_profiles
 		identity_id,
 		template["role"],
 		template["age_band"],
-		nearby_profiles
+		nearby_profiles,
+		24,
+		variation_salt
 	) if not nearby_profiles.is_empty() else Profile.create(
 		identity_id,
 		template["role"],
