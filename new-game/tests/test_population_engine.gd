@@ -106,6 +106,23 @@ func _run() -> void:
 		_finish([male.actor, female.actor, child_actor])
 		return
 
+	var household_service := root.get_node("HouseholdService")
+	var relationship_service := root.get_node("RelationshipService")
+	var household_record: Dictionary = household_service.call("get_household", &"household_01")
+	if not _expect(household_record.get("members", PackedStringArray()).size() == 3, "Population registration must synchronize all residents into their declared household."):
+		_finish([male.actor, female.actor, child_actor])
+		return
+	if not _expect(relationship_service.call("get_relationship", male.identity.entity_id, child_identity.entity_id).get("relationship_type") == &"family" and relationship_service.call("get_relationship", female.identity.entity_id, child_identity.entity_id).get("relationship_type") == &"family", "Offspring parent IDs must establish family relationships when the child registers."):
+		_finish([male.actor, female.actor, child_actor])
+		return
+	if not _expect(household_service.call("save_snapshot"), "Integrated household and relationship state must save through the shared service."):
+		_finish([male.actor, female.actor, child_actor])
+		return
+	var persisted_social: Dictionary = root.get_node("SaveService").call("load_social_snapshot")
+	if not _expect(persisted_social.get("households", []).size() == 1 and persisted_social.get("relationships", []).size() == 2, "Atomic social save must preserve the household and both parent-child relationships."):
+		_finish([male.actor, female.actor, child_actor])
+		return
+
 	var male_record_before_unload: Dictionary = population.get_member_record(male.identity.entity_id)
 	if not _expect(registry.call("unregister_entity", male.identity.entity_id), "Unloading a region actor must unregister its active entity instance."):
 		_finish([male.actor, female.actor, child_actor])
