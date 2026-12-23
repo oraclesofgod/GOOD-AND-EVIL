@@ -514,3 +514,10 @@ Proposed default: **4 real-world hours per 24-hour in-game day** (6× world-cloc
 - Passed integration coverage now includes authored NPC/animal scene coordinator contracts, pending offspring birth deferral and retry, transactional population registration, queued region activation and unloading, duplicate/conflicting request rejection, resident position persistence, NPC need-state restoration, and all twelve reusable character template presets.
 - This closes the current code-and-contract milestone for reusable actor spawning, population birth bridging and bounded region streaming.
 - It does not close production asset or release acceptance: approved male/female authored character scenes, real animal scenes and population profiles, actual modular body/head/hair/outfit assets, full animation binding, final district art, visual approval, Android production signing/update/device tests, and PC/device performance remain open. No production merge or release was performed.
+
+
+### Queued region unload and activation — full clean rebuild passed (2026-12-23)
+
+- Clean Godot validation run 51229051175 completed successfully, 44/44 steps, zero failures, on commit 8e07bddbfc9ad1d0c73e69d575c40873c29384a4.
+- The final region lifecycle test now validates queued unload, queued activation, duplicate request rejection, conflicting operation rejection, queue completion and persisted dormant resident state. Resident position, age, sex and NPC needs survive the unload/reactivation cycle.
+- This closes the current bounded region streaming implementation and regression milestone. It still needs real-world district scene integration and device performance acceptance.
