@@ -7,6 +7,7 @@ extends Resource
 @export var identity_template: EntityIdentity
 @export var entity_definition: EntityDefinition
 @export var behaviour_profile: NPCBehaviourProfile
+@export var behaviour_preset_id: StringName
 @export var species_definition: SpeciesDefinition
 @export var context_tags: PackedStringArray = PackedStringArray()
 @export var asset_provenance_id: StringName
@@ -48,15 +49,17 @@ func validation_errors() -> PackedStringArray:
 	if asset_provenance_id.is_empty():
 		errors.append("Approved asset provenance ID is required.")
 	if population_profile != null and population_profile.entity_kind == &"human":
-		if behaviour_profile == null or not behaviour_profile.is_valid():
-			errors.append("Human actor scenes require a valid NPC behaviour profile.")
+		if resolve_behaviour_profile() == null:
+			errors.append("Human actor scenes require a valid NPC behaviour profile or registered behaviour preset.")
+		if behaviour_profile != null and not behaviour_preset_id.is_empty():
+			errors.append("Human actor scenes must choose an explicit behaviour profile or preset, not both.")
 		if species_definition != null:
 			errors.append("Human actor scenes must not use an animal species definition.")
 	elif population_profile != null and population_profile.entity_kind == &"animal":
 		if species_definition == null or not species_definition.is_valid():
 			errors.append("Animal actor scenes require a valid species definition.")
-		if behaviour_profile != null:
-			errors.append("Animal actor scenes must not use an NPC behaviour profile.")
+		if behaviour_profile != null or not behaviour_preset_id.is_empty():
+			errors.append("Animal actor scenes must not use an NPC behaviour profile or preset.")
 	return errors
 
 func _count_life_runtimes(node: Node) -> int:
@@ -76,3 +79,10 @@ func _contains_runtime(node: Node, expect_npc: bool) -> bool:
 		if _contains_runtime(child, expect_npc):
 			return true
 	return false
+
+func resolve_behaviour_profile() -> NPCBehaviourProfile:
+	if behaviour_profile != null:
+		return behaviour_profile if behaviour_profile.is_valid() else null
+	if behaviour_preset_id.is_empty():
+		return null
+	return NPCBehaviourPresetFactory.create(behaviour_preset_id)
