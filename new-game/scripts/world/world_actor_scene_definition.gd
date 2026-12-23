@@ -80,6 +80,14 @@ func _contains_runtime(node: Node, expect_npc: bool) -> bool:
 			return true
 	return false
 
+func resolve_context_tags() -> PackedStringArray:
+	var resolved := context_tags.duplicate()
+	if not behaviour_preset_id.is_empty():
+		var preset_context := NPCBehaviourPresetFactory.get_context_tag(behaviour_preset_id)
+		if not preset_context.is_empty() and not resolved.has(preset_context):
+			resolved.append(preset_context)
+	return resolved
+
 func resolve_behaviour_profile() -> NPCBehaviourProfile:
 	if behaviour_profile != null:
 		return behaviour_profile if behaviour_profile.is_valid() else null
