@@ -105,6 +105,97 @@ func _is_valid_npc_state(state: Dictionary) -> bool:
 		return false
 	return true
 
+func save_population_snapshot(snapshot: Dictionary) -> bool:
+	if not _is_valid_population_snapshot(snapshot):
+		return false
+	_recover_save_state()
+	var config := _load_existing_config()
+	if config == null:
+		return false
+	config.set_value("meta", "schema_version", SCHEMA_VERSION)
+	config.set_value("population", "runtime_snapshot", snapshot.duplicate(true))
+	return _write_config_atomically(config)
+
+func load_population_snapshot() -> Dictionary:
+	_recover_save_state()
+	var config := ConfigFile.new()
+	if config.load(SAVE_PATH) != OK or int(config.get_value("meta", "schema_version", 0)) != SCHEMA_VERSION:
+		return {}
+	var snapshot: Variant = config.get_value("population", "runtime_snapshot", null)
+	if typeof(snapshot) != TYPE_DICTIONARY or not _is_valid_population_snapshot(snapshot):
+		return {}
+	return snapshot.duplicate(true)
+
+func _is_valid_population_snapshot(snapshot: Dictionary) -> bool:
+	if int(snapshot.get("schema_version", -1)) != 1:
+		return false
+	var saved_world_time: Variant = snapshot.get("saved_world_time_seconds", null)
+	if (typeof(saved_world_time) != TYPE_FLOAT and typeof(saved_world_time) != TYPE_INT) or not is_finite(float(saved_world_time)) or float(saved_world_time) < 0.0:
+		return false
+	var members: Variant = snapshot.get("members", null)
+	var pending: Variant = snapshot.get("pending_births", null)
+	var birth_counts: Variant = snapshot.get("birth_counts_by_day", null)
+	if typeof(members) != TYPE_ARRAY or members.size() > 10000:
+		return false
+	if typeof(pending) != TYPE_ARRAY or pending.size() > 512:
+		return false
+	if typeof(birth_counts) != TYPE_DICTIONARY or birth_counts.size() > 16:
+		return false
+	var seen_ids := {}
+	for record in members:
+		if typeof(record) != TYPE_DICTIONARY or not _is_valid_population_record(record, false):
+			return false
+		var entity_id := str(record.get("entity_id", ""))
+		if seen_ids.has(entity_id):
+			return false
+		seen_ids[entity_id] = true
+	for record in pending:
+		if typeof(record) != TYPE_DICTIONARY or not _is_valid_population_record(record, true):
+			return false
+		var offspring_id := str(record.get("offspring_id", ""))
+		if seen_ids.has(offspring_id):
+			return false
+		seen_ids[offspring_id] = true
+	for day in birth_counts:
+		var count: Variant = birth_counts[day]
+		if not str(day).is_valid_int() or typeof(count) != TYPE_INT or int(count) < 0 or int(count) > 100:
+			return false
+	return true
+
+func _is_valid_population_record(record: Dictionary, is_pending: bool) -> bool:
+	var id_key := "offspring_id" if is_pending else "entity_id"
+	for key in [id_key, "region_id", "species_id", "profile_path"]:
+		if typeof(record.get(key, null)) != TYPE_STRING or str(record.get(key, "")).strip_edges().is_empty():
+			return false
+	if not str(record.get("profile_path", "")).begins_with("res://"):
+		return false
+	var parents: Variant = record.get("parent_ids", null)
+	var traits: Variant = record.get("inherited_traits", {}) if is_pending else record.get("traits", null)
+	if typeof(parents) != TYPE_PACKED_STRING_ARRAY or parents.size() > 2 or typeof(traits) != TYPE_DICTIONARY or traits.size() > 64:
+		return false
+	if is_pending:
+		var due: Variant = record.get("due_world_time_seconds", null)
+		if (typeof(due) != TYPE_FLOAT and typeof(due) != TYPE_INT) or not is_finite(float(due)) or float(due) < 0.0:
+			return false
+		if typeof(record.get("ready_emitted", null)) != TYPE_BOOL:
+			return false
+	else:
+		var age: Variant = record.get("age_days", null)
+		var cooldown: Variant = record.get("reproduction_cooldown_days", null)
+		if (typeof(age) != TYPE_FLOAT and typeof(age) != TYPE_INT) or not is_finite(float(age)) or float(age) < 0.0:
+			return false
+		if (typeof(cooldown) != TYPE_FLOAT and typeof(cooldown) != TYPE_INT) or not is_finite(float(cooldown)) or float(cooldown) < 0.0:
+			return false
+		if typeof(record.get("sex", null)) != TYPE_STRING or typeof(record.get("household_id", null)) != TYPE_STRING:
+			return false
+	for key in traits:
+		var value: Variant = traits[key]
+		if typeof(value) == TYPE_FLOAT and not is_finite(float(value)):
+			return false
+		if typeof(value) != TYPE_FLOAT and typeof(value) != TYPE_INT and typeof(value) != TYPE_STRING and typeof(value) != TYPE_BOOL:
+			return false
+	return true
+
 func save_character_appearance(profile: Dictionary) -> bool:
 	if not _is_valid_character_profile(profile):
 		return false
@@ -275,6 +366,11 @@ func _is_recoverable_save(path: String) -> bool:
 		for npc_id in npc_states:
 			if str(npc_id).strip_edges().is_empty() or typeof(npc_states[npc_id]) != TYPE_DICTIONARY or not _is_valid_npc_state(npc_states[npc_id]):
 				return false
+		has_valid_domain_data = true
+	if sections.has("population") and config.has_section_key("population", "runtime_snapshot"):
+		var population_snapshot: Variant = config.get_value("population", "runtime_snapshot", null)
+		if typeof(population_snapshot) != TYPE_DICTIONARY or not _is_valid_population_snapshot(population_snapshot):
+			return false
 		has_valid_domain_data = true
 	if sections.has("character"):
 		var profile: Variant = config.get_value("character", "appearance_profile", null)
