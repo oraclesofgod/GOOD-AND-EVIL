@@ -107,6 +107,7 @@ func register_member(
 		"region_id": region_id,
 		"age_days": age_days,
 		"saved_world_time_seconds": current_world_time,
+		"world_position": actor.global_position if actor is Node3D else Vector3.ZERO,
 		"sex": sex,
 		"household_id": household_id,
 		"parent_ids": restored.get("parent_ids", parent_ids).duplicate(),
@@ -177,6 +178,7 @@ func _serialize_member_record(entity_id: StringName, member: Dictionary) -> Dict
 		"region_id": str(member["region_id"]),
 		"age_days": float(member["age_days"]),
 		"saved_world_time_seconds": float(member.get("saved_world_time_seconds", 0.0)),
+		"world_position": member.get("world_position", Vector3.ZERO),
 		"sex": str(member["sex"]),
 		"household_id": str(member["household_id"]),
 		"parent_ids": member["parent_ids"].duplicate(),
@@ -216,6 +218,7 @@ func _restore_population_snapshot() -> void:
 			continue
 		var restored: Dictionary = record.duplicate(true)
 		restored["profile"] = profile
+		restored["world_position"] = record.get("world_position", Vector3.ZERO)
 		restored["_identity"] = null
 		_restored_members[entity_id] = restored
 	for record in snapshot["pending_births"]:
@@ -315,6 +318,36 @@ func move_members_to_region(entity_ids: Array[StringName], next_region_id: Strin
 			identity.owner_region_id = next_region_id
 	_snapshot_dirty = true
 	return true
+
+func get_dormant_member_records(region_id: StringName, limit: int = 128) -> Array[Dictionary]:
+	var records: Array[Dictionary] = []
+	if region_id.is_empty() or limit < 1:
+		return records
+	var ids: Array[StringName] = []
+	for entity_id in _restored_members:
+		var member: Dictionary = _restored_members[entity_id]
+		if member.get("region_id", &"") == region_id:
+			ids.append(StringName(entity_id))
+	ids.sort()
+	for entity_id in ids:
+		if records.size() >= limit:
+			break
+		var member: Dictionary = _restored_members[entity_id]
+		var record := member.duplicate(true)
+		record.erase("actor_ref")
+		records.append(record)
+	return records
+
+func unload_member(entity_id: StringName) -> bool:
+	if not _members.has(entity_id):
+		return false
+	var member: Dictionary = _members[entity_id]
+	var actor_ref: WeakRef = member.get("actor_ref") as WeakRef
+	if actor_ref != null:
+		var actor: Object = actor_ref.get_ref()
+		if is_instance_valid(actor) and actor is Node3D:
+			member["world_position"] = actor.global_position
+	return unregister_member(entity_id, true)
 
 func get_member_record(entity_id: StringName) -> Dictionary:
 	var source: Dictionary = _members.get(entity_id, _restored_members.get(entity_id, {}))
