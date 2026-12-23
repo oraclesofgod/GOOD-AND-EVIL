@@ -12,8 +12,14 @@ func _initialize() -> void:
 	if households.add_member(&"home_a", &"person_a"):
 		_fail("Duplicate household membership was accepted.")
 		return
-	if not households.set_residence(&"home_a", &"residence_02") or not households.move_household(&"home_a", &"district_b"):
-		_fail("Household residence or region move failed.")
+	if not households.set_residence(&"home_a", &"residence_02"):
+		_fail("Household residence update failed.")
+		return
+	if households.move_household(&"home_a", &"district_b"):
+		_fail("A populated household must not move without coordinated population ownership.")
+		return
+	if not households.move_household(&"home_b", &"district_b"):
+		_fail("An empty household region move failed.")
 		return
 	if not households.create_household(&"home_b", &"district_b", &"shared") or not households.transfer_member(&"person_b", &"home_b"):
 		_fail("Household transfer failed.")
