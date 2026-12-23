@@ -3,16 +3,18 @@ extends SceneTree
 const IdentityScript = preload("res://scripts/entity/entity_identity.gd")
 const DefinitionScript = preload("res://scripts/entity/entity_definition.gd")
 const ProfileScript = preload("res://scripts/population/population_profile.gd")
+const SaveScript = preload("res://scripts/save/local_save_service.gd")
 
 func _initialize() -> void:
 	call_deferred("_run")
 
 func _run() -> void:
+	_clear_save_files()
 	var registry := root.get_node("EntityRegistryService")
 	var population = root.get_node("PopulationService")
 	var clock = root.get_node("TimeEngine")
 	clock.world_time_seconds = 0.0
-	var profile = ProfileScript.new()
+	var profile = load("res://data/population/human_resident_population.tres") as PopulationProfile
 	profile.profile_id = &"human_resident_population"
 	profile.entity_kind = &"human"
 	profile.species_id = &"human"
@@ -65,6 +67,17 @@ func _run() -> void:
 		_finish([male.actor, female.actor])
 		return
 	if not _expect(population.get_member_record(male.identity.entity_id).get("reproduction_cooldown_days", -1.0) > 0.0, "Scheduling reproduction must apply a cooldown to each parent."):
+		_finish([male.actor, female.actor])
+		return
+
+	if not _expect(population.save_population_snapshot(), "Population members and pending births must save through the shared atomic save service."):
+		_finish([male.actor, female.actor])
+		return
+	var persisted_population: Dictionary = root.get_node("SaveService").call("load_population_snapshot")
+	if not _expect(persisted_population.get("members", []).size() == 2 and persisted_population.get("pending_births", []).size() == 1, "The persisted snapshot must retain live parents and their pending offspring."):
+		_finish([male.actor, female.actor])
+		return
+	if not _expect(persisted_population["pending_births"][0].get("ready_emitted", true) == false, "A due birth must be replayable after restart until a real child actor is registered."):
 		_finish([male.actor, female.actor])
 		return
 
@@ -126,7 +139,13 @@ func _finish(actors: Array, exit_code: int = 1) -> void:
 					registry.call("unregister_entity", entity_id)
 				actor.queue_free()
 	await process_frame
+	_clear_save_files()
 	quit(exit_code)
+
+func _clear_save_files() -> void:
+	for path in [SaveScript.SAVE_PATH, SaveScript.TEMP_PATH, SaveScript.BACKUP_PATH]:
+		if FileAccess.file_exists(path):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 
 func _expect(condition: bool, message: String) -> bool:
 	if condition:
