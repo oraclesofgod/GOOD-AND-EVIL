@@ -31,6 +31,16 @@ func _initialize() -> void:
 		return
 	if not _expect(is_equal_approx(forearm_rest.basis.x.length(), 0.93), "Arm proportion must reach the actual forearm rig rest transform."):
 		return
+	var player_host := Node3D.new()
+	var visual_root := Node3D.new()
+	visual_root.name = "CharacterVisualRoot"
+	player_host.add_child(visual_root)
+	var attached := PlayerFactory.attach_to_player(player_host, appearance)
+	if not _expect(attached != null and attached.get_parent() == visual_root, "The selected appearance must attach beneath the gameplay player's visual root."):
+		return
+	if not _expect(attached.get_meta("visual_quality_tier") == "procedural_diagnostic_foundation" and not attached.get_meta("production_art_approved"), "The runtime must explicitly label procedural geometry as diagnostic, not approved production art."):
+		return
+	player_host.free()
 	male.free()
 	female.free()
 	print("PASS: saved player appearance resource to independent 3D protagonist foundation.")
