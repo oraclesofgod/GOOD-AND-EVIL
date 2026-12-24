@@ -47,6 +47,22 @@ static func create_from_appearance(appearance: CharacterAppearance) -> Node3D:
 	return actor
 
 
+static func attach_to_player(player: Node3D, appearance: CharacterAppearance) -> Node3D:
+	if player == null:
+		return null
+	var visual_root := player.get_node_or_null("CharacterVisualRoot") as Node3D
+	if visual_root == null:
+		return null
+	var character := create_from_appearance(appearance)
+	if character == null:
+		return null
+	for child in visual_root.get_children():
+		child.queue_free()
+	visual_root.add_child(character)
+	character.position = Vector3.ZERO
+	character.set_meta("visual_quality_tier", "procedural_diagnostic_foundation")
+	return character
+
 static func _outfit_color(outfit_id: StringName) -> Color:
 	var colors := {
 		&"starter_traveler": Color("#263b4b"),
