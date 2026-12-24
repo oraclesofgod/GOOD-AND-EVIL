@@ -30,7 +30,10 @@ func _initialize() -> void:
 	var identity := Identity.new()
 	identity.entity_id = &"npc_scene_visual_integration_001"
 	life_runtime.identity = identity
+	if not _expect(npc_actor.bind_entity_identity(identity.entity_id), "NPC scene must bind its stable entity identity before entering the world."):
+		return
 	root.add_child(npc_actor)
+	await process_frame
 	var visual_root := npc_actor.get_node("VisualRoot") as Node3D
 	if not _expect(visual_root.get_child_count() == 1, "A spawned NPC actor with a stable identity must assemble its deterministic visual profile."):
 		return
