@@ -15,10 +15,21 @@ func _initialize() -> void:
 	appearance.body_frame = Appearance.BodyFrame.FEMININE
 	appearance.foundation_id = &"female"
 	appearance.hip_scale = 1.08
+	appearance.leg_scale = 1.07
+	appearance.arm_scale = 0.93
 	var female := PlayerFactory.create_from_appearance(appearance)
 	if not _expect(female != null and female.get_meta("foundation_id") == &"female", "A saved feminine appearance must instantiate the independent female foundation."):
 		return
 	if not _expect(male.get_meta("appearance_profile") != female.get_meta("appearance_profile"), "The assembled protagonist must retain its distinct saved appearance profile."):
+		return
+	if not _expect(is_equal_approx(float(female.get_meta("leg_scale")), 1.07) and is_equal_approx(float(female.get_meta("arm_scale")), 0.93), "The protagonist foundation must retain the saved leg and arm proportion choices."):
+		return
+	var female_skeleton := female.get_node("Skeleton3D") as Skeleton3D
+	var thigh_rest := female_skeleton.get_bone_rest(female_skeleton.find_bone("thigh_L"))
+	var forearm_rest := female_skeleton.get_bone_rest(female_skeleton.find_bone("forearm_L"))
+	if not _expect(is_equal_approx(thigh_rest.basis.y.length(), 1.07), "Leg proportion must reach the actual thigh rig rest transform."):
+		return
+	if not _expect(is_equal_approx(forearm_rest.basis.x.length(), 0.93), "Arm proportion must reach the actual forearm rig rest transform."):
 		return
 	male.free()
 	female.free()
