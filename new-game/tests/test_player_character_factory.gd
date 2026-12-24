@@ -5,11 +5,18 @@ const PlayerFactory = preload("res://scripts/character/player_character_factory.
 
 func _initialize() -> void:
 	var appearance := Appearance.new()
-	if not _expect(PlayerFactory.create_from_appearance(appearance) == null, "An unselected neutral body frame must not silently create a protagonist."):
+	if not _expect(appearance.body_frame == Appearance.BodyFrame.MASCULINE and appearance.foundation_id == &"male", "A new character profile must start with a valid male foundation instead of an unusable neutral selection."):
+		return
+	var male := PlayerFactory.create_from_appearance(appearance)
+	if not _expect(male != null, "The default male appearance must create a playable character foundation."):
+		return
+	appearance.body_frame = Appearance.BodyFrame.NEUTRAL
+	appearance.foundation_id = &"neutral"
+	if not _expect(PlayerFactory.create_from_appearance(appearance) == null, "An unsupported neutral frame must still fail closed rather than selecting a model silently."):
 		return
 	appearance.body_frame = Appearance.BodyFrame.MASCULINE
 	appearance.foundation_id = &"male"
-	var male := PlayerFactory.create_from_appearance(appearance)
+	male = PlayerFactory.create_from_appearance(appearance)
 	if not _expect(male != null and male.get_meta("foundation_id") == &"male", "A saved masculine appearance must instantiate the independent male foundation."):
 		return
 	appearance.body_frame = Appearance.BodyFrame.FEMININE
