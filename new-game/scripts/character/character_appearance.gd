@@ -12,8 +12,8 @@ enum BodyFrame {
 const CURRENT_SCHEMA_VERSION := 3
 
 @export var schema_version: int = CURRENT_SCHEMA_VERSION
-@export var body_frame: BodyFrame = BodyFrame.NEUTRAL
-@export var foundation_id: StringName = &"neutral"
+@export var body_frame: BodyFrame = BodyFrame.MASCULINE
+@export var foundation_id: StringName = &"male"
 @export_range(0.90, 1.10, 0.01) var stature_scale: float = 1.0
 @export_range(0.85, 1.15, 0.01) var shoulder_scale: float = 1.0
 @export_range(0.90, 1.10, 0.01) var torso_scale: float = 1.0
