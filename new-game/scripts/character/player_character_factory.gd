@@ -21,6 +21,8 @@ static func create_from_appearance(appearance: CharacterAppearance) -> Node3D:
 		"height_scale": appearance.stature_scale,
 		"shoulder_scale": appearance.shoulder_scale,
 		"torso_scale": appearance.torso_scale,
+		"leg_scale": appearance.leg_scale,
+		"arm_scale": appearance.arm_scale,
 		"hip_scale": appearance.hip_scale,
 		"skin_tone": appearance.skin_tone.to_html(true),
 		"hair_color": appearance.hair_color.to_html(true),
