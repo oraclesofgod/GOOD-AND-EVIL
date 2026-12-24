@@ -26,10 +26,10 @@ func _initialize() -> void:
 	if not _expect(not appearance.validation_errors().is_empty(), "Out-of-range facial features must be rejected."):
 		return
 	appearance.jaw_width = 0.72
-	appearance.foundation_id = &"male"
+	appearance.foundation_id = &"female"
 	if not _expect(not appearance.validation_errors().is_empty(), "A mismatched foundation ID must be rejected."):
 		return
-	appearance.foundation_id = &"neutral"
+	appearance.foundation_id = &"male"
 	appearance.cheek_fullness = 0.61
 	appearance.eye_spacing = 0.43
 	appearance.eye_size = 0.58
@@ -41,7 +41,7 @@ func _initialize() -> void:
 	var profile: Dictionary = appearance.to_profile_dictionary()
 	if not _expect(profile["schema_version"] == 3, "Profile must use schema version 3."):
 		return
-	if not _expect(profile["foundation_id"] == "neutral", "Foundation ID must serialize explicitly."):
+	if not _expect(profile["foundation_id"] == "male", "Foundation ID must serialize explicitly."):
 		return
 	var legacy_profile := profile.duplicate(true)
 	legacy_profile["schema_version"] = 2
