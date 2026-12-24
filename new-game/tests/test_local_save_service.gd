@@ -33,7 +33,7 @@ func _run() -> void:
 	if not _expect(not loaded_profile.is_empty(), "Saved character profile must reload."):
 		_finish(service)
 		return
-	if not _expect(loaded_profile.get("foundation_id", "") == "neutral", "Reloaded profile must preserve its body foundation."):
+	if not _expect(loaded_profile.get("foundation_id", "") == "male", "Reloaded profile must preserve its body foundation."):
 		_finish(service)
 		return
 
@@ -167,7 +167,7 @@ func _run() -> void:
 	if not _expect(not service.save_progress("find_the_marker", true, Vector3(INF, 0.0, 0.0)), "Non-finite checkpoints must be rejected."):
 		_finish(service)
 		return
-	if not _expect(service.load_character_appearance().get("foundation_id", "") == "neutral", "Rejected writes must preserve the previous valid profile."):
+	if not _expect(service.load_character_appearance().get("foundation_id", "") == "male", "Rejected writes must preserve the previous valid profile."):
 		_finish(service)
 		return
 
@@ -193,7 +193,7 @@ func _run() -> void:
 	if not _expect(recovered_progress.get("objective_id", "") == "find_the_marker", "A valid backup must restore a corrupt active save."):
 		_finish(service)
 		return
-	if not _expect(service.load_character_appearance().get("foundation_id", "") == "neutral", "Recovery must preserve character appearance from the backup."):
+	if not _expect(service.load_character_appearance().get("foundation_id", "") == "male", "Recovery must preserve character appearance from the backup."):
 		_finish(service)
 		return
 	if not _expect(not FileAccess.file_exists(SaveService.BACKUP_PATH), "A successfully restored backup must become the active save, not remain stale."):
