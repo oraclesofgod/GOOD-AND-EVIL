@@ -13,7 +13,7 @@ func _ready() -> void:
 	add_to_group("npc_dialogue_actors")
 	if npc_id.strip_edges().is_empty():
 		push_warning("NPC dialogue actor requires a stable npc_id.")
-	_assemble_diagnostic_visual()
+	call_deferred("_assemble_diagnostic_visual")
 
 
 func _assemble_diagnostic_visual() -> void:
