@@ -3,6 +3,8 @@ extends SceneTree
 const Profile = preload("res://scripts/character/npc_appearance_profile.gd")
 const Templates = preload("res://scripts/character/character_template_factory.gd")
 const Visuals = preload("res://scripts/character/npc_visual_factory.gd")
+const Identity = preload("res://scripts/entity/entity_identity.gd")
+const NPCScene = preload("res://scenes/npc/npc_dialogue_actor.tscn")
 
 func _initialize() -> void:
 	var trader_profile := Templates.create(&"market_trader", "npc_market_001", [], 13, &"female")
@@ -23,6 +25,19 @@ func _initialize() -> void:
 		return
 	if not _expect(Visuals.create_actor({}) == null, "Invalid identity profiles must fail closed."):
 		return
+	var npc_actor := NPCScene.instantiate() as Node3D
+	var life_runtime := npc_actor.get_node("LifeRuntime") as NPCLifeRuntime
+	var identity := Identity.new()
+	identity.entity_id = &"npc_scene_visual_integration_001"
+	life_runtime.identity = identity
+	root.add_child(npc_actor)
+	var visual_root := npc_actor.get_node("VisualRoot") as Node3D
+	if not _expect(visual_root.get_child_count() == 1, "A spawned NPC actor with a stable identity must assemble its deterministic visual profile."):
+		return
+	var scene_visual := visual_root.get_child(0)
+	if not _expect(scene_visual.get_meta("visual_quality_tier") == "procedural_diagnostic_foundation" and not scene_visual.get_meta("production_art_approved"), "NPC scene visuals must remain explicitly diagnostic until approved authored art is integrated."):
+		return
+	npc_actor.queue_free()
 	trader.free()
 	office_worker.free()
 	print("PASS: engine-driven NPC identity, role, body frame and 3D visual assembly.")
