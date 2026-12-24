@@ -121,7 +121,7 @@ func _build_interface() -> void:
 	options.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	options_scroll.add_child(options)
 	_add_section(options, "BODY")
-	body_select = _add_select(options, ["Masculine frame", "Feminine frame", "Neutral frame"], 2)
+	body_select = _add_select(options, ["Male", "Female"], 0)
 	body_select.item_selected.connect(_on_body_changed)
 	_add_section(options, "STATURE")
 	var stature_row := HBoxContainer.new()
@@ -292,7 +292,7 @@ func _swatch(tone: Color) -> Button:
 
 func _on_body_changed(index: int) -> void:
 	appearance.body_frame = index
-	appearance.foundation_id = [&"male", &"female", &"neutral"][index]
+	appearance.foundation_id = [&"male", &"female"][index]
 	_sync_preview()
 
 func _on_stature_changed(value: float) -> void:
@@ -362,7 +362,7 @@ func _sync_preview() -> void:
 func _randomise() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.randomize()
-	body_select.select(rng.randi_range(0, 2))
+	body_select.select(rng.randi_range(0, 1))
 	_on_body_changed(body_select.selected)
 	face_select.select(rng.randi_range(0, 3))
 	_on_face_changed(face_select.selected)
@@ -394,12 +394,15 @@ func _load_saved_profile() -> void:
 	if loaded != null:
 		if loaded.schema_version == 2:
 			loaded.schema_version = CharacterAppearance.CURRENT_SCHEMA_VERSION
-			loaded.foundation_id = [&"male", &"female", &"neutral"][clampi(loaded.body_frame, 0, 2)]
+			loaded.foundation_id = [&"male", &"female", &"male"][clampi(loaded.body_frame, 0, 2)]
 		if loaded.validation_errors().is_empty():
 			appearance = loaded
 
 func _sync_controls_from_profile() -> void:
-	body_select.select(appearance.body_frame)
+	if appearance.body_frame == CharacterAppearance.BodyFrame.NEUTRAL:
+		appearance.body_frame = CharacterAppearance.BodyFrame.MASCULINE
+		appearance.foundation_id = &"male"
+	body_select.select(clampi(appearance.body_frame, 0, 1))
 	face_select.select(maxi(0, [&"head_base_a", &"head_base_b", &"head_soft_a", &"head_strong_a"].find(appearance.head_preset)))
 	hair_select.select(maxi(0, [&"short_classic", &"tapered", &"curly"].find(appearance.hair_style)))
 	outfit_select.select(maxi(0, [&"wayfarer", &"earthbound", &"field", &"evening"].find(appearance.outfit_id)))
