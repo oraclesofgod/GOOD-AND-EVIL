@@ -4,6 +4,13 @@ on:
   push:
     branches:
       - production/godot-clean-rebuild
+      - audit/clean-production-source-register
+    paths:
+      - "new-game/**"
+      - ".github/workflows/godot-android-development-build.yml"
+  pull_request:
+    branches:
+      - production/godot-clean-rebuild
     paths:
       - "new-game/**"
       - ".github/workflows/godot-android-development-build.yml"
@@ -13,7 +20,9 @@ permissions:
   contents: read
 
 concurrency:
-  group: gae-android-dev-${{ github.ref }}
+  # A newer development build supersedes a stuck/obsolete build for the same ref.
+  # This policy is limited to non-production APK validation.
+  group: gae-android-dev-v2-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -22,7 +31,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
-      - name: Check out exact production source
+      - name: Check out exact workflow revision
         uses: actions/checkout@v4
         with:
           ref: ${{ github.sha }}
@@ -43,10 +52,65 @@ jobs:
           sdkmanager --install \
             "platform-tools" \
             "platforms;android-34" \
+            "platforms;android-35" \
+            "build-tools;35.0.0" \
             "build-tools;34.0.0" \
             "cmdline-tools;latest" \
             "cmake;3.10.2.4988404" \
             "ndk;23.2.8568313"
+
+      - name: Set up Gradle for native updater bridge
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Configure Gradle Central mirror for every Android export build
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.gradle/init.d"
+          cat > "$HOME/.gradle/init.d/gae-maven-central-mirror.gradle" <<'GRADLE'
+          settingsEvaluated { settings ->
+              def mirror = "https://maven-central.storage-download.googleapis.com/maven2/"
+              def pluginRepos = settings.pluginManagement.repositories
+              pluginRepos.removeAll { repo ->
+                  repo instanceof org.gradle.api.artifacts.repositories.MavenArtifactRepository &&
+                      repo.url.toString().contains("repo.maven.apache.org")
+              }
+              pluginRepos.maven { name = "GoogleHostedMavenCentral"; url = mirror }
+              def dependencyRepos = settings.dependencyResolutionManagement.repositories
+              dependencyRepos.removeAll { repo ->
+                  repo instanceof org.gradle.api.artifacts.repositories.MavenArtifactRepository &&
+                      repo.url.toString().contains("repo.maven.apache.org")
+              }
+              dependencyRepos.maven { name = "GoogleHostedMavenCentral"; url = mirror }
+          }
+          GRADLE
+          test -s "$HOME/.gradle/init.d/gae-maven-central-mirror.gradle"
+
+      - name: Build native Android updater bridge AARs
+        working-directory: new-game/android-updater
+        run: |
+          set -euo pipefail
+          build_attempt=1
+          max_attempts=3
+          until timeout -k 5s 180s gradle --no-daemon --stacktrace :plugin:assembleDebug :plugin:assembleRelease; do
+            if [[ "$build_attempt" -ge "$max_attempts" ]]; then
+              echo "::error::Native updater Gradle build failed after $max_attempts attempts."
+              exit 1
+            fi
+            delay_seconds=$((build_attempt * 30))
+            echo "::warning::Gradle build attempt $build_attempt failed; retrying in $delay_seconds seconds. This can recover from transient Maven Central rate limits."
+            sleep "$delay_seconds"
+            build_attempt=$((build_attempt + 1))
+          done
+          mkdir -p ../addons/GoodAndEvilAndroidUpdater/bin/debug ../addons/GoodAndEvilAndroidUpdater/bin/release
+          cp plugin/build/outputs/aar/plugin-debug.aar ../addons/GoodAndEvilAndroidUpdater/bin/debug/GoodAndEvilAndroidUpdater-debug.aar
+          cp plugin/build/outputs/aar/plugin-release.aar ../addons/GoodAndEvilAndroidUpdater/bin/release/GoodAndEvilAndroidUpdater-release.aar
+          test -s ../addons/GoodAndEvilAndroidUpdater/bin/debug/GoodAndEvilAndroidUpdater-debug.aar
+          test -s ../addons/GoodAndEvilAndroidUpdater/bin/release/GoodAndEvilAndroidUpdater-release.aar
+
+
 
       - name: Install Godot 4.4.1 and Android export templates
         shell: bash
@@ -77,12 +141,48 @@ jobs:
           export/android/android_sdk_path = "$ANDROID_HOME"
           EOF
 
-      - name: Import and validate clean production project
+      - name: Import clean production project
+        run: timeout -k 5s 180s "$GODOT_BIN" --headless --editor --path new-game --import --quit
+
+      - name: Verify branded application icon is configured
+        shell: bash
         run: |
-          "$GODOT_BIN" --headless --editor --path new-game --quit
-          "$GODOT_BIN" --headless --path new-game --script res://tests/test_character_appearance.gd
-          "$GODOT_BIN" --headless --path new-game --script res://tests/test_platform_and_manifest.gd
-          "$GODOT_BIN" --headless --path new-game --script res://tests/test_content_pack_installer.gd
+          set -euo pipefail
+          grep -Fqx 'config/icon="res://assets/branding/good_and_evil_icon.svg"' new-game/project.godot
+          test -s new-game/assets/branding/good_and_evil_icon.svg
+
+      - name: Validate recovered hero and district candidate imports
+        run: timeout -k 5s 180s "$GODOT_BIN" --headless --path new-game --script res://tests/test_recovered_candidate_assets.gd
+
+      - name: Validate character appearance and assembly
+        run: timeout -k 5s 90s "$GODOT_BIN" --headless --path new-game --script res://tests/test_character_appearance.gd
+
+      - name: Validate platform and manifest contract
+        run: timeout -k 5s 90s "$GODOT_BIN" --headless --path new-game --script res://tests/test_platform_and_manifest.gd
+
+      - name: Validate application updater contract
+        run: timeout -k 5s 90s "$GODOT_BIN" --headless --path new-game --script res://tests/test_app_update_contract.gd
+
+      - name: Validate touch and hardware input intent
+        run: timeout -k 5s 90s "$GODOT_BIN" --headless --path new-game --script res://tests/test_input_intent_router.gd
+
+      - name: Validate integrated player, camera and control behavior
+        run: timeout -k 5s 90s "$GODOT_BIN" --headless --path new-game --script res://tests/test_player_camera_controls.gd
+
+      - name: Validate NPC dialogue interaction and UI flow
+        run: timeout -k 5s 90s "$GODOT_BIN" --headless --path new-game --script res://tests/test_npc_dialogue_flow.gd
+
+      - name: Validate update build configuration
+        run: timeout -k 5s 90s "$GODOT_BIN" --headless --path new-game --script res://tests/test_update_build_config.gd
+
+      - name: Validate content pack installer
+        run: timeout -k 5s 90s "$GODOT_BIN" --headless --path new-game --script res://tests/test_content_pack_installer.gd
+
+      - name: Validate content runtime registry
+        run: timeout -k 5s 90s "$GODOT_BIN" --headless --path new-game --script res://tests/test_content_runtime_registry.gd
+
+      - name: Validate runtime content catalog
+        run: timeout -k 5s 90s "$GODOT_BIN" --headless --path new-game --script res://tests/test_content_catalog_service.gd
 
       - name: Prepare development signing identity
         shell: bash
@@ -112,11 +212,15 @@ jobs:
 
       - name: Export Android development APK
         shell: bash
+        env:
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
+          GITHUB_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          GITHUB_BASE_SHA: ${{ github.event.pull_request.base.sha || 'n/a' }}
         run: |
           set -euo pipefail
           mkdir -p .build
           sed -i "s/version\/code=1/version\/code=$GITHUB_RUN_NUMBER/" new-game/export_presets.cfg
-          "$GODOT_BIN" --headless --verbose --path new-game --export-debug "Android Development" "$GITHUB_WORKSPACE/.build/GOOD_AND_EVIL_DEV.apk" 2>&1 | tee .build/android-export.log
+          "$GODOT_BIN" --headless --verbose --path new-game --install-android-build-template --export-debug "Android Development" "$GITHUB_WORKSPACE/.build/GOOD_AND_EVIL_DEV.apk" 2>&1 | tee .build/android-export.log
           test -s .build/GOOD_AND_EVIL_DEV.apk
           unzip -t .build/GOOD_AND_EVIL_DEV.apk
           BUILD_TOOLS="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
@@ -127,9 +231,16 @@ jobs:
           printf "application-id: %s\nversion-code: %s\n" "$APP_ID" "$VERSION_CODE" | tee .build/android-badging.txt
           test "$APP_ID" = "com.elohims.goodandevil.dev"
           test "$VERSION_CODE" = "$GITHUB_RUN_NUMBER"
-          echo "Signing mode: $GAE_SIGNING_MODE" > .build/build-metadata.txt
-          echo "Commit: $GITHUB_SHA" >> .build/build-metadata.txt
-          echo "Version code: $GITHUB_RUN_NUMBER" >> .build/build-metadata.txt
+          {
+            echo "Signing mode: $GAE_SIGNING_MODE"
+            echo "Workflow event: $GITHUB_EVENT_NAME"
+            echo "Workflow SHA: $GITHUB_SHA"
+            echo "Checked-out commit: $(git rev-parse HEAD)"
+            echo "Pull request head SHA: $GITHUB_HEAD_SHA"
+            echo "Pull request base SHA: $GITHUB_BASE_SHA"
+            echo "Version code: $GITHUB_RUN_NUMBER"
+            echo "Application ID: $APP_ID"
+          } > .build/build-metadata.txt
 
       - name: Upload installable development build and diagnostics
         uses: actions/upload-artifact@v4

@@ -1,10 +1,11 @@
 config_version=5
 
 [application]
+config/icon="res://assets/branding/good_and_evil_icon.svg"
 config/name="GOOD & EVIL"
-config/description="A Christian narrative open-world experience."
+config/description="A grounded open-world life and story experience."
 config/version="0.1.0"
-run/main_scene="res://scenes/world/vertical_slice_world.tscn"
+run/main_scene="res://scenes/startup/startup_router.tscn"
 config/features=PackedStringArray("4.4")
 
 [rendering]
@@ -14,7 +15,24 @@ textures/default_filters/use_nearest_mipmap_filter=false
 textures/vram_compression/import_etc2_astc=true
 
 [autoload]
+DomainEvents="*res://scripts/core/domain_event_bus.gd"
+EntityRegistryService="*res://scripts/entity/entity_registry.gd"
+TimeEngine="*res://scripts/time/time_engine.gd"
+EnvironmentState="*res://scripts/environment/environment_engine.gd"
+WorldEvents="*res://scripts/events/world_event_engine.gd"
 PlatformRuntime="*res://scripts/core/platform_runtime_service.gd"
+ContentRuntime="*res://scripts/updates/content_runtime_registry.gd"
+ContentCatalogs="*res://scripts/updates/content_catalog_service.gd"
 ContentUpdates="*res://scripts/updates/content_update_coordinator.gd"
+AppUpdates="*res://scripts/updates/app_update_coordinator.gd"
 Session="*res://scripts/core/game_session.gd"
 SaveService="*res://scripts/save/local_save_service.gd"
+PopulationService="*res://scripts/population/population_engine.gd"
+HouseholdService="*res://scripts/population/household_engine.gd"
+RelationshipService="*res://scripts/population/relationship_engine.gd"
+InputIntent="*res://scripts/input/input_intent_router.gd"
+DialogueDirector="*res://scripts/dialogue/npc_dialogue_director.gd"
+
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/GoodAndEvilAndroidUpdater/plugin.cfg")

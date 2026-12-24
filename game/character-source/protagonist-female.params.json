@@ -1,0 +1,62 @@
+{
+  "name": "good_and_evil_female_candidate",
+  "seed": 733,
+  "gender": 0,
+  "age": 0.5,
+  "muscle": 0.48,
+  "weight": 0.5,
+  "height": 0.5,
+  "proportions": 0.72,
+  "african": 1,
+  "asian": 0,
+  "caucasian": 0,
+  "breastSize": 0.55,
+  "breastFirmness": 0.55,
+  "modifiers": {},
+  "skin": "auto",
+  "skinTint": "#ffffff",
+  "eyes": "brownlight",
+  "eyebrows": "eyebrow010",
+  "eyelashes": "eyelashes02",
+  "hair": "box_braids",
+  "hairTint": "#ffffff",
+  "hairColor": "#17120f",
+  "facialHair": "none",
+  "beardColor": "#17120f",
+  "tattoos": [],
+  "tattooInk": "#17120f",
+  "earrings": "none",
+  "earringMetal": "silver",
+  "outfit": "none",
+  "top": "hoodie",
+  "bottom": "uniform_trousers",
+  "underwear": true,
+  "accessories": [
+    "watch"
+  ],
+  "garmentStyles": {
+    "hoodie": {
+      "pattern": "solid",
+      "color": "#111317",
+      "color2": "#090b0e"
+    },
+    "techwear_pants": {
+      "pattern": "solid",
+      "color": "#20252c",
+      "color2": "#111419"
+    },
+    "uniform_trousers": {
+      "pattern": "solid",
+      "color": "#171a20",
+      "color2": "#090b0e"
+    }
+  },
+  "shoes": "shoes01",
+  "hat": "none",
+  "outfitTint": "#ffffff",
+  "detail": "high",
+  "rig": "game",
+  "faceBones": false,
+  "restPose": "A",
+  "animations": true
+}

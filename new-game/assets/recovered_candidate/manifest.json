@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "status": "excluded_from_new_project",
+  "source_branch": "production/visual-foundation-reset",
+  "source_commit": "25cb3348262cec1174105774eadd18cd70623ac6",
+  "assets": [],
+  "excluded_assets": [
+    {
+      "id": "hero_desktop",
+      "original_path": "res://assets/recovered_candidate/hero/good_and_evil_hero.glb",
+      "decision": "rejected_inherited_asset",
+      "reason": "Copied from the previous repository snapshot; not eligible for the clean project's authored character foundation."
+    },
+    {
+      "id": "hero_mobile",
+      "original_path": "res://assets/recovered_candidate/hero/good_and_evil_hero_mobile.glb",
+      "decision": "rejected_inherited_asset",
+      "reason": "Copied from the previous repository snapshot; not eligible for the clean project's authored character foundation."
+    },
+    {
+      "id": "district_desktop",
+      "original_path": "res://assets/recovered_candidate/world/golden_hour_district/district.glb",
+      "decision": "rejected_inherited_asset",
+      "reason": "Copied from the previous repository snapshot; not eligible for the clean project's authored world foundation."
+    },
+    {
+      "id": "district_mobile",
+      "original_path": "res://assets/recovered_candidate/world/golden_hour_district/district_mobile.glb",
+      "decision": "rejected_inherited_asset",
+      "reason": "Copied from the previous repository snapshot; not eligible for the clean project's authored world foundation."
+    },
+    {
+      "id": "district_environment",
+      "original_path": "res://assets/recovered_candidate/world/golden_hour_district/environment.tres",
+      "decision": "rejected_inherited_asset",
+      "reason": "Environment resource accompanied the inherited district package and is excluded with it."
+    },
+    {
+      "id": "district_hdri",
+      "original_path": "res://assets/recovered_candidate/world/golden_hour_district/sunset_jhbcentral_2k.hdr",
+      "decision": "rejected_inherited_asset",
+      "reason": "HDRI accompanied the inherited district package and is excluded with it."
+    }
+  ],
+  "policy": {
+    "runtime_enabled": false,
+    "legacy_visual_assets_present": false,
+    "source_audit_retained": true,
+    "no_reuse_without_new_explicit_review": true
+  }
+}

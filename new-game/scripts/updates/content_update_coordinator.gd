@@ -1,8 +1,8 @@
 extends Node
 class_name ContentUpdateCoordinator
 ## Coordinates authenticated manifest checks, verified downloads and transactional data-pack activation.
-## It never installs native code or executes downloaded scripts. Runtime mounting
-## of activated data remains a separate, explicit integration step.
+## It never installs native code or executes downloaded scripts. Activated data is
+## indexed by ContentRuntime immediately after recovery and transactional activation.
 
 signal state_changed(new_state: int, message: String)
 signal manifest_verified(manifest: Dictionary)
@@ -31,18 +31,51 @@ var _download_destination := ""
 var _auto_install_after_download := false
 var _verified_downloads: Dictionary = {}
 const MINIMUM_FREE_SPACE_RESERVE_BYTES := 32 * 1024 * 1024
+const MAX_CONTENT_PACK_BYTES := 1500 * 1024 * 1024
+const MANIFEST_BODY_LIMIT_BYTES := 1024 * 1024
+const DOWNLOAD_REDIRECT_LIMIT := 8
 
 @onready var _request: HTTPRequest = HTTPRequest.new()
 
+const CONTENT_ROOT := "user://content"
+const STAGING_ROOT := "user://content_staging"
+const BACKUP_ROOT := "user://content_backups"
+
 func _ready() -> void:
+	UpdateBuildConfig.configure_content_updater(self)
+	# Recover interrupted transactional activation before exposing content updates.
+	# Fail closed: ambiguous journals and their files are preserved for review.
+	var recovery_errors := ContentPackInstaller.recover_all_pending_activations(
+		CONTENT_ROOT,
+		STAGING_ROOT,
+		BACKUP_ROOT
+	)
+	if not recovery_errors.is_empty():
+		_set_state(State.FAILED, "Previous content activation needs recovery review: %s" % "; ".join(recovery_errors))
+		push_error("Content activation recovery failed; existing files were preserved.")
+		return
+	var runtime_registry := get_node_or_null("/root/ContentRuntime")
+	if runtime_registry != null and runtime_registry.refresh().size() > 0:
+		push_warning("One or more activated content files were excluded from the runtime registry.")
 	_request.timeout = request_timeout_seconds
-	_request.max_redirects = 0
+	_request.max_redirects = DOWNLOAD_REDIRECT_LIMIT
 	_request.use_threads = true
-	_request.body_size_limit = 1024 * 1024
+	_request.body_size_limit = MANIFEST_BODY_LIMIT_BYTES
 	_request.request_completed.connect(_on_request_completed)
 	add_child(_request)
 
-func check_for_updates(manifest_url: String, installed_app_version_code: int, installed_content_version: int) -> Error:
+func _process(_delta: float) -> void:
+	if state == State.DOWNLOADING_PACK and not _active_pack.is_empty():
+		if _request.get_downloaded_bytes() > int(_active_pack.get("size_bytes", 0)):
+			_request.cancel_request()
+			_request.download_file = ""
+			_request.body_size_limit = MANIFEST_BODY_LIMIT_BYTES
+			_remove_download_file()
+			_set_state(State.FAILED, "Content download exceeded its authenticated manifest size; partial data was discarded.")
+
+func check_for_updates(manifest_url: String = "", installed_app_version_code: int = 0, installed_content_version: int = 0) -> Error:
+	if manifest_url.strip_edges().is_empty():
+		manifest_url = UpdateBuildConfig.content_manifest_url()
 	if state in [State.FETCHING_MANIFEST, State.DOWNLOADING_PACK]:
 		return ERR_BUSY
 	if not _is_https_url(manifest_url):
@@ -100,11 +133,13 @@ func download_verified_pack(pack_id: String, destination_path: String) -> Error:
 			return remove_error
 	_download_destination = absolute_destination
 	_request.download_file = _download_destination
+	_request.body_size_limit = _download_body_limit_for_size(int(_active_pack["size_bytes"]))
 	_request.timeout = 0.0
 	_set_state(State.DOWNLOADING_PACK, "Downloading authenticated content pack: %s." % pack_id)
 	var error := _request.request(str(_active_pack["url"]), PackedStringArray(["Accept: application/octet-stream"]), HTTPClient.METHOD_GET)
 	if error != OK:
 		_request.download_file = ""
+		_request.body_size_limit = MANIFEST_BODY_LIMIT_BYTES
 		_request.timeout = request_timeout_seconds
 		_remove_download_file()
 		_set_state(State.FAILED, "Unable to start the content download.")
@@ -116,6 +151,7 @@ func cancel_update_request() -> Error:
 		return ERR_UNAVAILABLE
 	_request.cancel_request()
 	_request.download_file = ""
+	_request.body_size_limit = MANIFEST_BODY_LIMIT_BYTES
 	_request.timeout = request_timeout_seconds
 	_remove_download_file()
 	_set_state(State.READY if not verified_manifest.is_empty() else State.IDLE, "Update request cancelled; active content remains unchanged.")
@@ -163,6 +199,10 @@ func install_verified_pack(pack_id: String) -> Error:
 		_verified_downloads.erase(pack_id)
 		_set_state(State.FAILED, "Previously verified package changed before installation; refusing activation.")
 		return ERR_FILE_CORRUPT
+	var runtime_registry := get_node_or_null("/root/ContentRuntime")
+	if runtime_registry == null:
+		_set_state(State.FAILED, "Content runtime registry is unavailable; refusing to activate a pack that cannot be indexed.")
+		return ERR_UNCONFIGURED
 	var version := int(selected["version"])
 	var staging_path := "user://content_staging".path_join("%s_%d" % [pack_id, version])
 	var active_path := "user://content".path_join(pack_id)
@@ -178,6 +218,10 @@ func install_verified_pack(pack_id: String) -> Error:
 	if not extraction_errors.is_empty():
 		_set_state(State.FAILED, "Content extraction failed: %s" % "; ".join(extraction_errors))
 		return ERR_INVALID_DATA
+	var metadata_error := ContentPackInstaller.write_pack_metadata(staging_path, pack_id, version, str(selected["sha256"]))
+	if metadata_error != OK:
+		_set_state(State.FAILED, "Unable to write authenticated installed-pack metadata; previous content remains active.")
+		return metadata_error
 	var activation_errors := ContentPackInstaller.activate_staged_pack(staging_path, active_path, backup_path)
 	if not activation_errors.is_empty():
 		_set_state(State.FAILED, "Content activation failed: %s" % "; ".join(activation_errors))
@@ -186,6 +230,17 @@ func install_verified_pack(pack_id: String) -> Error:
 	_verified_downloads.erase(pack_id)
 	_set_state(State.READY, "Content pack installed and activated; previous content remains in its backup.")
 	pack_installed.emit(pack_id, active_path)
+	var registry_errors: PackedStringArray = runtime_registry.refresh()
+	if not registry_errors.is_empty():
+		_set_state(State.FAILED, "Pack activated, but runtime indexing reported rejected files: %s" % "; ".join(registry_errors))
+		return ERR_INVALID_DATA
+	var catalog_service := get_node_or_null("/root/ContentCatalogs")
+	if catalog_service != null and catalog_service.has_method("refresh"):
+		var catalog_errors: PackedStringArray = catalog_service.refresh()
+		if not catalog_errors.is_empty():
+			_set_state(State.FAILED, "Pack activated and indexed, but one or more optional catalogs were rejected: %s" % "; ".join(catalog_errors))
+			return ERR_INVALID_DATA
+	get_tree().call_group("district_content_layout_consumers", "on_content_pack_activated", pack_id)
 	return OK
 
 func _on_request_completed(result: int, response_code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
@@ -230,6 +285,7 @@ func _handle_manifest_response(result: int, response_code: int, body: PackedByte
 
 func _handle_pack_response(result: int, response_code: int) -> void:
 	_request.download_file = ""
+	_request.body_size_limit = MANIFEST_BODY_LIMIT_BYTES
 	_request.timeout = request_timeout_seconds
 	if result != HTTPRequest.RESULT_SUCCESS or response_code != 200:
 		_remove_download_file()
@@ -256,6 +312,9 @@ func _handle_pack_response(result: int, response_code: int) -> void:
 		var install_error := install_verified_pack(pack_id)
 		if install_error != OK:
 			push_error("Verified content pack could not be activated: %d" % install_error)
+
+static func _download_body_limit_for_size(expected_size: int) -> int:
+	return expected_size + 1 if expected_size > 0 and expected_size <= MAX_CONTENT_PACK_BYTES else MANIFEST_BODY_LIMIT_BYTES
 
 func _remove_download_file() -> void:
 	if not _download_destination.is_empty() and FileAccess.file_exists(_download_destination):

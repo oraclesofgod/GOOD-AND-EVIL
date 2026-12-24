@@ -1,0 +1,38 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/dialogue/npc_dialogue_actor.gd" id="1_actor"]
+[ext_resource type="Script" path="res://scripts/behaviour/npc_life_runtime.gd" id="2_life"]
+[ext_resource type="Script" path="res://scripts/behaviour/npc_goal_executor.gd" id="3_executor"]
+[ext_resource type="Script" path="res://scripts/behaviour/npc_environment_reaction_runtime.gd" id="4_environment_reaction"]
+[ext_resource type="Script" path="res://scripts/behaviour/npc_animation_bridge.gd" id="5_animation_bridge"]
+
+[sub_resource type="CapsuleShape3D" id="Capsule_npc_interaction"]
+radius = 0.34
+height = 1.8
+
+[node name="NPCDialogueActor" type="CharacterBody3D"]
+collision_layer = 1
+collision_mask = 1
+script = ExtResource("1_actor")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.9, 0)
+shape = SubResource("Capsule_npc_interaction")
+
+[node name="VisualRoot" type="Node3D" parent="."]
+
+[node name="NavigationAgent3D" type="NavigationAgent3D" parent="."]
+path_desired_distance = 0.35
+target_desired_distance = 0.45
+
+[node name="LifeRuntime" type="Node" parent="."]
+script = ExtResource("2_life")
+
+[node name="EnvironmentReaction" type="Node" parent="."]
+script = ExtResource("4_environment_reaction")
+
+[node name="GoalExecutor" type="Node" parent="."]
+script = ExtResource("3_executor")
+
+[node name="AnimationBridge" type="Node" parent="."]
+script = ExtResource("5_animation_bridge")

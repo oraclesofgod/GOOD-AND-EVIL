@@ -4,6 +4,7 @@ from __future__ import annotations
 import bpy
 import json
 import math
+import os
 import sys
 from pathlib import Path
 from mathutils import Vector
@@ -47,7 +48,8 @@ target = Vector((0.0, 0.0, height * 0.52))
 scene.render.engine = "CYCLES"
 scene.cycles.device = "CPU"
 scene.cycles.samples = 16
-scene.cycles.use_denoising = True
+# Ubuntu runner Blender builds may omit OpenImageDenoiser; keep CPU review renders portable.
+scene.cycles.use_denoising = False
 scene.render.resolution_x = 1024
 scene.render.resolution_y = 1024
 scene.render.resolution_percentage = 100
@@ -106,10 +108,18 @@ for label, offset in views.items():
     render_view(label, offset)
 
 animation_records = []
+imported_action_names = [action.name for action in bpy.data.actions]
 if armatures:
     armature = armatures[0]
     for action_name in ("Idle", "Walk", "Run", "Wave"):
-        action = next((a for a in bpy.data.actions if a.name == action_name or a.name.startswith(action_name + ".")), None)
+        action = next((
+            a for a in bpy.data.actions
+            if a.name == action_name
+            or a.name.startswith(action_name + ".")
+            or a.name.startswith(action_name + "_")
+            or a.name.endswith("|" + action_name)
+            or a.name.endswith("|" + action_name + ".001")
+        ), None)
         if action is None:
             continue
         armature.animation_data_create()
@@ -118,14 +128,28 @@ if armatures:
         frame = max(first, min(last, (first + last) // 2))
         scene.frame_set(frame)
         render_view(f"pose_{action_name.lower().replace(' ', '_')}", views["front_three_quarter"])
-        animation_records.append({"name": action_name, "frame": frame, "range": [first, last]})
+        animation_records.append({"name": action_name, "source_action": action.name, "frame": frame, "range": [first, last]})
+
+required_poses = {"Idle", "Walk", "Run", "Wave"}
+rendered_poses = {record["name"] for record in animation_records}
+missing_poses = sorted(required_poses - rendered_poses)
+if missing_poses:
+    raise SystemExit(
+        "Required animation poses were not rendered: "
+        + ", ".join(missing_poses)
+        + "; imported actions: "
+        + ", ".join(imported_action_names)
+    )
 
 (out / "review_manifest.json").write_text(json.dumps({
-    "source": source.name,
+    "source": str(source),
+    "source_commit": os.environ.get("REVIEW_COMMIT", "UNPINNED"),
+    "render_engine": scene.render.engine,
     "mesh_count": len(mesh_objects),
     "armature_count": len(armatures),
     "bounds_m": [round(width, 3), round(depth, 3), round(height, 3)],
     "rendered_views": list(views),
     "animation_poses": animation_records,
+    "imported_action_names": imported_action_names,
 }, indent=2), encoding="utf-8")
 print("Hero visual review renders complete:", out)

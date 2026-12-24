@@ -8,7 +8,7 @@ func _initialize() -> void:
 func _render() -> void:
 	var packed := ResourceLoader.load(MODEL_PATH) as PackedScene
 	if packed == null:
-		push_error("Unable to load evaluation character")
+		push_error("Unable to load MPFB evaluation candidate")
 		quit(1)
 		return
 
@@ -104,16 +104,16 @@ func _add_diagnostic_tag() -> void:
 	root.add_child(layer)
 	var strip := ColorRect.new()
 	strip.color = Color(0.025, 0.035, 0.05, 0.94)
-	strip.position = Vector2(0, 0)
-	strip.size = Vector2(1280, 104)
+	strip.position = Vector2(0, 648)
+	strip.size = Vector2(1280, 72)
 	layer.add_child(strip)
 	var label := Label.new()
 	var sha := OS.get_environment("GITHUB_SHA")
 	if sha.is_empty():
 		sha = "LOCAL/UNPINNED"
-	label.text = "GOOD & EVIL  |  GODOT 4.4.1  |  ACTUAL GODOT RENDER  |  DIAGNOSTIC ONLY\nCOMMIT " + sha + "\nGL COMPATIBILITY / MESA SOFTWARE"
-	label.position = Vector2(20, 8)
-	label.size = Vector2(1240, 90)
+	label.text = "GOOD & EVIL  |  GODOT 4.4.1  |  MPFB " + OS.get_environment("GAE_CANDIDATE_LABEL") + "  |  NOT APPROVED\nCOMMIT " + sha + "\nGL COMPATIBILITY / MESA SOFTWARE"
+	label.position = Vector2(20, 652)
+	label.size = Vector2(1240, 64)
 	label.add_theme_font_size_override("font_size", 15)
 	label.add_theme_color_override("font_color", Color(0.96, 0.97, 1.0))
 	layer.add_child(label)
@@ -142,42 +142,57 @@ func _add_rig_markers(character: Node, world: Node3D, extent: float) -> void:
 		push_warning("RIG_DIAGNOSTIC: no Skeleton3D found")
 		return
 	var marker_specs := {
-		"head": Color(0.20, 0.95, 0.35),
-		"neck_01": Color(1.0, 0.82, 0.12),
-		"clavicle_l": Color(0.15, 0.72, 1.0),
-		"clavicle_r": Color(0.15, 0.72, 1.0),
+		"head": {"names": ["head", "Head", "mixamorig:Head", "mixamorig_Head", "DEF-head"], "color": Color(0.20, 0.95, 0.35)},
+		"neck": {"names": ["neck", "neck_01", "Neck", "mixamorig:Neck", "mixamorig_Neck", "DEF-neck"], "color": Color(1.0, 0.82, 0.12)},
+		"left_clavicle": {"names": ["clavicle_l", "Clavicle_L", "LeftShoulder", "mixamorig:LeftShoulder", "mixamorig_LeftShoulder", "DEF-shoulder.L"], "color": Color(0.15, 0.72, 1.0)},
+		"right_clavicle": {"names": ["clavicle_r", "Clavicle_R", "RightShoulder", "mixamorig:RightShoulder", "mixamorig_RightShoulder", "DEF-shoulder.R"], "color": Color(0.15, 0.72, 1.0)}
 	}
+	var bone_names := PackedStringArray()
+	for bone_index in range(skeleton.get_bone_count()):
+		bone_names.append(skeleton.get_bone_name(bone_index))
+	print("RIG_DIAGNOSTIC skeleton=", skeleton.name, " bone_count=", skeleton.get_bone_count(), " bones=", bone_names)
 	var marker_radius := maxf(extent * 0.018, 0.012)
-	for bone_name in marker_specs:
-		var bone_index := skeleton.find_bone(bone_name)
+	for semantic_name in marker_specs:
+		var spec: Dictionary = marker_specs[semantic_name]
+		var bone_index := -1
+		var matched_name := ""
+		for candidate_name in spec["names"]:
+			bone_index = skeleton.find_bone(candidate_name)
+			if bone_index >= 0:
+				matched_name = candidate_name
+				break
 		if bone_index < 0:
-			push_warning("RIG_DIAGNOSTIC: missing bone " + bone_name)
+			push_warning("RIG_DIAGNOSTIC: no recognised bone for semantic slot " + semantic_name)
 			continue
 		var bone_pose := skeleton.get_bone_global_pose(bone_index)
-		var marker_position := skeleton.global_transform * bone_pose.origin
+		var marker_world_position: Vector3 = character.global_transform * skeleton.transform * bone_pose.origin
 		var marker := MeshInstance3D.new()
-		marker.name = "RigMarker_" + bone_name
+		marker.name = "RigMarker_" + semantic_name
 		var sphere := SphereMesh.new()
 		sphere.radius = marker_radius
 		sphere.height = marker_radius * 2.0
 		marker.mesh = sphere
 		var material := StandardMaterial3D.new()
-		material.albedo_color = marker_specs[bone_name]
+		material.albedo_color = spec["color"]
 		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		marker.material_override = material
-		marker.global_position = marker_position
 		world.add_child(marker)
-		print("RIG_DIAGNOSTIC bone=", bone_name, " index=", bone_index, " world_position=", marker_position)
+		marker.position = world.to_local(marker_world_position)
+		print("RIG_DIAGNOSTIC semantic=", semantic_name, " bone=", matched_name, " index=", bone_index, " world_position=", marker_world_position)
 
 
 func _head_world_position(character: Node, fallback: Vector3) -> Vector3:
 	var skeleton := _find_skeleton(character)
 	if skeleton == null:
 		return fallback
-	var head_index := skeleton.find_bone("head")
+	var head_index := -1
+	for candidate_name in ["head", "Head", "mixamorig:Head", "mixamorig_Head", "DEF-head"]:
+		head_index = skeleton.find_bone(candidate_name)
+		if head_index >= 0:
+			break
 	if head_index < 0:
 		return fallback
-	return skeleton.global_transform * skeleton.get_bone_global_pose(head_index).origin
+	return character.global_transform * skeleton.transform * skeleton.get_bone_global_pose(head_index).origin
 
 
 func _find_skeleton(node: Node) -> Skeleton3D:

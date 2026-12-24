@@ -182,6 +182,30 @@ static func extract_archive(package_path: String, staging_path: String) -> Packe
 		_remove_tree(staging)
 	return errors
 
+static func write_pack_metadata(staging_path: String, pack_id: String, version: int, package_sha256: String) -> Error:
+	var id_regex := RegEx.new()
+	id_regex.compile("^[a-z0-9][a-z0-9_-]{0,63}$")
+	if id_regex.search(pack_id) == null or version <= 0 or not _is_sha256(package_sha256):
+		return ERR_INVALID_PARAMETER
+	var staging := ProjectSettings.globalize_path(staging_path).simplify_path()
+	if not DirAccess.dir_exists_absolute(staging):
+		return ERR_FILE_NOT_FOUND
+	var metadata_path := staging.path_join("__gae_pack.json")
+	if FileAccess.file_exists(metadata_path):
+		return ERR_ALREADY_EXISTS
+	var temporary_path := metadata_path + ".tmp"
+	var file := FileAccess.open(temporary_path, FileAccess.WRITE)
+	if file == null:
+		return FileAccess.get_open_error()
+	file.store_string(JSON.stringify({"schema":1,"pack_id":pack_id,"version":version,"package_sha256":package_sha256.to_lower()}))
+	file.flush()
+	var write_error := file.get_error()
+	file.close()
+	if write_error != OK:
+		DirAccess.remove_absolute(temporary_path)
+		return write_error
+	return DirAccess.rename_absolute(temporary_path, metadata_path)
+
 static func activate_staged_pack(staging_path: String, active_path: String, backup_path: String) -> PackedStringArray:
 	var errors := recover_pending_activation(active_path, staging_path.get_base_dir(), backup_path.get_base_dir())
 	if not errors.is_empty():

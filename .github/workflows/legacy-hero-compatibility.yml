@@ -1,0 +1,94 @@
+name: Legacy Hero GLB Compatibility Audit
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches:
+      - production/godot-clean-rebuild
+    paths:
+      - "new-game/tools/inspect_imported_hero.gd"
+      - ".github/workflows/legacy-hero-compatibility.yml"
+  push:
+    branches:
+      - audit/clean-production-source-register
+    paths:
+      - 'new-game/tools/inspect_imported_hero.gd'
+      - '.github/workflows/legacy-hero-compatibility.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: legacy-hero-compatibility-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  inspect:
+    name: Import legacy desktop and mobile hero assets into clean Godot project
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out clean production foundation
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Check out exact earlier hero source branch
+        uses: actions/checkout@v4
+        with:
+          ref: work/milestone-01-gameplay-delivery
+          path: .build/hero-source
+
+      - name: Verify source assets and copy without modification
+        run: |
+          set -euo pipefail
+          mkdir -p new-game/assets/evaluation .build/source-checksums
+          for variant in desktop mobile; do
+            if [ "$variant" = desktop ]; then
+              source=".build/hero-source/game/assets/hero/good_and_evil_hero.glb"
+            else
+              source=".build/hero-source/game/assets/hero/good_and_evil_hero_mobile.glb"
+            fi
+            test -s "$source"
+            test "$(head -c 4 "$source")" = "glTF"
+            sha256sum "$source" | tee ".build/source-checksums/$variant.sha256"
+            cp "$source" "new-game/assets/evaluation/hero_candidate.glb"
+            cmp --silent "$source" "new-game/assets/evaluation/hero_candidate.glb"
+            echo "Verified byte-identical $variant GLB source"
+            cp "$source" ".build/source-checksums/hero-$variant.glb"
+            # Keep desktop/mobile artifacts separately while the project path remains stable.
+            if [ "$variant" = desktop ]; then
+              cp "$source" ".build/source-checksums/hero-desktop.glb"
+            else
+              cp "$source" ".build/source-checksums/hero-mobile.glb"
+            fi
+            GODOT_VARIANT="$variant"
+            echo "$GODOT_VARIANT" > new-game/assets/evaluation/source_variant.txt
+            curl --fail --location --retry 5 --retry-all-errors \
+              https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip \
+              --output ".build/source-checksums/godot-4.4.1.zip"
+            if [ "$variant" = desktop ]; then
+              mkdir -p .build/godot
+              unzip -q ".build/source-checksums/godot-4.4.1.zip" -d .build/godot
+              find .build/godot -type f -name 'Godot_v4.4.1-stable_linux.x86_64' -exec chmod +x {} \;
+            fi
+            GODOT="$(find .build/godot -type f -name 'Godot_v4.4.1-stable_linux.x86_64' -print -quit)"
+            test -n "$GODOT"
+            "$GODOT" --headless --editor --path new-game --import
+            "$GODOT" --headless --path new-game --script res://tools/inspect_imported_hero.gd
+            mkdir -p ".build/reports/$variant"
+            cp new-game/assets/evaluation/hero_import_report.json ".build/reports/$variant/"
+            cp new-game/assets/evaluation/source_variant.txt ".build/reports/$variant/"
+          done
+
+      - name: Upload import reports and exact source binaries
+        uses: actions/upload-artifact@v4
+        with:
+          name: good-and-evil-legacy-hero-import-audit
+          path: |
+            .build/reports/**
+            .build/source-checksums/hero-desktop.glb
+            .build/source-checksums/hero-mobile.glb
+            .build/source-checksums/*.sha256
+          if-no-files-found: error
+          retention-days: 14

@@ -18,6 +18,71 @@ from pathlib import Path
 def fail(message: str) -> None:
     raise RuntimeError(message)
 
+def mesh_attachment_diagnostics(basemesh, object_service) -> dict:
+    """Capture every evaluated mesh in the Blender scene, including rig siblings.
+
+    MPFB may parent fitted accessories beside the basemesh rather than beneath
+    it. Walking only basemesh descendants silently omitted those parts and
+    prevented source-space diagnosis of detached hair/eyes.
+    """
+    import bpy
+    from mathutils import Vector
+
+    bpy.context.view_layer.update()
+    depsgraph = bpy.context.evaluated_depsgraph_get()
+    rig = object_service.find_object_of_type_amongst_nearest_relatives(basemesh, "Skeleton")
+    head_world = None
+    head_bone_name = None
+    if rig is not None:
+        for bone_name in ("head", "Head", "DEF-head"):
+            pose_bone = rig.pose.bones.get(bone_name)
+            if pose_bone is not None:
+                head_bone_name = bone_name
+                head_world = rig.matrix_world @ pose_bone.matrix.translation
+                break
+
+    meshes = []
+    for obj in bpy.context.scene.objects:
+        if obj.type != "MESH":
+            continue
+        evaluated = obj.evaluated_get(depsgraph)
+        evaluated_mesh = evaluated.to_mesh()
+        try:
+            points = [evaluated.matrix_world @ vertex.co for vertex in evaluated_mesh.vertices]
+            if points:
+                minimum = [min(point[axis] for point in points) for axis in range(3)]
+                maximum = [max(point[axis] for point in points) for axis in range(3)]
+                bounds_center = Vector([(minimum[i] + maximum[i]) * 0.5 for i in range(3)])
+            else:
+                minimum = maximum = bounds_center = None
+            material_names = [slot.material.name if slot.material else None for slot in obj.material_slots]
+            record = {
+                "name": obj.name,
+                "object_type": object_service.get_object_type(obj),
+                "vertex_count": len(evaluated_mesh.vertices),
+                "world_bounds_min": minimum,
+                "world_bounds_max": maximum,
+                "world_bounds_center": list(bounds_center) if bounds_center is not None else None,
+                "world_location": list(obj.matrix_world.translation),
+                "world_scale": list(obj.matrix_world.to_scale()),
+                "parent_name": obj.parent.name if obj.parent else None,
+                "parent_type": obj.parent_type,
+                "parent_bone": obj.parent_bone,
+                "materials": material_names,
+            }
+            if head_world is not None and bounds_center is not None:
+                record["head_to_bounds_center_distance"] = float((bounds_center - head_world).length)
+                record["head_to_object_origin_distance"] = float((obj.matrix_world.translation - head_world).length)
+            meshes.append(record)
+        finally:
+            evaluated.to_mesh_clear()
+
+    return {
+        "head_bone_name": head_bone_name,
+        "head_bone_world_position": list(head_world) if head_world is not None else None,
+        "mesh_scan_scope": "all_scene_mesh_objects",
+        "evaluated_meshes": meshes,
+    }
 def dynamic_import(suffix: str, symbol: str):
     for module_name in list(sys.modules):
         if module_name.endswith(suffix):
@@ -74,7 +139,7 @@ def main() -> None:
             "eyes": ("eyes", "low-poly.mhclo", "Eyes"),
             "eyebrows": ("eyebrows", "eyebrow001.mhclo", "Eyebrows"),
             "eyelashes": ("eyelashes", "eyelashes01.mhclo", "Eyelashes"),
-            "hair": ("hair", "afro01.mhclo", "Hair"),
+            "hair": ("hair", "short01.mhclo", "Hair"),
             "clothing": ("clothes", "male_casualsuit04.mhclo", "Clothes"),
         }
     else:
@@ -83,9 +148,15 @@ def main() -> None:
             "eyes": ("eyes", "low-poly.mhclo", "Eyes"),
             "eyebrows": ("eyebrows", "eyebrow001.mhclo", "Eyebrows"),
             "eyelashes": ("eyelashes", "eyelashes01.mhclo", "Eyelashes"),
-            "hair": ("hair", "afro01.mhclo", "Hair"),
+            "hair": ("hair", "braid01.mhclo", "Hair"),
             "clothing": ("clothes", "female_casualsuit01.mhclo", "Clothes"),
         }
+    expected_prefix = "male_" if foundation == "male" else "female_"
+    if not chosen["clothing"][1].startswith(expected_prefix):
+        fail(f"{foundation} foundation must use its independently selected compatible clothing asset")
+    expected_skin = "young_african_male.mhmat" if foundation == "male" else "young_african_female.mhmat"
+    if chosen["skin"][1] != expected_skin:
+        fail(f"{foundation} foundation skin selection does not match its declared source")
     data_root = mpfb_root / "data"
     if not data_root.is_dir():
         fail(f"Installed MPFB data root is missing: {data_root}")
@@ -159,6 +230,11 @@ def main() -> None:
             material_type="GAMEENGINE",
         )
 
+    # Record evaluated source-space positions before export. Comparing these bounds
+    # with the imported Godot result distinguishes a source-fit defect from an
+    # export/import transform defect without applying guessed offsets.
+    attachment_diagnostics = mesh_attachment_diagnostics(basemesh, ObjectService)
+
     # Create a clean export copy; preserve the working source scene until export completes.
     export_root = ExportService.create_character_copy(
         basemesh, name_suffix="_good_and_evil_eval"
@@ -221,12 +297,40 @@ def main() -> None:
     if not meshes or not skins:
         fail(f"GLB must contain mesh and skin data; meshes={len(meshes)}, skins={len(skins)}")
 
+    position_accessor_counts = [
+        gltf.get("accessors", [])[primitive.get("attributes", {}).get("POSITION", -1)].get("count", 0)
+        for mesh in meshes
+        for primitive in mesh.get("primitives", [])
+        if isinstance(primitive.get("attributes", {}).get("POSITION"), int)
+        and 0 <= primitive["attributes"]["POSITION"] < len(gltf.get("accessors", []))
+    ]
+    morph_target_count = sum(
+        len(primitive.get("targets", []))
+        for mesh in meshes
+        for primitive in mesh.get("primitives", [])
+    )
+    morph_target_names = [
+        name
+        for mesh in meshes
+        for name in mesh.get("extras", {}).get("targetNames", [])
+    ]
     report = {
         "status": "GENERATED_CANDIDATE",
         "approval": "NOT_APPROVED",
         "foundation": foundation,
+        "foundation_asset_contract": {
+            "body_frame": foundation,
+            "independent_clothing_asset": chosen["clothing"][1],
+            "independent_skin_asset": chosen["skin"][1],
+            "shared_rig_profile_is_unapproved": True,
+        },
+        "macro_parameters": {
+            "gender": float(macro["gender"]),
+            "race": dict(race),
+        },
         "attachment_profile": attachment_profile,
         "attached_asset_keys": list(attachment_keys),
+        "pre_export_attachment_diagnostics": attachment_diagnostics,
         "mpfb_version": "2.0.18",
         "blender_version": bpy.app.version_string,
         "asset_pack": {
@@ -249,11 +353,10 @@ def main() -> None:
             "skin_count": len(skins),
             "node_count": len(nodes),
             "animation_count": len(gltf.get("animations", [])),
-            "has_morph_targets": any(
-                bool(primitive.get("targets"))
-                for mesh in meshes
-                for primitive in mesh.get("primitives", [])
-            ),
+            "position_vertex_count": sum(position_accessor_counts),
+            "morph_target_count": morph_target_count,
+            "morph_target_names": morph_target_names,
+            "has_morph_targets": morph_target_count > 0,
         },
         "limitations": [
             "This is a technical evaluation candidate, not approved hero art.",

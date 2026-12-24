@@ -14,6 +14,10 @@ func _initialize() -> void:
 	if not _expect(not appearance.validation_errors().is_empty(), "Out-of-range stature must be rejected."):
 		return
 	appearance.stature_scale = 1.0
+	appearance.foundation_id = &"neutral"
+	appearance.hip_scale = 1.12
+	appearance.arm_scale = 0.94
+	appearance.eye_color = Color("#466b52")
 	appearance.head_preset = &""
 	if not _expect(not appearance.validation_errors().is_empty(), "Missing head preset must be rejected."):
 		return
@@ -22,6 +26,10 @@ func _initialize() -> void:
 	if not _expect(not appearance.validation_errors().is_empty(), "Out-of-range facial features must be rejected."):
 		return
 	appearance.jaw_width = 0.72
+	appearance.foundation_id = &"female"
+	if not _expect(not appearance.validation_errors().is_empty(), "A mismatched foundation ID must be rejected."):
+		return
+	appearance.foundation_id = &"male"
 	appearance.cheek_fullness = 0.61
 	appearance.eye_spacing = 0.43
 	appearance.eye_size = 0.58
@@ -31,7 +39,23 @@ func _initialize() -> void:
 		return
 
 	var profile: Dictionary = appearance.to_profile_dictionary()
-	if not _expect(profile["schema_version"] == 2, "Profile must use schema version 2."):
+	if not _expect(profile["schema_version"] == 3, "Profile must use schema version 3."):
+		return
+	if not _expect(profile["foundation_id"] == "male", "Foundation ID must serialize explicitly."):
+		return
+	var legacy_profile := profile.duplicate(true)
+	legacy_profile["schema_version"] = 2
+	legacy_profile["body_frame"] = 1
+	legacy_profile.erase("foundation_id")
+	legacy_profile.erase("hip_scale")
+	legacy_profile.erase("arm_scale")
+	legacy_profile.erase("eye_color")
+	var migrated_appearance = Appearance.new()
+	if not _expect(migrated_appearance.apply_profile_dictionary(legacy_profile), "Schema v2 character profiles must migrate to v3."):
+		return
+	if not _expect(migrated_appearance.foundation_id == &"female" and migrated_appearance.schema_version == 3, "Legacy feminine frame must migrate to the female foundation ID."):
+		return
+	if not _expect(profile.has("hip_scale") and profile.has("arm_scale") and profile.has("eye_color"), "Body proportion and eye colour settings must serialize."):
 		return
 	if not _expect(profile["facial_features"]["jaw_width"] == 0.72, "Jaw width must serialize."):
 		return
@@ -69,7 +93,7 @@ func _test_asset_catalog(appearance: Resource) -> bool:
 
 	var incompatible_catalog = AssetCatalog.new()
 	var incompatible_head = _make_asset(&"head_base_a", AssetDefinition.AssetType.HEAD)
-	incompatible_head.compatible_body_frames.assign([0])
+	incompatible_head.compatible_body_frames.assign([1])
 	incompatible_catalog.register_asset(incompatible_head)
 	incompatible_catalog.register_asset(hair)
 	incompatible_catalog.register_asset(outfit)

@@ -1,9 +1,11 @@
 name: Godot clean rebuild validation
+# Contract suite includes world time, entity life, species, character foundations and NPC behaviour.
 
 on:
   push:
     branches:
       - production/godot-clean-rebuild
+      - audit/clean-production-source-register
     paths:
       - "new-game/**"
       - ".github/workflows/godot-clean-rebuild-validation.yml"
@@ -50,38 +52,157 @@ jobs:
       - name: Import clean production project
         run: godot --headless --editor --path new-game --quit
 
+      - name: Run integrated time, event and environment tests
+        run: timeout -k 5s 60s godot --headless --path new-game --script res://tests/test_time_event_environment.gd
+
+      - name: Run authoritative world time engine contract tests
+        run: timeout -k 5s 45s godot --headless --path new-game --script res://tests/test_time_engine.gd
+
+      - name: Run living-entity identity and registry contract tests
+        run: timeout -k 5s 45s godot --headless --path new-game --script res://tests/test_entity_registry.gd
+
+      - name: Run reusable NPC needs and goal engine tests
+        run: timeout -k 5s 45s godot --headless --path new-game --script res://tests/test_npc_behaviour_engine.gd
+
+      - name: Run role-linked NPC behaviour preset factory tests
+        run: timeout -k 5s 60s godot --headless --path new-game --script res://tests/test_npc_behaviour_preset_factory.gd
+
+      - name: Run live NPC life and time integration tests
+        run: timeout -k 5s 60s godot --headless --path new-game --script res://tests/test_npc_life_runtime.gd
+
+      - name: Run NPC NavigationAgent3D path-following tests
+        run: timeout -k 5s 90s godot --headless --path new-game --script res://tests/test_npc_navigation_path.gd
+
+      - name: Run NPC authored-animation bridge tests
+        run: timeout -k 5s 60s godot --headless --path new-game --script res://tests/test_npc_animation_bridge.gd
+
+      - name: Run NPC environment reaction tests
+        run: timeout -k 5s 60s godot --headless --path new-game --script res://tests/test_npc_environment_reactions.gd
+
+      - name: Run species and independent character foundation contract tests
+        run: timeout -k 5s 45s godot --headless --path new-game --script res://tests/test_species_and_character_foundations.gd
+
+      # Animal registration is a contract check; it does not imply animal AI or art is complete. Re-run clean validation against the current staging tree.
+      - name: Run live animal species registration tests
+        run: timeout -k 5s 45s godot --headless --path new-game --script res://tests/test_species_life_runtime.gd
+
+      - name: Run bounded population and reproduction lifecycle tests
+        run: timeout -k 5s 60s godot --headless --path new-game --script res://tests/test_population_engine.gd
+
+      - name: Run reusable world actor spawn integration tests
+        run: timeout -k 5s 60s godot --headless --path new-game --script res://tests/test_world_spawn_coordinator.gd
+
+      - name: Run population birth to authored world scene integration tests
+        run: timeout -k 5s 75s godot --headless --path new-game --script res://tests/test_world_population_spawn_bridge.gd
+
+      - name: Run bounded world region lifecycle integration tests
+        run: timeout -k 5s 75s godot --headless --path new-game --script res://tests/test_world_region_lifecycle.gd
+
+      - name: Run bounded district resident director tests
+        run: timeout -k 5s 75s godot --headless --path new-game --script res://tests/test_world_district_resident_director.gd
+
+      - name: Run household and relationship engine contract tests
+        run: timeout -k 5s 60s godot --headless --path new-game --script res://tests/test_household_relationship_engines.gd
+
+      - name: Run application updater manifest contract tests
+        run: timeout -k 5s 90s godot --headless --path new-game --script res://tests/test_app_update_contract.gd
+
       - name: Run appearance and assembly regression tests
-        run: godot --headless --path new-game --script res://tests/test_character_appearance.gd
+        run: timeout -k 5s 90s godot --headless --path new-game --script res://tests/test_character_appearance.gd
+
+      - name: Build and validate independent male and female 3D foundations
+        run: timeout -k 5s 90s godot --headless --path new-game --script res://tests/test_human_foundation_factory.gd
+
+      - name: Validate saved player appearance to 3D protagonist assembly
+        run: timeout -k 5s 90s godot --headless --path new-game --script res://tests/test_player_character_factory.gd
+
+      - name: Run atomic local save and resume regression tests
+        run: timeout -k 5s 90s godot --headless --path new-game --script res://tests/test_local_save_service.gd
+
+      - name: Run event-driven interaction and mission persistence integration tests
+        run: timeout -k 5s 90s godot --headless --path new-game --script res://tests/test_gameplay_integration.gd
+
+      - name: Run touch and hardware input intent regression tests
+        run: timeout -k 5s 90s godot --headless --path new-game --script res://tests/test_input_intent_router.gd
+
+      - name: Run integrated player, camera and control regression tests
+        run: timeout -k 5s 90s godot --headless --path new-game --script res://tests/test_player_camera_controls.gd
+
+      - name: Run reusable character and district template factory tests
+        run: timeout -k 5s 90s godot --headless --path new-game --script res://tests/test_production_template_factories.gd
+
+      - name: Run NPC modular assembly preflight tests
+        run: timeout -k 5s 90s godot --headless --path new-game --script res://tests/test_npc_appearance_assembly.gd
+
+      - name: Run engine-driven NPC 3D visual assembly tests
+        run: timeout -k 5s 90s godot --headless --path new-game --script res://tests/test_npc_visual_factory.gd
+
+      - name: Run NPC dialogue interaction and UI flow tests
+        run: timeout -k 5s 90s godot --headless --path new-game --script res://tests/test_npc_dialogue_flow.gd
+
+      - name: Verify inherited previous-project assets are excluded
+        run: timeout -k 5s 45s godot --headless --path new-game --script res://tests/test_recovered_candidate_assets.gd
+
+      - name: Run runtime modular character assembly tests
+        run: timeout -k 5s 90s godot --headless --path new-game --script res://tests/test_character_assembler_runtime.gd
+
+      - name: Run publisher signature and manifest coordinator security tests
+        run: timeout -k 5s 20s godot --headless --verbose --path new-game --script res://tests/test_manifest_security.gd
 
       - name: Run platform and content-manifest contract tests
-        run: godot --headless --path new-game --script res://tests/test_platform_and_manifest.gd
+        run: timeout -k 5s 45s godot --headless --verbose --path new-game --script res://tests/test_platform_and_manifest.gd
 
       - name: Run content-pack integrity and archive safety tests
-        run: godot --headless --path new-game --script res://tests/test_content_pack_installer.gd
+        run: timeout -k 5s 90s godot --headless --path new-game --script res://tests/test_content_pack_installer.gd
+
+      - name: Run activated content runtime registry regression tests
+        run: timeout -k 5s 90s godot --headless --path new-game --script res://tests/test_content_runtime_registry.gd
+
+      - name: Run live district content activation and atomic replacement tests
+        run: timeout -k 5s 90s godot --headless --path new-game --script res://tests/test_district_content_layout_runtime.gd
+
+      - name: Run schema-validated runtime content catalog tests
+        run: timeout -k 5s 90s godot --headless --path new-game --script res://tests/test_content_catalog_service.gd
 
       - name: Test deterministic streaming content-pack builder
         run: python -m unittest discover -s new-game/tools/tests -p 'test_*.py' -v
+
+      - name: Run live world orchestrator integration test
+        run: timeout -k 5s 90s godot --headless --path new-game --script res://tests/test_world_orchestrator.gd
 
       - name: Verify configured main-scene startup
         run: godot --headless --path new-game --quit-after 120
 
       - name: Verify district junction and pedestrian geometry
-        run: godot --headless --path new-game --script res://tests/test_district_road_network.gd
+        run: timeout -k 5s 90s godot --headless --path new-game --script res://tests/test_district_road_network.gd
 
       - name: Verify district architecture candidate geometry
-        run: godot --headless --path new-game --script res://tests/test_district_architecture_candidate.gd
+        run: timeout -k 5s 90s godot --headless --path new-game --script res://tests/test_district_architecture_candidate.gd
 
       - name: Capture actual Godot district diagnostic
         env:
           GITHUB_SHA: ${{ github.sha }}
           GITHUB_WORKSPACE: ${{ github.workspace }}
-        run: xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 godot --path new-game --rendering-method gl_compatibility --script res://tools/render_district_diagnostic.gd
+        run: xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 godot --audio-driver Dummy --disable-vsync --path new-game --rendering-method gl_compatibility --script res://tools/render_district_diagnostic.gd
 
       - name: Upload tagged district diagnostic
         uses: actions/upload-artifact@v4
         with:
           name: good-and-evil-district-diagnostic
           path: .build/good-and-evil-district-diagnostic.png
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Render original male and female 3D foundations
+        env:
+          GITHUB_WORKSPACE: ${{ github.workspace }}
+        run: xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 godot --audio-driver Dummy --disable-vsync --path new-game --rendering-method gl_compatibility --script res://tools/render_human_foundations.gd
+
+      - name: Upload tagged original human foundation review
+        uses: actions/upload-artifact@v4
+        with:
+          name: good-and-evil-original-human-foundations
+          path: .build/good-and-evil-original-human-foundations.png
           if-no-files-found: error
           retention-days: 14
 
