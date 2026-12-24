@@ -18,6 +18,7 @@ signal interaction_prompt_changed(prompt: String)
 @onready var input_intent: Node = get_node_or_null("/root/InputIntent")
 var current_interaction_prompt := ""
 var appearance_profile: CharacterAppearance
+const PlayerCharacterFactory = preload("res://scripts/character/player_character_factory.gd")
 
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 
@@ -57,8 +58,18 @@ func _ready() -> void:
 	if save_service != null:
 		appearance_profile = CharacterAppearance.new()
 		var appearance_data: Dictionary = save_service.call("load_character_appearance")
-		if not appearance_data.is_empty() and not appearance_profile.apply_profile_dictionary(appearance_data):
-			push_warning("Saved character profile is invalid; appearance will remain at its safe default.")
+		if not appearance_data.is_empty():
+			if not appearance_profile.apply_profile_dictionary(appearance_data):
+				push_warning("Saved character profile is invalid; development visual fallback will remain active.")
+			else:
+				var assembled_character := PlayerCharacterFactory.attach_to_player(self, appearance_profile)
+				if assembled_character != null:
+					var development_visual := get_node_or_null("DevelopmentVisual") as MeshInstance3D
+					if development_visual != null:
+						development_visual.visible = false
+					assembled_character.set_meta("production_art_approved", false)
+				else:
+					push_warning("Saved appearance could not be assembled; development visual fallback remains active.")
 		var saved: Dictionary = save_service.call("load_progress")
 		if saved.has("checkpoint"):
 			global_position = saved["checkpoint"]
