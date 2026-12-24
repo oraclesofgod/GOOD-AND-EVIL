@@ -24,6 +24,8 @@ static func create_foundation(body_frame: StringName, appearance: Dictionary = {
 	var shoulder := clampf(float(appearance.get("shoulder_scale", 1.0)), 0.88, 1.14)
 	var hips := clampf(float(appearance.get("hip_scale", 1.0)), 0.88, 1.14)
 	var torso_scale := clampf(float(appearance.get("torso_scale", 1.0)), 0.92, 1.08)
+	var leg_scale := clampf(float(appearance.get("leg_scale", 1.0)), 0.90, 1.10)
+	var arm_scale := clampf(float(appearance.get("arm_scale", 1.0)), 0.85, 1.15)
 	var skin := _material(Color.from_string(str(appearance.get("skin_tone", "#9b684d")), Color("#9b684d")), 0.82)
 	var cloth_color := _resolve_clothing_color(appearance)
 	var cloth := _material(cloth_color, 0.88)
@@ -41,6 +43,11 @@ static func create_foundation(body_frame: StringName, appearance: Dictionary = {
 	var leg_length := 0.88 * stature
 	var torso_length := (0.77 if female else 0.80) * torso_scale
 	_build_skeleton(skeleton, shoulder_width, hip_width, leg_length, torso_length)
+	for side in ["L", "R"]:
+		_scale_bone_axis(skeleton, "thigh_" + side, Vector3(1.0, leg_scale, 1.0))
+		_scale_bone_axis(skeleton, "calf_" + side, Vector3(1.0, leg_scale, 1.0))
+		_scale_bone_axis(skeleton, "upper_arm_" + side, Vector3(arm_scale, 1.0, 1.0))
+		_scale_bone_axis(skeleton, "forearm_" + side, Vector3(arm_scale, 1.0, 1.0))
 
 	_attach_capsule(skeleton, "pelvis", 0.19 if female else 0.17, 0.34, trousers, Vector3(0, 0.0, 0), Vector3(0, 0, 0), Vector3(hip_width / 0.20, 1.0, 0.82))
 	_attach_capsule(skeleton, "spine", 0.205 if female else 0.22, 0.46, skin, Vector3(0, 0.12, 0), Vector3.ZERO)
@@ -64,6 +71,8 @@ static func create_foundation(body_frame: StringName, appearance: Dictionary = {
 
 	root.set_meta("body_frame", body_frame)
 	root.set_meta("stature_scale", stature)
+	root.set_meta("leg_scale", leg_scale)
+	root.set_meta("arm_scale", arm_scale)
 	return root
 
 
@@ -99,6 +108,15 @@ static func _add_bone(skeleton: Skeleton3D, indices: Dictionary, bone_name: Stri
 	skeleton.set_bone_parent(index, int(indices[parent_name]) if not parent_name.is_empty() else -1)
 	skeleton.set_bone_rest(index, Transform3D(Basis.IDENTITY, origin))
 	indices[bone_name] = index
+
+static func _scale_bone_axis(skeleton: Skeleton3D, bone_name: String, axis_scale: Vector3) -> void:
+	var bone_index := skeleton.find_bone(bone_name)
+	if bone_index < 0:
+		return
+	var rest := skeleton.get_bone_rest(bone_index)
+	rest.basis = rest.basis.scaled(axis_scale)
+	skeleton.set_bone_rest(bone_index, rest)
+
 
 static func _attachment(skeleton: Skeleton3D, bone_name: String) -> BoneAttachment3D:
 	var attachment := BoneAttachment3D.new()
