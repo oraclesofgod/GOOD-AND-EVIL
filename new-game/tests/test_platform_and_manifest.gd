@@ -98,7 +98,7 @@ func _initialize() -> void:
 	if not _expect(save_service.save_character_appearance(appearance_dictionary), "A valid character profile must save through the main save service."):
 		return
 	var restored_appearance: Dictionary = save_service.load_character_appearance()
-	if not _expect(restored_appearance.get("foundation_id", "") == "neutral" and restored_appearance.get("schema_version", 0) == 3, "The main save service must round-trip the versioned character profile."):
+	if not _expect(restored_appearance.get("foundation_id", "") == "male" and restored_appearance.get("schema_version", 0) == 3, "The main save service must round-trip the versioned character profile."):
 		return
 	print("TRACE platform-manifest: character save round-trip passed")
 	var saved_progress := save_service.load_progress()
@@ -106,7 +106,7 @@ func _initialize() -> void:
 		return
 	if not _expect(not save_service.save_progress("", false, Vector3.ZERO), "An empty objective ID must not overwrite a valid save."):
 		return
-	if not _expect(save_service.load_character_appearance().get("foundation_id", "") == "neutral", "Saving invalid progress must not erase the character profile."):
+	if not _expect(save_service.load_character_appearance().get("foundation_id", "") == "male", "Saving invalid progress must not erase the character profile."):
 		return
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(save_service.SAVE_PATH))
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(save_service.TEMP_PATH))
